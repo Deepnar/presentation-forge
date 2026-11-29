@@ -3,21 +3,23 @@ import { useEffect, useState, useRef, useId } from "react";
 export function Button({ variant = "ghost", size = "md", className = "", ...props }) {
   const base =
     "press inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-[var(--dur-shell)] ease-[var(--ease-shell)] " +
-    "disabled:pointer-events-none disabled:opacity-40";
+    "disabled:pointer-events-none";
   const sizes = {
     sm: "px-2.5 py-1.5 text-xs",
     md: "px-3.5 py-2 text-sm",
   };
   const variants = {
     // The screen's one main action, in the brand's colour.
+    // Disabled, it turns flat grey: ember faded to 40% reads as a muddy
+    // brown that still looks pressable.
     primary:
-      "bg-ember text-on-ember hover:bg-ember-hi active:bg-ember shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_20px_-12px_var(--color-ember-glow)]",
+      "bg-ember text-on-ember hover:bg-ember-hi active:bg-ember shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_20px_-12px_var(--color-ember-glow)] disabled:bg-sunken disabled:text-fg-faint disabled:shadow-none",
     // A strong action that repeats (Open on every card): ink, so the one
     // ember button on the screen still stands out.
     ink:
-      "bg-accent text-on-accent hover:bg-accent-hi active:bg-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_20px_-10px_rgba(0,0,0,0.7)]",
-    ghost: "text-fg-muted hover:bg-hover hover:text-fg",
-    outline: "border border-line text-fg-muted hover:border-line-strong hover:text-fg hover:shadow-[0_6px_14px_-10px_rgba(0,0,0,0.6)]",
+      "bg-accent text-on-accent hover:bg-accent-hi active:bg-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_20px_-10px_rgba(0,0,0,0.7)] disabled:opacity-40",
+    ghost: "text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40",
+    outline: "border border-line text-fg-muted hover:border-line-strong hover:text-fg hover:shadow-[0_6px_14px_-10px_rgba(0,0,0,0.6)] disabled:opacity-40",
   };
   return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
 }

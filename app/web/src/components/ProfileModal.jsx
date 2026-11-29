@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
-import { Button, Badge, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
+import { Button, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
 import { setModelMode } from "../lib/modelMode.js";
 
 const APPEARANCES = [
@@ -113,35 +113,53 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
   const showAuto = route === "auto";
   const showCloud = route === "cloud";
 
+  const meter = (label, used, cap) => {
+    const open = cap == null || !Number.isFinite(cap);
+    const pct = open ? 0 : Math.min(100, Math.round((used / Math.max(1, cap)) * 100));
+    return (
+      <div key={label}>
+        <div className="flex items-baseline justify-between gap-3 text-[14px]">
+          <span className="text-fg">{label}</span>
+          <span className="tabular-nums text-fg-muted">{open ? `${used.toLocaleString()}, no limit` : `${used.toLocaleString()} of ${cap.toLocaleString()}`}</span>
+        </div>
+        {!open && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken"><div className={`h-full rounded-full ${pct >= 90 ? "bg-danger" : "bg-ember"}`} style={{ width: `${pct}%` }} /></div>}
+      </div>
+    );
+  };
+  const note = state.status === "saved"
+    ? <span role="status" className="text-[14px] text-success">{state.message}</span>
+    : state.status === "error"
+      ? <span role="alert" className="text-[14px] text-danger">{state.message}</span>
+      : null;
+  const card = "rounded-2xl border border-line bg-panel p-5";
+  const heading = "text-[16px] font-medium text-fg";
+  const help = "mt-1 text-[14px] leading-relaxed text-fg-muted";
+
   return (
     <div className="fade-in fixed inset-0 z-50 grid place-items-center bg-[var(--color-overlay)] p-4 backdrop-blur-md" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div className="fade-in flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-panel shadow-[var(--shadow-float)]">
-        <header className="flex shrink-0 items-center gap-3 border-b border-line px-6 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-semibold tracking-tight">Profile</div>
-            <div className="text-[11.5px] text-fg-faint">API keys, routing and account</div>
-          </div>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-fg-faint hover:bg-hover hover:text-fg" aria-label="Close">✕</button>
+      <div role="dialog" aria-modal="true" aria-labelledby="profile-title" className="fade-in flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-[1.5rem] border border-line bg-base shadow-[var(--shadow-float)]">
+        <header className="flex shrink-0 items-center gap-3 px-6 pb-2 pt-6">
+          <h2 id="profile-title" className="min-w-0 flex-1 text-[24px] font-medium tracking-tight text-fg">Your account</h2>
+          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-fg-muted transition hover:bg-hover hover:text-fg" aria-label="Close">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
         </header>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
-          <section className="rounded-card border border-line bg-sunken/40 p-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent/15 text-[14px] font-semibold uppercase text-accent">{name[0] ?? "?"}</span>
-              <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-semibold">{name}</div><div className="truncate text-[12px] text-fg-muted">{user?.email}</div></div>
-              <button onClick={() => setConfirmLogout(true)} className="rounded-lg border border-danger/30 px-2.5 py-1.5 text-xs font-medium text-danger hover:bg-danger/10">Log out</button>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6 pt-4">
+          <section className={`${card} flex items-center gap-4`}>
+            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ember text-[18px] font-medium uppercase text-on-ember">{name[0] ?? "?"}</span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[16px] font-medium text-fg">{name}</div>
+              <div className="truncate text-[14px] text-fg-muted">{user?.email}</div>
             </div>
+            <Button variant="outline" onClick={() => setConfirmLogout(true)}>Log out</Button>
           </section>
 
-          {/* Appearance lives in Settings too, with its swatches and the
-              reasoning. This is the two-second version, next to the account it
-              belongs to — the full control is two modals away and nobody
-              opens Settings to change the lights. */}
-          <section className="flex items-center gap-3 rounded-card border border-line bg-sunken/40 p-4">
-            <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-medium text-fg">Appearance</div>
-              <div className="text-[11px] text-fg-faint">Interface only — a deck keeps its own theme.</div>
-            </div>
-            <div role="radiogroup" aria-label="Appearance" className="flex shrink-0 rounded-pill border border-line bg-panel p-0.5">
+          {/* Appearance lives in Settings too, with its swatches. This is the
+              two-second version, next to the account it belongs to. */}
+          <section className={card}>
+            <div className={heading}>Appearance</div>
+            <p className={help}>Changes the app, not your decks: each deck keeps its own theme.</p>
+            <div role="radiogroup" aria-label="Appearance" className="mt-4 grid grid-cols-3 gap-1 rounded-pill bg-sunken p-1">
               {APPEARANCES.map((o) => {
                 const on = appearance === o.value;
                 return (
@@ -149,114 +167,117 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
                     key={o.value}
                     role="radio"
                     aria-checked={on}
-                    title={o.title}
                     onClick={() => setAppearance(o.value)}
-                    className={`grid h-7 w-8 place-items-center rounded-pill transition ${
-                      on ? "bg-accent text-on-accent" : "text-fg-faint hover:bg-hover hover:text-fg"
-                    }`}
+                    className={`flex items-center justify-center gap-2 rounded-pill py-2 text-[14px] font-medium transition ${on ? "bg-panel text-fg shadow-[var(--shadow-card)]" : "text-fg-muted hover:text-fg"}`}
                   >
-                    {o.icon}
+                    <span aria-hidden className="[&>svg]:h-4 [&>svg]:w-4">{o.icon}</span>
+                    {o.title}
                   </button>
                 );
               })}
             </div>
           </section>
 
-          <section className="rounded-card border border-line bg-panel p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="text-[12px] font-semibold">Routing</div>
-              <span className="text-[11px] text-fg-faint">Auto = Free · Cloud = Your key</span>
-            </div>
-            {/* Toggle — single control, not two pills */}
-            <div className="flex items-center gap-3">
-              <span className={`text-[11px] font-medium ${showAuto ? "text-accent" : "text-fg-faint"}`}>Auto</span>
-              <button
-                onClick={() => setRoute(showAuto ? "cloud" : "auto")}
-                disabled={busy || (!showAuto && !cloud?.configured)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${showAuto ? "bg-accent" : "bg-accent"} ${busy ? "opacity-50" : ""}`}
-                aria-label="Toggle Auto/Cloud"
-              >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-on-accent shadow transition ${showAuto ? "translate-x-1" : "translate-x-6"}`} />
-              </button>
-              <span className={`text-[11px] font-medium ${showCloud ? "text-accent" : "text-fg-faint"}`}>Cloud</span>
-              <span className="ml-auto text-[10.5px] text-fg-faint">{route === "auto" ? "Using Auto" : "Using Cloud"}</span>
+          <section className={card}>
+            <div className={heading}>AI model</div>
+            <p className={help}>Which model writes your decks and answers the Assistant.</p>
+            <div role="radiogroup" aria-label="AI model" className="mt-4 grid gap-2 sm:grid-cols-2">
+              {[
+                ["auto", "Auto", "Free, provided by this install, within its limits."],
+                ["cloud", "Cloud", cloud?.configured ? "Your own API key, billed by your provider." : "Your own API key. Set a provider up first."],
+              ].map(([value, title, body]) => {
+                const on = route === value;
+                const blocked = value === "cloud" && !cloud?.configured && !on;
+                return (
+                  <button
+                    key={value}
+                    role="radio"
+                    aria-checked={on}
+                    disabled={busy || blocked}
+                    onClick={() => { if (!on) setRoute(value); }}
+                    className={`rounded-xl border p-4 text-left transition ${on ? "border-ember bg-panel ring-2 ring-[var(--color-ember-glow)]" : "border-line hover:border-line-strong"} ${blocked ? "opacity-50" : ""}`}
+                  >
+                    <div className="flex items-center gap-2 text-[15px] font-medium text-fg">
+                      <span aria-hidden className={`grid h-4 w-4 place-items-center rounded-full border-2 ${on ? "border-ember" : "border-line-strong"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-ember" />}</span>
+                      {title}
+                    </div>
+                    <div className="mt-1 text-[14px] leading-snug text-fg-muted">{body}</div>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
           {showAuto && (
-            <section className="rounded-card border border-line bg-panel p-4">
-              <div className="flex items-center justify-between"><div className="text-[11px] font-medium uppercase tracking-wider text-fg-faint">Auto — Free shared model</div>{auto?.keySet ? <Badge className="bg-accent/10 text-accent">Ready</Badge> : <Badge className="bg-danger/10 text-danger">Unavailable</Badge>}</div>
+            <section className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <div className={heading}>Auto this week</div>
+                <span className={`text-[14px] ${auto?.keySet ? "text-success" : "text-danger"}`}>{auto?.keySet ? "Ready" : "Unavailable"}</span>
+              </div>
               {usage && limits && (
-                <div className="mt-3 grid grid-cols-2 gap-3 text-[11px]">
-                  <div className="rounded border border-line bg-sunken/40 p-2"><div className="text-fg-faint">Last {limits.windowHours}h</div><div className="mt-1 font-mono text-fg">{usage.window.requests}/{limits.windowRequests} req · {usage.window.slides}/{limits.windowSlides} slides</div></div>
-                  <div className="rounded border border-line bg-sunken/40 p-2"><div className="text-fg-faint">This week</div><div className="mt-1 font-mono text-fg">{usage.week.requests}/{limits.weeklyRequests} req · {usage.week.slides}/{limits.weeklySlides} slides</div></div>
+                <div className="mt-4 space-y-3">
+                  {meter(`Requests, last ${limits.windowHours} hours`, usage.window.requests, limits.windowRequests)}
+                  {meter("Requests, last 7 days", usage.week.requests, limits.weeklyRequests)}
+                  {meter("Slides, last 7 days", usage.week.slides, limits.weeklySlides)}
                 </div>
               )}
-              <div className="mt-3 flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={testAuto} disabled={busy}>Test Auto</Button>
-                {state.status === "saved" && <span className="text-[11px] text-accent">{state.message}</span>}
-                {state.status === "error" && <span className="text-[11px] text-danger">{state.message}</span>}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button variant="outline" onClick={testAuto} disabled={busy}>Test the connection</Button>
+                {busy && <Spinner />}
+                {note}
               </div>
             </section>
           )}
 
           {showCloud && (
-            <section className="rounded-card border border-line bg-panel p-4">
-              <div className="flex items-center justify-between"><div className="text-[11px] font-medium uppercase tracking-wider text-fg-faint">Cloud — Your key (encrypted)</div>{vaultHasKey ? <Badge className="bg-accent/10 text-accent">saved</Badge> : <Badge className="bg-transparent text-fg-faint">none</Badge>}</div>
-              <div className="mt-2 flex gap-2">
-                <input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} disabled={!keyStorageReady} placeholder={vaultHasKey ? "…attached — type to replace" : "Provider API key"} className={`${inputCls} font-mono flex-1`} />
-                <Button size="sm" variant="primary" onClick={saveKey} disabled={busy || !keyStorageReady || !keyDraft.trim() || !acceptByokCosts}>Save</Button>
-                {vaultHasKey && <Button size="sm" variant="outline" onClick={removeKey} disabled={busy}>Remove</Button>}
+            <section className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <div className={heading}>Your API key</div>
+                <span className="text-[14px] text-fg-muted">{vaultHasKey ? "Saved" : "None yet"}</span>
               </div>
+              <p className={help}>Stored encrypted. It is never shown again or written to a log.</p>
               {!keyStorageReady && (
-                <p className="mt-2 rounded border border-danger/20 bg-danger/5 px-2.5 py-2 text-[10.5px] leading-relaxed text-danger">
-                  Personal key storage is unavailable because this server has no encryption secret. The operator must set <code className="font-mono">FORGE_KEY_PEPPER</code> and restart Forge.
+                <p role="alert" className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-[14px] leading-relaxed text-danger">
+                  This install cannot store keys yet. Ask the person who runs it to turn on key storage.
                 </p>
               )}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} disabled={!keyStorageReady} aria-label="API key" placeholder={vaultHasKey ? "Type a new key to replace it" : "Paste your provider's API key"} className={`${inputCls} min-w-0 flex-1 font-mono`} />
+                <Button variant="primary" onClick={saveKey} disabled={busy || !keyStorageReady || !keyDraft.trim() || !acceptByokCosts}>Save</Button>
+                {vaultHasKey && <Button variant="outline" onClick={removeKey} disabled={busy}>Remove</Button>}
+              </div>
               {keyDraft.trim() && (
-                <label className="mt-2 flex items-start gap-2 text-[10.5px] leading-relaxed text-fg-muted">
-                  <input type="checkbox" checked={acceptByokCosts} onChange={(e) => setAcceptByokCosts(e.target.checked)} className="mt-0.5" />
-                  <span>I understand that this key is billed directly by my model provider. I am responsible for its pricing, account balance and provider-side billing cap; Forge’s token guard is an estimate, not the provider’s invoice.</span>
+                <label className="mt-3 flex items-start gap-3 text-[14px] leading-relaxed text-fg-muted">
+                  <input type="checkbox" checked={acceptByokCosts} onChange={(e) => setAcceptByokCosts(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--color-ember)]" />
+                  <span>I understand my provider bills this key directly. Its prices, my balance and my spending cap with them are my responsibility; Forge's count is an estimate, not their invoice.</span>
                 </label>
               )}
-              <div className="mt-2 flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={testKey} disabled={busy || !keyStorageReady || (!vaultHasKey && (!keyDraft.trim() || !acceptByokCosts))}>Test key</Button>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button variant="outline" onClick={testKey} disabled={busy || !keyStorageReady || (!vaultHasKey && (!keyDraft.trim() || !acceptByokCosts))}>Test the key</Button>
                 {busy && <Spinner />}
-                {state.status === "saved" && <span className="text-[11px] text-accent">{state.message}</span>}
-                {state.status === "error" && <span className="text-[11px] text-danger">{state.message}</span>}
+                {note}
               </div>
               {byokBudget && (
-                <div className="mt-3 rounded-lg border border-line bg-sunken/40 p-3">
-                  <div className="flex items-end gap-2">
-                    <label className="min-w-0 flex-1">
-                      <span className="block text-[10.5px] font-medium text-fg-muted">24-hour safety budget</span>
-                      <input
-                        type="number"
-                        min="10000"
-                        max="5000000"
-                        step="10000"
-                        value={budgetDraft}
-                        onChange={(e) => setBudgetDraft(e.target.value)}
-                        className={`${inputCls} mt-1 w-full font-mono`}
-                      />
-                    </label>
-                    <Button size="sm" variant="outline" onClick={saveBudget} disabled={busy || !budgetDraft}>Save limit</Button>
-                  </div>
-                  <div className="mt-2 text-[10.5px] text-fg-faint">
-                    {byokBudget.tokens.toLocaleString()} used · {byokBudget.remaining.toLocaleString()} remaining. Forge reserves every provider attempt before sending it and stops at this limit.
-                  </div>
-                  <div className="mt-1 text-[10.5px] text-fg-faint">
-                    A typical 22-slide researched deck is estimated at about {byokBudget.typicalDeckEstimate.toLocaleString()} tokens before it runs; provider and subject can change the actual total.
-                  </div>
+                <div className="mt-5 rounded-xl bg-sunken p-4">
+                  <label className="block">
+                    <span className="text-[15px] font-medium text-fg">Daily safety limit</span>
+                    <span className="mt-0.5 block text-[14px] leading-relaxed text-fg-muted">Forge stops sending requests on your key once this many tokens are used in 24 hours.</span>
+                    <div className="mt-3 flex gap-2">
+                      <input type="number" min="10000" max="5000000" step="10000" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} className={`${inputCls} min-w-0 flex-1 tabular-nums`} />
+                      <Button variant="outline" onClick={saveBudget} disabled={busy || !budgetDraft}>Save limit</Button>
+                    </div>
+                  </label>
+                  <div className="mt-3">{meter("Used in the last 24 hours", byokBudget.tokens, byokBudget.tokens + byokBudget.remaining)}</div>
+                  <p className="mt-3 text-[14px] leading-relaxed text-fg-muted">
+                    A typical researched deck of about 22 slides takes around {byokBudget.typicalDeckEstimate.toLocaleString()} tokens; your provider and topic change the real total. Keep a spending limit with your provider too: their records decide what you pay.
+                  </p>
                 </div>
               )}
-              <p className="mt-2 text-[10.5px] leading-relaxed text-fg-faint">Keys are AES-256-GCM encrypted with server pepper — never logged, never returned.</p>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-fg-faint">Keep a billing limit at your provider too. Forge estimates usage when an OpenAI-compatible endpoint omits token counts; your provider remains the billing authority.</p>
             </section>
           )}
         </div>
         {confirmLogout && (
-          <ConfirmModal title="Log out?" body="Your work stays on this machine." confirmLabel="Log out" danger onCancel={() => setConfirmLogout(false)} onConfirm={() => { setConfirmLogout(false); onClose?.(); onLogout?.(); }} />
+          <ConfirmModal title="Log out?" body="Your work stays in your account." confirmLabel="Log out" onCancel={() => setConfirmLogout(false)} onConfirm={() => { setConfirmLogout(false); onClose?.(); onLogout?.(); }} />
         )}
       </div>
     </div>
