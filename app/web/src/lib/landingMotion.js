@@ -38,7 +38,15 @@ export function useScrollScene(ref, build, deps = []) {
     if (!ref.current || prefersReducedMotion()) return;
     const ctx = gsap.context(() => build(gsap, ScrollTrigger, ref.current), ref);
     // A section built late (its slides arrived after the ones above it were
-    // measured) moves every later trigger; measure them all again.
+    // measured) moves every later trigger; measure them all again. Triggers
+    // are measured in creation order, so put them in page order first, or a
+    // scene built late is measured after the scenes below it and they pin
+    // on top of one another.
+    ScrollTrigger.sort((a, b) => {
+      const x = a.trigger, y = b.trigger;
+      if (!x || !y || x === y) return 0;
+      return x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
     ScrollTrigger.refresh();
     return () => ctx.revert();
     // eslint-disable-next-line react-hooks/exhaustive-deps
