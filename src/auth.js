@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import path from "node:path";
 import { CONFIG } from "./paths.js";
 import { getDb, setDbPathForTest } from "./db.js";
@@ -142,6 +142,29 @@ async function removeTenantFiles(email) {
   }
 }
 
+// Everything an account made: its V2 projects (their files, sources,
+// intents, documents and Assistant history cascade from the project row)
+// and its legacy deck folders. Removed before the account itself, so a
+// failure here leaves the account in place to retry rather than an
+// account gone and its work orphaned under an owner nobody can sign in as.
+async function removeOwnedWork(email) {
+  if (!email) return;
+  const { projectStore } = await import("./projects/backend.js");
+  const store = await projectStore();
+  const { projects } = await store.listProjects({ owner: email });
+  for (const p of projects) await store.deleteProject({ owner: email, id: p.id });
+  const { DECKS } = await import("./paths.js");
+  const YAML = (await import("yaml")).default;
+  let entries = [];
+  try { entries = await readdir(DECKS, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (!e.isDirectory()) continue;
+    let owner = null;
+    try { owner = (YAML.parse(await readFile(path.join(DECKS, e.name, "meta.yaml"), "utf8")) ?? {}).owner ?? null; } catch { continue; }
+    if (owner && String(owner).trim().toLowerCase() === email) await rm(path.join(DECKS, e.name), { recursive: true, force: true });
+  }
+}
+
 export async function deleteUserAccount(email) {
   const normalized = String(email).trim().toLowerCase();
   const d = db();
@@ -151,6 +174,7 @@ export async function deleteUserAccount(email) {
     const admins = d.prepare("SELECT COUNT(*) as c FROM users WHERE role='admin'").get()?.c ?? 0;
     const targetIsAdmin = d.prepare("SELECT role FROM users WHERE email=?").get(normalized)?.role === "admin";
     if (targetIsAdmin && admins <= 1) throw new Error("cannot delete the last admin");
+    await removeOwnedWork(normalized);
     d.prepare("DELETE FROM users WHERE email=?").run(normalized);
     d.prepare("DELETE FROM sessions WHERE email=?").run(normalized);
     if (row?.id) d.prepare("DELETE FROM auto_events WHERE user_id=?").run(row.id);
@@ -160,6 +184,7 @@ export async function deleteUserAccount(email) {
   const users = await loadUsers();
   const idx = users.findIndex((u) => u.email === normalized);
   if (idx === -1) throw new Error("no such user");
+  await removeOwnedWork(normalized);
   users.splice(idx, 1);
   await writeJson(USERS_FILE, users);
   const sessions = await loadSessions();
