@@ -185,9 +185,13 @@ Later on 2026-11-29: the landing gained the editor and export scenes and
 the hero tilt. The mark became the folded-page F, with an Anton lockup in
 the header and sidebar. The footer is the forge floor.
 
+Later still: the closing holds before the footer, the mark's rim fades to
+the right, and the public pages (legal, docs, usage, theme tour) are in the
+brand.
+
 Next, in order:
-1. The other public pages (legal, docs, usage, theme tour) in the Ember
-   type and shapes.
+1. The signed-in screens in the Ember type and shapes: the workspace,
+   chat, settings and admin.
 2. The rest of **F5**: the editor. The add-slide menu's discoverability and
    the owner's layout notes are recorded there. Everything content-quality is blocked on a model: the gateway is
 down and local inference is off-limits while the owner's other work runs.
