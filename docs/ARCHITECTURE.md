@@ -2048,23 +2048,11 @@ state machines in the route module and move independently reusable panels into
 
 **Entry flow — landing-first.** The `#/home` landing page is the front door, now with a pinned scroll tour (GSAP `ScrollTrigger` pin `2000%`, `scrub 1.2`) and a `fixed` header that auto-hides on scroll down and reappears at the footer. An unauthenticated visitor normally sees it; explicit `#/projects` exposes the signed-out workspace/sign-in state. The landing carries ONE strong CTA — "Start a chat" leads to sign-up — with the rest as quiet links. The `AuthModal` is split screen. Login retains explicit routes such as projects; the default chat entry is a **pending New chat** (lazy, not in sidebar until first prompt) — `pendingChat` in `App.jsx` holds it, `handleChatChanged` saves on `topic`.
 
-- **`HeaderBar` / `LandingHeader`** — `fixed` on `isTourView` (`home`, `tour-themes`, legal) with auto-hide on scroll down (reappear on up or footer `IntersectionObserver`), `sticky` elsewhere. Wordmark `href="#/home"` vs `"#/chat"`, `AUTO/CLOUD` toggle hidden on tour (now in `Sidebar` top bar and `ChatView` composer), GitHub link, auth buttons. `isTourView` drives `pt-14` offset and `ParticleField` boost. For `view==="chat"` the global header is hidden and `ChatView`'s own header carries the left-nav `PanelLeft` and slides-panel toggle.
-- **`Home`** — the landing tour at `#/home`, the front door. For a visitor it
-   adds a slim auth bar (a single "Log in" link — the hero's one strong CTA is
-   "Start a chat", which routes to register) and the tour; for a signed-in user
-   the same page is the tour. Hero with the "the app does the bulk, you do the
-   final touches" framing and "Bulk by machine, polish by you", the pipeline as
-   a designed icon flow, how-it-works cards, a live theme carousel (reusing the
-   specimen renderer), a local-vs-cloud split, a capability grid and a footer
-   strip. Sections scroll-reveal on the shell keyframe via an IntersectionObserver;
-   reduced motion shows them immediately.
-- **`ParticleField`** — an ambient canvas dot-field behind the whole shell: a
-  fine stipple drifts on two-axis sine wander so it moves without the pointer,
-  and repels gently around it. Tuned as "drifting embers" — base opacity
-  0.16–0.40, accent-dot share 0.22, 150px repulsion — with a 1.5× opacity boost
-  on the login screen. Capped at 60fps, one static frame under
-  `prefers-reduced-motion`, no loop while the tab is hidden or a navigation
-  rail is focused, and nothing at all when a 2d context is unavailable.
+- **`HeaderBar` / `LandingHeader`** — `fixed` on `isTourView` (`home`, `tour-themes`, legal) with auto-hide on scroll down (reappear on up or footer `IntersectionObserver`), `sticky` elsewhere. Wordmark `href="#/home"` vs `"#/chat"`, `AUTO/CLOUD` toggle hidden on tour (now in `Sidebar` top bar and `ChatView` composer), GitHub link, auth buttons. `isTourView` drives the `pt-14` offset. For `view==="chat"` the global header is hidden and `ChatView`'s own header carries the left-nav `PanelLeft` and slides-panel toggle.
+- **`Home`** — the landing at `#/home`, the front door, the same page for a
+  visitor and a signed-in user. It tells how a deck is made in one scroll
+  (see *Landing scenes* below); its main button is the one ember action. The
+  dot field that once sat behind the whole shell was removed on 2026-11-28.
 - **`App.jsx` — the chat store and its cross-tab sync.** Chats live in
   localStorage keyed by account (`lib/chats.js`), persisted on every change and
   loaded at boot. Because a middle-clicked tab is a fresh load over the same
@@ -2586,52 +2574,65 @@ first paint flashes the wrong ground on every load.
 
 ### Landing scenes
 
-The landing is a run of pinned SCENES rather than a stack of blocks. A scene is
-a tall wrapper containing one `position: sticky` frame; the wrapper's height is
-a scroll budget, and `lib/scene.js` turns how much of it has been spent into a
-number every scene animates off. Vertical scroll is the only input, so a reader
-who does nothing but scroll still sees the whole product.
+Rebuilt 2026-11-29 for the Ember brand (roadmap F5). The landing is a run of
+scroll-driven scenes, each telling a step of how a deck is made:
+1. **Hero:** Anton and Instrument Serif lines rise in, with three real
+   slides fanned at the foot.
+2. **Plan scene:** a topic types itself, the outline lands, and a check mark
+   draws for the approval.
+3. **Cast scene:** outline cards heat to ember and cool into their slides,
+   which close into a fanned deck.
+4. **Theme scene:** one slide wipes through ten themes, with a heat line on
+   the wipe's edge.
+5. **Closing:** one line and the ember button.
 
-`position: sticky`, not a pinned GSAP timeline. A pin rewrites the document
-with spacer elements and takes ownership of the scroll, which breaks on resize,
-on zoom and under a touch fling; sticky is the browser doing the same job
-natively, and it needs no second code path for reduced motion because the
-position IS the scroll — there is no animation to disable.
+Scenes 5 to 7 of the plan (the editor, the export and the close) are still to
+come. The roadmap holds the plan.
 
-**Two constraints govern anything added here.**
+`lib/landingMotion.js` runs Lenis smooth scrolling and GSAP ScrollTrigger from
+one ticker, so both agree on where the page is. `useScrollScene(ref, build,
+deps)` runs a section's timeline in a GSAP context that is reverted on
+unmount. Leaving the page removes every pin and the smooth scroll.
 
-Nothing up a scene's ancestor chain may set an overflow property. `overflow-x:
-hidden` with `overflow-y: visible` is invalid CSS, so the browser promotes the
-visible axis to `auto`, and an element with `overflow-y: auto` is a scroll
-container — which is what sticky sticks to. The scenes then hold still relative
-to a box that is not the viewport, and the reader scrolls through blank page.
-Clipping the sticky FRAME itself is fine and is how the entry transforms are
-kept from widening the document.
+The earlier landing used CSS `position: sticky` instead of GSAP pins. Pins
+were thought to break on resize, zoom and touch flings. The scenes now need
+scrubbed timelines (typing, clip-path wipes, a deck closing up), which sticky
+alone cannot drive. The resize concern is met as follows:
+- ScrollTrigger re-measures on every window resize;
+- each scene's moving values are functions of layout read from
+  `offsetTop`/`offsetLeft`, which ignore transforms, with
+  `invalidateOnRefresh`;
+- a scene built after the ones above it (its slides arrived late) refreshes
+  every trigger.
 
-A pinned frame is exactly one viewport tall, so content taller than that is
-cut off. Where a scene's pinned and flowing layouts render the same DOM, the
-content's own height decides whether to pin (`useTooTall`) — which also catches
-a short desktop window that no breakpoint would. Where they are genuinely
-different content, as with the pipeline stacking into seven steps, measuring
-would oscillate and a media query decides instead (`useNarrow`).
+**Every scene's markup is authored in its finished state.** Motion only sets
+the starting states. A visitor with reduced motion, or a page whose script
+fails, still sees the whole story:
+- reduced motion makes no pins;
+- the topic shows in full and every slide is visible;
+- the theme scene becomes a grid of every theme.
+
+A pinned frame is one viewport tall, so a scene's content has to fit one. The
+cast grid's width is capped by the viewport height for that reason.
 
 ### Landing imagery
 
-`tools/landing.mjs` renders `decks/_public/landing/deck.yaml` across a chosen
-cast and commits the frames to `app/gallery/landing`, with a manifest carrying
-each frame's dimensions, its measured darkness and the slide-type count. The
-same reasoning as `app/gallery`: regenerating needs LibreOffice, Poppler and
-the theme fonts, which a container's first boot should not be asked for.
+The slides on the landing are **real compiled scenes drawn as SVG** by the
+editor's renderer (`sceneToSvg`), never screenshots. `npm run landing:scenes`
+(`tools/landing-scenes.mjs`) does three things:
+- compiles `decks/_public/landing/deck.yaml` with the V2 compiler in ten
+  showcase themes;
+- writes the scenes and the deck's outline to
+  `app/gallery/landing/scenes.json` (committed, about 100 kB), served from
+  `/api/landing/`;
+- skips a theme whose scenes need a stored asset, such as a plate
+  background, because asset routes are owner-checked and a visitor could not
+  load them.
 
-They are real renders because the page is a claim about what the renderer
-produces — a hand-drawn mockup of a slide is a claim about what someone hoped
-it produces, and the two drift the moment a layout changes. Darkness is
-measured off the painted pixels, never a palette token: `swiss-international`
-declares a white page and renders a near-black cover.
+The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 
-The pipeline scene is the exception and goes the other way: its seven panels
-are hand-written markup of the actual interface, so they use the app's own
-tokens, stay selectable and sharp at any zoom, and cost kilobytes.
+The older `tools/landing.mjs` raster frames (webp, gif, mp4) are no longer
+read by the page. The README still embeds its gifs.
 
 ## Multi-tenancy — what one account can reach
 

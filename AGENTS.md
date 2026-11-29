@@ -65,7 +65,7 @@ npm run preview decks/<slug>/out/deck.pptx  # .pptx -> PNGs + thumbs
 npm run forge -- new "<topic>" --research   # headless outline
 npm run forge -- generate <slug> --critic   # headless deck
 npm run fonts                               # install the 21 theme font families
-npm run brand | npm run landing | npm run searxng
+npm run brand | npm run landing:scenes | npm run searxng
 node tools/v2-types.mjs                     # regenerate types after a schema change
 ```
 

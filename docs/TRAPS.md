@@ -681,6 +681,13 @@ before concluding an endpoint is broken.
 
 ## Frontend
 
+**The preview pane's emulated resize does not fire `resize`.** Pinned GSAP
+scenes judged right after a viewport change in the pane look broken: the pin
+keeps its old height and width, and the page overflows sideways. That is the
+missing event, not the scenes. Dispatch
+`window.dispatchEvent(new Event("resize"))` before judging; a real window
+fires it, and ScrollTrigger re-measures.
+
 **Repeated control captions need region-scoped automation.** The editor's top-bar
 Slides button toggles the rail, while its sidebar Slides tab switches rail content.
 A global text match can hide the target being tested. Scope the selector to the

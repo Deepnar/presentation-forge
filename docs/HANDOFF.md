@@ -171,11 +171,21 @@ action and work in progress. The pages themselves are not rebuilt yet.
 A local sheet of the three directions and the marks is at
 `out/design/brand-directions.html` (not committed).
 
+Later on 2026-11-28, after the owner's "it looks brown" note:
+- the dot field is gone;
+- light mode is one paper ground with white cards;
+- primary buttons are ember.
+
+2026-11-29: the landing is rebuilt as scroll-driven scenes (hero, plan,
+cast, re-theme, close) on Lenis and GSAP ScrollTrigger. Its slides are real
+compiled scenes (`npm run landing:scenes`). Roadmap F5 → "The landing,
+rebuilt" lists what is left there.
+
 Next, in order:
-1. The scroll-driven landing: seven scenes, GSAP ScrollTrigger and Lenis,
-   with real compiler scenes as SVG.
-2. The rest of **F5**: the editor first. The add-slide menu's
-   discoverability and the owner's layout notes are recorded there. Everything content-quality is blocked on a model: the gateway is
+1. The rest of the landing: the editor and export scenes, and the hero's
+   pointer tilt.
+2. The rest of **F5**: the editor. The add-slide menu's discoverability and
+   the owner's layout notes are recorded there. Everything content-quality is blocked on a model: the gateway is
 down and local inference is off-limits while the owner's other work runs.
 
 Sandbox projects for checking: `p-304801890f356c9f861dac99` (imported
