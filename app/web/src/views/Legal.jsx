@@ -194,14 +194,33 @@ export function Terms() {
             invoice; the provider's records decide what you owe. Set a spending cap with your
             provider as the final backstop, and remove the key to stop Cloud requests.
           </p>
+          <p>
+            <strong>How many tokens a deck uses cannot be known in advance.</strong> Research,
+            retries, longer decks and the provider's own counting all change it, and a deck can
+            use more than Forge estimated. Forge is not responsible for what a provider charges.
+          </p>
         </Part>
-        <Part n={4} title="No warranty">
+        <Part n={4} title="Running Forge yourself">
+          <p>
+            You can download Forge and run it on your own computer or server, with a local AI
+            model or your own API key. On your own install, everything it uses is yours to
+            manage: model usage and its cost, your hardware, your data, your backups, and who
+            you let sign in.
+          </p>
+          <p>
+            Forge has no view of or control over a self-hosted install, and takes no
+            responsibility for its token use, its bills or its running costs. The same applies
+            when Forge is used as a plugin inside another assistant: that assistant's model, and
+            its terms, do the writing.
+          </p>
+        </Part>
+        <Part n={5} title="No warranty">
           <p>
             Forge is provided as it is, without warranty. Slides can contain mistakes; the final
             check is yours.
           </p>
         </Part>
-        <Part n={5} title="The code">
+        <Part n={6} title="The code">
           <p>
             Forge's code is open source under the MIT licence, on{" "}
             <a href={REPO} target="_blank" rel="noreferrer" className={link}>GitHub</a>.
