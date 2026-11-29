@@ -486,23 +486,6 @@ textarea:focus {
   transform: scale(0.98);
 }
 
-/* --------------------------------------------------------- scroll reveal */
-/* The landing's default entrance. An element starts displaced and lands when
-   it is observed; the class is applied by JS so that a browser with scripting
-   off shows the finished page rather than an invisible one. */
-.js-reveal .reveal {
-  opacity: 0;
-  transform: translateY(var(--reveal-y, 18px));
-  transition:
-    opacity var(--dur-slow) var(--ease-out-quint),
-    transform var(--dur-slow) var(--ease-out-quint);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.js-reveal .reveal.is-in {
-  opacity: 1;
-  transform: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -510,12 +493,6 @@ textarea:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  /* The reveal is an entrance, not a layout. Without this the elements keep
-     their displaced transform and the page renders visibly askew. */
-  .js-reveal .reveal {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -535,4 +512,25 @@ textarea:focus {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ------------------------------------------------------------------ landing */
+/* Outlined display type for the line that crosses a scene: present, never
+   louder than the slides in front of it. */
+.landing-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-line-strong);
+}
+.landing-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: var(--color-ember);
+  animation: landing-caret 1s steps(1) infinite;
+}
+@keyframes landing-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .landing-caret { animation: none; }
 }

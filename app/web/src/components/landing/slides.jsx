@@ -1,0 +1,37 @@
+import { useEffect, useMemo, useState } from "react";
+import { sceneToSvg } from "../../../../../packages/editor/scene-svg.js";
+import { ensureDeckFonts } from "../../fonts.js";
+
+// The landing deck compiled by the V2 compiler in each showcase theme
+// (tools/landing-scenes.mjs). Null until it and its fonts have loaded.
+export function useLandingScenes() {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/landing/scenes.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (json) => {
+        if (!json?.themes?.length) return;
+        // Draw with the theme's own faces, not a substitute that swaps later.
+        await ensureDeckFonts(json.themes.flatMap((t) => t.scenes)).catch(() => {});
+        if (live) setData(json);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return data;
+}
+
+// One compiled slide drawn as SVG, filling its container's width.
+export function SceneSlide({ scene, label, className = "", style }) {
+  const html = useMemo(() => (scene ? sceneToSvg(scene) : ""), [scene]);
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={`overflow-hidden rounded-[6px] bg-white shadow-[var(--shadow-slide)] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${className}`}
+      style={style}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
