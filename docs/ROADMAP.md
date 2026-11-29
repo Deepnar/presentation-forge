@@ -330,6 +330,30 @@ Decisions taken with this list, so nobody re-litigates them:
     third-party MCP is unconfirmed — re-check at the start. See
     [PRODUCTION.md §0.2](PRODUCTION.md).
 
+14. **[ ] R1 — The whole product, end to end, on a fast real model**
+    (owner, 2026-11-29). The GPU on this machine will be free soon. When
+    the owner says it is, serve a fast model locally and run the complete
+    product as a person would.
+    - **What to run, through the UI** and then once through the CLI:
+      1. topic → briefing → research → outline → approve → generate;
+      2. the deck lands in the editor;
+      3. the Assistant adds a run of slides (`followedBy`), rewrites one,
+         and changes one's layout, each approved;
+      4. a theme change keeps the edits;
+      5. write the report and the speaker script;
+      6. export the `.pptx`, the report `.docx` and the script `.docx`,
+         and open each.
+    - **What it settles:** the real-model checks owed by F2, F3 and F7. The
+      Assistant's tool calls, the add-slide runs, the report and the script
+      have only met a fake model so far.
+    - **What it records:** for every step, the time taken, any failure and
+      its recovery, retries, and tokens per role (`meterSummary()`).
+    - **What it does not settle:** content quality. That is still judged on
+      the model hosted users get (Auto, or a BYOK key; BLOCKED.md §1.1,
+      §2.1), and a local result is labelled local wherever it is reported.
+    - **Done when:** every step above completes on the real model without a
+      workaround, and each failure found is fixed or has its own entry.
+
 Operator items that no code removes — a provider key, SMTP, a domain and a
 host — stay in [`BLOCKED.md`](BLOCKED.md) §2.
 
@@ -543,6 +567,27 @@ Ownership is matched exactly. Covered by `test/account-delete-work.test.js`.
 - **The theme page is a live gallery:** every theme drawn on the same
   four slides, Light and Dark filters, and a theme view with its slides,
   colours and type.
+
+**Theme pictures from one neutral specimen** (owner, 2026-11-29). The
+theme page currently shows two different sample decks:
+- the landing's topic deck ("Green hydrogen"), compiled live;
+- for the ten painted themes, the older gallery pictures from another
+  deck ("The shape of an argument").
+
+A theme picture should show the design, not a topic. Wanted:
+- **One neutral specimen deck,** committed beside the landing deck, used
+  for every theme picture. Its slides carry neutral wording ("Title of
+  the presentation", "A short subtitle", "Three key figures", "Two
+  options compared") on the same slide types as now, so every theme is
+  judged on the same words.
+- **Every place that shows a theme draws from it:** the theme page's
+  cards and theme view, the app's theme gallery and pickers
+  (`ThemeMiniCard`, `ThemePicker`), and the sign-in panel.
+- **The painted themes rendered from the same specimen:** compile it, then
+  rasterise each slide to a small image once, so all 34 themes look
+  consistent and nothing ships megabytes of embedded backgrounds.
+- **The landing keeps its topic deck,** because there the topic is the
+  story.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
