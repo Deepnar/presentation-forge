@@ -506,6 +506,11 @@ Also landed on 2026-11-29:
   Privacy title had run past the edge. The theme tour dropped its YAML
   explanation and its internal ids.
 
+**Dark mode is neutral** (owner, 2026-11-29): the dark ground is `#191919`
+with neutral greys above it, instead of the warm charcoal `#14110E`. The
+brown read muddy beside the slides and dulled the ember. Light mode stays
+on warm paper.
+
 Left for the page-by-page rebuild, all signed-in screens:
 - the workspace;
 - chat;
