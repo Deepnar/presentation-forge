@@ -127,29 +127,31 @@
 /* Dark. Not an inversion of the light values — a separately chosen set, because
    a mathematically inverted slate reads muddy and the shadows stop existing.
    On a dark ground, elevation comes from a lighter surface and a hairline top
-   highlight; the drop shadow only deepens the separation. */
+   highlight; the drop shadow only deepens the separation.
+   Neutral greys, not warm charcoal (2026-11-29): the brown ground read muddy
+   beside the slides and dulled the ember, which needs a quiet ground to glow. */
 [data-theme="dark"] {
-  --color-base: #14110E;
-  --color-sunken: #100E0B;
-  --color-panel: #1C1814;
-  --color-raised: #241F1A;
-  --color-prompt: #1C1814;
-  --color-hover: #2A241E;
-  --color-field: #120F0C;
+  --color-base: #191919;
+  --color-sunken: #141414;
+  --color-panel: #202020;
+  --color-raised: #272727;
+  --color-prompt: #202020;
+  --color-hover: #2C2C2C;
+  --color-field: #161616;
 
-  --color-line: #2E2822;
-  --color-line-strong: #433A31;
+  --color-line: #303030;
+  --color-line-strong: #444444;
 
-  --color-fg: #F3ECE2;
-  --color-fg-muted: #B9AFA2;
-  --color-fg-faint: #978C7F;
+  --color-fg: #F2F0ED;
+  --color-fg-muted: #B5B2AD;
+  --color-fg-faint: #9A9792;
 
-  --color-accent: #F3ECE2;
-  --color-accent-hi: #FFFAF2;
-  --color-accent-dim: #3A322A;
-  --color-accent-tint: #2A241E;
-  --color-accent-glow: rgba(243, 236, 226, 0.10);
-  --color-on-accent: #14110E;
+  --color-accent: #F2F0ED;
+  --color-accent-hi: #FFFFFF;
+  --color-accent-dim: #3A3A3A;
+  --color-accent-tint: #2C2C2C;
+  --color-accent-glow: rgba(242, 240, 237, 0.10);
+  --color-on-accent: #191919;
 
   --color-ember-ink: #FF6A2E;
   --color-ember-glow: rgba(255, 91, 31, 0.24);
@@ -157,7 +159,7 @@
   --color-amber: #FBBF24;
   --color-danger: #F87171;
   --color-success: #34D399;
-  --color-on-danger: #14110E;
+  --color-on-danger: #191919;
   --color-overlay: rgba(0, 0, 0, 0.65);
 
   --shadow-card:

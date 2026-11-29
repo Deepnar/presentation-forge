@@ -62,7 +62,7 @@ export function AppearanceSection() {
 
 function ModeSwatch({ mode }) {
   const light = { page: "#F7F3EC", panel: "#FFFFFF", line: "#E8E1D5", ink: "#1A1612" };
-  const dark = { page: "#14110E", panel: "#1C1814", line: "#2E2822", ink: "#F3ECE2" };
+  const dark = { page: "#191919", panel: "#202020", line: "#303030", ink: "#F2F0ED" };
   const bar = (p, key) => (
     <span key={key} className="flex-1 overflow-hidden rounded-[3px]" style={{ background: p.page, boxShadow: `inset 0 0 0 1px ${p.line}` }}>
       <span className="block h-1/2 w-full" style={{ background: p.panel }} />
