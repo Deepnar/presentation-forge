@@ -122,6 +122,18 @@ point at it without creating a broken or misleading payment link.
 
 ---
 
+### 2.6 Local inference waits for the GPU
+
+**Blocks:** roadmap **R1**, the end-to-end run of the whole product on a
+fast real model, and with it the real-model checks owed by F2, F3 and F7.
+
+The machine's GPU is in use for other work, so local model runs stay off
+until the owner says it is free (expected soon, as of 2026-11-29). R1
+settles whether everything works on a real model. It does not settle
+content quality, which is still judged on the hosted model (§1.1, §2.1).
+
+**Who unblocks it:** the owner, by saying the GPU is free.
+
 ## 3. Decisions — nobody should make these alone
 
 ### Current V2 state: J6-3 Sources inspector accepted
