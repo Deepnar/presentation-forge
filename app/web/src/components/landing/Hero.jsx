@@ -3,11 +3,13 @@ import { useScrollScene } from "../../lib/landingMotion.js";
 import { SceneSlide } from "./slides.jsx";
 import { CTA } from "./parts.jsx";
 
-// Three slides fanned at the foot of the hero, as if just drawn from the fire.
+// Three slides fanned under the headline, as if just drawn from the fire.
+// Placed as fractions of the fan's own box, so the fan keeps its shape at
+// any width instead of spilling past the edge of a narrow window.
 const FAN = [
-  { rotate: "-8deg", x: "-118%", y: "16%" },
-  { rotate: "0deg", x: "-50%", y: "0%" },
-  { rotate: "8deg", x: "18%", y: "16%" },
+  { left: "3%", top: "16%", rotate: "-8deg" },
+  { left: "32%", top: "0%", rotate: "0deg" },
+  { left: "61%", top: "16%", rotate: "8deg" },
 ];
 
 export default function Hero({ slides, start, startLabel, onBrowseThemes }) {
@@ -23,8 +25,28 @@ export default function Hero({ slides, start, startLabel, onBrowseThemes }) {
       .to("[data-line=b]", { xPercent: 12, ease: "none" }, 0);
   }, []);
 
+  useScrollScene(ref, (gsap, _ST, section) => {
+    // The fan leans toward a mouse pointer; touch has none to follow.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      const tilt = section.querySelector("[data-tilt]");
+      gsap.set(tilt, { transformPerspective: 1400 });
+      const rx = gsap.quickTo(tilt, "rotationX", { duration: 0.8, ease: "power3.out" });
+      const ry = gsap.quickTo(tilt, "rotationY", { duration: 0.8, ease: "power3.out" });
+      const move = (e) => {
+        const r = section.getBoundingClientRect();
+        ry(((e.clientX - r.left) / r.width - 0.5) * 12);
+        rx(((e.clientY - r.top) / r.height - 0.5) * -8);
+      };
+      const leave = () => { rx(0); ry(0); };
+      section.addEventListener("pointermove", move);
+      section.addEventListener("pointerleave", leave);
+      // The context reverts tweens, not listeners.
+      return () => { section.removeEventListener("pointermove", move); section.removeEventListener("pointerleave", leave); };
+    }
+  }, [!!slides]);
+
   useScrollScene(ref, (gsap) => {
-    gsap.from("[data-fan] > *", { y: 220, opacity: 0, duration: 1.3, ease: "expo.out", delay: 0.2, stagger: 0.1 });
+    gsap.from("[data-tilt] > *", { y: 220, opacity: 0, duration: 1.3, ease: "expo.out", delay: 0.2, stagger: 0.1 });
     gsap.to("[data-fan]", {
       y: -140, scale: 1.06, ease: "none",
       scrollTrigger: { trigger: ref.current, start: "top top", end: "bottom top", scrub: true },
@@ -32,7 +54,9 @@ export default function Hero({ slides, start, startLabel, onBrowseThemes }) {
   }, [!!slides]);
 
   return (
-    <section ref={ref} className="relative flex min-h-[100svh] flex-col overflow-hidden px-5 pt-[12vh] sm:px-8">
+    // Full height only in landscape: in a tall, narrow window it left a
+    // screen of empty paper between the words and the slides.
+    <section ref={ref} className="relative flex flex-col overflow-hidden px-5 pt-[10vh] landscape:min-h-[100svh] sm:px-8">
       <div className="mx-auto w-full max-w-7xl">
         <h1 className="text-fg">
           <span data-line="a" className="block overflow-hidden pb-[0.04em]">
@@ -58,18 +82,22 @@ export default function Hero({ slides, start, startLabel, onBrowseThemes }) {
         </div>
       </div>
 
-      <div data-fan aria-hidden className="pointer-events-none relative mx-auto mt-auto h-[34vh] w-full max-w-7xl sm:h-[40vh]">
-        {slides?.slice(0, 3).map((scene, i) => (
-          <div
-            key={scene.id}
-            className="absolute left-1/2 top-[18%] w-[46vw] max-w-[460px] sm:w-[30vw]"
-            style={{ translate: `${FAN[i].x} ${FAN[i].y}`, rotate: FAN[i].rotate, zIndex: i === 1 ? 2 : 1 }}
-          >
-            <SceneSlide scene={scene} />
-            {/* The fresh edge: still hot where it left the fire. */}
-            <div className="absolute inset-x-0 -bottom-px h-[5px] rounded-b-[6px] bg-ember shadow-[0_0_24px_6px_var(--color-ember-glow)]" />
+      <div className="flex flex-1 items-center justify-center pb-12 pt-14">
+        <div data-fan aria-hidden className="pointer-events-none relative aspect-[100/30] w-full max-w-[1180px]">
+          <div data-tilt className="absolute inset-0">
+            {slides?.slice(0, 3).map((scene, i) => (
+              <div
+                key={scene.id}
+                className="absolute w-[36%]"
+                style={{ left: FAN[i].left, top: FAN[i].top, rotate: FAN[i].rotate, zIndex: i === 1 ? 2 : 1 }}
+              >
+                <SceneSlide scene={scene} />
+                {/* The fresh edge: still hot where it left the fire. */}
+                <div className="absolute inset-x-0 -bottom-px h-[5px] rounded-b-[6px] bg-ember shadow-[0_0_24px_6px_var(--color-ember-glow)]" />
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     </section>
   );
