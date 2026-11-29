@@ -165,7 +165,7 @@ and `docs/design/before-audit.md` measures and describes Forge's own pages
 (screenshots in `out/evidence/f5-before/`, not committed). The owner asked
 for a brand identity of our own and is open to changing the whole look.
 2026-11-28: the brand is **Ember** (roadmap F5 → "The direction is Ember"):
-the hot-edge slide mark, favicons and wordmarks are in `app/web/public/`,
+the mark (now the owner's folded-page F, 2026-11-29), favicons and wordmarks are in `app/web/public/`,
 and the shell tokens and fonts are warm with ember reserved for the primary
 action and work in progress. The pages themselves are not rebuilt yet.
 A local sheet of the three directions and the marks is at
@@ -181,9 +181,13 @@ cast, re-theme, close) on Lenis and GSAP ScrollTrigger. Its slides are real
 compiled scenes (`npm run landing:scenes`). Roadmap F5 → "The landing,
 rebuilt" lists what is left there.
 
+Later on 2026-11-29: the landing gained the editor and export scenes and
+the hero tilt. The mark became the folded-page F, with an Anton lockup in
+the header and sidebar. The footer is the forge floor.
+
 Next, in order:
-1. The rest of the landing: the editor and export scenes, and the hero's
-   pointer tilt.
+1. The other public pages (legal, docs, usage, theme tour) in the Ember
+   type and shapes.
 2. The rest of **F5**: the editor. The add-slide menu's discoverability and
    the owner's layout notes are recorded there. Everything content-quality is blocked on a model: the gateway is
 down and local inference is off-limits while the owner's other work runs.

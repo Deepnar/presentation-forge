@@ -681,6 +681,15 @@ before concluding an endpoint is broken.
 
 ## Frontend
 
+**GSAP pins inside React need a wrapper React owns, and page-order
+triggers.** A pin moves its element into a spacer. If a sibling component
+renders late, React inserts it before a node that is no longer its child:
+`insertBefore` throws and the whole tree unmounts, which shows as a blank
+page. Wrap each pinned component in a plain `div`. ScrollTrigger also
+measures triggers in creation order. A pin created after the pins below
+it is measured last and overlaps them unless the triggers are sorted into
+document order before `refresh()` (`lib/landingMotion.js`).
+
 **The preview pane's emulated resize does not fire `resize`.** Pinned GSAP
 scenes judged right after a viewport change in the pane look broken: the pin
 keeps its old height and width, and the page overflows sideways. That is the

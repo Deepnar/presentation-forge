@@ -2584,10 +2584,20 @@ scroll-driven scenes, each telling a step of how a deck is made:
    which close into a fanned deck.
 4. **Theme scene:** one slide wipes through ten themes, with a heat line on
    the wipe's edge.
-5. **Closing:** one line and the ember button.
+5. **Editor scene:** the headline is selected and restyled, as an edit to a
+   copy of the compiled scene.
+6. **Export scene:** the three files fly out of the deck.
+7. **Closing:** one line and the ember button.
 
-Scenes 5 to 7 of the plan (the editor, the export and the close) are still to
-come. The roadmap holds the plan.
+**Two rules keep pins and React apart:**
+- **Every pinned scene sits in a wrapper `div` that `Home` owns.** A pin
+  moves its section into a spacer element. Without the wrapper, React
+  inserting a scene that rendered late (its slides arrived) looks for a
+  sibling that has moved, and the page unmounts.
+- **`useScrollScene` sorts every trigger into page order before it
+  re-measures.** ScrollTrigger measures in creation order, so a scene
+  built late would otherwise be measured after the scenes below it, and
+  the two would pin over each other.
 
 `lib/landingMotion.js` runs Lenis smooth scrolling and GSAP ScrollTrigger from
 one ticker, so both agree on where the page is. `useScrollScene(ref, build,
