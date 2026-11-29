@@ -461,6 +461,31 @@ rebuild, starting with the landing, then the editor.
 > on the unscaled frame. Any later stage colour must be checked with a
 > paper-coloured slide on it.
 
+**The landing, rebuilt** (2026-11-29; owner: the old scenes were fine but
+not awe-inspiring). Done:
+- the hero;
+- scenes 1–4: topic to outline, the approval, cards casting into slides,
+  one slide through ten themes;
+- a closing line.
+
+All of it runs on Lenis and GSAP ScrollTrigger, and the slides are real
+compiled scenes from `npm run landing:scenes`. Checked in the sandbox in
+light and dark, at 1440 and 375 wide, with reduced motion, and on leaving
+the page.
+
+Left on the landing:
+- **Scene 5:** the view zooms into the editor, a toolbar rises, a word
+  changes size and font.
+- **Scene 6:** the deck splits into `.pptx`, the report `.docx` and the
+  speaker script.
+- **A cursor-reactive touch on the hero:** the slides tilt toward the
+  pointer.
+- **A look on a real phone:** touch flings under pins have only been
+  checked in emulation.
+
+ARCHITECTURE → *Landing scenes* has how it is built. The editor rebuild
+follows.
+
 **The editor's final model is Canva's** (owner, 2026-11-16): "genuinely
 good and much, much better than any, and accessible" — that is the bar
 for how editing works, not only how it looks. First consequence: the text
