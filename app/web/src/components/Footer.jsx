@@ -1,9 +1,11 @@
 import { BrandLockup, FORGE_PATH } from "./Brand.jsx";
 
+const REPO = "https://github.com/Deepnar/presentation-forge";
 const COLUMNS = [
   { title: "Product", links: [["How it works", "#/home"], ["Themes", "#/tour-themes"], ["Your workspace", "#/projects"]] },
-  { title: "Resources", links: [["Docs", "#/docs"], ["Usage and limits", "#/usage"], ["Source on GitHub", "https://github.com/Deepnar/presentation-forge"]] },
-  { title: "Legal", links: [["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Contact", "#/contact"]] },
+  { title: "Help", links: [["Guide", "#/docs"], ["Usage and limits", "#/usage"], ["Contact", "#/contact"]] },
+  { title: "Legal", links: [["Privacy", "#/privacy"], ["Terms", "#/terms"]] },
+  { title: "Open source", links: [["Source on GitHub", REPO], ["Report a problem", `${REPO}/issues/new`]] },
 ];
 
 // The forge floor: charcoal in both modes, the brand at the top and a
@@ -22,7 +24,7 @@ export default function Footer() {
               to edit.
             </p>
           </div>
-          <nav className="grid grid-cols-2 gap-8 sm:grid-cols-3" aria-label="Footer">
+          <nav className="grid grid-cols-2 gap-8 sm:grid-cols-4" aria-label="Footer">
             {COLUMNS.map((c) => (
               <div key={c.title}>
                 <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-fg-faint">{c.title}</div>
