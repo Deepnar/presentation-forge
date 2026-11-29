@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { SearchIcon } from "../components/icons.jsx";
 import Footer from "../components/Footer.jsx";
+import { CTA } from "../components/landing/parts.jsx";
 
 export default function TourThemes({ onAuth, authed = false }) {
   const [themes, setThemes] = useState(null);
@@ -18,40 +19,40 @@ export default function TourThemes({ onAuth, authed = false }) {
 
   return (
     <div className="min-h-full">
-      {/* light hero band */}
-      <div className="border-b border-line bg-base px-6 py-10 sm:px-10 sm:py-14">
-        <div className="mx-auto max-w-6xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-sunken px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            {themes?.length ?? "\u2014"} design languages
+      <div className="px-5 pb-12 pt-16 sm:px-8 sm:pt-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-ember-ink">
+            {themes?.length ?? "\u2014"} themes
           </div>
-          <h1 className="mt-4 max-w-2xl text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.03em] text-fg sm:text-[3.2rem]">
-            Every deck gets its own <span className="bg-gradient-to-r from-[#1A1612] to-black bg-clip-text text-transparent">design language.</span>
+          <h1 className="mt-4 text-fg">
+            <span className="block font-display uppercase leading-[0.92]" style={{ fontSize: "clamp(2.6rem, 8vw, 6.5rem)" }}>Every design.</span>
+            <span className="block font-voice italic leading-[1] text-ember-ink" style={{ fontSize: "clamp(2.4rem, 7vw, 5.6rem)" }}>the same words.</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-fg-muted">
-            One YAML file per theme — <em className="text-fg">tokens</em> drive the renderer, <em className="text-fg">voice</em> steers the model. No overlap, no hex leaking into prompts. Each card below is drawn live from the theme’s own values.
+          <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-fg-muted">
+            Each theme owns its colours, type and layout. Pick one, change it any time, and the
+            whole deck is laid out again around what you wrote.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <a href={authed ? "#/themes" : "#/home"} onClick={authed ? undefined : (e) => { e.preventDefault(); onAuth?.("register"); }} className="rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-on-accent hover:bg-accent-hi">
-              {authed ? "Open app gallery" : "Start a chat to use these"}
-            </a>
-            <a href="#/home" className="rounded-full border border-line bg-panel px-4 py-2 text-[13px] font-medium text-fg-muted hover:bg-hover hover:text-fg">Back to tour</a>
-          </div>
-          <div className="relative mt-8 max-w-sm">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by vibe or name…"
-              className="w-full rounded-full border border-line bg-panel py-2 pl-9 pr-3 text-[14px] text-fg outline-none placeholder:text-fg-faint focus:border-accent"
-            />
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {authed
+              ? <CTA onClick={() => { window.location.hash = "#/themes"; }}>Choose your default</CTA>
+              : <CTA onClick={() => onAuth?.("register")}>Start free</CTA>}
+            <div className="relative w-full max-w-xs">
+              <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Editorial, dark, playful"
+                aria-label="Search themes"
+                className="w-full rounded-pill border border-line-strong bg-panel py-3 pl-10 pr-4 text-[14px] text-fg outline-none placeholder:text-fg-faint focus:border-ember"
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* gallery — light, full height */}
-      <div className="bg-base px-6 pb-32 sm:px-10">
-        <div className="mx-auto max-w-6xl">
+      <div className="px-5 pb-28 sm:px-8">
+        <div className="mx-auto max-w-7xl">
           {themes === null && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[300px] rounded-2xl bg-sunken skeleton" />)}
@@ -66,9 +67,6 @@ export default function TourThemes({ onAuth, authed = false }) {
             {filtered?.map((t) => (
               <MarketingThemeCard key={t.name} theme={t} onAuth={onAuth} authed={authed} />
             ))}
-          </div>
-          <div className="mt-10 text-center text-[12px] text-fg-faint">
-            The app’s gallery at <a href="#/themes" className="text-fg-muted hover:text-fg underline"> #/themes</a> lets you set your default — your next deck starts there.
           </div>
         </div>
       </div>
@@ -102,19 +100,15 @@ function MarketingThemeCard({ theme, onAuth, authed }) {
         )}
       </div>
       <div className="flex flex-1 flex-col border-t border-line p-5">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-[15px] font-semibold text-fg">{theme.label}</div>
-          <code className="font-mono text-[10px] text-fg-faint">{theme.name}</code>
-        </div>
-        {theme.summary && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-fg-muted">{theme.summary}</p>}
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <div className="flex gap-1">
-            {[p.bg, p.surface, p.ink, p.accent, p.accent_alt].filter(Boolean).slice(0, 5).map((c, i) => (
-              <span key={`${c}-${i}`} className="h-4 w-4 rounded-[3px] ring-1 ring-line" style={{ background: c }} />
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[17px] font-medium text-fg">{theme.label}</div>
+          <div className="flex shrink-0 gap-1" aria-hidden="true">
+            {[p.bg, p.ink, p.accent, p.accent_alt].filter(Boolean).slice(0, 4).map((c, i) => (
+              <span key={`${c}-${i}`} className="h-3.5 w-3.5 rounded-full ring-1 ring-line" style={{ background: c }} />
             ))}
           </div>
-          <span className="truncate font-mono text-[11px] text-fg-faint">{theme.fonts.heading} / {theme.fonts.body}</span>
         </div>
+        {theme.summary && <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-fg-muted">{theme.summary}</p>}
       </div>
     </>
   );

@@ -4,41 +4,49 @@ import { api } from "../api.js";
 import RetentionNotice from "../components/RetentionNotice.jsx";
 import Footer from "../components/Footer.jsx";
 
+const PAGES = [
+  ["Privacy", "#/privacy", "Privacy Policy"],
+  ["Terms", "#/terms", "Terms of Service"],
+  ["Contact", "#/contact", "Contact"],
+  ["Docs", "#/docs", "Documentation"],
+  ["Usage and limits", "#/usage", "API usage & limits"],
+  ["Themes", "#/tour-themes", null],
+];
+
+// The frame every reference page shares: an Anton title sized to fit a
+// phone, a short side list of the other pages, then the page's own text.
 function FullShell({ eyebrow, title, subtitle, children, aside }) {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-base">
-      <div className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-8 sm:px-10 sm:py-12">
-        <div className="flex items-center gap-2 text-[12px] text-fg-faint [&>a]:py-1">
-          <a href="#/home" className="hover:text-fg">Tour</a>
-          <span>›</span>
-          <span className="text-fg">{title}</span>
+      <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-12 sm:px-8 sm:pt-16">
+        <div className="max-w-4xl">
+          <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-ember-ink">{eyebrow}</div>
+          <h1 className="mt-4 break-words font-display uppercase leading-[0.92] text-fg" style={{ fontSize: "clamp(2.4rem, 8vw, 5.5rem)" }}>{title}</h1>
+          {subtitle && <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-fg-muted">{subtitle}</p>}
         </div>
-        <div className="mt-8 grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
           <aside className="hidden lg:block">
-            <div className="sticky top-20 space-y-6">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-faint">On this page</div>
-                <div className="mt-3 flex flex-col gap-0 [&>a]:py-1 [&>button]:py-1 text-[13px]">
-                  <a href="#/privacy" className={`hover:text-fg ${title === "Privacy Policy" ? "text-accent font-medium" : "text-fg-muted"}`}>Privacy</a>
-                  <a href="#/terms" className={`hover:text-fg ${title === "Terms of Service" ? "text-accent font-medium" : "text-fg-muted"}`}>Terms</a>
-                  <a href="#/contact" className={`hover:text-fg ${title === "Contact" ? "text-accent font-medium" : "text-fg-muted"}`}>Contact</a>
-                  <a href="#/docs" className={`hover:text-fg ${title === "Documentation" ? "text-accent font-medium" : "text-fg-muted"}`}>Docs</a>
-                  <a href="#/usage" className={`hover:text-fg ${title === "API usage & limits" ? "text-accent font-medium" : "text-fg-muted"}`}>API usage</a>
-                  <a href="#/tour-themes" className="hover:text-fg text-fg-muted">Themes showcase</a>
-                </div>
-              </div>
+            <nav className="sticky top-24 space-y-6" aria-label="Reference pages">
+              <ul className="space-y-1 border-l border-line">
+                {PAGES.map(([label, href, pageTitle]) => {
+                  const on = pageTitle === title;
+                  return (
+                    <li key={href}>
+                      <a
+                        href={href}
+                        aria-current={on ? "page" : undefined}
+                        className={`-ml-px block border-l-2 py-1.5 pl-4 text-[15px] transition-colors ${on ? "border-ember font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}
+                      >
+                        {label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
               {aside}
-            </div>
+            </nav>
           </aside>
-          <article className="min-w-0">
-            <div className="max-w-3xl">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">{eyebrow}</div>
-              <h1 className="mt-3 text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.03em] text-fg sm:text-[3rem]">{title}</h1>
-              {subtitle && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-fg-muted">{subtitle}</p>}
-              <div className="mt-6 h-px bg-line" />
-            </div>
-            <div className="mt-8 max-w-3xl text-[15px] leading-relaxed text-fg">{children}</div>
-          </article>
+          <article className="min-w-0 max-w-3xl text-[16px] leading-relaxed text-fg">{children}</article>
         </div>
       </div>
       <Footer />
