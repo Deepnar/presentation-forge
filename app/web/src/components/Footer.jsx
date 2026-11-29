@@ -1,43 +1,66 @@
+import { BrandLockup, FORGE_PATH } from "./Brand.jsx";
+
+const COLUMNS = [
+  { title: "Product", links: [["How it works", "#/home"], ["Themes", "#/tour-themes"], ["Your workspace", "#/projects"]] },
+  { title: "Resources", links: [["Docs", "#/docs"], ["Usage and limits", "#/usage"], ["Source on GitHub", "https://github.com/Deepnar/presentation-forge"]] },
+  { title: "Legal", links: [["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Contact", "#/contact"]] },
+];
+
+// The forge floor: charcoal in both modes, the brand at the top and a
+// FORGE as wide as the page at the bottom, glowing where it meets the floor.
 export default function Footer() {
   return (
-    <footer className="w-full border-t border-line bg-panel">
-      <div className="mx-auto max-w-[1440px] px-6 py-8 sm:px-10">
-        <div className="grid grid-cols-2 gap-8 text-[13px] sm:grid-cols-4">
+    <footer data-theme="dark" className="relative w-full overflow-hidden border-t border-line bg-base text-fg">
+      <div className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
           <div>
-            <div className="text-[12px] font-semibold tracking-tight">Product</div>
-            <div className="mt-2 flex flex-col gap-0 [&>a]:py-1 [&>button]:py-1 text-fg-muted">
-              <a href="#/home" className="hover:text-fg">Tour</a>
-              <a href="#/tour-themes" className="hover:text-fg">Themes</a>
-              <a href="https://github.com/Deepnar/presentation-forge" target="_blank" rel="noreferrer" className="hover:text-fg">GitHub</a>
-              <a href="#/usage" className="hover:text-fg">API usage</a>
-            </div>
+            <a href="#/home" className="inline-flex" aria-label="Presentation Forge home">
+              <BrandLockup markClass="h-10 w-10" wordClass="h-[21px]" />
+            </a>
+            <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-fg-muted">
+              Bring a topic; leave with a deck, its report and a speaker script, every slide yours
+              to edit.
+            </p>
           </div>
-          <div>
-            <div className="text-[12px] font-semibold tracking-tight">Resources</div>
-            <div className="mt-2 flex flex-col gap-0 [&>a]:py-1 [&>button]:py-1 text-fg-muted">
-              <a href="#/docs" className="hover:text-fg">Docs</a>
-              <a href="#/home" className="hover:text-fg">How it works</a>
-              <a href="#/usage" className="hover:text-fg">Usage & limits</a>
-            </div>
-          </div>
-          <div>
-            <div className="text-[12px] font-semibold tracking-tight">Legal</div>
-            <div className="mt-2 flex flex-col gap-0 [&>a]:py-1 [&>button]:py-1 text-fg-muted">
-              <a href="#/privacy" className="hover:text-fg">Privacy</a>
-              <a href="#/terms" className="hover:text-fg">Terms</a>
-              <a href="#/contact" className="hover:text-fg">Contact</a>
-            </div>
-          </div>
-          <div>
-            <div className="text-[12px] font-semibold tracking-tight">Presentation Forge</div>
-            <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">Hosted decks, fast generation, your data stays yours. Cloud when you need it.</p>
-          </div>
+          <nav className="grid grid-cols-2 gap-8 sm:grid-cols-3" aria-label="Footer">
+            {COLUMNS.map((c) => (
+              <div key={c.title}>
+                <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-fg-faint">{c.title}</div>
+                <ul className="mt-4 space-y-2.5">
+                  {c.links.map(([label, href]) => (
+                    <li key={label}>
+                      <a
+                        href={href}
+                        {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                        className="text-[15px] text-fg-muted transition-colors hover:text-ember-ink"
+                      >
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-        <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-[12px] text-fg-faint sm:flex-row">
-          <span>© {new Date().getFullYear()} Presentation Forge. MIT for code.</span>
-          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" /> All systems operational</span>
+
+        <div className="mt-16 flex flex-col gap-2 border-t border-line pt-6 text-[13px] text-fg-faint sm:flex-row sm:justify-between">
+          <span>© {new Date().getFullYear()} Presentation Forge</span>
+          <span>Code under the MIT licence</span>
         </div>
       </div>
+
+      <svg aria-hidden="true" viewBox="0 0 238 86" className="mt-10 block w-full translate-y-[14%] px-3 sm:px-6" preserveAspectRatio="xMidYMax meet">
+        <defs>
+          <linearGradient id="footer-heat" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--color-raised)" }} />
+            <stop offset="0.55" style={{ stopColor: "var(--color-raised)" }} />
+            <stop offset="0.82" style={{ stopColor: "#7A2D16" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-ember)" }} />
+          </linearGradient>
+        </defs>
+        <path d={FORGE_PATH} fill="url(#footer-heat)" />
+      </svg>
     </footer>
   );
 }
