@@ -399,11 +399,20 @@ forge metaphor is carried by **process, not pictures**:
   one primary action and for "Forge is working": a generating slide glows
   and cools to its theme colours when done. Not for decoration. A
   left-to-right cooling gradient is the only gradient in the brand.
-- **The mark is a slide, not a flame**: a slide outline whose lower edge
-  still glows. It was chosen over an F of three slide strips (a letter, not
-  obviously slides) and a cooling ingot (a gradient blurs at 16px). No
-  flames, sparks, anvils or hammers, which read as kitsch, gaming or
-  barbecue.
+- **The mark is a folded page that forms an F** (it reads as a P too, for
+  Presentation). Its lower stroke is molten, gold at the tip cooling to
+  deep red and then ink; the corner is turned back like a page. It sits on
+  a paper tile.
+  - The owner chose it on 2026-11-29 from an image-generated reference,
+    over earlier hot-edge slide and slide-deck marks.
+  - It is traced into `app/web/public/logo.svg` with real gradients, so it
+    stays sharp at every size.
+  - It sits beside FORGE in Anton (`components/Brand.jsx`).
+  - Heat belongs to the mark and to work in progress. Decoration still
+    gets no flames, anvils or hammers.
+- **Trademark check before public launch.** A generated mark can echo an
+  existing one. Before the hosted product is public, run a reverse image
+  search and a trademark search for a folded-page F or P.
 - **The words use it once.** "Forge a deck" is the verb, with no puns
   elsewhere.
 - **The landing tells the process by scroll** (after landonorris.com's
@@ -473,15 +482,25 @@ compiled scenes from `npm run landing:scenes`. Checked in the sandbox in
 light and dark, at 1440 and 375 wide, with reduced motion, and on leaving
 the page.
 
-Left on the landing:
-- **Scene 5:** the view zooms into the editor, a toolbar rises, a word
-  changes size and font.
-- **Scene 6:** the deck splits into `.pptx`, the report `.docx` and the
-  speaker script.
-- **A cursor-reactive touch on the hero:** the slides tilt toward the
-  pointer.
-- **A look on a real phone:** touch flings under pins have only been
-  checked in emulation.
+Landed later on 2026-11-29:
+- **The editor scene:** the headline is selected and restyled, as a real
+  edit to a copy of the compiled scene.
+- **The export scene:** the `.pptx` deck, the `.docx` report and the
+  `.docx` speaker script fly out of the deck.
+- **Pointer tilt** on the hero fan.
+- **The narrow-window fix:** the hero is full height only in landscape,
+  and the fan is laid out in its own box.
+- **The footer rebuilt as the forge floor:** charcoal, with a page-wide
+  FORGE glowing at the bottom. Its hard-coded "All systems operational"
+  was removed: it checked nothing.
+
+Left on the landing: a look on a real phone. Touch flings under pins have
+only been checked in emulation.
+
+Left on the other public pages: they still carry the old type and shapes.
+On a phone the Privacy page's title runs past the right edge. That page,
+Terms, Contact, Docs, Usage and the theme tour are part of the
+page-by-page rebuild.
 
 ARCHITECTURE → *Landing scenes* has how it is built. The editor rebuild
 follows.
