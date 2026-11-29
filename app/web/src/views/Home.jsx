@@ -41,7 +41,7 @@ export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authCo
       <div><ThemeScene themes={data?.themes} themeCount={themeCount} onBrowseThemes={onBrowseThemes} /></div>
       <div><EditorScene slides={showcase} /></div>
       <div><ExportScene slides={showcase} /></div>
-      <Closing start={start} startLabel={startLabel} user={user} authConfig={authConfig} onAuth={onAuth} />
+      <div><Closing start={start} startLabel={startLabel} user={user} authConfig={authConfig} onAuth={onAuth} /></div>
       <Footer />
     </div>
   );
@@ -49,14 +49,17 @@ export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authCo
 
 function Closing({ start, startLabel, user, authConfig, onAuth }) {
   const ref = useRef(null);
-  // The two lines arrive from opposite sides as the section comes up.
-  useScrollScene(ref, (gsap) => {
-    gsap.timeline({ scrollTrigger: { trigger: ref.current, start: "top bottom", end: "center center", scrub: true } })
+  // The two lines arrive from opposite sides as the section comes up; then
+  // the section holds for a moment, so the button can be reached before the
+  // footer arrives.
+  useScrollScene(ref, (gsap, ScrollTrigger, section) => {
+    gsap.timeline({ scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: true } })
       .from("[data-from='left']", { xPercent: -35, ease: "none" }, 0)
       .from("[data-from='right']", { xPercent: 35, ease: "none" }, 0);
+    ScrollTrigger.create({ trigger: section, start: "top top", end: "+=75%", pin: true });
   }, []);
   return (
-    <section ref={ref} className="overflow-hidden px-5 py-28 text-center sm:px-8 sm:py-40">
+    <section ref={ref} className="flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-5 py-28 text-center sm:px-8">
       <h2 className="text-fg">
         <span data-from="left" className="block font-display uppercase leading-[0.9]" style={{ fontSize: "clamp(3rem, 12vw, 12rem)" }}>Forge a deck</span>
         <span data-from="right" className="block font-voice italic leading-[1] text-ember-ink" style={{ fontSize: "clamp(2.6rem, 9vw, 9rem)" }}>this afternoon.</span>
