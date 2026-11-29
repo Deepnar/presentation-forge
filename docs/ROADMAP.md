@@ -497,10 +497,21 @@ Landed later on 2026-11-29:
 Left on the landing: a look on a real phone. Touch flings under pins have
 only been checked in emulation.
 
-Left on the other public pages: they still carry the old type and shapes.
-On a phone the Privacy page's title runs past the right edge. That page,
-Terms, Contact, Docs, Usage and the theme tour are part of the
-page-by-page rebuild.
+Also landed on 2026-11-29:
+- **The closing holds.** It stays pinned for a moment so the button can be
+  reached before the footer.
+- **The mark's rim** is a sharp line that fades to the right.
+- **The public pages are in the brand.** Privacy, Terms, Contact, Docs,
+  Usage and the theme tour share an Anton title that fits a phone; the
+  Privacy title had run past the edge. The theme tour dropped its YAML
+  explanation and its internal ids.
+
+Left for the page-by-page rebuild, all signed-in screens:
+- the workspace;
+- chat;
+- settings;
+- admin;
+- the editor.
 
 ARCHITECTURE → *Landing scenes* has how it is built. The editor rebuild
 follows.
