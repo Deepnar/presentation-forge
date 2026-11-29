@@ -7,6 +7,8 @@ import Hero from "../components/landing/Hero.jsx";
 import PlanScene from "../components/landing/PlanScene.jsx";
 import CastScene from "../components/landing/CastScene.jsx";
 import ThemeScene from "../components/landing/ThemeScene.jsx";
+import EditorScene from "../components/landing/EditorScene.jsx";
+import ExportScene from "../components/landing/ExportScene.jsx";
 import { useScrollScene, useSmoothScroll } from "../lib/landingMotion.js";
 
 // The landing tells how a deck is made, one scroll from topic to deck
@@ -30,9 +32,15 @@ export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authCo
   return (
     <div className="w-full overflow-x-clip">
       <Hero slides={showcase} start={start} startLabel={startLabel} onBrowseThemes={onBrowseThemes} />
-      <PlanScene topic={TOPIC} outline={data?.outline} />
-      <CastScene outline={data?.outline} slides={showcase} />
-      <ThemeScene themes={data?.themes} themeCount={themeCount} onBrowseThemes={onBrowseThemes} />
+      {/* Each pinned scene sits in a wrapper React owns. A pin moves its
+          section into a spacer; without the wrapper, React inserting a
+          scene that arrives later (its slides loaded) looks for a sibling
+          that is no longer where it left it, and the page unmounts. */}
+      <div><PlanScene topic={TOPIC} outline={data?.outline} /></div>
+      <div><CastScene outline={data?.outline} slides={showcase} /></div>
+      <div><ThemeScene themes={data?.themes} themeCount={themeCount} onBrowseThemes={onBrowseThemes} /></div>
+      <div><EditorScene slides={showcase} /></div>
+      <div><ExportScene slides={showcase} /></div>
       <Closing start={start} startLabel={startLabel} user={user} authConfig={authConfig} onAuth={onAuth} />
       <Footer />
     </div>
