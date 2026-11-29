@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Button, Spinner, inputCls } from "./ui.jsx";
-import ThemeMiniCard from "./ThemeMiniCard.jsx";
+import { BrandLockup } from "./Brand.jsx";
+import { SceneSlide, useLandingScenes } from "./landing/slides.jsx";
 
 export default function AuthModal({ mode: initialMode, onDone, onClose }) {
   const [mode, setMode] = useState(initialMode ?? "login"); // login | register | forgot
@@ -20,7 +21,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
   const [fieldErrors, setFieldErrors] = useState({}); // field → message
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
-  const [themes, setThemes] = useState(null);
+  const landing = useLandingScenes();
 
   useEffect(() => {
     api.authConfig().then((c) => {
@@ -31,7 +32,6 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
       setOwnerConfigured(c.ownerConfigured === true);
       if (c.localOwner) setMode(c.ownerConfigured ? "login" : "register");
     }).catch(() => setRegOpen(true));
-    api.themes().then((r) => setThemes(r.themes)).catch(() => setThemes([]));
     fetch("/api/auth/google/config").then((r) => r.json()).then((j) => setGoogleId(j.clientId ?? j.googleClientId ?? null)).catch(() => {});
   }, []);
 
@@ -113,7 +113,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
 
   const ErrorLine = ({ field }) =>
     fieldErrors[field] ? (
-      <div className="mt-1 flex items-start gap-1 text-[12px] leading-relaxed text-danger">
+      <div role="alert" className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-relaxed text-danger">
         <svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" />
         </svg>
@@ -122,22 +122,9 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
     ) : null;
 
   function GoogleButton() {
-    if (!googleId) {
-      return (
-        <div className="space-y-2">
-          <button
-            type="button"
-            disabled
-            title="Set GOOGLE_CLIENT_ID to enable"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[13px] font-medium text-[#3c4043] opacity-60"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            Continue with Google
-          </button>
-          <div className="text-center text-[11px] text-fg-faint">Google sign-in needs <code className="rounded bg-sunken px-1 py-0.5 font-mono text-[11px]">GOOGLE_CLIENT_ID</code> — email/password works now</div>
-        </div>
-      );
-    }
+    // An install without Google sign-in shows no Google button: a greyed-out
+    // one with a setup note is a message to the operator, not the visitor.
+    if (!googleId) return null;
     return (
       <div className="space-y-2">
         <button
@@ -155,7 +142,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
               }
             });
           }}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[13px] font-medium text-[#3c4043] transition hover:bg-gray-50 disabled:opacity-50"
+          className="press flex w-full items-center justify-center gap-2.5 rounded-pill border border-line-strong bg-white px-4 py-3 text-[15px] font-medium text-[#3c4043] transition hover:bg-gray-50 disabled:opacity-50"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
           {googleBusy ? "Signing in…" : "Continue with Google"}
@@ -167,85 +154,65 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--color-overlay)] backdrop-blur-md" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div className="fade-in panel-surface flex max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-[var(--radius-lg)] border border-line bg-panel shadow-[var(--shadow-float)]">
-        {/* The visual half — logo, tagline, live theme specimens. The ember
-            particle field is the app-shell background behind the modal. */}
-        <div className="relative hidden w-2/5 shrink-0 flex-col justify-between overflow-hidden border-r border-line bg-sunken/60 p-7 md:flex">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <img src="/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
-              <span className="text-[13px] font-semibold tracking-tight">Presentation Forge</span>
-            </div>
-            <h2 className="mt-6 text-[1.35rem] font-semibold leading-tight tracking-[-0.01em]">
-              The app does the bulk. You do the final touches.
-            </h2>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-fg-muted">
-              Research, structure, draft and render by machine. The facts and
-              the final words stay yours.
-            </p>
-          </div>
-
-          <div className="mt-8">
-            <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-fg-faint">
-              {themes?.length ?? "—"} themes, drawn live
-            </div>
-            <div className="-mx-1 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {(themes ?? []).slice(0, 4).map((t) => (
-                <div key={t.name} className="w-20 shrink-0">
-                  <ThemeMiniCard theme={t} />
-                </div>
-              ))}
-              {themes === null && (
-                <div className="flex gap-2">
-                  {[0, 1, 2].map((i) => <div key={i} className="skeleton h-16 w-20 shrink-0 rounded-card" />)}
-                </div>
-              )}
-            </div>
-            <div className="mt-4 text-[10.5px] leading-relaxed text-fg-faint">
-              {localOwner
-                ? "Private on this machine — local models or your own provider key."
-                : "Hosted and ready — create, generate and share from anywhere."}
-            </div>
+      <div role="dialog" aria-modal="true" aria-labelledby="auth-title" className="fade-in panel-surface mx-4 flex max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-[1.5rem] border border-line bg-panel shadow-[var(--shadow-float)]">
+        {/* The brand half: the lockup, the promise, and real slides. */}
+        <div className="relative hidden w-[44%] shrink-0 flex-col overflow-hidden border-r border-line bg-sunken p-8 md:flex">
+          <BrandLockup markClass="h-9 w-9" wordClass="h-[19px]" className="text-fg" />
+          <h2 className="mt-10 text-fg">
+            <span className="block font-display text-[2.6rem] uppercase leading-[0.92]">Bring the topic.</span>
+            <span className="block font-voice text-[2.4rem] italic leading-[1] text-ember-ink">leave with the deck.</span>
+          </h2>
+          <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-fg-muted">
+            A researched, designed deck, its report and its speaker script, every slide yours to edit.
+          </p>
+          <div aria-hidden className="relative mt-auto h-40">
+            {landing?.themes?.slice(0, 3).map((t, i) => (
+              <div key={t.name} className="absolute w-[62%]" style={{ left: `${[0, 19, 38][i]}%`, top: `${[22, 0, 22][i]}%`, rotate: `${[-7, 0, 7][i]}deg`, zIndex: i === 1 ? 2 : 1 }}>
+                <SceneSlide scene={t.scenes[[0, 2, 1][i]]} />
+              </div>
+            ))}
           </div>
         </div>
 
         {/* The card half — clean sign-up / login. */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6 sm:p-7">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold tracking-tight">
+        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-7 sm:p-9">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <h2 id="auth-title" className="text-[26px] font-medium leading-tight tracking-tight text-fg">
               {localOwner
                 ? (mode === "login" ? "Open your workspace" : "Set up your workspace")
-                : (mode === "forgot" ? "Reset your password" : mode === "login" ? "Log in" : "Sign up")}
+                : (mode === "forgot" ? "Reset your password" : mode === "login" ? "Welcome back" : "Create your account")}
             </h2>
             <button
               onClick={onClose}
-              className="grid h-7 w-7 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg"
-              title="Close"
+              aria-label="Close"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-muted transition hover:bg-hover hover:text-fg"
             >
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
           </div>
 
           {mode === "forgot" ? (
             <button
               onClick={() => { setMode("login"); setForgotSent(false); setFormError(""); setFieldErrors({}); }}
-              className="mb-4 flex items-center gap-1.5 self-start text-[12px] font-medium text-fg-faint transition hover:text-fg"
+              className="mb-5 flex items-center gap-1.5 self-start text-[14px] font-medium text-fg-muted transition hover:text-fg"
             >
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
               Back to log in
             </button>
           ) : !localOwner ? (
-          <div className="mb-4 flex items-center gap-0.5 rounded-full bg-sunken p-0.5">
+          <div className="mb-6 grid grid-cols-2 gap-1 rounded-pill bg-sunken p-1" role="tablist">
             <button
               onClick={() => { setMode("login"); setFieldErrors({}); setFormError(""); setSuccess(""); }}
-              className={`pill px-3 py-1 text-[12px] font-medium transition ${mode === "login" ? "bg-hover text-fg" : "text-fg-faint hover:text-fg-muted"}`}
+              role="tab" aria-selected={mode === "login"}
+              className={`rounded-pill py-2 text-[14px] font-medium transition ${mode === "login" ? "bg-panel text-fg shadow-[var(--shadow-card)]" : "text-fg-muted hover:text-fg"}`}
             >
               Log in
             </button>
             {regOpen && (
               <button
                 onClick={() => { setMode("register"); setFieldErrors({}); setFormError(""); setSuccess(""); }}
-                className={`pill px-3 py-1 text-[12px] font-medium transition ${mode === "register" ? "bg-hover text-fg" : "text-fg-faint hover:text-fg-muted"}`}
+                role="tab" aria-selected={mode === "register"}
+              className={`rounded-pill py-2 text-[14px] font-medium transition ${mode === "register" ? "bg-panel text-fg shadow-[var(--shadow-card)]" : "text-fg-muted hover:text-fg"}`}
               >
                 Sign up
               </button>
@@ -254,7 +221,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
           ) : null}
 
           {!regOpen && (
-            <div className="mb-4 rounded-lg border border-line bg-sunken px-3 py-2.5 text-[12px] leading-relaxed text-fg-muted">
+            <div className="mb-5 rounded-xl border border-line bg-sunken px-4 py-3 text-[14px] leading-relaxed text-fg-muted">
               {localOwner
                 ? "This private workspace already has an owner. Log in with the local account created on first setup."
                 : "This server belongs to one owner and accounts are closed — ask them to add you, or use the account they set up."}
@@ -262,24 +229,24 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
           )}
 
           {mode !== "forgot" && !localOwner && <GoogleButton />}
-          {mode !== "forgot" && !localOwner && googleId && <div className="my-3 flex items-center gap-3"><div className="h-px flex-1 bg-line" /><span className="text-[11px] text-fg-faint">or</span><div className="h-px flex-1 bg-line" /></div>}
+          {mode !== "forgot" && !localOwner && googleId && <div className="my-5 flex items-center gap-3"><div className="h-px flex-1 bg-line" /><span className="text-[13px] text-fg-muted">or with email</span><div className="h-px flex-1 bg-line" /></div>}
 
           {localOwner && mode === "register" && (
-            <p className="mb-4 text-[12.5px] leading-relaxed text-fg-muted">
+            <p className="mb-5 text-[15px] leading-relaxed text-fg-muted">
               Create the one owner for this private install. The account stays
               on this machine; no email is sent and setup signs you in directly.
             </p>
           )}
 
           {mode === "forgot" && !forgotSent && (
-            <p className="mb-4 text-[12.5px] leading-relaxed text-fg-muted">
+            <p className="mb-5 text-[15px] leading-relaxed text-fg-muted">
               Give the address on the account and a link to set a new password
               goes to it. The link works once and expires within the hour.
             </p>
           )}
 
           {mode === "forgot" && forgotSent ? (
-            <div className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-3 text-[12.5px] leading-relaxed text-fg">
+            <div className="rounded-xl border border-line bg-sunken px-4 py-3.5 text-[15px] leading-relaxed text-fg">
               If <span className="font-medium">{email.trim()}</span> has an account with a
               password, a reset link is on its way. Check the spam folder before asking again.
               <div className="mt-1.5 text-fg-muted">
@@ -288,10 +255,10 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
               </div>
             </div>
           ) : (
-          <form onSubmit={submit} className="space-y-3" noValidate>
+          <form onSubmit={submit} className="space-y-4" noValidate>
             {mode === "register" && (
               <label className="block">
-                <div className="mb-1.5 text-[12px] font-medium text-fg-faint">Name</div>
+                <div className="mb-1.5 text-[14px] font-medium text-fg-muted">Name</div>
                 <input
                   value={name}
                   onChange={(e) => { setName(e.target.value); if (fieldErrors.name) setFieldErrors({}); }}
@@ -302,7 +269,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
               </label>
             )}
             <label className="block">
-              <div className="mb-1.5 text-[12px] font-medium text-fg-faint">
+              <div className="mb-1.5 text-[14px] font-medium text-fg-muted">
                 {localOwner ? "Local account email" : "Email"}
               </div>
               <input
@@ -314,20 +281,20 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
               />
               <ErrorLine field="email" />
               {localOwner && mode === "register" && !fieldErrors.email && (
-                <div className="mt-1 text-[12px] text-fg-faint">Used only to identify this workspace; it is not verified or mailed.</div>
+                <div className="mt-1.5 text-[13px] text-fg-muted">Used only to identify this workspace; it is not verified or mailed.</div>
               )}
             </label>
             {mode !== "forgot" && (
             <label className="block">
               <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                <span className="text-[12px] font-medium text-fg-faint">Password</span>
+                <span className="text-[14px] font-medium text-fg-muted">Password</span>
                 {/* Only offered where a message can actually be delivered — a
                     box with no SMTP would send the visitor to a dead end. */}
                 {mode === "login" && mailOk && (
                   <button
                     type="button"
                     onClick={() => { setMode("forgot"); setFormError(""); setFieldErrors({}); setSuccess(""); }}
-                    className="text-[12px] font-medium text-fg-faint underline-offset-2 transition hover:text-fg hover:underline"
+                    className="text-[14px] font-medium text-ember-ink underline-offset-2 transition hover:underline"
                   >
                     Forgot it?
                   </button>
@@ -342,14 +309,14 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
                 className={fieldCls("password")}
               />
               {mode === "register" && !fieldErrors.password && (
-                <div className="mt-1 text-[12px] text-fg-faint">at least 8 characters</div>
+                <div className="mt-1.5 text-[13px] text-fg-muted">At least 8 characters.</div>
               )}
               <ErrorLine field="password" />
             </label>
             )}
 
             {formError && (
-              <div className="flex items-start gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] leading-relaxed text-danger">
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-[14px] leading-relaxed text-danger">
                 <svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" />
                 </svg>
@@ -358,14 +325,14 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
             )}
 
             {success && (
-              <div className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-[12px] leading-relaxed text-fg">
+              <div role="status" className="rounded-xl border border-line bg-sunken px-4 py-3 text-[14px] leading-relaxed text-fg">
                 {success}
               </div>
             )}
 
-            <Button type="submit" variant="primary" className="w-full" disabled={busy}>
+            <Button type="submit" variant="primary" className="w-full !rounded-pill !py-3 !text-[15px]" disabled={busy}>
               {busy && <Spinner />}
-              {mode === "forgot" ? "Send the link" : mode === "login" ? "Open workspace" : localOwner ? "Create local owner" : "Sign up"}
+              {mode === "forgot" ? "Send the link" : mode === "login" ? (localOwner ? "Open workspace" : "Log in") : localOwner ? "Create local owner" : "Create account"}
             </Button>
           </form>
           )}
@@ -373,12 +340,12 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
           {/* Nothing to say under a reset form — the panel above already says
               what happens next, and a line about Cloud keys does not. */}
           {mode !== "forgot" && (
-            <p className="mt-3 text-center text-[12px] leading-relaxed text-fg-faint">
+            <p className="mt-5 text-center text-[13px] leading-relaxed text-fg-muted">
               {localOwner
-                ? (ownerConfigured ? "Private local owner — no public signup or email recovery." : "One owner, stored only on this machine.")
+                ? (ownerConfigured ? "A private workspace on this machine, with one owner." : "One owner, stored only on this machine.")
                 : mode === "register" && verifyRequired
-                ? "You will confirm your email before you can generate — everything else opens straight away."
-                : "Hosted accounts — your decks stay on the server, Cloud keys are per account."}
+                ? "You'll confirm your email before you generate; everything else opens straight away."
+                : <>Your presentations are private to your account. <a href="#/privacy" onClick={onClose} className="text-ember-ink underline underline-offset-2">Privacy</a></>}
             </p>
           )}
         </div>
