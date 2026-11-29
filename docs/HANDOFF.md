@@ -189,6 +189,13 @@ Later still: the closing holds before the footer, the mark's rim fades to
 the right, and the public pages (legal, docs, usage, theme tour) are in the
 brand.
 
+2026-11-29, later:
+- **Neutral dark mode:** the ground is #191919.
+- **The mark:** a tileless, fully molten F.
+- **Help and legal pages:** rewritten (Guide, Usage meters, Privacy,
+  Terms, Contact), and the footer regrouped.
+- **Waiting on the owner:** the account-deletion gap (roadmap F5).
+
 Next, in order:
 1. The signed-in screens in the Ember type and shapes: the workspace,
    chat, settings and admin.

@@ -690,6 +690,13 @@ measures triggers in creation order. A pin created after the pins below
 it is measured last and overlaps them unless the triggers are sorted into
 document order before `refresh()` (`lib/landingMotion.js`).
 
+**The dev server can keep serving a half-written module.** A file written
+by a script in several steps can be picked up mid-write. Vite then serves
+that version under a cache-busting timestamp, and the browser keeps
+importing it after the file is whole. The page goes blank, or shows an old
+class list, while the file on disk is right. Touch the file (and its
+importers) and reload before judging.
+
 **The preview pane's emulated resize does not fire `resize`.** Pinned GSAP
 scenes judged right after a viewport change in the pane look broken: the pin
 keeps its old height and width, and the page overflows sideways. That is the

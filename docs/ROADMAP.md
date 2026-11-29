@@ -401,8 +401,11 @@ forge metaphor is carried by **process, not pictures**:
   left-to-right cooling gradient is the only gradient in the brand.
 - **The mark is a folded page that forms an F** (it reads as a P too, for
   Presentation). Its lower stroke is molten, gold at the tip cooling to
-  deep red and then ink; the corner is turned back like a page. It sits on
-  a paper tile.
+  deep red and then ink; the corner is turned back like a page.
+  - Since 2026-11-29 the whole F is molten (the owner's pick of three
+    tileless versions). It has no tile and reads on light and dark grounds
+    alike. Only the phone home-screen icon puts it on #191919, because
+    that icon must be opaque.
   - The owner chose it on 2026-11-29 from an image-generated reference,
     over earlier hot-edge slide and slide-deck marks.
   - It is traced into `app/web/public/logo.svg` with real gradients, so it
@@ -510,6 +513,25 @@ Also landed on 2026-11-29:
 with neutral greys above it, instead of the warm charcoal `#14110E`. The
 brown read muddy beside the slides and dulled the ember. Light mode stays
 on warm paper.
+
+**The help and legal pages, rewritten** (2026-11-29):
+- **Docs is a Guide** for people making decks. The developer README is
+  linked on GitHub instead.
+- **Usage shows meters.** It had read fields the server never sends, so a
+  signed-in person saw raw JSON.
+- **Privacy is accurate to the code.** The admin pages show deck titles
+  and owners, not only counts.
+- **Contact** lost an address that could not receive mail.
+- **The footer** is grouped as Product, Help, Legal and Open source.
+
+**Deleting an account leaves its work behind** (found 2026-11-29; the
+owner's call, since it changes how user data is handled).
+`deleteUserAccount` removes the user, sessions, usage rows and legacy
+tenant files. It does not remove the person's V2 projects, files, sources,
+documents, Assistant conversations or stored key. The Privacy page
+promises only what happens: ask the person running the install to delete
+the account. Proposed fix: delete everything the account owns, in one
+transaction, with a test in `test/tenancy.test.js`.
 
 Left for the page-by-page rebuild, all signed-in screens:
 - the workspace;
