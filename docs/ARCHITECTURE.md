@@ -2644,7 +2644,24 @@ The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 The older `tools/landing.mjs` raster frames (webp, gif, mp4) are no longer
 read by the page. The README still embeds its gifs.
 
+The same tool writes `themes-gallery.json` for the theme page
+(`#/tour-themes`): the sample deck in every theme, about 250 kB, 11 kB
+compressed. A theme that paints its background carries it as an image
+inside the scene, megabytes each. Those themes are listed without scenes,
+and the page shows their rendered picture (`app/gallery/<theme>.png`)
+instead.
+
 ## Multi-tenancy — what one account can reach
+
+**Deleting an account takes its work with it.** `deleteUserAccount` (in
+`src/auth.js`) first removes the account's V2 projects through the
+selected project store; every project table cascades from `v2_projects`.
+It then removes the account's legacy deck folders, and only then the
+account. Tables keyed by the user cascade from `users`: sessions, keys,
+preferences and usage. A failure part-way leaves the account in place to
+retry, never an account gone with its work orphaned. The admin's bulk
+cleanup still refuses any account that owns work: that is one person's
+decision, not a filter's.
 
 The account system began as a gate on the operator's cloud key, and for a while
 several surfaces stayed install-wide while looking per-user. On a hosted box

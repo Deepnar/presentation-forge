@@ -196,9 +196,23 @@ brand.
   Terms, Contact), and the footer regrouped.
 - **Waiting on the owner:** the account-deletion gap (roadmap F5).
 
-Next, in order:
-1. The signed-in screens in the Ember type and shapes: the workspace,
-   chat, settings and admin.
+Still later on 2026-11-29:
+- **Account deletion** removes the account's work.
+- **Sign-in and sign-up** redesigned, and browser autofill fixed.
+- **The account panel** redesigned.
+- **The theme page** is a live gallery.
+
+Not yet checked:
+- the hosted sign-in screen in a hosted install; the sandbox is local
+  mode, so the modal was mounted with a stubbed config;
+- the Google button with a real client id.
+
+Next, in order (roadmap F5 → "Next, once the public pages are done"):
+1. **Small public pieces:** a FAQ, an accessibility statement and a
+   "What's new" page, each with a footer link.
+2. **The app itself, screen by screen, fully accessible:** the
+   workspace, chat and creation, the project and its sidebars, the
+   editor, settings; then admin.
 2. The rest of **F5**: the editor. The add-slide menu's discoverability and
    the owner's layout notes are recorded there. Everything content-quality is blocked on a model: the gateway is
 down and local inference is off-limits while the owner's other work runs.

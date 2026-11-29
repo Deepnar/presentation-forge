@@ -524,14 +524,61 @@ on warm paper.
 - **Contact** lost an address that could not receive mail.
 - **The footer** is grouped as Product, Help, Legal and Open source.
 
-**Deleting an account leaves its work behind** (found 2026-11-29; the
-owner's call, since it changes how user data is handled).
-`deleteUserAccount` removes the user, sessions, usage rows and legacy
-tenant files. It does not remove the person's V2 projects, files, sources,
-documents, Assistant conversations or stored key. The Privacy page
-promises only what happens: ask the person running the install to delete
-the account. Proposed fix: delete everything the account owns, in one
-transaction, with a test in `test/tenancy.test.js`.
+**Deleting an account removes its work** (fixed 2026-11-29; it used to leave
+the work behind). `deleteUserAccount` now removes, before the account
+itself:
+- the account's V2 projects, through the selected store, so their files,
+  sources, intents, documents and Assistant history cascade with them;
+- its legacy deck folders.
+
+Ownership is matched exactly. Covered by `test/account-delete-work.test.js`.
+
+**Also landed on 2026-11-29:**
+- **Sign-in and sign-up redesigned:** the brand half with real slides; no
+  Google button where Google is not set up; plain labels.
+- **Autofill:** browser autofill no longer paints fields yellow.
+- **The account panel:** plain words, readable sizes, and the AI model as
+  two cards.
+- **Disabled main button:** flat grey instead of muddy ember.
+- **The theme page is a live gallery:** every theme drawn on the same
+  four slides, Light and Dark filters, and a theme view with its slides,
+  colours and type.
+
+**The footer, and what a public site still lacks.** "How it works"
+pointing at the landing is right: the landing is the explanation.
+Worth adding later, each a small page with one footer link:
+- **FAQ:** limits, which model writes the deck, where the data lives,
+  whether a deck can be used in a submission.
+- **Accessibility statement:** what the site supports and how to report a
+  barrier. It follows the accessibility pass below.
+- **What's new:** a dated changelog in plain words.
+
+Not to add: a status page or "all systems operational" line without a
+real health check behind it.
+
+**Next, once the public pages are done: rebuild the app itself** (owner,
+2026-11-29). Today the public face is in the brand; the app people work
+in is not. The aim is a real AI product, as good to use as the best
+current AI apps, and fully accessible (WCAG 2.2 AA: keyboard throughout,
+visible focus, screen-reader labels, contrast, reduced motion). In order:
+1. **The workspace:** the project list, creating a deck (with AI, from a
+   layout, blank, from a PowerPoint), search and sorting, and empty and
+   loading states.
+2. **Chat and creation:** the conversation that briefs, researches and
+   outlines, the outline gate, and generation progress, designed as one
+   flow.
+3. **The project and its sidebars:** navigation, the slide rail, files,
+   sources, history, the report and the script.
+4. **The editor:** the Canva-model editing recorded below, with the
+   contextual toolbar, selection-to-range styling, layers, keyboard
+   access and the Assistant panel.
+5. **Settings.**
+6. **Then admin:** the same treatment for the operator's pages.
+
+The study (`docs/design/editor-study.md`) and the before-audit
+(`docs/design/before-audit.md`) are the inputs. Each screen is rebuilt
+whole, checked in light and dark, at desktop and phone width, by
+keyboard and with a screen reader.
 
 Left for the page-by-page rebuild, all signed-in screens:
 - the workspace;
