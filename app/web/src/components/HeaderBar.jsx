@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrandLockup } from "./Brand.jsx";
 import { api } from "../api.js";
 import { Badge } from "./ui.jsx";
 import { ChevronLeft, ChevronRight, DocIcon, GithubIcon } from "./icons.jsx";
@@ -49,12 +50,7 @@ export default function HeaderBar({ leftOpen, onToggleLeft, onHome, onOpenSettin
         title="Home"
         className="flex min-w-0 items-center gap-2.5 rounded-md transition hover:opacity-90"
       >
-        <img
-          src="/logo.svg"
-          alt="Presentation Forge"
-          className="h-8 w-8 shrink-0 rounded-lg shadow-sm ring-1 ring-line/60"
-        />
-        <span className="truncate text-[14px] font-semibold tracking-tight">Presentation Forge</span>
+        <BrandLockup markClass="h-8 w-8" wordClass="h-[17px]" className="text-fg" />
       </a>
 
       {!isTour && (
