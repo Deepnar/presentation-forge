@@ -45,6 +45,22 @@ Written 2026-11-14 at the owner's request. Three shapes, one codebase: the
 **hosted website**, **plugins** inside other assistants, and **self-hosting**.
 The work items themselves are in the roadmap (linked); this is the map.
 
+The owner's framing, restated 2026-11-29:
+1. **Run it yourself** (§0.3). Download and run it on a laptop or your own
+   server, with a local AI model or your own API key. The Docker bundle is
+   the download.
+2. **Our hosted website** (§0.1). People bring their own API key. A model
+   we serve stays "coming soon": there is no money to serve one, so it is
+   not built.
+3. **As a plugin** (§0.2), part of the second way: Forge used from inside
+   Claude, Claude Code, Codex, ChatGPT, Gemini and similar tools over MCP.
+   The host's model does the writing, so it costs no model spend. A
+   self-hosted install can serve the same plugins to local clients.
+
+In every way, model costs belong to whoever's key or hardware runs the
+model. The Terms page says so in plain words, including that Forge's token
+counts are estimates and a deck can use more than estimated.
+
 ### 0.1 The hosted website
 
 **Who supplies the model.** Two modes, and only one is built:
@@ -78,7 +94,7 @@ preset. Per-account keys, resolution and limits exist (`resolveProviderKey`,
 
 **One MCP server serves all of them.** Checked 2026-11-14: ChatGPT apps are
 built on MCP (OpenAI's Apps SDK) and are added by the URL of a public `/mcp`
-endpoint, with a directory listing after OpenAI review and identity
+endpoint (OpenAI's Codex CLI takes MCP servers too, local or remote), with a directory listing after OpenAI review and identity
 verification; Claude takes the same remote MCP server as a custom connector
 (any user, by URL) or, after Anthropic's review, from its Connectors
 Directory — it wants OAuth 2.0, tool safety annotations, a privacy policy,
