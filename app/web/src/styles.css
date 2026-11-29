@@ -536,3 +536,19 @@ textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .landing-caret { animation: none; }
 }
+
+/* ---------------------------------------------------------------- autofill */
+/* A browser paints autofilled fields in its own colour (a yellow wash in
+   Chrome's dark mode) over whatever the field asked for. An inset shadow the
+   size of the field repaints the ground in the field's own token, and the
+   long transition keeps the browser's colour from flashing back. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-fg);
+  caret-color: var(--color-fg);
+  box-shadow: 0 0 0 1000px var(--color-field) inset;
+  transition: background-color 9999s ease-out 0s;
+}

@@ -93,7 +93,7 @@ export function Kbd({ children }) {
 }
 
 export const inputCls =
-  "w-full rounded-lg border border-line-strong bg-field px-3 py-2 text-[15px] text-fg outline-none transition placeholder:text-fg-faint/60 hover:border-line-strong focus:border-accent";
+  "w-full rounded-xl border border-line-strong bg-field px-3.5 py-2.5 text-[15px] text-fg outline-none transition placeholder:text-fg-faint/60 hover:border-fg-faint focus:border-ember focus:ring-2 focus:ring-[var(--color-ember-glow)]";
 
 export function Tooltip({ label, children, side = "top", className = "" }) {
   const [show, setShow] = useState(false);
