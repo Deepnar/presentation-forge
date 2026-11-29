@@ -49,10 +49,10 @@ test("the operator running the cleanup is never selectable", () => {
   assert.equal(reasonFor(skipped, "me@x.test"), "is you");
 });
 
-test("an account that owns decks is never selectable — deletion would orphan them", () => {
-  // deleteUserAccount removes the user and everything that cascades, and
-  // nothing removes their decks: meta.owner would name an account that no
-  // longer exists and the folder would sit on the volume forever.
+test("an account that owns decks is never selectable — deletion would take them too", () => {
+  // deleteUserAccount removes everything the account made, its projects and
+  // deck folders included, so a bulk cleanup must never reach an account
+  // that has work: that is one person's decision, not a filter's.
   const { skipped } = selectDeletableAccounts(base());
   assert.equal(reasonFor(skipped, "author@x.test"), "owns decks");
 });

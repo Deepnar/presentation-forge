@@ -142,6 +142,8 @@ export function Privacy() {
           </p>
           <p>
             <strong>Your account</strong>: ask the person who runs this install to delete it.
+            That removes the account and everything in it: presentations, files, sources,
+            conversations, your key and your usage counts.
           </p>
           <RetentionNotice />
         </Part>
