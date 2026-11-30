@@ -24,7 +24,9 @@ export function useLandingScenes() {
 
 // One compiled slide drawn as SVG, filling its container's width.
 export function SceneSlide({ scene, label, className = "", style }) {
-  const html = useMemo(() => (scene ? sceneToSvg(scene) : ""), [scene]);
+  // Wrapped as the editor wraps: without it every line is drawn on one row
+  // and long text runs off the slide.
+  const html = useMemo(() => (scene ? sceneToSvg(scene, { wrapText: true }) : ""), [scene]);
   return (
     <div
       role="img"
