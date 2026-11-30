@@ -223,6 +223,17 @@ Not yet checked:
 - **Neutral theme specimen:** not started. The finding about
   `app/gallery/<theme>.png` is recorded in roadmap F5.
 
+2026-11-30, later:
+- **The gateway is gone:** there is no hosted model, and the product is
+  judged on local models (AGENTS.md).
+- **R1 run 2 on Nemotron:** paused off the charger after all 11 slides
+  were written. The timings, four fixes and open findings are in roadmap
+  R1, with how to resume.
+- **Caps:** started; the deck title is raised, and the method and next
+  steps are in roadmap F5 → "Raise the caps".
+- **Sandbox config:** `out/sandbox/config/models.yaml` points every role
+  at Nemotron and the utility role at `qwen3:4b-instruct-bg`.
+
 Next, in order (roadmap F5 → "Next, once the public pages are done"):
 1. **Small public pieces:** a FAQ, an accessibility statement and a
    "What's new" page, each with a footer link.
