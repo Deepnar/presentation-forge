@@ -120,6 +120,10 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     "",
     "Rules:",
     "- The first slide is always type `title`.",
+    "- `title` is at most 52 characters and must read as a complete title on its",
+    "  own. If the topic is longer, rewrite it shorter (keep the subject, drop",
+    "  scaffolding like 'How… and why…'); never cut it mid-phrase or end it on a",
+    "  word like 'for', 'and' or 'of'. Put what did not fit in `subtitle`.",
     "- Use `section` dividers to open each major part.",
     "- Every slide's `section` is a 0-based index into your `sections` array.",
     "- `purpose` states what that slide must convey — ONE specific sentence, under",
@@ -267,6 +271,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     slides = ensureStructuralSlides(normalisePlanSections(slides), plan.sections);
   }
   plan.slides = slides;
+  plan.title = tidyTitle(plan.title);
   if (owners?.length) plan.owners = [...owners];
 
   return {
@@ -278,6 +283,17 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
       minted: Math.max(0, planned(slides) - plannedByModel),
     },
   };
+}
+
+// A title the model shortened by cutting can end on a word that only leads
+// into the rest ("…Why They Matter for"). The cut part is lost either way;
+// a title that stops cleanly is better than one that trails off.
+const DANGLING = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "how", "in", "into", "of", "on", "or", "the", "to", "via", "vs", "why", "with", "&"]);
+export function tidyTitle(title) {
+  let words = String(title ?? "").trim().split(/\s+/).filter(Boolean);
+  const bare = (w) => w.toLowerCase().replace(/[^a-z&]/g, "");
+  while (words.length > 1 && (DANGLING.has(bare(words.at(-1))) || /^[-–—:,;]+$/.test(words.at(-1)))) words = words.slice(0, -1);
+  return words.join(" ").replace(/[\s,;:–—-]+$/, "");
 }
 
 function shortHeadline(purpose) {
