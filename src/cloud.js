@@ -214,11 +214,18 @@ export async function autoProvider() {
       localModels = (body.models ?? []).map((m) => m.name);
     }
   } catch {}
+  // The configured author model leads: the UI's default is the first model
+  // listed, and Ollama lists alphabetically, so without this a deck started
+  // from the app was written by whichever installed model sorts first.
+  const author = models.roles?.author?.model ?? null;
+  const ordered = author && localModels.includes(author)
+    ? [author, ...localModels.filter((m) => m !== author)]
+    : localModels;
   return {
     id: "local",
     label: "Local",
     baseURL: host,
-    models: localModels.length ? localModels : [models.roles?.author?.model ?? "qwen3-coder:30b-a3b-q4_K_M"],
+    models: ordered.length ? ordered : [author ?? "qwen3-coder:30b-a3b-q4_K_M"],
     apiKey: "",
     keySet: localModels.length > 0,
     kind: "local",
