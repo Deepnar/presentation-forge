@@ -18,7 +18,7 @@ const subtopicSchema = (maxParts) => ({
   type: "object",
   required: ["title", "subtopics"],
   properties: {
-    title: { type: "string", maxLength: 52 },
+    title: { type: "string", maxLength: 90 },
     subtopics: {
       type: "array",
       minItems: 1,
