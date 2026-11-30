@@ -25,9 +25,15 @@ than assuming every engineering item is covered by those historical blockers.
 
 ## 1. External
 
-### 1.1 The TCET gateway is down
+### 1.1 ~~The TCET gateway is down~~ — gone, no longer a blocker
 
-**Blocks:** every question about whether the OUTPUT is any good.
+**Closed 2026-11-30 (owner):** the gateway is gone for good and may not be
+used. There is no hosted model, so content quality is judged on local
+models (AGENTS.md → *Which model the product is judged by*). The history
+below explains why this was once the biggest blocker.
+
+**Blocked (until 2026-11-30):** every question about whether the OUTPUT was
+any good.
 
 `/v1/models` answers in under a second while `/v1/chat/completions` times out —
 including on a malformed body, which is how you know it is forwarding to a dead

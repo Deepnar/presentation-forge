@@ -51,7 +51,8 @@ The owner's framing, restated 2026-11-29:
    the download.
 2. **Our hosted website** (§0.1). People bring their own API key. A model
    we serve stays "coming soon": there is no money to serve one, so it is
-   not built.
+   not built. The TCET CoE gateway that Auto used is gone (2026-11-30), so
+   the hosted site has no free model at all.
 3. **As a plugin** (§0.2), part of the second way: Forge used from inside
    Claude, Claude Code, Codex, ChatGPT, Gemini and similar tools over MCP.
    The host's model does the writing, so it costs no model spend. A

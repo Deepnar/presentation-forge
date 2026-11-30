@@ -306,7 +306,10 @@ Decisions taken with this list, so nobody re-litigates them:
     self-host** (BYOK, Postgres, Caddy + domain, SMTP); every other
     combination is listed as untested rather than discovered by the user
     ([PRODUCTION.md §0.3](PRODUCTION.md)).
-11. **[ ] F10 — One AI connection** (§12 V2-12). One place to connect a provider;
+11. **[ ] F10 — One AI connection** (§12 V2-12). Since 2026-11-30 also: the
+    hosted Auto route points at the TCET gateway, which is gone; remove it
+    from the hosted site, or repoint it, and say so in the account panel,
+    Usage and the Terms, which all describe Auto. One place to connect a provider;
     model plumbing only under Advanced. *Done when:* a non-technical user
     connects once and never sees a model name. Added 2026-11-14 (owner):
     the hosted site is **bring your own key** — tested presets for OpenAI,
@@ -348,9 +351,10 @@ Decisions taken with this list, so nobody re-litigates them:
       have only met a fake model so far.
     - **What it records:** for every step, the time taken, any failure and
       its recovery, retries, and tokens per role (`meterSummary()`).
-    - **What it does not settle:** content quality. That is still judged on
-      the model hosted users get (Auto, or a BYOK key; BLOCKED.md §1.1,
-      §2.1), and a local result is labelled local wherever it is reported.
+    - **What it also settles, since 2026-11-30:** content quality. With the
+      gateway gone there is no hosted model, so the local model is the
+      model the product is judged on. Every result names the model it came
+      from.
     - **Done when:** every step above completes on the real model without a
       workaround, and each failure found is fixed or has its own entry.
     - **Started 2026-11-30, then paused** (the owner unplugged the laptop;
