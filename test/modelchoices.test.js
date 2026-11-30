@@ -139,3 +139,18 @@ test("local with no gateway key: auto reports the kind the composer chip prints"
     await new Promise((r) => server.close(r));
   }
 });
+
+test("local auto lists the configured author model first, whatever sorts first", async () => {
+  // The UI takes the first Auto model as its default, and Ollama lists
+  // models alphabetically. Without the ordering, an install whose author
+  // role is "author-model" wrote its decks with "aardvark".
+  const { server, url } = await fakeOllama(["aardvark:7b", "author-model:1b", "zebra:3b"]);
+  try {
+    await writeModelsYaml(url);
+    const choices = await choicesWith({ key: null, hosted: false });
+    assert.equal(choices.auto.models[0], "author-model:1b");
+    assert.equal(choices.default, "author-model:1b");
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
