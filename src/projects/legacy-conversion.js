@@ -152,8 +152,20 @@ rule("testimonial", ["quote", "name", "role", "image"], (s, c) => {
   c.add("quote", { text: s.quote });
   c.text([s.name, s.role].filter(Boolean).join(", "), "Attribution");
 });
+// An icon is drawn as a glyph at the top of its card, so only a pictograph
+// is one. A model that fills the field with a word (capped at four
+// characters, "Energy" became "Ene") drew three letters as the card's icon.
+const iconOf = (item) => {
+  const icon = String(item.icon ?? "").trim();
+  return icon && /\p{Extended_Pictographic}/u.test(icon) ? { icon } : {};
+};
+
+// A callout with no label of its own gets a word a reader expects; the slide
+// type itself ("warning", "takeaway") is vocabulary, and drew on the slide.
+const CALLOUT_LABELS = { warning: "Caution", tip: "Tip", takeaway: "Key takeaway" };
 rule("callout emphasis warning tip takeaway", ["label", "body", "points"], (s, c) => {
-  c.add("callout", { text: s.body, label: s.label ?? s.type });
+  const label = s.label ?? CALLOUT_LABELS[s.type];
+  c.add("callout", { text: s.body, ...(label ? { label } : {}) });
   if (s.points) c.add("list", { items: s.points });
 });
 rule("table", ["columns", "rows"], (s, c) => {
@@ -195,7 +207,7 @@ rule("agenda", ["items"], (s, c) => {
 rule("feature-grid", ["items"], (s, c) => {
   s.items.forEach((item, i) => {
     c.keys(item, ["icon", "title", "body"], `${c.path}.items[${i}]`);
-    c.add("text", { text: item.body ?? "", label: item.title, ...(String(item.icon ?? "").trim() ? { icon: String(item.icon).trim() } : {}) });
+    c.add("text", { text: item.body ?? "", label: item.title, ...iconOf(item) });
   });
 });
 // A framework is a concept and its parts: the concept sits at the centre of
@@ -390,7 +402,7 @@ rule("venn", ["sets"], (s, c) => {
 rule("icon-list", ["items"], (s, c) => {
   s.items.forEach((item, i) => {
     c.keys(item, ["icon", "text"], `${c.path}.items[${i}]`);
-    c.add("text", { text: item.text, ...(String(item.icon ?? "").trim() ? { icon: String(item.icon).trim() } : {}) });
+    c.add("text", { text: item.text, ...iconOf(item) });
   });
 });
 rule("grid-items", ["items"], (s, c) => {
