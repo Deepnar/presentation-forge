@@ -401,10 +401,32 @@ Decisions taken with this list, so nobody re-litigates them:
           was changed, the committed config was not;
         - failed `new` runs leave their deck folders; probably intended
           for `--resume`, which needs confirming.
-      - **Resume:** `generate --resume` on
-        `out/sandbox/decks/how-solid-state-batteries-work-and-why-they-3`
-        (deck.yaml is written; the coherence pass was cut). Then check
-        that it lands in the editor, and go on to the Assistant steps.
+      - **Finished 2026-11-30 after a restart.** `generate --resume` ran
+        the remaining checks in 90 seconds (the coherence review found
+        nothing to fix this time), rendered, and opened an editor project
+        with no fit warnings.
+      - **The deck, read slide by slide** (`out/r1/deck-sheet.png`, not
+        committed): the text is the model's own and largely sound, with a
+        clear roadmap, a correct mechanism slide and a sourced chart.
+        - **Fixed** (`1f99e572`): slide-type names drawn as labels
+          ("warning", "takeaway"); words cut into the icon field drawn as
+          "Ene" and "Saf".
+        - **Root cause recorded, not fixed:** text cut at a cap mid-word
+          ("…raising energy d", "400 Wh/kg" → "400 Wh", "With over 400
+          Wh ⁄"); see "Raise the caps" in F5.
+        - **Open:**
+          - slides 4, 9, 10 and 11 leave most of the slide empty, with the
+            content sitting low;
+          - the closing slide draws the section name in a box;
+          - the references slide lists one source of many;
+          - one carmaker dominates the deck.
+      - **Next on the charger:**
+        - project `p-f0033fa39bcf63dfae257289` in the sandbox (owner
+          `sandbox@example.test`): the Assistant adds a run of slides,
+          rewrites one and changes a layout, each approved;
+        - a theme change;
+        - the report and the script;
+        - the three exports, each opened.
     - **Then, on Nemotron 3.5 Lightning:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.
