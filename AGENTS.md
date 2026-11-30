@@ -133,7 +133,9 @@ ARCHITECTURE → *Data locations*.
 ## Hosted, local and tenancy
 
 `FORGE_HOSTED` is the one fork (`isHosted()`; `config/hosted.json` wins over the
-env). **Hosted**: Auto is the configured gateway only, Cloud is BYOK, no Ollama.
+env). **Hosted**: Cloud is BYOK and there is no Ollama. Its Auto still points
+at the gateway, which no longer exists, so hosted Auto is dead until F10
+removes or repoints it.
 **Local** (default): Auto falls back to Ollama. Tests that depend on the mode pin
 it with `setHostedForTest()`. `FORGE_DEV_LOCAL_FALLBACK=1` (env only) drops an
 unreachable gateway to Ollama for exercising the pipeline — never for judging.
@@ -152,20 +154,23 @@ donor uploaded at runtime) — `docs/DEPLOY.md`.
 
 ## Which model the product is judged by
 
-**Auto — the TCET CoE gateway** (Qwen3.6-35B-A3B; `model` field ignored; reads
-images; thinking per request; shared by ~15 students). Hosted is what ships, so
-Auto's output is the product's quality:
+**There is no hosted model** (owner, 2026-11-30). The TCET CoE gateway
+(Qwen3.6) is gone and not permitted, and the project serves no model of its
+own. Every run uses a **local model** (any Ollama model) or **the person's
+own API key**, so the product is judged on local models.
+
+The current choice is **Nemotron 3.5 Lightning 30B-A3B** (the fastest
+measured; roadmap R1 has the table), with `qwen3.6:35b-a3b` as the fallback:
 
 ```bash
-FORGE_HOSTED=1 npm run forge -- new "<topic>" --max-slides 24 --density dense
-FORGE_HOSTED=1 npm run forge -- generate <slug>
+npm run forge -- new "<topic>" --research --max-slides 24 --density dense
+npm run forge -- generate <slug>
 ```
 
-Never judge content quality on a local model; local exercises the pipeline
-only. The gateway fails looking healthy (`/v1/models` answers, chat times out
-behind Cloudflare). Say which backend every result came from (`roleAudit()`,
-Admin → System). Local model support stays and must not rot. Do not start local
-inference on this machine without asking.
+Say which model every result came from (`roleAudit()`, Admin → System).
+Local inference runs only when the owner says the GPU is free (it is in use
+for other work otherwise). Times taken off the charger are not
+representative.
 
 ## How work is done
 
