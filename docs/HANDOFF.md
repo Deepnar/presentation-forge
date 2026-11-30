@@ -234,6 +234,17 @@ Not yet checked:
 - **Sandbox config:** `out/sandbox/config/models.yaml` points every role
   at Nemotron and the utility role at `qwen3:4b-instruct-bg`.
 
+2026-11-30, last:
+- **Generation done:** the run finished and the deck is in the sandbox
+  editor as project `p-f0033fa39bcf63dfae257289`, under the sandbox
+  account. Its `meta.yaml` owner was set so it could be imported for that
+  account.
+- **Fixed:** slide-type labels and word icons.
+- **Caps:** the small caps are the legacy renderer's measurements;
+  roadmap F5 has the order to raise them (V2 fit checks first).
+- **R1's remaining steps** (Assistant, theme, report and script, exports)
+  are listed in roadmap R1.
+
 Next, in order (roadmap F5 → "Next, once the public pages are done"):
 1. **Small public pieces:** a FAQ, an accessibility statement and a
    "What's new" page, each with a footer link.
