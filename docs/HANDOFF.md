@@ -207,6 +207,22 @@ Not yet checked:
   mode, so the modal was mounted with a stubbed config;
 - the Google button with a real client id.
 
+2026-11-30:
+- **The GPU is free.** R1 (the end-to-end run on a real local model)
+  started and was paused when the laptop came off the charger.
+- **R1 setup:** the model choice and the speed table are in roadmap R1.
+  `out/sandbox/config/models.yaml` was copied from `config/` (a dev
+  sandbox needs it; Docker seeds it). The run's log is `out/r1/new.log`.
+- **Restart R1 on the charger** with:
+  `S=$PWD/out/sandbox; FORGE_CONFIG_DIR=$S/config FORGE_DB_PATH=$S/forge.db
+  FORGE_DECKS_DIR=$S/decks npm run forge -- new "<topic>" --research
+  --max-slides 8`, then `generate`. Then the editor flow, through the
+  sandbox UI.
+- **CLI projects are ownerless.** Check whether the signed-in sandbox
+  workspace lists them before relying on that path.
+- **Neutral theme specimen:** not started. The finding about
+  `app/gallery/<theme>.png` is recorded in roadmap F5.
+
 Next, in order (roadmap F5 → "Next, once the public pages are done"):
 1. **Small public pieces:** a FAQ, an accessibility statement and a
    "What's new" page, each with a footer link.
