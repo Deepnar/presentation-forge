@@ -370,6 +370,41 @@ Decisions taken with this list, so nobody re-litigates them:
 
       The first step (research and outline of an 8-slide deck) was
       researching when stopped. Rerun it from scratch, on the charger.
+    - **Run 2, 2026-11-30, on Nemotron 3.5 Lightning** (chosen once the
+      gateway was gone; the owner unplugged partway again).
+      - **Timings, on the charger:**
+        - research took under a minute;
+        - the 8-content-slide outline was done 4½ minutes in;
+        - generation wrote 11 slides in about 14 minutes (13:43 → 13:58);
+        - the field-length and coherence passes then ran another 14 minutes
+          and had not finished when stopped. Those passes are where the
+          time goes; look at why.
+      - **Fixed during the run:**
+        - local Auto called the gone gateway (`fd62eccb`);
+        - local Auto defaulted to the alphabetically first Ollama model
+          (`13549434`);
+        - a deck title was cut mid-phrase under a 52-character cap (prompt
+          rule and `tidyTitle()` in `3c88b842`, cap raised to the deck's 90
+          in `0dbec992`);
+        - slide previews on the landing, gallery and Layout picker did not
+          wrap text (`6a4540ef`).
+      - **Found, open:**
+        - research keeps irrelevant search results (sportskeeda.com,
+          photoshop.com and text.com among the sources for a battery
+          deck);
+        - the outline made a whole section about one carmaker (GAC)
+          because news about it dominated the results. Research needs a
+          relevance filter, and the planner a rule against a section built
+          on one vendor;
+        - this machine's `utility` role names `qwen3:4b-instruct`, which
+          is not installed (`qwen3:4b-instruct-bg` is). The sandbox copy
+          was changed, the committed config was not;
+        - failed `new` runs leave their deck folders; probably intended
+          for `--resume`, which needs confirming.
+      - **Resume:** `generate --resume` on
+        `out/sandbox/decks/how-solid-state-batteries-work-and-why-they-3`
+        (deck.yaml is written; the coherence pass was cut). Then check
+        that it lands in the editor, and go on to the Assistant steps.
     - **Then, on Nemotron 3.5 Lightning:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.
@@ -615,6 +650,27 @@ from `tools/gallery.mjs`, which renders "The shape of an argument" through
 the legacy renderer. Writing those PNGs from the neutral specimen's V2
 scenes (title and figures slide side by side, 960×270) switches every place
 that shows a theme at once.
+
+**Raise the caps that are plainly too small** (owner, 2026-11-30). The deck
+schema (`schema/deck.schema.json`) caps 202 text fields; 99 are at 40
+characters or less, among them a layer's body at 23, a stage title at 14
+and a feature title at 15. They date from the legacy renderer's fixed
+boxes; decks now live in the V2 editor, whose compiler wraps and shrinks
+to fit.
+
+Method, as used for the deck title:
+1. Compile a slide with the field at increasing lengths in the eight
+   covering themes.
+2. Render it with `sceneToSvg(scene, { wrapText: true })` and look. The
+   fit diagnostics alone said a 120-character title fitted while it ran
+   off the slide unwrapped.
+3. Set the cap where it still reads at the readable floor, or drop it
+   where the layout simply wraps.
+4. Raise the matching caps in the outline and planner schemas, and in the
+   V2 intent schema where it is tighter.
+
+Done: the deck title, 52 → 90 in the planners (`0dbec992`). Next: the
+other 98, worst first.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
