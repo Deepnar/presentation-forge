@@ -353,6 +353,22 @@ Decisions taken with this list, so nobody re-litigates them:
       §2.1), and a local result is labelled local wherever it is reported.
     - **Done when:** every step above completes on the real model without a
       workaround, and each failure found is fixed or has its own entry.
+    - **Started 2026-11-30, then paused** (the owner unplugged the laptop;
+      timings on battery are not representative). The model is
+      `qwen3.6:35b-a3b`, the hosted gateway's own family, so the failures
+      found are ones hosted users would meet. Same prompt, on the charger:
+
+      | Model | Load | Speed |
+      |---|---|---|
+      | `qwen3.6:35b-a3b` | 17.5 s | 59 tokens/s |
+      | Nemotron 3.5 Lightning 30B-A3B | 12.3 s | 149 tokens/s |
+      | `gpt-oss` | 8.9 s | 126 tokens/s |
+
+      The first step (research and outline of an 8-slide deck) was
+      researching when stopped. Rerun it from scratch, on the charger.
+    - **Then, on Nemotron 3.5 Lightning:** the same run. If it handles the
+      structured outputs and tool calls, it could become the recommended
+      model for people who download Forge, at 2.5 times the speed.
 
 Operator items that no code removes — a provider key, SMTP, a domain and a
 host — stay in [`BLOCKED.md`](BLOCKED.md) §2.
@@ -588,6 +604,13 @@ A theme picture should show the design, not a topic. Wanted:
   consistent and nothing ships megabytes of embedded backgrounds.
 - **The landing keeps its topic deck,** because there the topic is the
   story.
+
+Found 2026-11-30: every theme thumbnail in the app (`app/gallery/<theme>.png`,
+read by the theme picker, the mini cards and the gallery's fallback) comes
+from `tools/gallery.mjs`, which renders "The shape of an argument" through
+the legacy renderer. Writing those PNGs from the neutral specimen's V2
+scenes (title and figures slide side by side, 960×270) switches every place
+that shows a theme at once.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
