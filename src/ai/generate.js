@@ -34,7 +34,10 @@ const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24
   type: "object",
   required: ["title", "sections", "slides"],
   properties: {
-    title: { type: "string", maxLength: 52 },
+    // The deck schema's own title limit. 52 forced a 74-character topic to
+    // be cut mid-phrase; a title slide holds 120 characters on four lines in
+    // every covering theme, wrapped as the editor wraps.
+    title: { type: "string", maxLength: 90 },
     subtitle: { type: "string", maxLength: 140 },
     sections: {
       type: "array",
@@ -120,7 +123,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     "",
     "Rules:",
     "- The first slide is always type `title`.",
-    "- `title` is at most 52 characters and must read as a complete title on its",
+    "- `title` is at most 90 characters and must read as a complete title on its",
     "  own. If the topic is longer, rewrite it shorter (keep the subject, drop",
     "  scaffolding like 'How… and why…'); never cut it mid-phrase or end it on a",
     "  word like 'for', 'and' or 'of'. Put what did not fit in `subtitle`.",
