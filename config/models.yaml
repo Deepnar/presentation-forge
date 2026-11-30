@@ -5,11 +5,10 @@
 # with `provider: <name>`. Nothing uses a cloud model unless a role says so.
 #
 # Hosted vs local split (single repo, no fork):
-#   FORGE_HOSTED=1  → hosted site — Auto = TCET gateway only, BYOK = Cloud,
-#                     no local Ollama fallback. Needs FORGE_TCET_API_KEY or a
-#                     BYOK key. Set this in docker/.env or the hosting env.
-#   unset / 0       → local download — Auto falls back to localhost:11434
-#                     Ollama so it works offline, BYOK still optional.
+#   FORGE_HOSTED=1  → hosted site — BYOK (Cloud) only, no local Ollama. There
+#                     is no hosted model: the gateway Auto used is gone.
+#   unset / 0       → local download — Auto runs on the local Ollama models
+#                     below, so it works offline; BYOK stays optional.
 #
 # Sized against a 24 GB VRAM ceiling. The two MoE models are ~17-18 GB but only
 # activate 3-4B parameters per token, so they run at small-model speed with
@@ -28,35 +27,9 @@ host: http://localhost:11434
 # OpenAI, OpenRouter, Together, vLLM, LM Studio and most hosted APIs.
 # `apiKey` reads from an environment variable (env:NAME) — never commit a key.
 providers:
-  auto:
-    type: openai-compatible
-    baseURL: https://ai.tcetcercd.in/v1
-    apiKey: env:FORGE_AUTO_API_KEY
-    label: TCET CoE Gateway
-    models:
-      - qwen3.6
-    # Which of this provider's models can READ IMAGES. A remote model cannot be
-    # asked what it supports the way Ollama can (/api/show), so it has to be
-    # declared — and the vision critic refuses to send slide PNGs to anything
-    # not listed here rather than posting them blind and editing the deck from
-    # whatever comes back.
-    #
-    # Confirmed by the CoE AI Gateway Student Developer Guide v1.0 (Aug 2026),
-    # §5 "Image Input (Vision)": the model reads diagrams, screenshots, charts
-    # and handwritten notes, sent as an image_url data URI. Video is not.
-    vision_models:
-      - qwen3.6
-    # The gateway serves reasoning per request and runs with thinking OFF by
-    # default (guide §6). Declaring it here is what lets a role opt in; without
-    # the flag the extra field is never sent, because an unknown top-level key
-    # being ignored is a convention, not a contract someone's BYOK endpoint owes
-    # us.
-    supports_thinking: true
-    # The `model` field is REQUIRED by the OpenAI protocol and its value is
-    # IGNORED — the guide (§3) states the gateway always routes to the single
-    # campus model and any string is accepted. So the long served id
-    # (/home/user1/models/Qwen3.6-...) that /v1/models reports is not something
-    # callers must match; "qwen3.6" is a label for our own pickers and logs.
+  # The TCET CoE gateway that used to serve Auto is gone (2026-11-30) and may
+  # not be used. With no `auto` provider here, Auto in a local install runs on
+  # the local Ollama models below; a hosted install has no free model.
   openai:
     type: openai-compatible
     baseURL: https://api.openai.com/v1
