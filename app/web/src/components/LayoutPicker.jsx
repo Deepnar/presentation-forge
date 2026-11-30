@@ -46,7 +46,7 @@ export default function LayoutPicker({ at, load, onPick, onClose }) {
             <button key={o.key} type="button" data-layout-option={o.key} aria-pressed={o.current ? "true" : "false"}
               onClick={() => { if (!o.current) onPick(o); onClose(); }}
               className={`flex flex-col gap-1 rounded-md p-1 text-left text-[12px] transition hover:bg-raised focus:bg-raised focus:outline-none ${o.current ? "ring-2 ring-accent" : ""}`}>
-              <span aria-hidden="true" className="block overflow-hidden rounded border border-line bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: sceneToSvg(o.scene) }} />
+              <span aria-hidden="true" className="block overflow-hidden rounded border border-line bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: sceneToSvg(o.scene, { wrapText: true }) }} />
               <span className={o.current ? "text-fg" : "text-fg-muted"}>{o.label}{o.current ? " · current" : ""}</span>
             </button>
           ))}
