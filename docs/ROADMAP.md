@@ -669,8 +669,40 @@ Method, as used for the deck title:
 4. Raise the matching caps in the outline and planner schemas, and in the
    V2 intent schema where it is tighter.
 
-Done: the deck title, 52 → 90 in the planners (`0dbec992`). Next: the
-other 98, worst first.
+Done: the deck title, 52 → 90 in the planners (`0dbec992`).
+
+**Found 2026-11-30: the small caps are the legacy renderer's measurements,
+not guesses.** `tools/capfit.mjs` shows the legacy layouts seat exactly
+today's caps (feature title 30, body 53, standfirst 153). The V2 compiler,
+measured in the eight covering themes and looked at, holds much more:
+
+| Field | Cap now | V2 holds |
+|---|---|---|
+| feature-card title | 30 | 50 (two lines) |
+| feature-card body | 53 | 100 |
+| standfirst | 150 | 220 |
+| headline | 80 | 80; at 110 it wraps to three lines and runs into the context line |
+
+But generation still checks fit against the legacy renderer (the
+field-length pass through `themeMatrix`, and `trimDeckToFit`). Raising the
+caps alone would have the model write longer text that the legacy checks
+then flag, rewrite or trim back, which is slower for nothing or loses text.
+So, in order:
+1. **Move generation's fit checks to the V2 compiler,** where decks live:
+   fit diagnostics from `compileDeckDetailed`, read the way the editor
+   reads them. This belongs with F11.
+2. **Then raise each cap to its V2 measurement,** in the deck schema and in
+   the outline and planner schemas, re-measuring each field type by type.
+3. **Give the model's grammar headroom over each cap.** It writes into the
+   schema's `maxLength` as a grammar and is stopped mid-word at the cap
+   (TRAPS → constrained decoding). The validator keeps the true cap, the
+   field-length pass shortens properly, and a last resort trims at a word
+   boundary of complete text.
+
+**Compiler bug found while measuring:** a 110-character headline wraps to a
+third line and overlaps the context line beneath it, while
+`fitDiagnostics` reports nothing. The headline box should grow, or the text
+shrink, and the fit check must see the collision. This is core.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
