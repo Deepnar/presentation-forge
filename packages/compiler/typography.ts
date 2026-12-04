@@ -60,9 +60,14 @@ export function resolveRunStyle(
   if (transform !== undefined) run.transform = transform;
   if (overrides.bold !== undefined) run.bold = overrides.bold;
   if (overrides.italic !== undefined) run.italic = overrides.italic;
+  // Measured in the weight it is drawn in. Renderers draw a run set bold
+  // as bold whatever its token weight (runBold), and a synthesised bold
+  // is wider: a heading measured at its token weight 400 fitted on two
+  // lines, drew on three and ran into the context line below its box.
+  const drawnWeight = overrides.bold === true ? Math.max(weight, 700) : overrides.bold === false ? Math.min(weight, 400) : weight;
   const fit: FitStyle = {
     family: family || undefined,
-    size, weight, tracking, line,
+    size, weight: drawnWeight, tracking, line,
     _role: role,
   };
   if (transform !== undefined) fit.transform = transform;
