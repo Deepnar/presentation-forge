@@ -88,7 +88,9 @@ function runAttrs(r) {
 // the way wrapCell does, each line drawn as one <text> of <tspan>s.
 function mixedLines(p, widthPx, wrap) {
   const widthIn = widthPx / IN;
-  const styleOf = (r) => ({ family: r.family || undefined, size: r.size ?? 13, weight: runBold(r) ? 700 : (r.weight ?? 400) });
+  // Measured in the style it is drawn in: tracking and an uppercase
+  // transform change a line's width, and the fitter counted them.
+  const styleOf = (r) => ({ family: r.family || undefined, size: r.size ?? 13, weight: runBold(r) ? 700 : (r.weight ?? 400), tracking: r.tracking ?? 0, transform: r.transform });
   const lines = [];
   let line = [], lineW = 0;
   const flush = () => { lines.push(line); line = []; lineW = 0; };
@@ -138,7 +140,10 @@ function textSvg(el, opts = {}) {
     const anchor = p.align === "center" ? "middle" : p.align === "right" ? "end" : "start";
     const tx = (p.align === "center" ? el.x + el.w / 2 : p.align === "right" ? el.x + el.w : el.x) * IN;
     if ((p.runs ?? []).length > 1 && !uniform(p.runs)) {
-      const lines = mixedLines(p, Math.max(8, el.w * IN - 8), !!opts.wrapText);
+      // The fitter's width: the full box, as PowerPoint wraps it (its text
+      // margin is 0.05pt). Eight pixels narrower broke a line the fitter
+      // had planned to fit onto a third, which ran into the line below.
+      const lines = mixedLines(p, Math.max(8, el.w * IN), !!opts.wrapText);
       lines.forEach((ln, li) => {
         const bullet = p.bullet && li === 0 ? `<tspan${runAttrs(p.runs[0])}>• </tspan>` : "";
         chunks.push({ tx, anchor, size: ln.size, attrs: [], tspans: bullet + ln.tspans, color: p.runs[0].color ?? "111111", advance: ln.advance });
@@ -161,14 +166,20 @@ function textSvg(el, opts = {}) {
     // counted, so breaks match intent. The default string path is
     // unchanged (one line per newline chunk). Bullet prefixes lead
     // the first wrapped line only.
+    // Measured in the style the line is drawn in. Without the tracking a
+    // headline with negative tracking (drawn narrower than it measured)
+    // broke onto a third line the fitter never planned, and ran into the
+    // context line below its box.
     const wrapStyle = {
       family: first.family || undefined,
       size: first.size ?? 13,
       weight: bold ? 700 : (first.weight ?? 400),
+      tracking: first.tracking ?? 0,
+      transform: first.transform,
     };
     for (const chunk of words.split("\n")) {
       const lines = opts.wrapText
-        ? wrapCell(chunk, Math.max(8, el.w * IN - 8), wrapStyle)
+        ? wrapCell(chunk, Math.max(8, el.w * IN), wrapStyle)
         : [chunk];
       lines.forEach((ln, li) => {
         const prefix = p.bullet && li === 0 ? "• " : "";
