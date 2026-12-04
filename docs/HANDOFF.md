@@ -245,6 +245,14 @@ Not yet checked:
 - **R1's remaining steps** (Assistant, theme, report and script, exports)
   are listed in roadmap R1.
 
+2026-12-04 (GPU busy, no model work):
+- **Headline overlap fixed:** three measuring mismatches between the
+  fitter and the renderers (roadmap F5, TRAPS).
+- **Neutral specimen done:** every theme picture, thumbnail and the
+  sign-in panel are drawn from `decks/_public/specimen`.
+- **Two older test failures** are recorded in roadmap F5. They are not
+  from today.
+
 Next, in order (roadmap F5 → "Next, once the public pages are done"):
 1. **Small public pieces:** a FAQ, an accessibility statement and a
    "What's new" page, each with a footer link.
