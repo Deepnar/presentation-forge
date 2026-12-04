@@ -22,6 +22,26 @@ export function useLandingScenes() {
   return data;
 }
 
+// The neutral specimen deck compiled in every theme (themes-gallery.json),
+// for anything that shows a theme rather than a topic. Themes whose
+// background is painted come without scenes and are left out here.
+export function useSpecimenScenes() {
+  const [themes, setThemes] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/landing/themes-gallery.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (json) => {
+        const usable = (json?.themes ?? []).filter((t) => t.scenes);
+        await ensureDeckFonts(usable.flatMap((t) => t.scenes)).catch(() => {});
+        if (live) setThemes(usable);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return themes;
+}
+
 // One compiled slide drawn as SVG, filling its container's width.
 export function SceneSlide({ scene, label, className = "", style }) {
   // Wrapped as the editor wraps: without it every line is drawn on one row
