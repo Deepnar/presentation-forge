@@ -1,0 +1,54 @@
+# The deck every theme picture is drawn from (theme page, app theme pickers,
+# thumbnails). Committed with the landing deck. Its words are about no topic
+# on purpose: a theme picture shows the design, and a topic in it says
+# "this theme is for hydrogen" instead.
+title: Title of the presentation
+subtitle: A short subtitle that sets up the talk
+theme: swiss-international
+sections:
+  - The talk
+
+slides:
+  - type: title
+
+  - type: bullets
+    headline: Key points in a few lines
+    standfirst: A short line that frames the points below.
+    bullets:
+      - The first point, stated plainly in one line.
+      - A second point that builds on the first.
+      - A third point, with the detail that matters.
+      - The point the audience should remember.
+
+  - type: stats
+    headline: Three key figures
+    standfirst: Each figure with what it measures.
+    stats:
+      - value: 48%
+        label: Share of the total
+        sub: up from 31% last year
+      - value: 1,200
+        label: Units in a year
+        sub: across all sites
+      - value: 3.5×
+        label: Faster than before
+        sub: on the same work
+
+  - type: compare
+    headline: Two options compared
+    standfirst: The same question, answered two ways.
+    left:
+      title: Option A
+      kicker: The steady choice
+      body: Costs less to start, and is slower to change.
+      points:
+        - Lower cost today
+        - A long track record
+    right:
+      title: Option B
+      kicker: The flexible choice
+      body: Costs more to start, and adapts quickly.
+      points:
+        - Changes in hours, not weeks
+        - Grows with demand
+    verdict: Choose A for a steady load and B for a changing one.
