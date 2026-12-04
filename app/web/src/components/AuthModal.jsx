@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Button, Spinner, inputCls } from "./ui.jsx";
 import { BrandLockup } from "./Brand.jsx";
-import { SceneSlide, useLandingScenes } from "./landing/slides.jsx";
+import { SceneSlide, useSpecimenScenes } from "./landing/slides.jsx";
 
 export default function AuthModal({ mode: initialMode, onDone, onClose }) {
   const [mode, setMode] = useState(initialMode ?? "login"); // login | register | forgot
@@ -21,7 +21,9 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
   const [fieldErrors, setFieldErrors] = useState({}); // field → message
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
-  const landing = useLandingScenes();
+  // A theme, not a topic: the neutral specimen in three contrasting themes.
+  const specimen = useSpecimenScenes();
+  const fan = ["swiss-international", "linear-dark", "bauhaus"].map((n) => specimen?.find((t) => t.name === n)).filter(Boolean);
 
   useEffect(() => {
     api.authConfig().then((c) => {
@@ -166,7 +168,7 @@ export default function AuthModal({ mode: initialMode, onDone, onClose }) {
             A researched, designed deck, its report and its speaker script, every slide yours to edit.
           </p>
           <div aria-hidden className="relative mt-auto h-40">
-            {landing?.themes?.slice(0, 3).map((t, i) => (
+            {fan.map((t, i) => (
               <div key={t.name} className="absolute w-[62%]" style={{ left: `${[0, 19, 38][i]}%`, top: `${[22, 0, 22][i]}%`, rotate: `${[-7, 0, 7][i]}deg`, zIndex: i === 1 ? 2 : 1 }}>
                 <SceneSlide scene={t.scenes[[0, 2, 1][i]]} />
               </div>
