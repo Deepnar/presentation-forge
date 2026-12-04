@@ -681,6 +681,20 @@ before concluding an endpoint is broken.
 
 ## Frontend
 
+**The fitter and every renderer must measure text identically.** The
+compiler decides font sizes from where it expects lines to break. A
+renderer that breaks them anywhere else draws extra lines into the space
+below the box, and no fit diagnostic fires, because the fitter's own sums
+were right. Three differences did this at once to one headline:
+- the SVG measured without the run's tracking;
+- it wrapped 8px narrower than the box;
+- the fitter measured a run set `bold` at its token weight.
+
+Measure in exactly the style that is drawn (family, size, drawn weight,
+tracking, transform) at exactly the width that wraps. To catch it, render
+long text with `sceneToSvg(scene, { wrapText: true })` and look. The
+diagnostics cannot see it.
+
 **GSAP pins inside React need a wrapper React owns, and page-order
 triggers.** A pin moves its element into a spacer. If a sibling component
 renders late, React inserts it before a node that is no longer its child:

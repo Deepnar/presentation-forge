@@ -645,7 +645,15 @@ Ownership is matched exactly. Covered by `test/account-delete-work.test.js`.
   four slides, Light and Dark filters, and a theme view with its slides,
   colours and type.
 
-**Theme pictures from one neutral specimen** (owner, 2026-11-29). The
+**Theme pictures from one neutral specimen** — done 2026-12-04
+(`9be52d41`, and the sign-in panel). `decks/_public/specimen/deck.yaml`
+feeds the theme page, every `app/gallery/<theme>.png` thumbnail (so the
+app's theme pickers too) and the sign-in panel, all written by
+`npm run landing:scenes` from V2 scenes. The ten painted themes render
+from it as well. The legacy `npm run gallery` no longer writes the
+thumbnails the app shows: running it would put the old deck back, so it
+needs retiring with F11. The original request, kept below:
+(owner, 2026-11-29). The
 theme page currently shows two different sample decks:
 - the landing's topic deck ("Green hydrogen"), compiled live;
 - for the ten painted themes, the older gallery pictures from another
@@ -721,10 +729,31 @@ So, in order:
    field-length pass shortens properly, and a last resort trims at a word
    boundary of complete text.
 
-**Compiler bug found while measuring:** a 110-character headline wraps to a
-third line and overlaps the context line beneath it, while
-`fitDiagnostics` reports nothing. The headline box should grow, or the text
-shrink, and the fit check must see the collision. This is core.
+**Compiler bug found while measuring — fixed 2026-12-04.** A 110-character
+headline wrapped to a third line and overlapped the context line beneath
+it, while `fitDiagnostics` reported nothing. The fitter was right to plan
+two lines. Three measuring mismatches made the renderers draw three:
+- **Tracking:** the SVG broke lines without the run's letter tracking,
+  though it draws with it (`5b06cfe6`).
+- **Width:** the SVG wrapped 8px narrower than the box, while the fitter
+  and PowerPoint use the full width (pptxgenjs's `margin: 0.05` is points)
+  (`5b06cfe6`).
+- **Bold:** the fitter measured a run set bold at its token weight, while
+  every renderer draws it bold (`e607ca31`).
+
+Checked by looking, in three covering themes. With these fixed, the
+headline cap could rise once a taller header band exists; it stays at 80
+until then.
+
+**Two tests already failing before 2026-12-04** (found while running the
+fitter suites; both fail identically without that day's changes):
+- `test/v2-core-boundary.test.js`: `packages/renderer-pptx/source-notes.ts`
+  imports `jszip`, which the package boundary forbids there. Since
+  `64dbc2be`.
+- `test/v2-qa-3e2.test.js`: "a floor hit surfaces as L1
+  text-fit-floor-hit" now gets no finding. The deck it builds probably no
+  longer overflows since dense content folds into the notes (F1g). Update
+  the test or its deck.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.

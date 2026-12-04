@@ -2644,9 +2644,12 @@ The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 The older `tools/landing.mjs` raster frames (webp, gif, mp4) are no longer
 read by the page. The README still embeds its gifs.
 
-The same tool writes `themes-gallery.json` for the theme page
-(`#/tour-themes`): the sample deck in every theme, about 250 kB, 11 kB
-compressed. A theme that paints its background carries it as an image
+The same tool compiles **the neutral specimen**
+(`decks/_public/specimen/deck.yaml`, words about no topic) in every theme.
+It writes `themes-gallery.json` for the theme page (`#/tour-themes`) and
+the sign-in panel (about 250 kB, 11 kB compressed), and every thumbnail
+`app/gallery/<theme>.png` (title and figures slides side by side, read by
+the app's theme pickers), all from the same V2 scenes. A theme that paints its background carries it as an image
 inside the scene, megabytes each. Those themes are listed without scenes,
 and the page shows their rendered picture (`app/gallery/<theme>.png`)
 instead.
