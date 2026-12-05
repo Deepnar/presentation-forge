@@ -2071,10 +2071,14 @@ export function compilePlannedSlide(
   };
 }
 
+// Heads the part of a scene's notes the layout moved off the slide; the
+// generation fit audit (src/v2-fit.js) reads what follows it.
+export const FOLDED_NOTES_HEADING = "On the slide as labels only:";
+
 // The slide's own notes, then what the layout moved off the slide.
 function notesWith(notes: string | undefined, folded: string[]): string | undefined {
   if (!folded.length) return notes;
-  const moved = `On the slide as labels only:\n${folded.map((f) => `- ${f}`).join("\n")}`;
+  const moved = `${FOLDED_NOTES_HEADING}\n${folded.map((f) => `- ${f}`).join("\n")}`;
   return notes ? `${notes}\n\n${moved}` : moved;
 }
 

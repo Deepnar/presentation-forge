@@ -584,6 +584,18 @@ by side. Each component is necessary and none is sufficient; a high score is
 not a good deck. It exists so a defect somebody already found cannot quietly
 come back.
 
+**The same fit question against the V2 compiler: `npm run v2fit -- --deck
+decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures
+the legacy renderer; decks now live in the editor, compiled by
+`packages/compiler`. The audit converts a generated deck as an import does,
+compiles it with footer chrome in the covering themes, and reports per slide of
+the deck: the compiler's fit diagnostics (text that needs less than the role's
+readable floor), the text a layout moved to the speaker notes (read after
+`FOLDED_NOTES_HEADING`), and fields longer than the intent accepts, which
+refuse the whole import. A deck clean on the legacy checks is often not clean
+here. Generation's own fit passes move onto it next (ROADMAP F5, "Generation
+measures fit with the V2 compiler").
+
 ## Deck vs report asymmetry
 
 They are not two flavours of the same artefact.
