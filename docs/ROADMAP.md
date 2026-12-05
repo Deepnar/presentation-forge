@@ -755,6 +755,33 @@ fitter suites; both fail identically without that day's changes):
   longer overflows since dense content folds into the notes (F1g). Update
   the test or its deck.
 
+**[ ] Generation measures fit with the V2 compiler, then the caps rise**
+(started 2026-12-05; about one step a day, one or two commits each). The
+order above, split into steps that each land complete:
+1. [ ] **V2 fit audit.** Convert a generated `deck.yaml`, compile it in the
+   eight covering themes and report, slide by slide, the text that did not
+   fit (`fitDiagnostics`), keyed back to the deck's slide index. A CLI
+   reads any `decks/<slug>/deck.yaml`.
+2. [ ] **Findings name the deck's own fields.** Each finding carries the
+   legacy field path (`slides[3].items[1].body`) that produced the
+   element, so a repair knows what to shorten.
+3. [ ] **The field-length pass reads the V2 audit** in place of
+   `themeMatrix`. The legacy matrix stays only where a legacy render
+   still ships.
+4. [ ] **`trimDeckToFit` reads it too.**
+5. [ ] **Measure every slide type's caps in V2**: a tool that compiles each
+   type at rising lengths in the covering themes, records where fit
+   breaks, and renders the boundary cases to look at.
+6. [ ] **Raise the caps** to those measurements in `schema/deck.schema.json`
+   and the outline and planner schemas; `tools/v2-types.mjs` after.
+7. [ ] **Grammar headroom** in `buildOpsSchema`, with a whole-word
+   fallback, so a model is never cut mid-word at a cap.
+8. [ ] **A taller header band** where a headline needs three lines, then
+   the headline cap rises.
+9. [ ] **Before/after on a real local model** when the GPU is free:
+   the R1 topic, cut text and trimmed fields counted both times.
+10. [ ] Docs, TRAPS and the `> **Learned.**` block.
+
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
 Worth adding later, each a small page with one footer link:
