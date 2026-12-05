@@ -758,10 +758,23 @@ fitter suites; both fail identically without that day's changes):
 **[ ] Generation measures fit with the V2 compiler, then the caps rise**
 (started 2026-12-05; about one step a day, one or two commits each). The
 order above, split into steps that each land complete:
-1. [ ] **V2 fit audit.** Convert a generated `deck.yaml`, compile it in the
-   eight covering themes and report, slide by slide, the text that did not
-   fit (`fitDiagnostics`), keyed back to the deck's slide index. A CLI
-   reads any `decks/<slug>/deck.yaml`.
+1. [x] **V2 fit audit** (2026-12-05). `src/v2-fit.js` `auditDeckFit(deck)`
+   converts a generated deck as an import does and compiles it in the eight
+   covering themes with footer chrome. It reports, by deck slide index, the
+   compiler's fit diagnostics, the text a layout moved to the notes, and
+   fields over the intent's caps (`kind: "intent-cap"`, which refuse the
+   import, so nothing compiles). `npm run v2fit -- --deck <path>`;
+   `test/v2-fit-audit.test.js`.
+   > **Learned.** Of 18 generated decks in `decks/`, 14 do not fit in V2
+   > somewhere, though all were built to the legacy caps. Not too much text
+   > but V2 layouts that give up: a diagram or dependency slide moves
+   > *every* node body to the notes in all eight themes as soon as one
+   > cannot seat, even 40-character bodies; agendas fold five 70-character
+   > bodies; roadmap and bibliography bodies hit the floor in five themes.
+   > Step 5 measures these layouts before any cap rises: some caps are too
+   > small, and some layouts too stingy. A floor hit can also sit in empty
+   > space: a feature body at 14pt overflowed its own box into the empty
+   > card below it, so the box, not the card, is what is measured.
 2. [ ] **Findings name the deck's own fields.** Each finding carries the
    legacy field path (`slides[3].items[1].body`) that produced the
    element, so a repair knows what to shorten.
