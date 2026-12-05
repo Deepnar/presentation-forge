@@ -1,4 +1,4 @@
-# Handoff — 2026-11-14
+# Handoff — 2026-12-05
 
 Branch `v2`, pushed to `origin/v2`. Work follows the **Finish line** at the top
 of [ROADMAP.md](ROADMAP.md#finish-line); the gated plan/review/evidence protocol
@@ -253,7 +253,21 @@ Not yet checked:
 - **Two older test failures** are recorded in roadmap F5. They are not
   from today.
 
-Next, in order (roadmap F5 → "Next, once the public pages are done"):
+2026-12-05, start of a 2–3 week stretch at one or two commits a day on
+**one task**: generation measures fit with the V2 compiler, then the caps
+rise (roadmap F5, ten numbered steps).
+- **Step 1 done:** `npm run v2fit -- --deck <path>` (`src/v2-fit.js`). 14 of
+  the 18 decks in `decks/` lose text in V2 somewhere; diagrams and
+  dependency slides move every node body to the notes.
+- **Next day: step 2.** Each finding names the deck field that produced it
+  (`slides[3].bullets[1]`), from the converter's block ids, so the
+  field-length pass (step 3) knows what to shorten.
+- Scratch for this task lives in `out/r1/` (`stretched2.yaml`, a deck
+  pushed past the caps; `v2look.mjs <deck> <theme> <slide…>` renders
+  slides to PNG for looking).
+
+The task above comes first. After it, in order (roadmap F5 → "Next, once
+the public pages are done"):
 1. **Small public pieces:** a FAQ, an accessibility statement and a
    "What's new" page, each with a footer link.
 2. **The app itself, screen by screen, fully accessible:** the
