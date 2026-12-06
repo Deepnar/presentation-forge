@@ -592,7 +592,9 @@ compiles it with footer chrome in the covering themes, and reports per slide of
 the deck: the compiler's fit diagnostics (text that needs less than the role's
 readable floor), the text a layout moved to the speaker notes (read after
 `FOLDED_NOTES_HEADING`), and fields longer than the intent accepts, which
-refuse the whole import. A deck clean on the legacy checks is often not clean
+refuse the whole import. Each finding names the deck fields behind the element
+(`fields: [{ path, length }]`), traced by text because the converter merges and
+prefixes fields (`blockFields`). A deck clean on the legacy checks is often not clean
 here. Generation's own fit passes move onto it next (ROADMAP F5, "Generation
 measures fit with the V2 compiler").
 

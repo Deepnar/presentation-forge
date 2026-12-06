@@ -775,9 +775,19 @@ order above, split into steps that each land complete:
    > small, and some layouts too stingy. A floor hit can also sit in empty
    > space: a feature body at 14pt overflowed its own box into the empty
    > card below it, so the box, not the card, is what is measured.
-2. [ ] **Findings name the deck's own fields.** Each finding carries the
-   legacy field path (`slides[3].items[1].body`) that produced the
-   element, so a repair knows what to shorten.
+2. [x] **Findings name the deck's own fields** (2026-12-06). Every finding
+   and folded line carries `fields: [{ path, length }]`, e.g.
+   `slides[3].items[1].body`. The converter merges and prefixes fields, so
+   a block is traced by the source fields whose text it holds (exact
+   matches first, equal text claimed in order) and a finding keeps those
+   its element draws; a table finding names its one cell, an intent-cap
+   finding the field its pointer names. Every finding in the 18 decks is
+   traced.
+   > **Learned.** Matching text, not annotating the ~70 converter rules,
+   > is enough when two guards hold: a field another block holds exactly is
+   > never lent to a block that merely mentions it (a "CUDA" pill inside a
+   > neighbour's body), and a field drawn only inside a longer one is not
+   > counted. Ids and link ends are not text.
 3. [ ] **The field-length pass reads the V2 audit** in place of
    `themeMatrix`. The legacy matrix stays only where a legacy render
    still ships.
