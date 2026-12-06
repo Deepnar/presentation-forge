@@ -30,14 +30,120 @@ export function foldedLines(sceneNotes, ownNotes) {
   return rest.slice(FOLDED_NOTES_HEADING.length + 1).split("\n").map((l) => l.replace(/^- /, ""));
 }
 
+// Keys whose values are never drawn as text, or are not the model's words.
+const NOT_TEXT = new Set(["id", "from", "to", "type", "icon", "image", "src", "fit", "side", "url", "accessed", "presenter", "notes", "cites", "before_image", "after_image"]);
+const BLOCK_NOT_TEXT = new Set(["id", "kind", "emphasis", "mediaRole", "icon", "src", "fit", "status", "alt"]);
+const norm = (t) => String(t).replace(/\s+/g, " ").trim();
+
+// Every text field of a generated slide, in document order, with its path.
+// The deck's title, subtitle and section names are drawn on slides too.
+export function textFields(deck, index) {
+  const out = [];
+  const walk = (value, path, key) => {
+    if (NOT_TEXT.has(key)) return;
+    if (typeof value === "string") { if (norm(value)) out.push({ path, value: norm(value) }); return; }
+    if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`, key));
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`, k);
+  };
+  walk(deck.slides[index], `slides[${index}]`, null);
+  walk(deck.title, "title", "title");
+  walk(deck.subtitle, "subtitle", "subtitle");
+  (deck.sections ?? []).forEach((name, i) => walk(name, `sections[${i}]`, "sections"));
+  return out;
+}
+
+// Whether `needle` stands in `hay` as whole words, not inside a longer one.
+function containsWords(hay, needle) {
+  const edge = /[\p{L}\p{N}]/u;
+  for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
+    if (!edge.test(hay[at - 1] ?? "") && !edge.test(hay[at + needle.length] ?? "")) return true;
+  }
+  return false;
+}
+
+// The converter merges fields into blocks (a card's kicker and body, a
+// stat's label and sub) and prefixes some ("1. ", "[x] "), so a block is
+// traced back by the fields whose text it holds: exact matches first,
+// then fields its text contains. Fields with the same text go to blocks
+// in order, since the converter walks fields in order, and a field another
+// block already holds is not lent to a block that merely mentions it.
+export function blockFields(intentSlide, fields) {
+  const claimed = new Set();
+  const order = new Map(fields.map((f, i) => [f.path, i]));
+  const strings = (value, key, out = []) => {
+    if (BLOCK_NOT_TEXT.has(key)) return out;
+    if (typeof value === "string") out.push(norm(value));
+    else if (Array.isArray(value)) value.forEach((v) => strings(v, key, out));
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) strings(v, k, out);
+    return out;
+  };
+  const parts = new Map(intentSlide.blocks.map((b) => [b.id, strings(b, null)]));
+  const map = new Map(intentSlide.blocks.map((b) => [b.id, []]));
+  const pass = (matches, reuse) => {
+    for (const block of intentSlide.blocks) {
+      for (const part of parts.get(block.id)) {
+        const byValue = new Map();
+        for (const f of fields) if (matches(part, f.value)) byValue.set(f.value, [...(byValue.get(f.value) ?? []), f]);
+        for (const same of byValue.values()) {
+          const pick = same.find((f) => !claimed.has(f.path)) ?? (reuse ? same[0] : null);
+          if (!pick) continue;
+          claimed.add(pick.path);
+          if (!map.get(block.id).includes(pick.path)) map.get(block.id).push(pick.path);
+        }
+      }
+    }
+  };
+  pass((part, value) => part === value, true);
+  pass(containsWords, false);
+  for (const paths of map.values()) paths.sort((a, b) => order.get(a) - order.get(b));
+  return map;
+}
+
+// The deck fields behind one drawn element: those of its block (or, for a
+// slide-level element such as the title, of its slide) whose text it draws.
+function fieldsFor(text, candidates, fields) {
+  const t = norm(text);
+  const byPath = new Map(fields.map((f) => [f.path, f]));
+  const drawn = candidates.map((p) => byPath.get(p)).filter((f) => f && containsWords(t, f.value));
+  // A field drawn only as words inside a longer one is not drawn itself.
+  return drawn.filter((f) => !drawn.some((g) => g !== f && g.value.length > f.value.length && containsWords(g.value, f.value)))
+    .map((f) => ({ path: f.path, length: f.value.length }));
+}
+
+// The text an element draws: its runs, or for a table the one cell a
+// diagnostic names ("table cell r2c3", 1-based), else every cell.
+function elementText(el, message) {
+  if (!el) return "";
+  if (el.table?.rows) {
+    const cell = /cell r(\d+)c(\d+)/.exec(message ?? "");
+    const at = cell ? el.table.rows[Number(cell[1]) - 1]?.[Number(cell[2]) - 1] : undefined;
+    return at !== undefined ? String(at) : el.table.rows.flat().join("\n");
+  }
+  return (el.paragraphs ?? []).map((p) => (p.runs ?? []).map((r) => r.text).join("")).join("\n");
+}
+
+// An intent cap names an intent path: a slide's title is its headline (the
+// deck title on a cover); a block's text is one of the slide's other
+// fields, so the ones over that cap are the ones that produced it.
+function overCap(deck, index, message) {
+  const limit = Number(/more than (\d+) characters/.exec(message)?.[1]);
+  if (!Number.isFinite(limit)) return [];
+  const heading = deck.slides[index]?.headline ? `slides[${index}].headline` : "title";
+  const fields = textFields(deck, index).filter((f) => f.value.length > limit);
+  const title = /^\/slides\/\d+\/title\b/.test(message);
+  return fields.filter((f) => (f.path === heading) === title).map((f) => ({ path: f.path, length: f.value.length }));
+}
+
 /**
  * @param deck a generated legacy deck object (deck.yaml parsed)
  * @param opts.themes themes to compile in (default: the covering themes)
  * @param opts.identity identity used for the footer's presenter text
  * @returns {{ themes: string[], slides: Array<{ index, type, headline, findings, folded }>, clean: boolean, compiled: boolean }}
- *   findings: { theme, kind, role, elementId, blockId, message } per unfit element,
+ *   findings: { theme, kind, role, elementId, blockId, message, fields } per unfit element,
  *     or kind "intent-cap" (theme null) for text the editor's intent refuses;
- *   folded: { theme, text } per line a layout moved to the notes.
+ *   folded: { theme, text, fields } per line a layout moved to the notes;
+ *   fields: [{ path, length }], the deck fields that element draws, e.g.
+ *     { path: "slides[3].bullets[1]", length: 182 }.
  */
 export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = {}, mode = "light" } = {}) {
   const slides = deck.slides.map((s, index) => ({ index, type: s.type, headline: s.headline ?? (s.type === "title" ? deck.title : ""), findings: [], folded: [] }));
@@ -49,22 +155,40 @@ export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = 
     // import, so nothing compiles: those fields are the findings.
     const over = (error.details ?? []).map((d) => /^slide (\d+): (.*)$/.exec(d.reason ?? "")).filter(Boolean);
     if (error.code !== "unsupported-content" || !over.length) throw error;
-    for (const [, n, message] of over) slides[Number(n) - 1]?.findings.push({ theme: null, kind: "intent-cap", role: null, elementId: null, blockId: null, message });
+    for (const [, n, message] of over) {
+      const index = Number(n) - 1;
+      slides[index]?.findings.push({ theme: null, kind: "intent-cap", role: null, elementId: null, blockId: null, message, fields: overCap(deck, index, message) });
+    }
     return { themes: [...themes], slides, clean: false, compiled: false };
   }
   const chromeForDeck = chromeFromRecipe(chromeRecipe(DEFAULT_PROFILE, deck, identity));
   const own = new Map(intent.slides.map((s) => [s.id, s.speakerNotes]));
+  const fields = deck.slides.map((_, i) => textFields(deck, i));
+  const blocks = intent.slides.map((s, i) => blockFields(s, fields[i]));
   for (const theme of themes) {
     const { scenes, fitDiagnostics } = await compileSceneDeck({ intent, theme, mode, chromeForDeck });
+    const byId = new Map(scenes.flatMap((sc) => sc.elements.map((el) => [el.id, el])));
     for (const d of fitDiagnostics) {
-      const slide = slides[deckIndexOf(d.slideId)];
+      const index = deckIndexOf(d.slideId);
+      const slide = slides[index];
       if (!slide) continue;
-      slide.findings.push({ theme, kind: d.kind, role: d.role, elementId: d.elementId, blockId: d.semanticRef ?? null, message: d.message });
+      const candidates = blocks[index].get(d.semanticRef) ?? fields[index].map((f) => f.path);
+      slide.findings.push({
+        theme, kind: d.kind, role: d.role, elementId: d.elementId, blockId: d.semanticRef ?? null, message: d.message,
+        fields: fieldsFor(elementText(byId.get(d.elementId), d.message), candidates, fields[index]),
+      });
     }
     for (const scene of scenes) {
-      const slide = slides[deckIndexOf(scene.id)];
+      const index = deckIndexOf(scene.id);
+      const slide = slides[index];
       if (!slide) continue;
-      for (const text of foldedLines(scene.notes, own.get(scene.id))) slide.folded.push({ theme, text });
+      // A folded line is "label: text"; the label stays on the slide.
+      const source = intent.slides[index].blocks;
+      for (const text of foldedLines(scene.notes, own.get(scene.id))) {
+        const block = source.find((b) => b.label && b.text && `${b.label}: ${b.text}` === text);
+        const moved = block ? fieldsFor(block.text, blocks[index].get(block.id), fields[index]) : fieldsFor(text, [...blocks[index].values()].flat(), fields[index]);
+        slide.folded.push({ theme, text, fields: moved });
+      }
     }
   }
   return { themes: [...themes], slides, clean: slides.every((s) => !s.findings.length && !s.folded.length), compiled: true };

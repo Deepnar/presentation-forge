@@ -22,16 +22,18 @@ if (values.json) {
   for (const s of report.slides) {
     if (!s.findings.length && !s.folded.length) continue;
     console.log(`\nslide ${s.index + 1} (${s.type}) ${s.headline}`);
-    const byElement = new Map();
-    for (const f of s.findings.filter((f) => f.kind !== "intent-cap")) {
-      const key = `${f.kind} ${f.elementId} (${f.role})`;
-      byElement.set(key, [...(byElement.get(key) ?? []), f.theme]);
-    }
-    for (const f of s.findings.filter((f) => f.kind === "intent-cap")) console.log(`  too long for the editor: ${f.message}`);
-    for (const [key, themes] of byElement) console.log(`  ${key}: ${themes.length === report.themes.length ? "every theme" : themes.join(", ")}`);
-    const folded = new Map();
-    for (const f of s.folded) folded.set(f.text, [...(folded.get(f.text) ?? []), f.theme]);
-    for (const [text, themes] of folded) console.log(`  moved to notes: "${text.slice(0, 70)}" (${themes.length === report.themes.length ? "every theme" : themes.join(", ")})`);
+    const where = (themes) => (themes.length === report.themes.length ? "every theme" : themes.join(", "));
+    const named = (fields) => fields.map((f) => `${f.path} (${f.length})`).join(", ") || "no field traced";
+    // One line per deck field set and kind, with the themes it fails in.
+    const lines = new Map();
+    const note = (label, f) => {
+      const key = `${label} ${named(f.fields)}`;
+      lines.set(key, [...(lines.get(key) ?? []), f.theme]);
+    };
+    for (const f of s.findings.filter((f) => f.kind === "intent-cap")) console.log(`  too long for the editor: ${named(f.fields)}: ${f.message}`);
+    for (const f of s.findings.filter((f) => f.kind !== "intent-cap")) note(f.kind, f);
+    for (const f of s.folded) note("moved to notes", f);
+    for (const [key, themes] of lines) console.log(`  ${key}: ${where(themes)}`);
   }
   if (!report.compiled) console.log("\nnot compiled: the editor refuses the deck until those fields are shorter");
   console.log(report.clean ? "\nevery slide fits" : `\n${report.slides.filter((s) => s.findings.length || s.folded.length).length} slides do not fit somewhere`);

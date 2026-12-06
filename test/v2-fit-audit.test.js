@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import YAML from "yaml";
-import { auditDeckFit, deckIndexOf, foldedLines } from "../src/v2-fit.js";
+import { auditDeckFit, blockFields, deckIndexOf, foldedLines, textFields } from "../src/v2-fit.js";
 import { FOLDED_NOTES_HEADING } from "../packages/compiler/mechanisms.ts";
 
 const THEMES = ["high-contrast-mono", "mono-terminal-light"];
@@ -51,6 +51,11 @@ test("overlong bullets are reported on their own slide, per theme, with the bloc
     assert.match(f.message, /floor/);
   }
   assert.ok(report.slides.filter((s) => s.index !== 1).every((s) => !s.findings.length));
+  // Six identical bullets are six fields, each named once.
+  for (const f of bullets.findings) {
+    assert.deepEqual(f.fields.map((x) => x.path), [0, 1, 2, 3, 4, 5].map((i) => `slides[1].bullets[${i}]`));
+    assert.ok(f.fields.every((x) => x.length > 280));
+  }
 });
 
 test("an agenda whose bodies cannot be seated reports them as moved to the notes", async () => {
@@ -68,12 +73,16 @@ test("an agenda whose bodies cannot be seated reports them as moved to the notes
   assert.equal(agenda.folded.length, 3);
   assert.match(agenda.folded[0].text, /^Fundamentals: Solid electrolytes/);
   assert.equal(agenda.folded[0].theme, "high-contrast-mono");
+  // Only the description left the slide; the title is still drawn.
+  assert.deepEqual(agenda.folded.map((f) => f.fields.map((x) => x.path)), [0, 1, 2].map((i) => [`slides[1].items[${i}].desc`]));
   assert.equal(report.clean, false);
 });
 
 test("text longer than the editor accepts is a finding, not a crash", async () => {
   const deck = await specimen();
   deck.slides[2].headline = long(160);
+  // Also over 120, but not the field the editor refused.
+  deck.slides[2].standfirst = long(140);
   const report = await auditDeckFit(deck, { themes: THEMES });
   assert.equal(report.compiled, false);
   assert.equal(report.clean, false);
@@ -81,4 +90,67 @@ test("text longer than the editor accepts is a finding, not a crash", async () =
   assert.equal(finding.kind, "intent-cap");
   assert.equal(finding.theme, null);
   assert.match(finding.message, /title must NOT have more than 120 characters/);
+  assert.deepEqual(finding.fields.map((f) => f.path), ["slides[2].headline"]);
+});
+
+test("a slide's text fields carry their deck paths, with the deck-level text it draws", () => {
+  const deck = {
+    title: "Deck", subtitle: "Sub", sections: ["Part one"],
+    slides: [{ type: "diagram", headline: "Links", section: 0, nodes: [{ id: "n1", label: "Node", body: "Its body", icon: "⚡" }], links: [{ from: "n1", to: "n1" }] }],
+  };
+  assert.deepEqual(textFields(deck, 0).map((f) => f.path), [
+    "slides[0].headline", "slides[0].nodes[0].label", "slides[0].nodes[0].body", "title", "subtitle", "sections[0]",
+  ]);
+});
+
+test("a block keeps its own fields: equal text goes in order, a mention is not a claim", () => {
+  const fields = [
+    { path: "slides[0].layers[0].body", value: "Device control through vendor standards" },
+    { path: "slides[0].layers[0].items[0]", value: "CUDA" },
+    { path: "slides[0].layers[1].body", value: "CUDA graphs cut launch costs" },
+    { path: "slides[0].layers[1].items[0]", value: "CUDA graphs" },
+    { path: "slides[0].cards[0].body", value: "Same words" },
+    { path: "slides[0].cards[1].body", value: "Same words" },
+  ];
+  const map = blockFields({ blocks: [
+    { id: "b1", kind: "text", text: "Device control through vendor standards", items: ["CUDA"] },
+    { id: "b2", kind: "text", text: "CUDA graphs cut launch costs", items: ["CUDA graphs"] },
+    { id: "b3", kind: "text", text: "Same words", label: "One" },
+    { id: "b4", kind: "text", text: "Same words", label: "Two" },
+  ] }, fields);
+  assert.deepEqual(map.get("b1"), ["slides[0].layers[0].body", "slides[0].layers[0].items[0]"]);
+  assert.deepEqual(map.get("b2"), ["slides[0].layers[1].body", "slides[0].layers[1].items[0]"]);
+  assert.deepEqual(map.get("b3"), ["slides[0].cards[0].body"]);
+  assert.deepEqual(map.get("b4"), ["slides[0].cards[1].body"]);
+});
+
+test("identical card bodies are traced to their own cards, title and body", async () => {
+  const deck = await specimen();
+  const body = long(280);
+  deck.slides.splice(1, 0, {
+    type: "feature-grid", headline: "Three advances", section: 0, standfirst: "Each one with what it changes.",
+    items: ["Energy density over 400 Wh/kg", "Cell safety passes key tests", "Cost falls by a third at scale"].map((title) => ({ title, body })),
+  });
+  const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
+  const cards = report.slides[1].findings;
+  assert.equal(cards.length, 3, JSON.stringify(cards));
+  assert.deepEqual(cards.map((f) => f.fields.map((x) => x.path)), [0, 1, 2].map((i) => [`slides[1].items[${i}].title`, `slides[1].items[${i}].body`]));
+});
+
+test("a table finding names the one cell that overflows", async () => {
+  const deck = await specimen();
+  deck.slides.splice(1, 0, {
+    type: "table", headline: "Greetings by region",
+    standfirst: "A gesture that reads as confidence in one culture can signal disrespect in another.",
+    columns: ["Region", "Greeting", "Body language", "Cue"],
+    rows: Array.from({ length: 6 }, (_, i) => [`Region ${i + 1}`, "Short", "Short", `Mirror the depth of the bow in region ${i + 1} and never force eye contact`]),
+  });
+  const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
+  const overflow = report.slides[1].findings.filter((f) => f.kind === "table-cell-overflow");
+  assert.ok(overflow.length, JSON.stringify(report.slides[1]));
+  // "r2c4" is the first body row under the header: rows[0][3].
+  for (const f of overflow) {
+    const [, r, c] = /cell r(\d+)c(\d+)/.exec(f.message).map(Number);
+    assert.deepEqual(f.fields.map((x) => x.path), [`slides[1].rows[${r - 2}][${c - 1}]`]);
+  }
 });
