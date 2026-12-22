@@ -597,7 +597,7 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
     const cover = source.type === "title";
     if (cover && source.section !== undefined) dropped.push({ path: `${path}.section`, reason: "the cover never drew a section label" });
     if (!cover && source.section !== undefined) {
-      if (!Number.isInteger(source.section) || source.section < 0 || typeof deck.sections?.[source.section] !== "string") refuse(`${path}.section`, "section index does not resolve to an authored label");
+      if (!Number.isInteger(source.section) || source.section < 0 || typeof deck.sections?.[source.section] !== "string") dropped.push({ path: `${path}.section`, reason: "the deck names no such section, so the slide carries no section label" });
       else contextText(deck.sections[source.section], `Section ${String(source.section + 1).padStart(2, "0")}`);
     }
     if (!cover) contextText(source.standfirst);
@@ -607,9 +607,12 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
       const credits = titleCredits(identity);
       if (credits.length) add("text", { text: credits.join("\n"), emphasis: "context" });
     }
-    // The on-slide note bar frames the slide like a standfirst; as context it
-    // never becomes a layer, quadrant or lane of an arranged slide.
-    if (source.speaker_note) add("callout", { label: "Audience note", text: source.speaker_note, emphasis: "context" });
+    // The old renderer drew this in a bar on the slide. What a model writes
+    // there is said to the presenter ("walk through each challenge"), so it is
+    // the presenter's: ahead of the slide's own notes.
+    if (typeof source.speaker_note === "string" && source.speaker_note.trim()) {
+      slide.speakerNotes = [source.speaker_note.trim(), slide.speakerNotes].filter(Boolean).join("\n\n");
+    }
     if (!slide.blocks.length) text(source.headline ?? deck.title);
     return slide;
   });

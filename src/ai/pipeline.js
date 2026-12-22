@@ -744,6 +744,9 @@ export async function finalizeDeck({
   }
 
   meta.status = "ready";
+  // How long the finished deck is; the import would otherwise take one with
+  // fewer slides than its outline for a run that stopped halfway.
+  meta.finalSlides = tr.grounded.deck.slides.length;
   meta.updatedAt = new Date().toISOString();
 
   try {
@@ -800,6 +803,7 @@ export async function finalizeDeck({
       tr = await trimOnce(criticReport.deck);
       tr.grounded.deck = await assignAndPersist(tr.grounded.deck);
       meta.status = "ready";
+      meta.finalSlides = tr.grounded.deck.slides.length;
       await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
       if (YAML.stringify(tr.grounded.deck) !== critiqued) {

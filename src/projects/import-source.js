@@ -181,7 +181,7 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   // Source ownership and target ownership are independent. Even an administrator
   // must not turn somebody else's or an ownerless legacy deck into their project.
   if (bytes.metaText !== authorizedMetaText) throw importError("source-changed", "source ownership changed during import");
-  if (meta.status !== "ready" || bytes.runText !== null || (plan !== null && (!Array.isArray(plan.slides) || !plan.slides.length || (deck?.slides?.length ?? 0) < plan.slides.length))) {
+  if (meta.status !== "ready" || bytes.runText !== null || (plan !== null && (!Array.isArray(plan.slides) || !plan.slides.length || (deck?.slides?.length ?? 0) < (Number.isInteger(meta.finalSlides) ? meta.finalSlides : plan.slides.length)))) {
     throw importError("source-incomplete", "source generation is not complete and finalized");
   }
   const effectiveIdentity = async () => deepMerge(await loadIdentity(null, { owner }), meta);
