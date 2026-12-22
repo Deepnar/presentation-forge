@@ -1,3 +1,4 @@
+import { CloudHttpError, rateLimitWait, waitFor } from "./ratelimit.js";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
@@ -480,6 +481,7 @@ async function chatOnce({
   const sessionId = randomUUID();
 
   let devLocalFallback = false;
+  let rateWaits = 0;
   let lastErr;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -530,6 +532,14 @@ async function chatOnce({
     } catch (err) {
       if (err.name === "AbortError" && signal?.aborted) throw err;
       lastErr = err;
+
+      const wait = rateLimitWait(err, rateWaits);
+      if (wait != null) {
+        rateWaits++;
+        await waitFor(wait, signal);
+        attempt--; // the provider asked for time; the request did not fail
+        continue;
+      }
 
       if (
         !devLocalFallback &&
@@ -619,7 +629,11 @@ async function cloudChat(spec, {
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-    if (!res.ok) throw new Error(`Cloud ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      // Refused as too frequent: nothing was used, so nothing stays reserved.
+      if (res.status === 429 && reservation) settleByokCall(reservation.eventId, 1);
+      throw new CloudHttpError(res, await res.text());
+    }
 
     if (!stream) {
       const data = await res.json();
@@ -724,7 +738,11 @@ async function responsesChat(spec, {
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-    if (!res.ok) throw new Error(`Cloud ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      // Refused as too frequent: nothing was used, so nothing stays reserved.
+      if (res.status === 429 && reservation) settleByokCall(reservation.eventId, 1);
+      throw new CloudHttpError(res, await res.text());
+    }
     const data = await res.json();
     const content = data.output_text ?? (data.output ?? [])
       .flatMap((item) => item.content ?? [])
