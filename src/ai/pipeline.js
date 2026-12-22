@@ -615,7 +615,6 @@ export async function finalizeDeck({
     onProgress?.({ status: "field_length_checking" });
     const fix = await optionalPass("field-length pass", async () => fieldLengthPass({
       deck: grounded.deck,
-      deckDir: dir,
       research: excerptResearch(researchText, await researchExcerptCap({ model })),
       model,
       signal,
@@ -955,7 +954,6 @@ export async function sweepDensity({
     onProgress?.({ status: "field_length_checking" });
     const fix = await fieldLengthPass({
       deck: grounded.notes,
-      deckDir: dir,
       research: excerptResearch(researchText, await researchExcerptCap({ model })),
       model,
       signal,

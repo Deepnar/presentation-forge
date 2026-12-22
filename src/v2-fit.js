@@ -193,3 +193,84 @@ export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = 
   }
   return { themes: [...themes], slides, clean: slides.every((s) => !s.findings.length && !s.folded.length), compiled: true };
 }
+
+// How much shorter a finding says its text must get: text area scales with
+// the square of the type size, a table row with its lines.
+function shrinkOf(finding) {
+  const pt = /would need ([\d.]+)pt — floor ([\d.]+)pt/.exec(finding.message);
+  if (pt) return (Number(pt[1]) / Number(pt[2])) ** 2;
+  const cell = /needs ([\d.]+)in for \d+ lines?, row has ([\d.]+)in/.exec(finding.message);
+  if (cell) return Number(cell[2]) / Number(cell[1]);
+  return 0.75;
+}
+
+const MIN_TARGET = 12;
+
+// The one length that, applied to every field above it, brings an element's
+// text to `ratio` of its total. The long body pays; the short title beside
+// it, or the short bullets around it, are left alone.
+export function levelFor(lengths, ratio) {
+  const budget = lengths.reduce((a, b) => a + b, 0) * ratio;
+  const sorted = [...lengths].sort((a, b) => a - b);
+  let spent = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    const level = (budget - spent) / (sorted.length - i);
+    if (level <= sorted[i]) return Math.floor(level);
+    spent += sorted[i];
+  }
+  return sorted.at(-1) ?? 0;
+}
+
+/**
+ * Per deck slide, the slide's own fields the audit wants shorter and a
+ * target length for each: the tightest over every theme and finding.
+ * Paths are relative to the slide ("items[1].body"); deck-level text
+ * (title, sections) is not a slide's to rewrite. Text a layout moved to the
+ * notes is not here: it is not lost, and a stingy layout is the compiler's
+ * to fix, not the writer's.
+ * @returns {Map<number, Map<string, { length, target, kinds: Set<string>, themes: Set<string> }>>}
+ */
+export function fitTargets(report) {
+  const out = new Map();
+  for (const slide of report.slides) {
+    const prefix = `slides[${slide.index}].`;
+    for (const f of slide.findings) {
+      if (f.kind === "chart-fallback-table") continue;
+      const own = f.fields.filter((x) => x.path.startsWith(prefix));
+      if (!own.length) continue;
+      const limit = f.kind === "intent-cap"
+        ? Number(/more than (\d+) characters/.exec(f.message)?.[1])
+        : levelFor(own.map((x) => x.length), shrinkOf(f) * 0.95);
+      for (const x of own) {
+        const target = Math.max(MIN_TARGET, limit);
+        if (target >= x.length) continue;
+        const at = x.path.slice(prefix.length);
+        if (!out.has(slide.index)) out.set(slide.index, new Map());
+        const cur = out.get(slide.index).get(at) ?? { length: x.length, target, kinds: new Set(), themes: new Set() };
+        cur.target = Math.min(cur.target, target);
+        cur.kinds.add(f.kind);
+        if (f.theme) cur.themes.add(f.theme);
+        out.get(slide.index).set(at, cur);
+      }
+    }
+  }
+  return out;
+}
+
+// The value at a slide-relative path such as "rows[1][2]" or "items[0].body".
+export function valueAt(node, at) {
+  for (const seg of at.match(/[^.[\]]+|\[\d+\]/g) ?? []) {
+    if (node == null) return undefined;
+    node = seg.startsWith("[") ? node[Number(seg.slice(1, -1))] : node[seg];
+  }
+  return node;
+}
+
+export function setValueAt(node, at, value) {
+  const segs = at.match(/[^.[\]]+|\[\d+\]/g) ?? [];
+  const key = (seg) => (seg.startsWith("[") ? Number(seg.slice(1, -1)) : seg);
+  for (const seg of segs.slice(0, -1)) node = node?.[key(seg)];
+  if (node == null) return false;
+  node[key(segs.at(-1))] = value;
+  return true;
+}

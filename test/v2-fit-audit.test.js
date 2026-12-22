@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import YAML from "yaml";
-import { auditDeckFit, blockFields, deckIndexOf, foldedLines, textFields } from "../src/v2-fit.js";
+import { auditDeckFit, blockFields, deckIndexOf, fitTargets, foldedLines, levelFor, setValueAt, textFields, valueAt } from "../src/v2-fit.js";
 import { FOLDED_NOTES_HEADING } from "../packages/compiler/mechanisms.ts";
 
 const THEMES = ["high-contrast-mono", "mono-terminal-light"];
@@ -153,4 +153,41 @@ test("a table finding names the one cell that overflows", async () => {
     const [, r, c] = /cell r(\d+)c(\d+)/.exec(f.message).map(Number);
     assert.deepEqual(f.fields.map((x) => x.path), [`slides[1].rows[${r - 2}][${c - 1}]`]);
   }
+});
+
+test("the longest fields pay for an element that overflows", () => {
+  assert.equal(levelFor([29, 240], 0.9), 213);
+  assert.equal(levelFor([100, 100, 100], 0.6), 60);
+  assert.equal(levelFor([10, 20, 300], 1), 300);
+  const lengths = [53, 160, 36, 49];
+  const level = levelFor(lengths, 0.8);
+  const total = (xs) => xs.reduce((a, b) => a + b, 0);
+  assert.ok(total(lengths.map((l) => Math.min(l, level))) <= total(lengths) * 0.8);
+});
+
+test("targets keep the tightest theme and leave out text that is not the slide's", () => {
+  const finding = (theme, message, fields, kind = "floor-hit") => ({ theme, kind, role: "body", elementId: "e", blockId: "b", message, fields });
+  const body = { path: "slides[0].items[0].body", length: 200 };
+  const targets = fitTargets({ slides: [{ index: 0, type: "x", folded: [{ theme: "a", text: "t", fields: [{ path: "slides[0].items[1].body", length: 90 }] }], findings: [
+    finding("a", "body would need 13pt — floor 14pt", [body]),
+    finding("b", "body would need 10pt — floor 14pt", [body]),
+    finding("a", "caption would need 9pt — floor 10pt", [{ path: "sections[0]", length: 80 }]),
+    finding("a", "fell back to a table", [{ path: "slides[0].unit", length: 60 }], "chart-fallback-table"),
+    finding(null, "/slides/0/title must NOT have more than 120 characters", [{ path: "slides[0].headline", length: 150 }], "intent-cap"),
+  ] }] });
+  const slide = targets.get(0);
+  assert.deepEqual([...slide.keys()], ["items[0].body", "headline"]);
+  assert.equal(slide.get("items[0].body").target, Math.floor(200 * (10 / 14) ** 2 * 0.95));
+  assert.deepEqual([...slide.get("items[0].body").themes], ["a", "b"]);
+  assert.equal(slide.get("headline").target, 120);
+});
+
+test("a slide-relative path reads and writes one value", () => {
+  const slide = { rows: [["a", "b"]], items: [{ body: "c" }], left: { title: "d" } };
+  assert.equal(valueAt(slide, "rows[0][1]"), "b");
+  assert.equal(valueAt(slide, "left.title"), "d");
+  assert.equal(valueAt(slide, "items[4].body"), undefined);
+  assert.equal(setValueAt(slide, "items[0].body", "e"), true);
+  assert.equal(slide.items[0].body, "e");
+  assert.equal(setValueAt(slide, "items[4].body", "e"), false);
 });

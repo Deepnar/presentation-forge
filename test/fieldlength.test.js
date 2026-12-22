@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldLengthPass, fieldInventory, looksCutAtCap } from "../src/ai/fieldlength.js";
+import { levelFor } from "../src/v2-fit.js";
 import { slideCatalog, catalogForType } from "../src/ai/catalog.js";
 import { readFile } from "node:fs/promises";
 
@@ -175,4 +176,75 @@ test("a field under its cap is never a cut, however it ends", () => {
 test("a finished sentence at its cap is not a cut", () => {
   const s = "Depot charging improves operational stability.";
   assert.equal(looksCutAtCap(s, s.length), false);
+});
+
+test("the V2 audit names the field to rewrite and how short it must get", async () => {
+  const bullets = [
+    "Solid electrolytes resist damage and never evaporate.",
+    "The solid layer blocks the lithium dendrites that pierce liquid separators, which is why the cells survive puncture, crush and heat tests.",
+    "No leakage or gas means no swelling.",
+    "Removing the liquid removes the fuel for runaway.",
+  ];
+  const deck = { title: "Fit", theme: "warm-humanist", slides: [{ type: "bullets", headline: "Why solid cells are safer", bullets }] };
+  // One theme reports the list needing 13pt against a 14pt floor.
+  const audit = async () => ({
+    themes: ["t"], compiled: true, clean: false,
+    slides: [{ index: 0, type: "bullets", folded: [], findings: [{
+      theme: "t", kind: "floor-hit", role: "body", elementId: "e", blockId: "b", message: "body would need 13pt — floor 14pt (cut text, don't shrink)",
+      fields: bullets.map((b, i) => ({ path: `slides[0].bullets[${i}]`, length: b.length })),
+    }] }],
+  });
+  const target = levelFor(bullets.map((b) => b.length), (13 / 14) ** 2 * 0.95);
+  assert.ok(bullets[1].length <= 160, "under its cap: only the audit asks for this rewrite");
+  const prompts = [];
+  const chat = async ({ messages }) => {
+    prompts.push(messages[0].content);
+    return { data: { ops: [{ op: "update_slide", slide: { type: "bullets", headline: "Why solid cells are safer", bullets: [bullets[0], "The solid layer blocks dendrites, so cells survive puncture and heat tests.", bullets[2], bullets[3]] } }] } };
+  };
+  const r = await fieldLengthPass({ deck, model: "mock", chat, audit });
+  assert.equal(prompts.length, 1);
+  // Only the long bullet pays; the short ones around it are left alone.
+  assert.match(prompts[0], new RegExp(`\\(bullets\\[1\\]\\): ${bullets[1].length} chars, rewrite to at most ${target}`));
+  for (const i of [0, 2, 3]) assert.ok(!prompts[0].includes(`(bullets[${i}])`), `bullets[${i}] is not asked for`);
+  assert.deepEqual(r.repaired.map((x) => x.path), ["bullets"]);
+  assert.equal(r.deck.slides[0].bullets[1], "The solid layer blocks dendrites, so cells survive puncture and heat tests.");
+});
+
+test("a table cell the editor cannot seat is rewritten, though no cap covers it", async () => {
+  const rows = [
+    ["Japan", "Bow; depth and duration signal status", "Minimal eye contact; silence is respect", "Mirror the bow's depth; don't force eye contact"],
+    ["Latin America", "Warm handshake, often with a smile", "Close personal space; touch is normal", "Let them set the distance; match their warmth"],
+    ["Middle East", "Right-hand handshake only", "Prolonged eye contact shows sincerity", "Offer your right hand and hold the gaze"],
+    ["Northern Europe", "Firm, brief handshake with one pump", "Reserved posture; personal space matters", "Keep it short; let them open the small talk"],
+    ["China", "Slight bow paired with a soft handshake", "Avoiding direct eye contact shows deference", "Accept the softer gaze; don't read it as evasion"],
+    ["India", "Namaste with palms together, or a light handshake", "A head wobble can mean yes, no, or maybe", "Watch the context and confirm verbally"],
+    ["West Africa", "Handshake that lingers, sometimes ending in a snap", "Greetings include real inquiry about family", "Give the greeting time; ask about their well-being"],
+  ];
+  const deck = {
+    title: "First impressions", theme: "warm-humanist", sections: ["Culture & Networking"],
+    slides: [{
+      type: "table", section: 0, headline: "The Hello Changes Meaning at Every Border",
+      standfirst: "A gesture that reads as confidence in one culture can signal disrespect in another. Learn the local script before you offer your hand.",
+      columns: ["Region", "Greeting Ritual", "Body Language Norm", "Adaptation Cue"], rows,
+    }],
+  };
+  const prompts = [];
+  const short = rows.map((r) => r.map((c) => c.split(/[;,]/)[0].split(" ").slice(0, 3).join(" ")));
+  const chat = async ({ messages }) => {
+    prompts.push(messages[0].content);
+    return { data: { ops: [{ op: "update_slide", slide: { ...deck.slides[0], rows: short } }] } };
+  };
+  const r = await fieldLengthPass({ deck, model: "mock", chat });
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0], /\(rows\[0\]\[1\]\): \d+ chars, rewrite to at most \d+/);
+  assert.ok(r.repaired.some((x) => x.before === rows[0][1] && x.after === short[0][1]), JSON.stringify(r.repaired));
+});
+
+test("an audit that cannot run leaves the cap checks working", async () => {
+  const r = await fieldLengthPass({
+    deck: DECK, model: "mock", chat: fakeChat(),
+    audit: async () => { throw new Error("compiler unavailable"); },
+  });
+  assert.ok(r.problems.some((p) => /V2 fit audit failed \(compiler unavailable\)/.test(p)));
+  assert.ok(r.repaired.length > 0);
 });

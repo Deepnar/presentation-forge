@@ -90,6 +90,8 @@ export function walkStrings(slide, path) {
     .filter((n) => typeof n.val === "string")
     .map((n) => ({
       value: n.val,
+      // The concrete path, "items[1].body", as the V2 fit audit names fields.
+      at: n.path.map((seg) => (seg.idx != null ? `${seg.key}[${seg.idx}]` : seg.key)).join("."),
       set: (v) => {
         let cur = slide;
         for (const seg of n.path.slice(0, -1)) {
