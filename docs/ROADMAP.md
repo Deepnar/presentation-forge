@@ -41,6 +41,11 @@ Decisions taken with this list, so nobody re-litigates them:
   redesigning it. An editing behaviour that feels broken is core, not
   front end, and is fixed when found.
 
+**The short list first** (owner, 2026-12-22): finish the text-fit task, R1,
+the signed-in screens (F5, F6), F10, F11 and a release. The admin redesign,
+plugins (F12) and the extra public pages follow after it. Several steps a
+session; model runs go through the owner's OpenRouter key.
+
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
 2. **[ ] F1 — Every generation lands in the editor.** When a deck finishes
@@ -318,6 +323,23 @@ Decisions taken with this list, so nobody re-litigates them:
     choice. Payments, plans and credits are not built; the provided model
     will take a long time to settle and stays a "coming" card until the
     owner decides otherwise ([PRODUCTION.md §0.1](PRODUCTION.md)).
+    - **[ ] F6b — My themes** (gap found 2026-12-22, when the owner asked
+      what a person can bring of their own). Data, files, a report template,
+      brand marks and a PowerPoint as a project are all built. A theme is
+      half built: a PowerPoint's colours and fonts can be laid over **one
+      project** (Theme → Use a PowerPoint's look, `src/projects/pptx-look.js`)
+      and nothing keeps it for the next deck. Wanted:
+      - save a look to the account under a name, from a PowerPoint or from
+        colours and fonts picked by hand (contrast-checked, fonts from the
+        installed list, a base theme underneath for everything else);
+      - offered beside the 34 themes wherever a theme is chosen: creating a
+        deck, the editor's Theme picker, re-theming;
+      - renamed, edited and deleted from settings, and deleted with the
+        account; a project keeps the copy it was drawn with.
+      - Saved slide layouts (F4c) shared across the person's projects the
+        same way, which F4c left open.
+      *Done when:* a person uploads their college's or company's PowerPoint
+      once and every new deck can be made in it.
 12. **[ ] F11 — Remove legacy surfaces** (§12 V2-13). Briefing wizard leftovers,
     the old form editor and deck page, duplicate routes and pipeline code, once
     F1–F10 cover them; old decks still open through the import path.

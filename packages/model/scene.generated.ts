@@ -163,6 +163,13 @@ export interface SceneElement {
       values: number[];
     }[];
     /**
+     * Compiler-resolved series colours from the theme, one per series (per slice for pie and doughnut), repeating when there are fewer. Renderers project them verbatim.
+     *
+     * @minItems 1
+     * @maxItems 12
+     */
+    colors?: [string, ...string[]];
+    /**
      * Compiler-resolved chart label typography (category axis, value axis, legend). Renderers project these sizes rather than guessing; labels never shrink below them.
      */
     labels?: {

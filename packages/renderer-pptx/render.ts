@@ -274,6 +274,7 @@ function addChartElement(slide: PptxSlide, el: SceneElement): void {
       x: el.x, y: el.y, w: el.w, h: el.h,
       barDir: c.chartKind === "hbar" ? "bar" : "col",
       showTitle: false, showLegend: true, legendPos: "r",
+      ...(c.colors?.length ? { chartColors: [...c.colors] } : {}),
       ...(labels ? {
         catAxisLabelFontFace: labels.family || undefined,
         catAxisLabelFontSize: labels.size,

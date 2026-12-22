@@ -41,7 +41,7 @@ describe("v2-3e2 fit QA", () => {
 
   it("a floor hit surfaces as L1 text-fit-floor-hit with evidence", async () => {
     const design = await warmDesign();
-    const longText = `This body runs far too long for its assigned box ${(("and keeps going ").repeat(12)).trim()}`;
+    const longText = `This body runs far too long for its assigned box ${(("and keeps going ").repeat(45)).trim()}`;
     const intent = {
       id: "d", title: "D",
       slides: [{

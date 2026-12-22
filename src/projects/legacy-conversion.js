@@ -1,5 +1,6 @@
 // This boundary is deliberately stricter than the historical six-family bridge:
 // a saved project cannot recover a field that conversion silently discards.
+import { cleanStrings } from "../text-clean.js";
 import { readFile } from "node:fs/promises";
 import { validateDeck } from "../validate.js";
 import { normalizeIntent, validateDeckIntent } from "../../packages/model/intent.ts";
@@ -61,7 +62,7 @@ rule("bullets", ["bullets"], (s, c) => c.add("list", { items: s.bullets }));
 rule("numbered-list references", ["items"], (s, c) => c.add("list", { items: s.type === "numbered-list" ? s.items.map((text, i) => `${i + 1}. ${text}`) : s.items }));
 rule("checklist", ["items"], (s, c) => {
   s.items.forEach((item, i) => c.keys(item, ["text", "checked"], `${c.path}.items[${i}]`));
-  c.add("list", { items: s.items.map(item => `${item.checked ? "[x]" : "[ ]"} ${item.text}`) });
+  c.add("list", { items: s.items.map(item => `${item.checked ? "\u2713" : "\u25CB"} ${item.text}`) });
 });
 rule("cards", ["cards"], (s, c) => {
   s.cards.forEach((card, i) => {
@@ -175,17 +176,21 @@ rule("table", ["columns", "rows"], (s, c) => {
 rule("chart", ["chart", "aside"], (s, c) => {
   const chart = s.chart;
   c.keys(chart, ["kind", "categories", "series", "unit"], `${c.path}.chart`);
-  if (!["bar", "hbar", "line", "pie", "doughnut", "area"].includes(chart.kind)) c.refuse(`${c.path}.chart.kind`, `chart kind ${chart.kind} has no faithful accepted primitive`);
+  // The editor draws six kinds. A radar or a stacked bar keeps its values as
+  // plain bars, a scatter as a table, rather than refusing the whole deck.
+  const drawn = { radar: "bar", "stacked-bar": "bar" }[chart.kind] ?? chart.kind;
+  if (drawn !== chart.kind) c.drop(`${c.path}.chart.kind`, `drawn as bars: the editor has no ${chart.kind} chart`);
+  const chartable = ["bar", "hbar", "line", "pie", "doughnut", "area"].includes(drawn);
   chart.series.forEach((series, i) => c.keys(series, ["name", "values"], `${c.path}.chart.series[${i}]`));
   // Values that do not line up with the categories cannot be charted
   // honestly; every value is kept, as authored, in an editable table.
-  if (chart.series.some(series => series.values.length !== chart.categories.length)) {
+  if (!chartable || chart.series.some(series => series.values.length !== chart.categories.length)) {
     const width = Math.max(chart.categories.length, ...chart.series.map(series => series.values.length));
     const pad = cells => [...cells, ...Array(width - cells.length).fill("")];
     c.add("table", { header: true, rows: [["", ...pad(chart.categories.map(String))], ...chart.series.map(series => [series.name, ...pad(series.values.map(String))])] });
-    c.drop(`${c.path}.chart`, "series values do not match the categories, so the values are kept as a table instead of a chart");
+    c.drop(`${c.path}.chart`, chartable ? "series values do not match the categories, so the values are kept as a table instead of a chart" : `the editor has no ${chart.kind} chart, so the values are kept as a table`);
     if (chart.unit !== undefined) c.text(`Unit: ${chart.unit}`);
-  } else c.add("chart", { chartKind: chart.kind, categories: chart.categories, series: chart.series, ...(chart.unit !== undefined ? { unit: chart.unit } : {}) });
+  } else c.add("chart", { chartKind: drawn, categories: chart.categories, series: chart.series, ...(chart.unit !== undefined ? { unit: chart.unit } : {}) });
   if (s.aside?.length) c.add("list", { items: s.aside });
 });
 rule("flow", ["steps", "direction"], (s, c) => {
@@ -540,6 +545,7 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
   try { if (JSON.stringify(deck).length > 2 * 1024 * 1024) throw new Error(); }
   catch { throw importError("invalid-source", "source is cyclic, too deep or exceeds the import bound"); }
   if (!deck || typeof deck !== "object" || findDangerousKey(deck)) throw importError("invalid-source", "source contains unsafe structure");
+  deck = cleanStrings(deck);
   const validation = await validateDeck(deck);
   // Same rule the renderer applies (loadDeck): length caps move as the fitter
   // learns what fits, so an older deck over today's caps is still a deck. The
@@ -564,7 +570,7 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
     const slide = { id, purpose: `Preserve the meaning of the ${source.type} slide`, ...(source.headline ? { title: source.headline } : source.type === "title" ? { title: deck.title } : {}), blocks: [] };
     const add = (kind, values) => slide.blocks.push({ id: `${id}-b${slide.blocks.length + 1}`, kind, ...structuredClone(values) });
     const text = (value, label) => { if (value !== undefined && value !== null) add("text", { text: value, ...(label ? { label } : {}) }); };
-    const contextText = (value, label) => { if (value !== undefined && value !== null) add("callout", { text: value, label, emphasis: "context" }); };
+    const contextText = (value, label) => { if (value !== undefined && value !== null) add("callout", { text: value, ...(label ? { label } : {}), emphasis: "context" }); };
     const rule = RULES[source.type];
     if (!rule) { refuse(`${path}.${source.type}`, refusalFor(source.type)); return slide; }
     keys(source, rule.fields, path);
@@ -594,7 +600,7 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
       if (!Number.isInteger(source.section) || source.section < 0 || typeof deck.sections?.[source.section] !== "string") refuse(`${path}.section`, "section index does not resolve to an authored label");
       else contextText(deck.sections[source.section], `Section ${String(source.section + 1).padStart(2, "0")}`);
     }
-    if (!cover) contextText(source.standfirst, "Context");
+    if (!cover) contextText(source.standfirst);
     rule.convert(source, { deck, path, slide, blocks: slide.blocks, add, text, keys, refuse, drop: (at, reason) => dropped.push({ path: at, reason }) });
     if (source.type !== "title" && index === 0) contextText(deck.subtitle, "Deck context");
     if (source.type === "title" && identity) {

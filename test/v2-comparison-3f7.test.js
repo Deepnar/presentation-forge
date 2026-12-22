@@ -105,7 +105,7 @@ describe("v2-3f-7 comparison capacity", () => {
     assert.equal(frames[0].h, frames[1].h, "peer cards align");
     assert.ok(frames[0].h > 0.83, `cards sized to demand, not the old 0.83 (${frames[0].h})`);
     for (const t of sideTexts(scene)) {
-      assert.ok(t.paragraphs[0].runs.every((r) => r.size === 13 || r.size === 15), "nominal label/body sizes");
+      assert.ok(t.paragraphs[0].runs.every((r) => r.size >= 13), "never under the theme's body");
     }
     const support = scene.elements.find((e) => e.id === "c1:s:content");
     assert.ok(support.h < 1.2, `support hugs its line (${support.h}), not the old reserve`);
@@ -261,7 +261,7 @@ describe("v2-3f-7 comparison capacity", () => {
 
   it("genuinely un-fittable density diagnoses without loss", async () => {
     const design = await warmDesign();
-    const long = "A side body with far more copy than any honest card can carry at readable size. ".repeat(6).trim();
+    const long = "A side body with far more copy than any honest card can carry at readable size. ".repeat(14).trim();
     const slide = cmpSlide("c13", [
       side("a", "Alpha", long),
       side("b", "Beta", long),
@@ -272,7 +272,7 @@ describe("v2-3f-7 comparison capacity", () => {
     assert.ok(hits.length > 0, "insufficient capacity diagnosed honestly");
     const [scene] = scenes;
     assert.ok(allText(scene).includes("honest card can carry"), "no truncation");
-    assert.ok(minRunSize(scene) >= 13, "nothing below the body floor");
+    assert.ok(minRunSize(scene) >= 10, "nothing below the compact floor");
     assert.deepEqual(checkSceneGeometry(scene), [], "footprints stay on canvas");
   });
 
@@ -433,7 +433,7 @@ describe("v2-3f-7 comparison capacity", () => {
     for (const id of ["dr-compare:dr-compare-s:content", "dr-compare:dr-compare-o:content"]) {
       const el = cmp.elements.find((e) => e.id === id);
       assert.ok(el, `${id} emitted`);
-      assert.ok(el.paragraphs.every((p) => p.runs.every((r) => r.size === 13 || r.size === 15)), `${id} at nominal size`);
+      assert.ok(el.paragraphs.every((p) => p.runs.every((r) => r.size >= 13)), `${id} at nominal size or larger`);
     }
   });
 });

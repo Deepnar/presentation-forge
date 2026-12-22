@@ -26,6 +26,11 @@ function textOf(el) {
   return (el.paragraphs ?? []).map((p) => (p.runs ?? []).map((r) => r.text).join("")).join("\n");
 }
 
+const title = (scene) => scene.elements.find((e) => e.id === `${scene.id}:title:heading`);
+// Content starts a fixed step under the title, however many lines it has.
+const regionTop = (scene) => title(scene).y + title(scene).h + 0.15;
+const sizes = (el) => [...new Set(el.paragraphs.flatMap((p) => p.runs.map((r) => r.size)))];
+
 describe("v2-3f-3 sparse distribution", () => {
   it("research-defense sparse list recenters with text intact and no new diagnostics", async () => {
     const design = await warmDesign();
@@ -33,12 +38,12 @@ describe("v2-3f-3 sparse distribution", () => {
     const { scenes, fitDiagnostics } = compileDeckDetailed(intent, design);
     const list = scenes.find((s) => s.id === "rd-problem")
       .elements.find((e) => e.semanticRef === "rd-problem-b1");
-    // Before: y=1.77 h=4.41 (full region, 19% fill). After: centered.
-    assert.ok(Math.abs(list.y - 1.77) > 0.5, `list moved down from top anchor, y=${list.y}`);
-    assert.ok(list.h < 4.41, `list box shrank to content, h=${list.h}`);
-    assert.ok(Math.abs(list.y - 3.43) < 0.05 && Math.abs(list.h - 1.09) < 0.05, `centered geometry pinned, y=${list.y} h=${list.h}`);
+    const top = regionTop(scenes.find((s) => s.id === "rd-problem")), bottom = 6.18;
+    assert.ok(list.y > top + 0.5, `list moved down from top anchor, y=${list.y}`);
+    assert.ok(list.h < bottom - top, `list box shrank to content, h=${list.h}`);
+    assert.ok(Math.abs((list.y - top) - (bottom - list.y - list.h)) < 0.05, `as far from the top as the bottom, y=${list.y} h=${list.h}`);
     assert.ok(textOf(list).includes("Flammable organic solvents"), "text exact");
-    assert.ok(list.paragraphs.every((p) => p.runs.every((r) => r.size === 13)), "nominal sizes, no shrink");
+    assert.deepEqual(sizes(list), [18], "a sparse list is set at the largest size");
     assert.deepEqual(fitDiagnostics, [], "no artificial diagnostics from centering");
   });
 
@@ -48,16 +53,18 @@ describe("v2-3f-3 sparse distribution", () => {
     const { scenes } = compileDeckDetailed(intent, design);
     const sub = scenes.find((s) => s.id === "rd-open")
       .elements.find((e) => e.semanticRef === "rd-open-b1");
-    assert.ok(Math.abs(sub.y - 4.81) < 0.05 && Math.abs(sub.h - 0.53) < 0.05, `subtitle centered, y=${sub.y} h=${sub.h}`);
+    const open = scenes.find((s) => s.id === "rd-open");
+    assert.ok(sub.y > title(open).y + title(open).h + 0.5 && sub.h < 1.5, `subtitle centered under the title, y=${sub.y} h=${sub.h}`);
     const framed = scenes.find((s) => s.id === "rd-limit")
       .elements.find((e) => e.kind === "text" && e.semanticRef === "rd-limit-b1");
-    assert.ok(Math.abs(framed.y - 1.97) < 0.01 && Math.abs(framed.h - 3.56) < 0.01, "bordered card keeps full-region geometry");
+    const limit = scenes.find((s) => s.id === "rd-limit");
+    assert.ok(Math.abs(framed.y - (regionTop(limit) + 0.2)) < 0.01 && Math.abs(framed.y + framed.h - 5.53) < 0.01, "bordered card keeps full-region geometry");
     const caveat = scenes.find((s) => s.id === "rd-limit")
       .elements.find((e) => e.id === "rd-limit:rd-limit-b1:caveat");
     assert.ok(Math.abs(caveat.y - 5.58) < 0.01 && Math.abs(caveat.h - 0.35) < 0.01, "caveat stays at region bottom");
     const takeaway = scenes.find((s) => s.id === "rd-close")
       .elements.find((e) => e.id === "rd-close:takeaway:headline");
-    assert.ok(Math.abs(takeaway.y - 1.77) < 0.01 && Math.abs(takeaway.h - 0.70) < 0.01, "takeaway reservation honored");
+    assert.ok(Math.abs(takeaway.y - regionTop(scenes.find((s) => s.id === "rd-close"))) < 0.01 && Math.abs(takeaway.h - 0.70) < 0.01, "takeaway reservation honored");
   });
 
   it("framed-prose standard text centers while verdict card geometry holds", async () => {
@@ -73,7 +80,7 @@ describe("v2-3f-3 sparse distribution", () => {
     const { scenes, plan } = compileDeckDetailed(intent, design);
     assert.equal(plan.slides[0].family, "framed-prose");
     const body = scenes[0].elements.find((e) => e.semanticRef === "q1");
-    assert.ok(Math.abs(body.y - 3.39) < 0.05 && Math.abs(body.h - 0.53) < 0.05, `standard prose centered, y=${body.y} h=${body.h}`);
+    assert.ok(body.y > regionTop(scenes[0]) + 0.5 && body.h < 1, `standard prose centered, y=${body.y} h=${body.h}`);
     const note = scenes[0].elements.find((e) => e.id === "s1:takeaway:annotation");
     assert.ok(Math.abs(note.y - 5.83) < 0.01, "annotation reservation honored");
   });
@@ -91,10 +98,10 @@ describe("v2-3f-3 sparse distribution", () => {
       design,
     );
     const stat = scene.elements.find((e) => e.semanticRef === "e1");
-    assert.ok(Math.abs(stat.y - 1.77) < 0.01 && Math.abs(stat.h - 4.46) < 0.01, "stat tile keeps full region");
+    assert.ok(Math.abs(stat.y - regionTop(scene)) < 0.01 && Math.abs(stat.y + stat.h - 6.23) < 0.01, "stat tile keeps full region");
   });
 
-  it("dense content keeps byte-identical full-region geometry", async () => {
+  it("dense content fills its region at one size", async () => {
     const design = await warmDesign();
     const intent = {
       id: "d", title: "D",
@@ -105,8 +112,9 @@ describe("v2-3f-3 sparse distribution", () => {
     };
     const { scenes, fitDiagnostics } = compileDeckDetailed(intent, design);
     const el = scenes[0].elements.find((e) => e.semanticRef === "b1");
-    assert.ok(Math.abs(el.y - 1.77) < 0.01 && Math.abs(el.h - 4.41) < 0.01, `dense box unmoved, y=${el.y} h=${el.h}`);
-    assert.ok(el.paragraphs.every((p) => p.runs.every((r) => r.size === 13)), "nominal sizes");
+    assert.ok(Math.abs(el.y - regionTop(scenes[0])) < 0.01 && Math.abs(el.y + el.h - 6.18) < 0.01, `dense box fills its region, y=${el.y} h=${el.h}`);
+    assert.equal(sizes(el).length, 1, "one size for the whole list");
+    assert.ok(sizes(el)[0] >= 13, "never under the theme's body");
     assert.deepEqual(fitDiagnostics, [], "no diagnostics on dense content");
     const again = compileDeckDetailed(intent, design).scenes;
     assert.equal(JSON.stringify(again), JSON.stringify(scenes), "deterministic");

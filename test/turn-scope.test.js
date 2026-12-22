@@ -38,7 +38,7 @@ test("scoping to feature-grid gives feature-grid's items, not another type's", a
     ["body", "icon", "title"],
     "the card shape the type actually declares",
   );
-  assert.equal(scoped.items.properties.body.maxLength, 53);
+  assert.equal(scoped.items.properties.body.maxLength, 75);
 });
 
 test("runTurn passes its type scope through to the grammar", async () => {

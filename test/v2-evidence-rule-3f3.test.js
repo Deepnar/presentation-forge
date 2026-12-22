@@ -57,7 +57,8 @@ describe("v2-3f-3 evidence rule follows carrier", () => {
       evidenceDeck([{ id: "b1", kind: "list", items: ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta"] }]), design);
     const [scene] = scenes;
     const { rule, carrier } = ruleAndCarrier(scene);
-    assert.ok(Math.abs(rule.y - 1.77) < 0.01 && Math.abs(rule.h - 4.41) < 0.01, `rule keeps region geometry, y=${rule.y} h=${rule.h}`);
+    const title = scene.elements.find((e) => e.id === "s1:title:heading");
+    assert.ok(Math.abs(rule.y - (title.y + title.h + 0.15)) < 0.01 && Math.abs(rule.y + rule.h - 6.18) < 0.01, `rule keeps region geometry, y=${rule.y} h=${rule.h}`);
     assert.equal(carrier.y, rule.y, "carrier shares region origin");
     assert.equal(carrier.h, rule.h, "carrier shares region height");
     assert.deepEqual(checkElementIds(scene), []);

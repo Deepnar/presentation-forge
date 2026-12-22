@@ -4,6 +4,7 @@ import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
 import { imageSeat } from "./images.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
+import { cutToCaps } from "./trim.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
 
@@ -23,10 +24,10 @@ export function synthesisNote(mode) {
     "  today's world'), no hedging, no template-y phrasing.",
     "- Where the notes carry a figure, date or name, say it. Grounding runs after",
     "  you: every number you write must appear in the RESEARCH NOTES.",
-    "- Every field has a hard length cap from the schema — a slide whose field",
-    "  overflows is rejected and replaced by a placeholder, so where a field is",
-    "  tight (short labels, small nested bodies) a precise short phrase beats a",
-    "  long one. Richer prose lives in the generous fields.",
+    "- Every field has a length it reads best at, given with its name. Write to",
+    "  that; the larger number is where the text is cut, not a target. In a",
+    "  short label a precise phrase beats a long one; richer prose lives in the",
+    "  generous fields.",
   ].join("\n");
 }
 
@@ -430,7 +431,7 @@ function mintedSpec(sections, sec) {
   };
 }
 
-async function writeSlide({ spec, plan, deck, theme, research, model, signal, chat = chatJSON }) {
+async function writeSlide({ spec, plan, deck, theme, research, model, signal, chat = chatJSON, refused = [] }) {
   const catalog = await slideCatalog();
   const schema = await deckSchema();
   const isDivider = DIVIDER_TYPES.has(spec.type);
@@ -525,12 +526,23 @@ async function writeSlide({ spec, plan, deck, theme, research, model, signal, ch
           `type: ${spec.type}`,
           spec.section != null ? `section: ${spec.section}` : "",
           `purpose: ${spec.purpose}`,
+          // Without the reason, a second try repeats the first one's mistake.
+          refused.length ? `\nYOUR LAST REPLY WAS REFUSED. Fix exactly this:\n${refused.slice(0, 5).map((e) => `- ${e}`).join("\n")}` : "",
         ].filter(Boolean).join("\n"),
       },
     ],
   });
 
-  return res.data?.ops ?? [];
+  return appendedSlide(res.data?.ops, spec);
+}
+
+// The one slide a reply was asked for. A model with no grammar to hold it
+// puts the slide's type beside the slide, names another op, or runs a field
+// past its cap; none of that is worth losing the slide over.
+async function appendedSlide(ops, spec) {
+  const op = (ops ?? []).find((o) => o?.op === "append_slide" && o.slide) ?? (ops ?? []).find((o) => o?.slide && typeof o.slide === "object");
+  if (!op) return [];
+  return [{ op: "append_slide", slide: (await cutToCaps({ ...op.slide, type: spec.type })).slide }];
 }
 
 async function sanitizePlan(plan, types) {
@@ -591,8 +603,8 @@ export async function generateDeck({
     let res;
     try {
       const before = deck.slides.length;
-      const attempt = async () => {
-        const ops = await writeSlide({ spec, plan, deck, theme, research, model, signal, chat });
+      const attempt = async (refused) => {
+        const ops = await writeSlide({ spec, plan, deck, theme, research, model, signal, chat, refused });
         const a = applyOps(deck, ops.filter((o) => o.op === "append_slide"));
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
@@ -600,7 +612,7 @@ export async function generateDeck({
         return { a, ok: v.ok, errors: v.errors ?? [] };
       };
       res = await attempt();
-      if (!res.ok) res = await attempt();
+      if (!res.ok) res = await attempt(res.errors);
     } catch (err) {
       if (err.name === "AbortError") throw err;
       res = { ok: false, errors: [err.message.slice(0, 120)] };

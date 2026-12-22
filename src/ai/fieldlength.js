@@ -1,7 +1,7 @@
 import { chatJSON, authorTransport } from "./ollama.js";
 import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { deckSchema, catalogForType } from "./catalog.js";
-import { slideFieldMeta, walkStrings } from "./trim.js";
+import { capOf, slideFieldMeta, walkStrings } from "./trim.js";
 import { validateDeck, errorsForSlide } from "../validate.js";
 import { auditDeckFit, auditThemes, fitTargets, valueAt } from "../v2-fit.js";
 import { REFERENCE_TYPES } from "./team.js";
@@ -11,7 +11,7 @@ export async function fieldInventory(slide) {
   const schema = await deckSchema();
   const out = [];
   for (const path of strings) {
-    const cap = capForPath(schema, slide.type, path);
+    const cap = capOf(schema, slide.type, path);
     for (const w of walkStrings(slide, path)) {
       if (typeof w.value !== "string" || !w.value.trim()) continue;
       out.push({
@@ -27,43 +27,11 @@ export async function fieldInventory(slide) {
   return out;
 }
 
-function capForPath(schema, type, path) {
-  const rule = schema.definitions.slide.allOf?.find(
-    (r) => r.if?.properties?.type?.const === type,
-  );
-  const resolved = resolvePath(rule?.then?.properties ?? {}, path, schema)
-    ?? resolvePath(schema.definitions.slide.properties ?? {}, path, schema);
-  if (resolved?.type === "string") return resolved.maxLength ?? null;
-  if (resolved?.type === "array") {
-    const item = resolved.items?.$ref ? resolveRef(resolved.items.$ref, schema) : resolved.items;
-    return item?.type === "string" ? item.maxLength ?? null : null;
-  }
-  return null;
-}
-
-function resolvePath(props, path, schema) {
-  const segs = path.split(".");
-  let node = props;
-  for (const seg of segs) {
-    const name = seg.endsWith("[]") ? seg.slice(0, -2) : seg;
-    node = deref(deref(node, schema)?.properties ?? node, schema)?.[name];
-    node = deref(node, schema);
-    if (seg.endsWith("[]")) node = deref(node?.items, schema);
-  }
-  return node;
-}
-
-const deref = (node, schema) => (node?.$ref ? resolveRef(node.$ref, schema) : node);
-
 function labelPath(path) {
   return path
     .replace(/\[\]/, "")
     .replace(/\./g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function resolveRef(ref, schema) {
-  return ref.replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], schema) ?? {};
 }
 
 function emptiedField(before, after) {

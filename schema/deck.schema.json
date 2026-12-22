@@ -70,22 +70,26 @@
       "properties": {
         "title": {
           "type": "string",
-          "maxLength": 27
+          "maxLength": 50,
+          "aim": 34
         },
         "kicker": {
           "type": "string",
-          "maxLength": 60
+          "maxLength": 90,
+          "aim": 60
         },
         "body": {
           "type": "string",
-          "maxLength": 53
+          "maxLength": 75,
+          "aim": 53
         },
         "points": {
           "type": "array",
           "maxItems": 2,
           "items": {
             "type": "string",
-            "maxLength": 60
+            "maxLength": 90,
+            "aim": 60
           }
         },
         "image": {
@@ -183,12 +187,14 @@
         },
         "headline": {
           "type": "string",
-          "maxLength": 80
+          "maxLength": 120,
+          "aim": 80
         },
         "standfirst": {
           "type": "string",
-          "maxLength": 150,
-          "description": "One-line deck under the headline \u2014 two lines of subhead is all the header band has before the body"
+          "maxLength": 220,
+          "description": "One-line deck under the headline \u2014 two lines of subhead is all the header band has before the body",
+          "aim": 150
         },
         "presenter": {
           "type": "string",
@@ -201,8 +207,9 @@
         },
         "speaker_note": {
           "type": "string",
-          "maxLength": 200,
-          "description": "A note rendered on the slide itself, in a thin bar above the chrome footer. For speaker instructions the audience may read. Only drawn on standard content-box slides."
+          "maxLength": 300,
+          "description": "A note rendered on the slide itself, in a thin bar above the chrome footer. For speaker instructions the audience may read. Only drawn on standard content-box slides.",
+          "aim": 200
         },
         "cites": {
           "type": "array",
@@ -232,7 +239,8 @@
                 "maxItems": 6,
                 "items": {
                   "type": "string",
-                  "maxLength": 160
+                  "maxLength": 240,
+                  "aim": 160
                 }
               }
             }
@@ -265,15 +273,18 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 27
+                      "maxLength": 50,
+                      "aim": 34
                     },
                     "kicker": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 53
+                      "maxLength": 75,
+                      "aim": 53
                     },
                     "image": {
                       "type": "string"
@@ -307,11 +318,13 @@
               },
               "verdict": {
                 "type": "string",
-                "maxLength": 87
+                "maxLength": 130,
+                "aim": 87
               },
               "headline": {
                 "type": "string",
-                "maxLength": 42
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -343,15 +356,18 @@
                   "properties": {
                     "value": {
                       "type": "string",
-                      "maxLength": 7
+                      "maxLength": 10,
+                      "aim": 9
                     },
                     "label": {
                       "type": "string",
-                      "maxLength": 48
+                      "maxLength": 70,
+                      "aim": 48
                     },
                     "sub": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     }
                   }
                 }
@@ -374,11 +390,13 @@
             "properties": {
               "quote": {
                 "type": "string",
-                "maxLength": 280
+                "maxLength": 300,
+                "aim": 280
               },
               "attribution": {
                 "type": "string",
-                "maxLength": 80
+                "maxLength": 120,
+                "aim": 80
               }
             }
           }
@@ -399,12 +417,14 @@
             "properties": {
               "label": {
                 "type": "string",
-                "maxLength": 24,
-                "default": "The framework"
+                "maxLength": 45,
+                "default": "The framework",
+                "aim": 30
               },
               "body": {
                 "type": "string",
-                "maxLength": 300
+                "maxLength": 400,
+                "aim": 300
               }
             }
           }
@@ -430,7 +450,8 @@
                 "maxItems": 5,
                 "items": {
                   "type": "string",
-                  "maxLength": 28
+                  "maxLength": 55,
+                  "aim": 35
                 }
               },
               "rows": {
@@ -516,7 +537,8 @@
                   },
                   "unit": {
                     "type": "string",
-                    "maxLength": 16
+                    "maxLength": 40,
+                    "aim": 24
                   }
                 }
               },
@@ -525,7 +547,8 @@
                 "maxItems": 3,
                 "items": {
                   "type": "string",
-                  "maxLength": 82
+                  "maxLength": 120,
+                  "aim": 82
                 }
               }
             }
@@ -564,7 +587,8 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 32
+                      "maxLength": 60,
+                      "aim": 40
                     },
                     "body": {
                       "type": "string",
@@ -603,11 +627,13 @@
                   "properties": {
                     "when": {
                       "type": "string",
-                      "maxLength": 16
+                      "maxLength": 32,
+                      "aim": 20
                     },
                     "what": {
                       "type": "string",
-                      "maxLength": 120
+                      "maxLength": 180,
+                      "aim": 120
                     }
                   }
                 }
@@ -634,7 +660,8 @@
               },
               "caption": {
                 "type": "string",
-                "maxLength": 160
+                "maxLength": 240,
+                "aim": 160
               },
               "fit": {
                 "enum": [
@@ -677,12 +704,14 @@
                 "maxItems": 4,
                 "items": {
                   "type": "string",
-                  "maxLength": 180
+                  "maxLength": 270,
+                  "aim": 180
                 }
               },
               "caption": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -717,12 +746,14 @@
                 "maxItems": 6,
                 "items": {
                   "type": "string",
-                  "maxLength": 120
+                  "maxLength": 180,
+                  "aim": 120
                 }
               },
               "caption": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -745,7 +776,8 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "maxLength": 220
+                  "maxLength": 275,
+                  "aim": 220
                 }
               }
             }
@@ -766,7 +798,8 @@
             "properties": {
               "standfirst": {
                 "type": "string",
-                "maxLength": 135
+                "maxLength": 220,
+                "aim": 150
               }
             }
           }
@@ -786,11 +819,13 @@
             "properties": {
               "body": {
                 "type": "string",
-                "maxLength": 300
+                "maxLength": 400,
+                "aim": 300
               },
               "cta": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 90,
+                "aim": 60
               }
             }
           }
@@ -821,11 +856,13 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     },
                     "desc": {
                       "type": "string",
-                      "maxLength": 120
+                      "maxLength": 180,
+                      "aim": 120
                     }
                   }
                 }
@@ -853,7 +890,8 @@
                 "maxItems": 8,
                 "items": {
                   "type": "string",
-                  "maxLength": 115
+                  "maxLength": 170,
+                  "aim": 115
                 }
               }
             }
@@ -885,7 +923,8 @@
                   "properties": {
                     "text": {
                       "type": "string",
-                      "maxLength": 99
+                      "maxLength": 145,
+                      "aim": 99
                     },
                     "checked": {
                       "type": "boolean",
@@ -927,11 +966,13 @@
                     },
                     "title": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 53
+                      "maxLength": 75,
+                      "aim": 53
                     }
                   }
                 }
@@ -966,7 +1007,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 20
+                      "maxLength": 40,
+                      "aim": 25
                     },
                     "value": {
                       "type": "string",
@@ -977,7 +1019,8 @@
               },
               "headline": {
                 "type": "string",
-                "maxLength": 53
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -1012,7 +1055,8 @@
                     },
                     "text": {
                       "type": "string",
-                      "maxLength": 115
+                      "maxLength": 170,
+                      "aim": 115
                     }
                   }
                 }
@@ -1046,15 +1090,18 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 15
+                      "maxLength": 30,
+                      "aim": 19
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 63
+                      "maxLength": 90,
+                      "aim": 63
                     },
                     "tag": {
                       "type": "string",
-                      "maxLength": 16
+                      "maxLength": 32,
+                      "aim": 20
                     }
                   }
                 }
@@ -1079,20 +1126,24 @@
             "properties": {
               "value": {
                 "type": "string",
-                "maxLength": 12,
-                "description": "A number for this stage (e.g. \"30%\"). The funnel's taper is drawn from these only when EVERY stage carries one; a stage without a value makes the whole funnel render as equal-width steps, because a partial taper would fake the stages it cannot measure."
+                "maxLength": 24,
+                "description": "A number for this stage (e.g. \"30%\"). The funnel's taper is drawn from these only when EVERY stage carries one; a stage without a value makes the whole funnel render as equal-width steps, because a partial taper would fake the stages it cannot measure.",
+                "aim": 15
               },
               "label": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 75,
+                "aim": 60
               },
               "body": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 250,
+                "aim": 200
               },
               "sub": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 75,
+                "aim": 60
               }
             }
           }
@@ -1124,7 +1175,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 20
+                      "maxLength": 40,
+                      "aim": 25
                     },
                     "value": {
                       "type": "string",
@@ -1140,7 +1192,8 @@
                     },
                     "change": {
                       "type": "string",
-                      "maxLength": 10
+                      "maxLength": 20,
+                      "aim": 13
                     }
                   }
                 }
@@ -1179,11 +1232,13 @@
                     },
                     "label": {
                       "type": "string",
-                      "maxLength": 19
+                      "maxLength": 38,
+                      "aim": 24
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 39
+                      "maxLength": 75,
+                      "aim": 49
                     }
                   }
                 }
@@ -1218,7 +1273,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 19
+                      "maxLength": 38,
+                      "aim": 24
                     },
                     "value": {
                       "type": "number",
@@ -1266,15 +1322,18 @@
                     },
                     "label": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     },
                     "detail": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     },
                     "value": {
                       "type": "string",
-                      "maxLength": 12
+                      "maxLength": 24,
+                      "aim": 15
                     }
                   }
                 }
@@ -1307,11 +1366,13 @@
                 "properties": {
                   "value": {
                     "type": "string",
-                    "maxLength": 12
+                    "maxLength": 18,
+                    "aim": 15
                   },
                   "label": {
                     "type": "string",
-                    "maxLength": 30
+                    "maxLength": 60,
+                    "aim": 38
                   }
                 }
               },
@@ -1324,17 +1385,20 @@
                 "properties": {
                   "value": {
                     "type": "string",
-                    "maxLength": 12
+                    "maxLength": 18,
+                    "aim": 15
                   },
                   "label": {
                     "type": "string",
-                    "maxLength": 30
+                    "maxLength": 60,
+                    "aim": 38
                   }
                 }
               },
               "delta": {
                 "type": "string",
-                "maxLength": 8
+                "maxLength": 16,
+                "aim": 10
               },
               "body": {
                 "type": "string",
@@ -1370,7 +1434,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 20
+                      "maxLength": 40,
+                      "aim": 25
                     },
                     "values": {
                       "type": "array",
@@ -1382,7 +1447,8 @@
                     },
                     "value": {
                       "type": "string",
-                      "maxLength": 12
+                      "maxLength": 24,
+                      "aim": 15
                     }
                   }
                 }
@@ -1411,7 +1477,8 @@
                 "maxItems": 8,
                 "items": {
                   "type": "string",
-                  "maxLength": 82
+                  "maxLength": 120,
+                  "aim": 82
                 }
               },
               "cons": {
@@ -1420,7 +1487,8 @@
                 "maxItems": 8,
                 "items": {
                   "type": "string",
-                  "maxLength": 82
+                  "maxLength": 120,
+                  "aim": 82
                 }
               }
             }
@@ -1457,7 +1525,8 @@
               },
               "headline": {
                 "type": "string",
-                "maxLength": 42
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -1485,7 +1554,7 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 40
+                    "maxLength": 50
                   },
                   "body": {
                     "type": "string",
@@ -1505,7 +1574,8 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "body": {
                       "type": "string",
@@ -1559,11 +1629,13 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 80
+                      "maxLength": 100,
+                      "aim": 80
                     }
                   }
                 }
@@ -1598,11 +1670,13 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 23
+                      "maxLength": 45,
+                      "aim": 29
                     },
                     "weight": {
                       "type": "string",
-                      "maxLength": 7
+                      "maxLength": 14,
+                      "aim": 9
                     }
                   }
                 }
@@ -1619,7 +1693,8 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "maxLength": 20
+                      "maxLength": 40,
+                      "aim": 25
                     },
                     "scores": {
                       "type": "array",
@@ -1656,7 +1731,8 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 19
+                    "maxLength": 38,
+                    "aim": 24
                   }
                 }
               },
@@ -1668,17 +1744,20 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 19
+                    "maxLength": 38,
+                    "aim": 24
                   }
                 }
               },
               "left_body": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               },
               "right_body": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -1733,7 +1812,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 24
+                      "maxLength": 36,
+                      "aim": 30
                     },
                     "value": {
                       "type": "string",
@@ -1775,15 +1855,18 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 14
+                      "maxLength": 28,
+                      "aim": 18
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 39
+                      "maxLength": 75,
+                      "aim": 49
                     },
                     "gate": {
                       "type": "string",
-                      "maxLength": 16
+                      "maxLength": 32,
+                      "aim": 20
                     }
                   }
                 }
@@ -1817,7 +1900,8 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "maxLength": 24
+                      "maxLength": 36,
+                      "aim": 30
                     },
                     "body": {
                       "type": "string",
@@ -1861,7 +1945,8 @@
               },
               "decision": {
                 "type": "string",
-                "maxLength": 23
+                "maxLength": 34,
+                "aim": 29
               },
               "branches": {
                 "type": "array",
@@ -1876,7 +1961,7 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 14
+                      "maxLength": 17
                     },
                     "steps": {
                       "type": "array",
@@ -1891,7 +1976,8 @@
               },
               "headline": {
                 "type": "string",
-                "maxLength": 57
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -1922,11 +2008,13 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 23
+                      "maxLength": 45,
+                      "aim": 29
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 23
+                      "maxLength": 45,
+                      "aim": 29
                     },
                     "items": {
                       "type": "array",
@@ -1934,7 +2022,8 @@
                       "maxItems": 4,
                       "items": {
                         "type": "string",
-                        "maxLength": 14
+                        "maxLength": 21,
+                        "aim": 18
                       }
                     }
                   }
@@ -1970,15 +2059,18 @@
                   "properties": {
                     "when": {
                       "type": "string",
-                      "maxLength": 16
+                      "maxLength": 32,
+                      "aim": 20
                     },
                     "title": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 95
+                      "maxLength": 140,
+                      "aim": 95
                     }
                   }
                 }
@@ -2026,11 +2118,13 @@
                         "properties": {
                           "title": {
                             "type": "string",
-                            "maxLength": 23
+                            "maxLength": 45,
+                            "aim": 29
                           },
                           "body": {
                             "type": "string",
-                            "maxLength": 39
+                            "maxLength": 75,
+                            "aim": 49
                           }
                         }
                       }
@@ -2043,7 +2137,8 @@
                 "maxItems": 8,
                 "items": {
                   "type": "string",
-                  "maxLength": 16
+                  "maxLength": 32,
+                  "aim": 20
                 }
               }
             }
@@ -2075,11 +2170,13 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 15
+                      "maxLength": 30,
+                      "aim": 19
                     },
                     "body": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     },
                     "sentiment": {
                       "enum": [
@@ -2126,18 +2223,21 @@
                   "properties": {
                     "year": {
                       "type": "string",
-                      "maxLength": 10
+                      "maxLength": 20,
+                      "aim": 13
                     },
                     "text": {
                       "type": "string",
-                      "maxLength": 95
+                      "maxLength": 140,
+                      "aim": 95
                     }
                   }
                 }
               },
               "headline": {
                 "type": "string",
-                "maxLength": 44
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -2159,15 +2259,18 @@
             "properties": {
               "quote": {
                 "type": "string",
-                "maxLength": 280
+                "maxLength": 300,
+                "aim": 280
               },
               "name": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 90,
+                "aim": 60
               },
               "role": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 90,
+                "aim": 60
               },
               "image": {
                 "type": "string",
@@ -2192,11 +2295,13 @@
             "properties": {
               "quote": {
                 "type": "string",
-                "maxLength": 115
+                "maxLength": 170,
+                "aim": 115
               },
               "attribution": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 90,
+                "aim": 60
               }
             }
           }
@@ -2216,15 +2321,18 @@
             "properties": {
               "quote": {
                 "type": "string",
-                "maxLength": 220
+                "maxLength": 300,
+                "aim": 220
               },
               "attribution": {
                 "type": "string",
-                "maxLength": 60
+                "maxLength": 90,
+                "aim": 60
               },
               "source": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -2245,12 +2353,14 @@
             "properties": {
               "label": {
                 "type": "string",
-                "maxLength": 24,
-                "default": "Key point"
+                "maxLength": 45,
+                "default": "Key point",
+                "aim": 30
               },
               "body": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               }
             }
           }
@@ -2271,12 +2381,14 @@
             "properties": {
               "label": {
                 "type": "string",
-                "maxLength": 24,
-                "default": "\u26a0\ufe0f"
+                "maxLength": 45,
+                "default": "\u26a0\ufe0f",
+                "aim": 30
               },
               "body": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               }
             }
           }
@@ -2297,12 +2409,14 @@
             "properties": {
               "label": {
                 "type": "string",
-                "maxLength": 24,
-                "default": "Tip"
+                "maxLength": 45,
+                "default": "Tip",
+                "aim": 30
               },
               "body": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               }
             }
           }
@@ -2323,12 +2437,14 @@
             "properties": {
               "label": {
                 "type": "string",
-                "maxLength": 24,
-                "default": "Key takeaway"
+                "maxLength": 45,
+                "default": "Key takeaway",
+                "aim": 30
               },
               "body": {
                 "type": "string",
-                "maxLength": 135
+                "maxLength": 200,
+                "aim": 135
               },
               "points": {
                 "type": "array",
@@ -2336,7 +2452,8 @@
                 "maxItems": 4,
                 "items": {
                   "type": "string",
-                  "maxLength": 80
+                  "maxLength": 120,
+                  "aim": 80
                 }
               }
             }
@@ -2372,7 +2489,8 @@
                     },
                     "caption": {
                       "type": "string",
-                      "maxLength": 50
+                      "maxLength": 75,
+                      "aim": 50
                     }
                   }
                 }
@@ -2400,7 +2518,8 @@
               },
               "subtitle": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -2422,19 +2541,23 @@
             "properties": {
               "left": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               },
               "right": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               },
               "left_caption": {
                 "type": "string",
-                "maxLength": 80
+                "maxLength": 120,
+                "aim": 80
               },
               "right_caption": {
                 "type": "string",
-                "maxLength": 80
+                "maxLength": 120,
+                "aim": 80
               }
             }
           }
@@ -2466,7 +2589,7 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 24
+                      "maxLength": 30
                     },
                     "align": {
                       "enum": [
@@ -2520,7 +2643,8 @@
                 "maxItems": 8,
                 "items": {
                   "type": "string",
-                  "maxLength": 24
+                  "maxLength": 45,
+                  "aim": 30
                 }
               }
             }
@@ -2553,7 +2677,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "weight": {
                       "type": "number"
@@ -2573,7 +2698,8 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "maxLength": 20
+                      "maxLength": 40,
+                      "aim": 25
                     },
                     "scores": {
                       "type": "array",
@@ -2604,15 +2730,18 @@
             "properties": {
               "term": {
                 "type": "string",
-                "maxLength": 40
+                "maxLength": 80,
+                "aim": 50
               },
               "definition": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 300,
+                "aim": 200
               },
               "example": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 180,
+                "aim": 120
               }
             }
           }
@@ -2719,7 +2848,8 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 24
+                      "maxLength": 36,
+                      "aim": 30
                     },
                     "body": {
                       "type": "string",
@@ -2757,14 +2887,14 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 14
+                      "maxLength": 17
                     },
                     "items": {
                       "type": "array",
                       "maxItems": 6,
                       "items": {
                         "type": "string",
-                        "maxLength": 14
+                        "maxLength": 17
                       }
                     }
                   }
@@ -2879,11 +3009,13 @@
                   "properties": {
                     "term": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "definition": {
                       "type": "string",
-                      "maxLength": 75
+                      "maxLength": 110,
+                      "aim": 75
                     }
                   }
                 }
@@ -2918,11 +3050,13 @@
                   "properties": {
                     "question": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     },
                     "answer": {
                       "type": "string",
-                      "maxLength": 105
+                      "maxLength": 155,
+                      "aim": 105
                     }
                   }
                 }
@@ -2957,11 +3091,13 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "role": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     },
                     "image": {
                       "type": "string",
@@ -2999,11 +3135,13 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "maxLength": 30
+                      "maxLength": 60,
+                      "aim": 38
                     },
                     "contribution": {
                       "type": "string",
-                      "maxLength": 60
+                      "maxLength": 90,
+                      "aim": 60
                     }
                   }
                 }
@@ -3037,11 +3175,13 @@
                   "properties": {
                     "label": {
                       "type": "string",
-                      "maxLength": 16
+                      "maxLength": 32,
+                      "aim": 20
                     },
                     "value": {
                       "type": "string",
-                      "maxLength": 33
+                      "maxLength": 65,
+                      "aim": 41
                     }
                   }
                 }
@@ -3066,11 +3206,13 @@
             "properties": {
               "formula": {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 150,
+                "aim": 120
               },
               "body": {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 250,
+                "aim": 200
               },
               "variables": {
                 "type": "array",
@@ -3085,11 +3227,13 @@
                   "properties": {
                     "symbol": {
                       "type": "string",
-                      "maxLength": 10
+                      "maxLength": 20,
+                      "aim": 13
                     },
                     "meaning": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     }
                   }
                 }
@@ -3161,7 +3305,8 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "maxLength": 40
+                      "maxLength": 80,
+                      "aim": 50
                     },
                     "url": {
                       "type": "string",
@@ -3169,7 +3314,8 @@
                     },
                     "description": {
                       "type": "string",
-                      "maxLength": 120
+                      "maxLength": 150,
+                      "aim": 120
                     }
                   }
                 }
@@ -3211,7 +3357,8 @@
             "properties": {
               "headline": {
                 "type": "string",
-                "maxLength": 63
+                "maxLength": 120,
+                "aim": 70
               }
             }
           }
@@ -3241,11 +3388,13 @@
       "properties": {
         "title": {
           "type": "string",
-          "maxLength": 40
+          "maxLength": 80,
+          "aim": 50
         },
         "body": {
           "type": "string",
-          "maxLength": 119
+          "maxLength": 175,
+          "aim": 119
         }
       }
     },
@@ -3257,15 +3406,17 @@
       "properties": {
         "label": {
           "type": "string",
-          "maxLength": 20
+          "maxLength": 25
         },
         "low": {
           "type": "string",
-          "maxLength": 16
+          "maxLength": 24,
+          "aim": 20
         },
         "high": {
           "type": "string",
-          "maxLength": 16
+          "maxLength": 24,
+          "aim": 20
         }
       }
     },
@@ -3281,11 +3432,13 @@
         },
         "title": {
           "type": "string",
-          "maxLength": 30
+          "maxLength": 60,
+          "aim": 38
         },
         "body": {
           "type": "string",
-          "maxLength": 99
+          "maxLength": 145,
+          "aim": 99
         }
       }
     },
@@ -3297,7 +3450,8 @@
       "properties": {
         "title": {
           "type": "string",
-          "maxLength": 15
+          "maxLength": 30,
+          "aim": 19
         }
       },
       "description": "A branching-flow step. Title only: the type's centre is its decision, and a body under every step takes the column the decision needs to grow into \u2014 measured, the two cannot coexist above the readable floor."

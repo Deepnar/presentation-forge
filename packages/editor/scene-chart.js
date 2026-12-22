@@ -23,26 +23,17 @@ function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// Interim categorical ramp for multi-series distinction. The scene
-// carries no series colors today and PPTX assigns Office defaults,
-// so neither projector can claim theme parity here — but the
-// design layer already owns the answer: themes may declare
-// `chart.series` (see high-contrast-mono.yaml) and
-// `chartSeries()` in packages/core/chartpalette.ts resolves
-// declared palettes (contrast-enforced) or generates contrast-safe
-// ramps. The tracked follow-up carries those resolved colors into
-// the scene (`series[].color`) for verbatim projection by both
-// renderers. Until then: first entry preserves the historical
-// single-series accent (existing decks unchanged); the rest are
-// mutually distinguishable on light and dark grounds; legend
-// swatches keep the mapping exact in both projections.
+// A chart carries the colours the compiler resolved from its theme
+// (`chart.colors`). This ramp draws the ones that carry none: charts
+// compiled before the colours were stored, until their next compile.
 export const INTERIM_SERIES_COLORS = ["C05D4E", "2F6F8F", "6A9E5F", "D97706", "7C5CBF", "8A8A86"];
 
 const fin = (v) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
 const has = (v) => Number.isFinite(v);
 
-function seriesColor(i) {
-  return INTERIM_SERIES_COLORS[i % INTERIM_SERIES_COLORS.length];
+function seriesColor(i, style) {
+  const ramp = style?.colors?.length ? style.colors : INTERIM_SERIES_COLORS;
+  return ramp[i % ramp.length];
 }
 
 // Value domain over every finite series entry, always spanning
@@ -220,14 +211,14 @@ function barSvg(box, cats, series, style) {
       const bx = plot.x + ci * slotW + (slotW - groupW) / 2 + si * bw + 0.5;
       const top = yOf(Math.max(v, 0));
       const bot = yOf(Math.min(v, 0));
-      out += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(0.5, bw - 1).toFixed(1)}" height="${Math.max(0, bot - top).toFixed(1)}" fill="#${seriesColor(si)}"/>`;
+      out += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(0.5, bw - 1).toFixed(1)}" height="${Math.max(0, bot - top).toFixed(1)}" fill="#${seriesColor(si, style)}"/>`;
     });
   });
   const fs = style.sizePx;
   catsSafe.forEach((c, i) => {
     out += text(plot.x + i * slotW + slotW / 2, plot.y + plot.h + fs, "middle", fs, style.color, style.family, c);
   });
-  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
+  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i, style)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
   return out;
 }
 
@@ -250,13 +241,13 @@ function hbarSvg(box, cats, series, style) {
       const by = plot.y + ci * slotH + (slotH - groupH) / 2 + si * bh + 0.5;
       const left = xOf(Math.min(v, 0));
       const right = xOf(Math.max(v, 0));
-      out += `<rect x="${left.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(0, right - left).toFixed(1)}" height="${Math.max(0.5, bh - 1).toFixed(1)}" fill="#${seriesColor(si)}"/>`;
+      out += `<rect x="${left.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(0, right - left).toFixed(1)}" height="${Math.max(0.5, bh - 1).toFixed(1)}" fill="#${seriesColor(si, style)}"/>`;
     });
   });
   catsSafe.forEach((c, i) => {
     out += text(box.x + f.labelCol - 6, plot.y + i * slotH + slotH / 2 + fs * 0.35, "end", fs, style.color, style.family, c);
   });
-  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i)), box.x, plot.y + plot.h + f.tickStrip + 6, fs, style.color, style.family);
+  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i, style)), box.x, plot.y + plot.h + f.tickStrip + 6, fs, style.color, style.family);
   return out;
 }
 
@@ -288,7 +279,7 @@ function lineAreaSvg(box, cats, series, style, area) {
   const fs = style.sizePx;
   let out = gridSvg(f, style, false);
   (series ?? []).forEach((s, si) => {
-    const color = seriesColor(si);
+    const color = seriesColor(si, style);
     let run = [];
     const flush = () => {
       if (run.length === 1) {
@@ -320,7 +311,7 @@ function lineAreaSvg(box, cats, series, style, area) {
   catsSafe.forEach((c, i) => {
     out += text(cx(i), plot.y + plot.h + fs, "middle", fs, style.color, style.family, c);
   });
-  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
+  out += legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i, style)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
   return out;
 }
 
@@ -356,7 +347,7 @@ function pieSvg(box, cats, series, style, hole) {
     for (const s of shares) {
       if (s.v <= 0) continue;
       const sweep = (s.v / total) * Math.PI * 2;
-      const color = seriesColor(s.i);
+      const color = seriesColor(s.i, style);
       if (only.length === 1) {
         out += hole
           ? `<path d="${circlePath(cx, cy, r)}${circlePath(cx, cy, holeR)}" fill-rule="evenodd" fill="#${color}"/>`
@@ -381,8 +372,8 @@ function pieSvg(box, cats, series, style, hole) {
   const hollow = new Set(unplotted.map((_, k) => plotted.length + k));
   const colors = entries.map((e, i) =>
     i < plotted.length
-      ? (i < 1 ? seriesColor(0) : seriesColor(Math.max(0, catsSafe.indexOf(e))))
-      : seriesColor(Math.max(0, names.indexOf(e))));
+      ? (i < 1 ? seriesColor(0, style) : seriesColor(Math.max(0, catsSafe.indexOf(e)), style))
+      : seriesColor(Math.max(0, names.indexOf(e)), style));
   out += legendSvg(entries, colors, box.x, box.y + (box.h - legendStrip) + 6, fs, style.color, style.family, hollow);
   return out;
 }
@@ -417,6 +408,7 @@ function slicePath(cx, cy, r, holeR, a0, a1, color) {
 export function chartInner(el, box, style) {
   const c = el.chart;
   if (!c || !(c.series ?? []).length) return "";
+  style = { ...style, colors: c.colors };
   switch (c.chartKind) {
     case "hbar":
       return hbarSvg(box, c.categories, c.series, style);

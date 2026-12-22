@@ -44,9 +44,9 @@
      "id": "st-open:st-open-b1:content",
      "kind": "text",
      "x": 0.7,
-     "y": 4.660069444444444,
+     "y": 4.60625,
      "w": 11.933000000000002,
-     "h": 0.5298611111111111,
+     "h": 0.6375,
      "z": 20,
      "provenance": "compiler",
      "paragraphs": [
@@ -54,7 +54,7 @@
        "runs": [
         {
          "text": "Semantic intent in, editable slides out",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -87,7 +87,7 @@
      "x": 0.7,
      "y": 0.62,
      "w": 11.933000000000002,
-     "h": 1,
+     "h": 0.5516666666666666,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -114,7 +114,7 @@
      "id": "st-built:st-built-b1:status-mark",
      "kind": "shape",
      "x": 0.95,
-     "y": 1.86,
+     "y": 1.4116666666666666,
      "w": 0.12,
      "h": 0.12,
      "z": 30,
@@ -129,7 +129,7 @@
      "id": "st-built:st-built-b1:status",
      "kind": "text",
      "x": 1.19,
-     "y": 1.77,
+     "y": 1.3216666666666665,
      "w": 11.443000000000003,
      "h": 0.3,
      "z": 40,
@@ -159,9 +159,9 @@
      "id": "st-built:st-built-b1:rule",
      "kind": "shape",
      "x": 0.7,
-     "y": 3.165277777777778,
+     "y": 2.725833333333333,
      "w": 0.06,
-     "h": 1.3694444444444445,
+     "h": 1.8,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "st-built-b1",
@@ -174,9 +174,9 @@
      "id": "st-built:st-built-b1:content",
      "kind": "text",
      "x": 0.95,
-     "y": 3.165277777777778,
+     "y": 2.725833333333333,
      "w": 11.683000000000002,
-     "h": 1.3694444444444445,
+     "h": 1.8,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -184,7 +184,7 @@
        "runs": [
         {
          "text": "Six-recipe intent-to-scene compiler",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -200,7 +200,7 @@
        "runs": [
         {
          "text": "Byte-identical deterministic recompiles",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -216,7 +216,7 @@
        "runs": [
         {
          "text": "Customized geometry preserved on recompile",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -232,7 +232,7 @@
        "runs": [
         {
          "text": "Detached slides stay authoritative",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -295,7 +295,7 @@
      "x": 0.7,
      "y": 0.62,
      "w": 11.933000000000002,
-     "h": 1,
+     "h": 0.6822222222222223,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -322,9 +322,9 @@
      "id": "st-measured:st-measured-s1:frame",
      "kind": "shape",
      "x": 0.7,
-     "y": 1.77,
+     "y": 1.4522222222222223,
      "w": 7.755333333333334,
-     "h": 2.5080000000000005,
+     "h": 2.6827777777777784,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "st-measured-s1",
@@ -337,7 +337,7 @@
      "id": "st-measured:st-measured-s1:status-mark",
      "kind": "shape",
      "x": 1,
-     "y": 2.06,
+     "y": 1.7422222222222223,
      "w": 0.12,
      "h": 0.12,
      "z": 30,
@@ -352,7 +352,7 @@
      "id": "st-measured:st-measured-s1:status",
      "kind": "text",
      "x": 1.2400000000000002,
-     "y": 1.97,
+     "y": 1.6522222222222223,
      "w": 6.915333333333334,
      "h": 0.3,
      "z": 40,
@@ -382,9 +382,9 @@
      "id": "st-measured:st-measured-s1:content",
      "kind": "text",
      "x": 1,
-     "y": 2.32,
+     "y": 2.002222222222222,
      "w": 7.155333333333334,
-     "h": 1.7580000000000005,
+     "h": 1.9327777777777784,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -408,7 +408,7 @@
        "runs": [
         {
          "text": "V2 contract tests green",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -427,9 +427,9 @@
      "id": "st-measured:st-measured-s2:frame",
      "kind": "shape",
      "x": 8.755333333333333,
-     "y": 1.77,
+     "y": 1.4522222222222223,
      "w": 3.877666666666667,
-     "h": 2.5080000000000005,
+     "h": 2.6827777777777784,
      "z": 60,
      "provenance": "compiler",
      "semanticRef": "st-measured-s2",
@@ -442,7 +442,7 @@
      "id": "st-measured:st-measured-s2:status-mark",
      "kind": "shape",
      "x": 9.055333333333333,
-     "y": 2.06,
+     "y": 1.7422222222222223,
      "w": 0.12,
      "h": 0.12,
      "z": 70,
@@ -457,7 +457,7 @@
      "id": "st-measured:st-measured-s2:status",
      "kind": "text",
      "x": 9.295333333333332,
-     "y": 1.97,
+     "y": 1.6522222222222223,
      "w": 3.0376666666666665,
      "h": 0.3,
      "z": 80,
@@ -487,9 +487,9 @@
      "id": "st-measured:st-measured-s2:content",
      "kind": "text",
      "x": 9.055333333333333,
-     "y": 2.32,
+     "y": 2.002222222222222,
      "w": 3.2776666666666667,
-     "h": 1.7580000000000005,
+     "h": 1.9327777777777784,
      "z": 90,
      "provenance": "compiler",
      "paragraphs": [
@@ -497,7 +497,7 @@
        "runs": [
         {
          "text": "877/878",
-         "size": 42.7,
+         "size": 50.8,
          "color": "2D2D2A",
          "role": "stat",
          "family": "Merriweather",
@@ -513,7 +513,7 @@
        "runs": [
         {
          "text": "full suite, one pre-existing locale failure",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -546,7 +546,7 @@
      "x": 0.7,
      "y": 0.62,
      "w": 11.933000000000002,
-     "h": 1,
+     "h": 0.6822222222222223,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -573,7 +573,7 @@
      "id": "st-planned:takeaway:headline",
      "kind": "text",
      "x": 0.7,
-     "y": 1.77,
+     "y": 1.4522222222222223,
      "w": 11.933000000000002,
      "h": 0.7,
      "z": 20,
@@ -583,7 +583,7 @@
        "runs": [
         {
          "text": "The roadmap is a promise, not a result",
-         "size": 15,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -602,7 +602,7 @@
      "id": "st-planned:st-planned-b1:status-mark",
      "kind": "shape",
      "x": 0.7,
-     "y": 2.5599999999999996,
+     "y": 2.242222222222222,
      "w": 0.12,
      "h": 0.12,
      "z": 30,
@@ -620,7 +620,7 @@
      "id": "st-planned:st-planned-b1:status",
      "kind": "text",
      "x": 0.94,
-     "y": 2.4699999999999998,
+     "y": 2.152222222222222,
      "w": 11.693000000000003,
      "h": 0.3,
      "z": 40,
@@ -650,9 +650,9 @@
      "id": "st-planned:st-planned-b1:content",
      "kind": "text",
      "x": 0.7,
-     "y": 3.7552083333333335,
+     "y": 3.434861111111111,
      "w": 11.933000000000002,
-     "h": 1.0895833333333333,
+     "h": 1.4125,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -660,7 +660,7 @@
        "runs": [
         {
          "text": "Full recipe families",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -676,7 +676,7 @@
        "runs": [
         {
          "text": "Agent runtime",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -692,7 +692,7 @@
        "runs": [
         {
          "text": "Browser editor beyond demo",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -712,7 +712,7 @@
      "id": "st-planned:st-planned-b1:caveat",
      "kind": "text",
      "x": 0.7,
-     "y": 4.944791666666666,
+     "y": 4.94736111111111,
      "w": 11.933000000000002,
      "h": 0.35,
      "z": 60,
@@ -756,7 +756,7 @@
      "x": 0.7,
      "y": 0.62,
      "w": 11.933000000000002,
-     "h": 1,
+     "h": 0.6822222222222223,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -783,9 +783,9 @@
      "id": "st-limit:st-limit-b1:frame",
      "kind": "shape",
      "x": 0.7,
-     "y": 1.77,
+     "y": 1.4522222222222223,
      "w": 11.933000000000002,
-     "h": 4.36,
+     "h": 4.677777777777778,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "st-limit-b1",
@@ -798,9 +798,9 @@
      "id": "st-limit:st-limit-b1:content",
      "kind": "text",
      "x": 1.2200000000000002,
-     "y": 1.97,
+     "y": 1.6522222222222223,
      "w": 11.013000000000002,
-     "h": 3.9600000000000004,
+     "h": 4.277777777777778,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -808,7 +808,7 @@
        "runs": [
         {
          "text": "Cards",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -824,7 +824,7 @@
        "runs": [
         {
          "text": "Process and comparison cards span the full content height.",
-         "size": 13,
+         "size": 18,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -843,9 +843,9 @@
      "id": "st-limit:st-limit-b1:tone",
      "kind": "shape",
      "x": 1.1,
-     "y": 1.97,
+     "y": 1.6522222222222223,
      "w": 0.08,
-     "h": 3.9600000000000004,
+     "h": 4.277777777777778,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "st-limit-b1",

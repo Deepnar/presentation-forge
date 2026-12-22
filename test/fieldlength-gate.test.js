@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -23,7 +24,10 @@ import { errorsForSlide } from "../src/validate.js";
 const scratch = await mkdtemp(path.join(tmpdir(), "forge-fieldlen-"));
 
 /** A card body cut at exactly its 53-char cap, the way the grammar cuts. */
-const CUT = "Centers marginalized groups in site selection criteri";
+const CAP = JSON.parse(await readFile(new URL("../schema/deck.schema.json", import.meta.url), "utf8"))
+  .definitions.slide.allOf.find((r) => r.if?.properties?.type?.const === "feature-grid").then.properties.items.items.properties.body.maxLength;
+// Stopped by the cap in the middle of a word, whatever the cap is today.
+const CUT = "Free and reduced lunch eligibility identifies the low-income corridors where the first charging depots should be sited".slice(0, CAP);
 
 function deckWith() {
   return {

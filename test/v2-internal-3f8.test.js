@@ -132,23 +132,18 @@ describe("v2-3f-8 table fitting", () => {
     assert.deepEqual(checkSceneGeometry(scenes[0]), [], "geometry stays valid");
   });
 
-  it("narrow two-digit headers diagnose exactly Head10-15", async () => {
-    // V2-3F-G1 calibration: rendered output proves Head10-Head15
-    // split mid-word ("Head1"/"0") in 0.65in columns while Head0-9
-    // fit — the findings below are true positives, preserved here.
+  it("narrow two-digit headers are set smaller, and diagnosed when even that splits them", async () => {
+    // At the theme's body size Head10-Head15 split mid-word ("Head1"/"0")
+    // in 0.65in columns (seen in rendered output), so the table steps down
+    // to a size that keeps them whole. With 22 columns nothing does.
     const design = await themeDesign("warm-humanist");
-    const heads = Array.from({ length: 16 }, (_, i) => "Head" + i);
-    const slide = tableSlide("t4c", [heads, Array.from({ length: 16 }, () => "v")]);
-    const { fitDiagnostics } = compileDeckDetailed({ id: "d", title: "D", slides: [slide] }, design);
-    const hits = fitDiagnostics.filter((d) => d.kind === "table-cell-overflow");
-    assert.equal(hits.length, 6, "exactly the six overflowing headers fire");
-    const joined = hits.map((d) => d.message).join("\n");
-    for (const n of [10, 11, 12, 13, 14, 15]) {
-      assert.ok(joined.includes(`"Head${n}"`), `Head${n} diagnosed`);
-    }
-    for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-      assert.ok(!joined.includes(`"Head${n}"`), `Head${n} stays silent`);
-    }
+    const wide = (n) => compileDeckDetailed({ id: "d", title: "D", slides: [tableSlide("t4c", [Array.from({ length: n }, (_, i) => "Head" + i), Array.from({ length: n }, () => "v")])] }, design);
+    const fits = wide(16);
+    assert.deepEqual(fits.fitDiagnostics.filter((d) => d.kind === "table-cell-overflow"), []);
+    const size = fits.scenes[0].elements.find((e) => e.kind === "table").table.layout.bodySize;
+    assert.ok(size < design.roles.body.size && size >= 10, `set at ${size}`);
+    const joined = wide(22).fitDiagnostics.filter((d) => d.kind === "table-cell-overflow").map((d) => d.message).join("\n");
+    for (const n of [10, 15, 21]) assert.ok(joined.includes(`"Head${n}"`), `Head${n} diagnosed`);
   });
 
   it("hyphenated tokens break cleanly and stay quiet", async () => {

@@ -37,7 +37,9 @@ test("an ordinary deck fits in every covering theme", async () => {
 
 test("overlong bullets are reported on their own slide, per theme, with the block", async () => {
   const deck = await specimen();
-  deck.slides[1].bullets = [1, 2, 3, 4, 5, 6].map(() => long(290));
+  deck.slides[1].bullets = [1, 2, 3, 4, 5, 6].map(() => long(299));
+  deck.slides[1].headline = long(118);
+  deck.slides[1].standfirst = long(200);
   const report = await auditDeckFit(deck, { themes: THEMES });
   assert.equal(report.clean, false);
   const [bullets] = report.slides.filter((s) => s.findings.length);
@@ -65,16 +67,16 @@ test("an agenda whose bodies cannot be seated reports them as moved to the notes
     headline: "Where the talk goes",
     section: 0,
     standfirst: "A roadmap through the theory, the advantages and the production strategy.",
-    items: ["Fundamentals", "Benefits", "Production"].map((title) => ({ title, desc: long(290) })),
+    items: ["Fundamentals", "Benefits", "Production", "Costs", "Safety", "Charging", "Range", "Outlook"].map((title) => ({ title, desc: long(290) })),
   });
   const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
   const agenda = report.slides[1];
   assert.equal(agenda.type, "agenda");
-  assert.equal(agenda.folded.length, 3);
+  assert.equal(agenda.folded.length, 8);
   assert.match(agenda.folded[0].text, /^Fundamentals: Solid electrolytes/);
   assert.equal(agenda.folded[0].theme, "high-contrast-mono");
   // Only the description left the slide; the title is still drawn.
-  assert.deepEqual(agenda.folded.map((f) => f.fields.map((x) => x.path)), [0, 1, 2].map((i) => [`slides[1].items[${i}].desc`]));
+  assert.deepEqual(agenda.folded.map((f) => f.fields.map((x) => x.path)), [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`slides[1].items[${i}].desc`]));
   assert.equal(report.clean, false);
 });
 
@@ -127,15 +129,15 @@ test("a block keeps its own fields: equal text goes in order, a mention is not a
 
 test("identical card bodies are traced to their own cards, title and body", async () => {
   const deck = await specimen();
-  const body = long(280);
+  const body = long(420);
   deck.slides.splice(1, 0, {
     type: "feature-grid", headline: "Three advances", section: 0, standfirst: "Each one with what it changes.",
-    items: ["Energy density over 400 Wh/kg", "Cell safety passes key tests", "Cost falls by a third at scale"].map((title) => ({ title, body })),
+    items: ["Energy density over 400 Wh/kg", "Cell safety passes key tests", "Cost falls by a third at scale", "Charging in ten minutes", "Range past 1,000 km", "Life past 2,000 cycles"].map((title) => ({ title, body })),
   });
   const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
   const cards = report.slides[1].findings;
-  assert.equal(cards.length, 3, JSON.stringify(cards));
-  assert.deepEqual(cards.map((f) => f.fields.map((x) => x.path)), [0, 1, 2].map((i) => [`slides[1].items[${i}].title`, `slides[1].items[${i}].body`]));
+  assert.equal(cards.length, 6, JSON.stringify(cards));
+  assert.deepEqual(cards.map((f) => f.fields.map((x) => x.path)), [0, 1, 2, 3, 4, 5].map((i) => [`slides[1].items[${i}].title`, `slides[1].items[${i}].body`]));
 });
 
 test("a table finding names the one cell that overflows", async () => {
@@ -195,7 +197,9 @@ test("a slide-relative path reads and writes one value", () => {
 
 test("a slide the editor refuses does not hide the others", async () => {
   const deck = await specimen();
-  deck.slides[1].bullets = [1, 2, 3, 4, 5, 6].map(() => long(290));
+  deck.slides[1].bullets = [1, 2, 3, 4, 5, 6].map(() => long(299));
+  deck.slides[1].headline = long(118);
+  deck.slides[1].standfirst = long(200);
   deck.slides[2].headline = long(160);
   deck.slides[3] = { type: "compare", headline: "Two options" };
   const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
