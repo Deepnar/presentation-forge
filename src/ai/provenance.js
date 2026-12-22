@@ -1,4 +1,4 @@
-import { extractClaims, claimGrounded, flattenSlide } from "./grounding.js";
+import { extractClaims, flattenSlide, stems } from "./grounding.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES } from "./team.js";
 
 export { REFERENCE_TYPES };
@@ -33,8 +33,6 @@ function normalizeStrict(s) {
   return String(s).toLowerCase().replace(/,/g, "").replace(/[\s'’]+/g, " ").trim();
 }
 
-const COMMON = new Set(["about", "above", "after", "also", "been", "between", "both", "from", "have", "into", "more", "most", "over", "than", "that", "their", "them", "there", "these", "they", "this", "were", "when", "which", "will", "with", "would"]);
-const stems = (text) => new Set((String(text).toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.slice(0, 6).replace(/s$/, "")));
 
 // How far around a figure its subject is looked for. A bare small number is
 // on every long page, so its subject has to stand right beside it.
@@ -63,10 +61,14 @@ function strictGrounded(claim, text, about) {
 
 const SOURCES_PER_SLIDE = 3;
 
-export function slideSourceUse(slide, pages, section = null) {
+export function slideSourceUse(slide, pages, section = null, common = new Set()) {
   const claims = slideClaims(slide);
   if (!claims.length || !pages?.length) return [];
-  const about = stems(flattenSlide(slide).join(" "));
+  const own = stems(flattenSlide(slide).join(" "));
+  // The words the whole deck is about are on every page of its research and
+  // mark none of them.
+  const rarer = new Set([...own].filter((w) => !common.has(w)));
+  const about = rarer.size >= 2 ? rarer : own;
   const unit = claims.filter(hasUnit);
   const bare = claims.filter((c) => !hasUnit(c));
   const use = [];
@@ -92,12 +94,21 @@ export function slideSourceUse(slide, pages, section = null) {
   return use.map((i) => ({ i, w: weight(i) })).sort((a, b) => b.w - a.w || a.i - b.i).slice(0, SOURCES_PER_SLIDE).map((x) => x.i).sort((a, b) => a - b);
 }
 
+function commonWords(deck) {
+  const slides = (deck?.slides ?? []).filter(isMappable).map((s) => stems(flattenSlide(s).join(" ")));
+  if (slides.length < 6) return new Set();
+  const seen = new Map();
+  for (const words of slides) for (const w of words) seen.set(w, (seen.get(w) ?? 0) + 1);
+  return new Set([...seen].filter(([, n]) => n * 2 > slides.length).map(([w]) => w));
+}
+
 export function mapDeckSources(deck, pages) {
+  const common = commonWords(deck);
   const out = [];
   for (let i = 0; i < (deck?.slides ?? []).length; i++) {
     const slide = deck.slides[i];
     if (!isMappable(slide)) continue;
-    const use = slideSourceUse(slide, pages, slide.section ?? null);
+    const use = slideSourceUse(slide, pages, slide.section ?? null, common);
     if (use.length) out.push({ slide: i, pages: use });
   }
   return out;
@@ -125,12 +136,13 @@ function sameAddress(url) {
 export function citeDeckSources(deck, pages) {
   const read = (pages ?? []).filter((p) => sameAddress(p?.url));
   const byAddress = new Map(read.map((p) => [sameAddress(p.url), p]));
+  const common = commonWords(deck);
   const slides = (deck?.slides ?? []).map((slide) => {
     const { cites: given, ...rest } = slide;
     if (!isMappable(slide)) return rest;
     const cites = new Map();
     const add = (url, title) => cites.set(sameAddress(url), { url, ...(title ? { title: String(title).slice(0, 300) } : {}) });
-    for (const i of slideSourceUse(slide, read, slide.section ?? null)) add(read[i].url, read[i].title);
+    for (const i of slideSourceUse(slide, read, slide.section ?? null, common)) add(read[i].url, read[i].title);
     for (const cite of Array.isArray(given) ? given : []) {
       const address = sameAddress(cite?.url);
       if (!address || cites.has(address)) continue;

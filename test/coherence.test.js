@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline } from "../src/ai/coherence.js";
+import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers } from "../src/ai/coherence.js";
 
 const DECK = {
   title: "First Impressions and Networking Behaviour Among College Students",
@@ -239,4 +239,12 @@ test("a new headline over the old text is used only when it suits that text", ()
   assert.match(said(after("Urban heat drives preventable mortality")), /^Rising/);
   assert.match(said(after("Air-conditioning demand in higher temperatures strains electricity grids")), /^Air-con/);
   assert.match(said(after("Urban heat drives preventable mortality", ["Heat deaths rose by a third."])), /^Urban/, "with text of its own it stands");
+});
+
+test("a divider that repeats the slide after it gives its part's name instead", () => {
+  const deck = { sections: ["Causes", "Health"], slides: [
+    { type: "section", section: 0, headline: "Root Causes of Urban Heat" }, { type: "bullets", section: 0, headline: "Root causes of urban heat" },
+    { type: "section", section: 1, headline: "Heat harms the old first" }, { type: "bullets", section: 1, headline: "Hospitals fill in May" },
+  ] };
+  assert.deepEqual(distinctDividers(deck).slides.map((s) => s.headline), ["Causes", "Root causes of urban heat", "Heat harms the old first", "Hospitals fill in May"]);
 });

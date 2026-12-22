@@ -62,11 +62,44 @@ test("a figure in a sentence has to be the notes' own, in the sense the notes gi
   assert.deepEqual(found("Sales rose 78%, or 3.5x"), ["78%", "3.5"]);
   assert.deepEqual(found("It cost $900"), ["$900"]);
   assert.deepEqual(found("A 250% gain"), ["250%"], "250 Wh/kg does not vouch for 250%");
-  assert.deepEqual(found("Down 40-46%, or 23.8 percent of bars, about 40%", "Downtime fell 40.3 to 46.3% at a 0.238 ratio."), []);
+  assert.deepEqual(found("Downtime fell 40-46%, a ratio of 23.8 percent, about 40%", "Downtime fell 40.3 to 46.3% at a 0.238 ratio."), []);
   assert.deepEqual(found("In 1994, 12 bridges in 3 cities; half, 50%, or all 100%"), [], "years, counts and halves are not measurements");
   assert.deepEqual(unsourcedInText({ type: "bullets", notes: "78%", cites: ["99%"], bullets: ["Fine"] }, notes), []);
   assert.deepEqual(unsourcedInText({ type: "references", items: ["Up 78%"] }, notes), []);
   assert.deepEqual(found("Up 78%", ""), [], "with no notes there is nothing to hold it to");
+});
+
+test("a figure has to be given for what the sentence is about", () => {
+  const long = `The regression gave 0.15 for albedo in Annaba. ${"Filler words go here. ".repeat(20)} Hospital mortality was studied in Iran. ${"Filler words go here. ".repeat(20)} Street trees cooled Bangalore by 5\u00b0C.`;
+  const found = (text, subject) => unsourcedInText({ type: "bullets", bullets: [text] }, long, subject);
+  assert.deepEqual(found("Mortality jumps 15%"), ["15%"], "0.15 of something else does not vouch for it");
+  assert.deepEqual(found("Albedo explains 15%"), []);
+  assert.deepEqual(found("Trees cool streets by 5\u00b0C"), []);
+  assert.deepEqual(found("Roofs cool Bangalore by 5\u00b0C", "Bangalore"), ["5\u00b0C"], "the deck's own subject vouches for nothing");
+  assert.deepEqual(unsourcedInText({ type: "data-cards", cards: [{ value: "5\u00b0C", label: "Trees" }, { value: "5\u00b0C", label: "Mortality" }] }, long), ["5\u00b0C"], "a card's value is judged by its label");
+});
+
+test("a bar's figure has to stand near what the bar is called", () => {
+  const far = "Filler words go here. ".repeat(20);
+  const long = `Delhi reached 45 that day. ${far} Mumbai reached 38. ${far} Page 60, 58 and 55.`;
+  const bars = (values) => ({ type: "chart", chart: { kind: "bar", categories: ["Delhi", "Mumbai"], series: [{ name: "Roof", values }] } });
+  assert.equal(figureRefusal(bars([45, 38]), long), null);
+  assert.match(figureRefusal(bars([60, 58]), long), /do not give 60 for "Delhi", 58 for "Mumbai"/);
+});
+
+test("a quotation has to be the notes' own words", () => {
+  const said = (quote) => figureRefusal({ type: "quote", quote }, "The review says: trees are the cheapest way to cool a street, by far.");
+  assert.equal(said("\u201cTrees are the cheapest way to cool a street.\u201d"), null);
+  assert.match(said("Trees will save every city in the country."), /quotation is not in/);
+});
+
+test("text and cards lose an invented figure without losing the slide", () => {
+  const out = withoutUnsourced({ type: "cards", headline: "Sales rose by 78%", standfirst: "Sales grew. They grew 78% in a year.", cards: [{ title: "A", body: "Up 17%" }, { title: "B", body: "Up 78% overall" }, { title: "C", body: "Steady" }] }, notes);
+  assert.equal(out.headline, "Sales rose by 78%", "two words are not a headline");
+  assert.equal(out.standfirst, "Sales grew.");
+  assert.deepEqual(out.cards.map((c) => c.title), ["A", "B", "C"]);
+  assert.equal(out.cards[1].body, undefined);
+  assert.equal(withoutUnsourced({ type: "bullets", headline: "Yearly sales kept growing by 78%" }, notes).headline, "Yearly sales kept growing");
 });
 
 test("a point with an invented figure goes whole, when the list can spare it", () => {

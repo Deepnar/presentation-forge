@@ -15,6 +15,13 @@ const NAME_STOP = new Set([
   "conclusion", "how", "why", "what",
 ]);
 
+const COMMON = new Set(["about", "above", "after", "also", "been", "between", "both", "from", "have", "into", "more", "most", "over", "than", "that", "their", "them", "there", "these", "they", "this", "were", "when", "which", "will", "with", "would"]);
+
+/** The words of a text that say what it is about, cut to a form their inflections share. */
+export function stems(text) {
+  return new Set((String(text).toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.slice(0, 6).replace(/s$/, "")));
+}
+
 const NUMBER_RE = /^\d[\d,]*(?:\.\d+)?$/;
 const YEAR_RE = /^(?:19|20)\d{2}$/;
 

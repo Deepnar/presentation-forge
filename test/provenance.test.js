@@ -155,3 +155,10 @@ test("a page with the same number about something else is not the source", () =>
   ];
   assert.deepEqual(slideSourceUse(slide, pages), [1]);
 });
+
+test("words the whole deck is about do not mark a page as a slide's source", () => {
+  const page = { url: "https://a.example", title: "Annaba", words: 9, text: "Urban heat in the city of Annaba rose 5% as urban surfaces heat." };
+  const texts = ["Mosquito nets", "Hospital wards", "Ration cards", "School timings", "Water tankers", "Night buses"];
+  const deck = deckWith(texts.map((t) => ({ type: "bullets", headline: `Urban heat city: ${t} up 5%` })));
+  assert.deepEqual(mapDeckSources(deck, [page]).filter((x) => (x.pages ?? x.sources ?? []).length), []);
+});
