@@ -19,7 +19,7 @@ import { validateScene } from "../model/scene.ts";
 import { runBold, visibleText } from "../core/text-run.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { uniquePptxShapeIds } from "./shape-ids.ts";
-import { isSystemChrome } from "../model/scene-constants.ts";
+import { CORNER_RADIUS, isSystemChrome } from "../model/scene-constants.ts";
 import { SourceNotesTrace, sourceNotesSnapshot, type QualifiedSourceNotes } from "./source-notes.ts";
 
 // The library's default-export typing does not expose its constructor
@@ -201,6 +201,7 @@ function addShapeElement(slide: PptxSlide, el: SceneElement): void {
   slide.addShape(form, {
     x: el.x, y: el.y, w: el.w, h: el.h,
     ...(el.rotation ? { rotate: el.rotation } : {}),
+    ...(form === "roundRect" ? { rectRadius: Math.min(CORNER_RADIUS, Math.min(el.w, el.h) / 2) } : {}),
     fill: {
       color: el.shape?.fill ?? "FFFFFF",
       ...(fillT !== undefined ? { transparency: fillT } : {}),

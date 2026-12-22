@@ -9,6 +9,7 @@
 // pt * 96/72); V2-4B calibrated it against PPTX rasters.
 import { runBold, visibleText } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
+import { CORNER_RADIUS } from "../model/scene-constants.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { chartInner } from "./scene-chart.js";
 
@@ -271,7 +272,7 @@ function elementBodySvg(el, opts = {}) {
       if (el.shape?.form === "ellipse") {
         return `<ellipse data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h / 2).toFixed(1)}" fill="${fill}"${fillOp}${stroke}${strokeOp}/>`;
       }
-      const rx = el.shape?.form === "roundRect" ? 10 : 0;
+      const rx = el.shape?.form === "roundRect" ? CORNER_RADIUS * IN : 0;
       return `<rect data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" fill="${fill}"${fillOp}${stroke}${strokeOp}/>`;
     }
     case "image": {

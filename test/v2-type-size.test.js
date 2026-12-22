@@ -81,3 +81,13 @@ test("a garbled dash becomes a dash and no control character survives", async ()
   const { scenes } = await compile([{ ...cards(3, 2), headline: "Plant \u000442 Controls" }]);
   assert.doesNotMatch(sceneToSvg(scenes[0]), /[\u0000-\u0008]/);
 });
+
+test("a card has the same corner radius in the editor and in PowerPoint", async () => {
+  const { scenes } = await compile([cards(4, 2)]);
+  const frame = scenes[0].elements.find((e) => e.id.endsWith(":frame"));
+  const rx = Number(/<rect data-el="[^"]*:frame"[^>]* rx="([\d.]+)"/.exec(sceneToSvg(scenes[0]))[1]) / 96;
+  const zip = await JSZip.loadAsync(await renderPptx(scenes, {}));
+  const xml = await zip.file("ppt/slides/slide1.xml").async("string");
+  const adj = Number(/prst="roundRect"><a:avLst><a:gd name="adj" fmla="val (\d+)"/.exec(xml)[1]);
+  assert.ok(Math.abs((adj / 100000) * Math.min(frame.w, frame.h) - rx) < 0.005, `${adj} of ${Math.min(frame.w, frame.h)} against ${rx}`);
+});
