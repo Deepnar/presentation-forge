@@ -25,8 +25,9 @@ Work follows the **Finish line** at the top of
 
 ## Next, in the owner's order
 
-**Internals first, the front end after** (owner, 2026-12-22). Both lists are
-in the roadmap under *Internals, then the front end*. Do not restyle screens
+**Internals, then the front end, then speed, then the release** (owner,
+2026-12-22). The lists are in the roadmap under *Internals, the front end,
+speed, then the release*. Do not restyle screens
 until the internals are done.
 
 Items 1 and 2 are done but for one more real report (roadmap R1, *Run 3*,
