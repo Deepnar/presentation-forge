@@ -88,23 +88,36 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, on
   const chunks = [];
   const allSources = [];
   const allPages = [];
-  for (let i = 0; i < subtopics.length; i++) {
-    const st = subtopics[i];
-    onProgress?.({ status: "researching", subtopic: st.title, index: i, total: subtopics.length });
-    const r = await researchSubtopic({
-      title: st.title,
-      focus: st.focus ?? "",
-      topic: brief,
-      profile,
-      onProgress: (p) => onProgress?.({ status: "researching", subtopic: st.title, ...p }),
-    });
-    const tagged = r.pages.map((p) => ({ ...p, subtopic: i }));
+  // A few parts at a time: eleven presenters' topics one after another took
+  // six minutes, nearly all of it waiting for pages.
+  const read = new Array(subtopics.length);
+  let next = 0;
+  const readParts = async () => {
+    while (next < subtopics.length) {
+      const i = next++;
+      const st = subtopics[i];
+      onProgress?.({ status: "researching", subtopic: st.title, index: i, total: subtopics.length });
+      read[i] = await researchSubtopic({
+        title: st.title,
+        focus: st.focus ?? "",
+        topic: brief,
+        profile,
+        onProgress: (p) => onProgress?.({ status: "researching", subtopic: st.title, ...p }),
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, subtopics.length) }, readParts));
+
+  // One page can answer for several parts; it is read, and cited, once.
+  const held = new Set();
+  for (const [i, st] of subtopics.entries()) {
+    const tagged = read[i].pages.filter((p) => !held.has(p.url)).map((p) => ({ ...p, subtopic: i }));
+    for (const p of tagged) held.add(p.url);
     allPages.push(...tagged);
     allSources.push(...tagged.map(({ url, title, words }) => ({ url, title, words, subtopic: i })));
-    chunks.push(
-      `## Part ${i + 1} — ${st.title}\n${st.focus ?? ""}\n\n` +
-      tagged.map((s) => `### ${s.title}\n\n${s.text}`).join("\n\n"),
-    );
+    // The part's focus stays out: it was written before any reading, and a
+    // figure in it would pass for one the sources gave.
+    if (tagged.length) chunks.push(`## Part ${i + 1} — ${st.title}\n\n${tagged.map((s) => `### ${s.title}\n\n${s.text}`).join("\n\n")}`);
   }
 
   if (papers && brief?.trim()) {
