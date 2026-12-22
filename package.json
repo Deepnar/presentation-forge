@@ -4,7 +4,9 @@
   "description": "Local-first generator for academic presentations and reports. Node + pptxgenjs + Ollama.",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "npm run test:core && npm run test:browser",
+    "test:core": "node --test \"test/!(*chrome*).test.{js,ts}\"",
+    "test:browser": "node --test --test-concurrency=1 \"test/*chrome*.test.js\"",
     "render": "node --env-file-if-exists=.env src/render.js",
     "report": "node --env-file-if-exists=.env src/report.js",
     "preview": "node --env-file-if-exists=.env src/preview.js",

@@ -209,14 +209,15 @@ export function processContract(label, setup) {
           binding,
           spec({ requestId: "budget", maxSteps: 1 }),
         );
-      const claim = await runtime.claim(binding, run.id, "old", 1000),
-        worker = child(t, rig, {
-          action: "advance",
-          runId: run.id,
-          lease: claim.lease,
-          phase: "reserved",
-        });
-      await worker.start();
+      // Booted before the claim: a slow machine must not spend the lease on it.
+      const worker = child(t, rig, {
+        action: "advance",
+        runId: run.id,
+        phase: "reserved",
+      });
+      await worker.ready();
+      const claim = await runtime.claim(binding, run.id, "old", 1000);
+      await worker.start({ lease: claim.lease });
       assert.equal((await worker.next()).phase, "reserved");
       await worker.kill();
       await sleep(Math.max(0, claim.lease.until - Date.now() + 30));

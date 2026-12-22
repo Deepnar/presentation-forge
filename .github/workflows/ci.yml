@@ -21,9 +21,32 @@ jobs:
       # export and report tests skip the half that matters.
       - name: Install LibreOffice and Poppler
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-impress libreoffice-writer poppler-utils
-      - run: npm test
+      - run: npm run test:core
       - name: Build the UI
         run: npx vite build --config app/web/vite.config.js
+
+  # One browser at a time, away from the other tests: side by side on a small
+  # runner they starve each other and time out.
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Install LibreOffice and Poppler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-impress libreoffice-writer poppler-utils
+      # The options of test:browser, plus the shard, which has to come before
+      # the pattern: node ignores options after it.
+      - run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"
 
   image:
     runs-on: ubuntu-latest
