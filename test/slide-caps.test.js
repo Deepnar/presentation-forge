@@ -85,7 +85,7 @@ test("sections an outline numbers but never names take their opener's headline",
     { type: "bullets", headline: "Gains", section: 1, bullets: ["A.", "B.", "C.", "D."] }, { type: "closing", headline: "End", section: -2 },
   ] });
   assert.equal(deck.sections.length, 2);
-  assert.ok(deck.sections[1].length <= 40 && deck.sections[1].startsWith("Where the energy density"));
+  assert.ok(deck.sections[1].length <= 40 && deck.sections[1].startsWith("Where the energy density") && !/\u2026/.test(deck.sections[1]), deck.sections[1]);
   assert.equal(deck.slides[3].section, undefined);
   // An older deck with the same fault opens, without the label.
   const { dropped } = await convertGeneratedDeck({ title: "D", sections: ["One"], slides: [{ type: "bullets", headline: "Gains", section: 4, bullets: ["A.", "B.", "C.", "D."] }] });

@@ -192,8 +192,12 @@ async function jinaRead(originalUrl, finalUrl) {
   };
 }
 
-export async function researchQuery(query, { limit = 8, read = 5, ...opts } = {}) {
-  const found = await search(query, { limit, ...opts });
+// `pick` orders (and may drop) the results before any page is read. It is
+// given many more than will be read: what an engine ranks tenth is often the
+// first one that is about the subject.
+export async function researchQuery(query, { limit = 8, read = 5, pick = null, ...opts } = {}) {
+  const found = await search(query, { limit: pick ? Math.max(limit, 30) : limit, ...opts });
+  if (pick) found.results = pick(found.results).slice(0, limit);
   const pages = await Promise.all(found.results.slice(0, read).map((r) => fetchPage(r.url)));
 
   return {

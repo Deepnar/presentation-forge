@@ -210,7 +210,23 @@ const TOPIC_STOP = new Set([
   "what", "when", "which", "while", "about", "after", "before", "between",
   "road", "scale", "case", "study", "using", "used", "based", "toward", "towards",
   "new", "more", "most", "than", "then", "such", "also", "over", "under", "your",
+  // How a topic is asked about, not what it is about. "How solid-state
+  // batteries work and why they matter" let in a YouTube help page on "they"
+  // and "work", and Wikipedia's "Manufacturing" on "works".
+  "they", "them", "these", "those", "have", "does", "will", "could", "should",
+  "would", "work", "works", "working", "matter", "matters", "important",
+  "importance", "explained", "explain", "understanding", "introduction",
+  "overview", "guide", "role", "impact", "future", "need", "needs", "make",
+  "makes", "made", "good", "better", "best", "like", "just", "every", "some",
 ]);
+
+// A topic word as a page may write it: "batteries" is also "battery", and
+// "solid-state" also "solid state".
+function termPattern(term) {
+  const safe = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[-\\s\\u2010\\u2011]?");
+  const stem = safe.length > 4 ? safe.replace(/ies$/, "(?:y|ies)").replace(/([^s])s$/, "$1s?") : safe;
+  return new RegExp(`\\b${stem}`, "g");
+}
 
 export function topicTerms(brief) {
   const out = new Set();
@@ -230,12 +246,13 @@ export function topicalDensity(text, terms) {
 export function topicalHits(text, terms) {
   const lower = String(text ?? "").toLowerCase();
   const words = lower.split(/\s+/).filter(Boolean).length;
-  let hits = 0;
+  let hits = 0, distinct = 0;
   for (const t of terms) {
-    const re = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g");
-    hits += (lower.match(re) ?? []).length;
+    const n = (lower.match(termPattern(t)) ?? []).length;
+    hits += n;
+    if (n) distinct++;
   }
-  return { hits, words };
+  return { hits, words, distinct };
 }
 
 export const RELEVANCE_FLOOR = 4.0;
@@ -256,9 +273,11 @@ export function hostDiversifier(pages, seenUrl, { maxPerHost = 4, minCorpus = 6,
       if (!item?.ok || seenUrl.has(item.url)) continue;
       seenUrl.add(item.url);
       if (terms.length) {
-        const { hits, words } = topicalHits(item.text, terms);
+        const { hits, words, distinct } = topicalHits(item.text, terms);
         const density = words ? (hits / words) * 1000 : 0;
-        if (density < RELEVANCE_FLOOR || hits < RELEVANCE_MIN_HITS) {
+        // One of the topic's words, however often, is another subject: "electric"
+        // alone is guitars, "manufacturing" alone is every factory.
+        if (density < RELEVANCE_FLOOR || hits < RELEVANCE_MIN_HITS || distinct < Math.min(2, terms.length)) {
           offtopic.push({ url: item.url, density, hits });
           continue;
         }
@@ -276,6 +295,19 @@ export function hostDiversifier(pages, seenUrl, { maxPerHost = 4, minCorpus = 6,
   };
 
   return { absorb, backfill, offtopic };
+}
+
+// Search results in the order they are worth reading: the ones whose title and
+// snippet speak of the topic first, and those that never mention it not at
+// all. An engine that splits "solid-state" into "solid" ranks SolidJS above
+// the battery articles, and reading in the engine's order spent the budget
+// there.
+export function rankResults(results, terms) {
+  if (!terms.length) return results;
+  const scored = results.map((r, i) => ({
+    r, i, score: topicalHits(r.title, terms).distinct * 2 + topicalHits(r.snippet, terms).distinct,
+  }));
+  return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).map((s) => s.r);
 }
 
 export async function researchSubtopic({ title, focus = "", topic = "", profile, onProgress } = {}) {
@@ -297,15 +329,17 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
 
   const pages = [];
   const seenUrl = new Set();
+  const terms = topicTerms(`${title} ${focus}`);
+  const pick = (results) => rankResults(results, terms);
   const { absorb, backfill, offtopic } = hostDiversifier(pages, seenUrl, {
     maxPerHost: p.max_per_host,
     minCorpus: p.min_corpus,
-    terms: topicTerms(`${title} ${focus}`),
+    terms,
   });
 
   for (const q of queries) {
     onProgress?.({ query: q });
-    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read })).pages);
+    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read, pick })).pages);
   }
 
   backfill();
@@ -330,15 +364,17 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
   const pages = [];
   const seenUrl = new Set();
 
+  const terms = topicTerms(brief);
+  const pick = (results) => rankResults(results, terms);
   const { absorb, backfill, offtopic } = hostDiversifier(pages, seenUrl, {
     maxPerHost: p.max_per_host,
     minCorpus: p.min_corpus,
-    terms: topicTerms(brief),
+    terms,
   });
 
   for (const q of queries) {
     onProgress?.({ query: q });
-    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read })).pages);
+    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read, pick })).pages);
   }
 
   backfill();
@@ -350,17 +386,17 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
     const q = String(s.title ?? "").trim().slice(0, 90);
     if (!q) continue;
     onProgress?.({ query: `↳ ${q}` });
-    absorb((await researchQuery(q, { limit: p.followup_limit, read: p.followup_read })).pages);
+    absorb((await researchQuery(q, { limit: p.followup_limit, read: p.followup_read, pick })).pages);
   }
 
   const sourceRecords = pages.map((page) => ({ url: page.url, title: page.title, words: page.words }));
   for (const q of await diversityFollowups(brief, sourceRecords, { max: p.diversity_max ?? 2 })) {
     onProgress?.({ query: `↳ ${q}` });
-    absorb((await researchQuery(q, { limit: p.followup_limit, read: p.followup_read })).pages);
+    absorb((await researchQuery(q, { limit: p.followup_limit, read: p.followup_read, pick })).pages);
   }
   for (const q of await gapQueries(brief, pages.map((page) => page.text).join("\n\n").slice(0, 4000), { max: p.gap_max })) {
     onProgress?.({ query: `gap ↳ ${q}` });
-    absorb((await researchQuery(q, { limit: p.gap_limit, read: p.gap_read })).pages);
+    absorb((await researchQuery(q, { limit: p.gap_limit, read: p.gap_read, pick })).pages);
   }
 
   if (facts.length) {
@@ -369,7 +405,7 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
     for (const f of missing.slice(0, 3)) {
       const q = `${f} ${String(brief).split("\n")[0].slice(0, 50)}`.slice(0, 120);
       onProgress?.({ query: `evidence ↳ ${q}` });
-      absorb((await researchQuery(q, { limit: p.gap_limit, read: p.gap_read })).pages);
+      absorb((await researchQuery(q, { limit: p.gap_limit, read: p.gap_read, pick })).pages);
     }
   }
 
