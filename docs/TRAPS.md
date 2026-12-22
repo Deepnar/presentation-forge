@@ -2282,3 +2282,13 @@ Name the kinds that carry something other than text.
 
 A test page set to answer every `confirm()` with yes agreed to go past the
 account's spending limit. Record the question, read it, then answer that one.
+
+## One SQLite connection, two transactions
+
+The app has one connection, and a project save holds its transaction open
+across awaits. Anything else that ran `BEGIN` in that gap failed, and the
+`ROLLBACK` in its error path undid the save it had walked in on. It showed only
+as a test that failed one run in four under load, saying "provider
+unavailable". Write through `atomically()` (`src/db.js`), never a bare `BEGIN`
+outside the project store. And a test that fails now and then is reporting
+something: make it print the state it last saw before giving it more time.
