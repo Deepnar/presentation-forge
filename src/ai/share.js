@@ -127,7 +127,9 @@ const ANGLES = [
   ["takeaway", "State what follows from, and why it matters,"],
 ];
 
-function added(title, focus, nth) {
+function added(title, given, nth) {
+  // The split is made before the research, so a figure in it is a guess.
+  const focus = /\d/.test(given ?? "") ? "" : given;
   const [type, does] = ANGLES[nth % ANGLES.length];
   return { type, purpose: `${does} the "${title}" part${nth === 0 && focus ? `: ${focus}` : ", with a point its other slides do not make"}.` };
 }

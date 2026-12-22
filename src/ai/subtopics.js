@@ -91,11 +91,12 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
     "- `focus` states what that part must establish — ONE specific sentence under ~140 characters, with a concrete angle, never a restatement of the title.",
     "- If the briefing contains a Thesis/takeaway line, it is the talk's central claim — every part must serve it; the closing lands that sentence.",
     "- The audience and emphasis answers are strategy: the ideas marked 'most important' must own the most parts. Cut anything that doesn't serve the takeaway.",
-    `- Split into about ${want} parts.`,
+    "- Nothing has been researched yet: a `focus` names what to find out, never a figure, a date or a target.",
+    members.length ? `- Give exactly ${want} parts: every presenter needs one of their own.` : `- Split into about ${want} parts.`,
     teamNote,
   ].join("\n");
 
-  const ask = async () => {
+  const ask = async (have = []) => {
     const res = await chat({
       role: "author",
       model,
@@ -105,7 +106,11 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
         { role: "system", content: system },
         {
           role: "user",
-          content: [`BRIEF\n${brief}`, briefing ? `\n${briefing}` : ""].filter(Boolean).join("\n"),
+          content: [
+            `BRIEF\n${brief}`,
+            briefing ? `\n${briefing}` : "",
+            have.length ? `\nYour last split had ${have.length} parts (${have.map((s) => s.title).join(", ")}). Give all ${want}, dividing the broadest ones.` : "",
+          ].filter(Boolean).join("\n"),
         },
       ],
     });
@@ -114,7 +119,7 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
 
   let { res, subtopics } = await ask();
   if (subtopics.length < want) {
-    const retry = await ask();
+    const retry = await ask(subtopics);
     if (retry.subtopics.length > subtopics.length) ({ res, subtopics } = retry);
   }
   return { subtopics, stats: { model: res.model, want, planned: subtopics.length } };

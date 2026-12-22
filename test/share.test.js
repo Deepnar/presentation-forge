@@ -61,6 +61,11 @@ test("a full part gives up plain lists first, and an empty one is filled from it
   assert.deepEqual(slidesPerPart(out, 2), [2, 2]);
 });
 
+test("a figure in a part's focus is a guess and is not passed on", () => {
+  const [slide] = shareSlides([], { sections: ["Storage"], focuses: ["Battery costs fell 80%."], shares: [1] });
+  assert.doesNotMatch(slide.purpose, /80/);
+});
+
 test("short parts get no opening slide of their own", () => {
   assert.equal(earnDividers(11, 11), false);
   assert.equal(earnDividers(10, 3), true);
