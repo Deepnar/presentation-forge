@@ -3,7 +3,7 @@ import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { deckSchema, catalogForType } from "./catalog.js";
 import { slideFieldMeta, walkStrings } from "./trim.js";
 import { validateDeck, errorsForSlide } from "../validate.js";
-import { auditDeckFit, fitTargets, valueAt } from "../v2-fit.js";
+import { auditDeckFit, auditThemes, fitTargets, valueAt } from "../v2-fit.js";
 import { REFERENCE_TYPES } from "./team.js";
 
 export async function fieldInventory(slide) {
@@ -219,7 +219,7 @@ function replaceStringValue(node, from, to) {
 }
 
 export async function fieldLengthPass({
-  deck, research = "", model, signal, onProgress, chat = chatJSON, audit = auditDeckFit,
+  deck, themeName, research = "", model, signal, onProgress, chat = chatJSON, audit = auditDeckFit,
 }) {
   // What does not fit is measured where the deck will live: the V2
   // compiler, in the covering themes. Each finding names its field and how
@@ -227,7 +227,7 @@ export async function fieldLengthPass({
   const problems = [];
   let targets = new Map();
   try {
-    targets = fitTargets(await audit(deck));
+    targets = fitTargets(await audit(deck, { themes: auditThemes(themeName ?? deck.theme) }));
   } catch (err) {
     problems.push(`V2 fit audit failed (${String(err.message).slice(0, 90)}) — checking caps only`);
   }

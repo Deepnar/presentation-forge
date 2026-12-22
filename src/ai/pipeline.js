@@ -615,6 +615,7 @@ export async function finalizeDeck({
     onProgress?.({ status: "field_length_checking" });
     const fix = await optionalPass("field-length pass", async () => fieldLengthPass({
       deck: grounded.deck,
+      themeName,
       research: excerptResearch(researchText, await researchExcerptCap({ model })),
       model,
       signal,
@@ -632,7 +633,6 @@ export async function finalizeDeck({
     const trimRes = await trimDeckToFit({
       deck: candidate,
       themeName,
-      deckDir: dir,
       signal,
     });
     const g = groundOnce(trimRes.deck);
@@ -954,6 +954,7 @@ export async function sweepDensity({
     onProgress?.({ status: "field_length_checking" });
     const fix = await fieldLengthPass({
       deck: grounded.notes,
+      themeName,
       research: excerptResearch(researchText, await researchExcerptCap({ model })),
       model,
       signal,
@@ -967,7 +968,6 @@ export async function sweepDensity({
   const trimRes = await trimDeckToFit({
     deck: repaired,
     themeName,
-    deckDir: dir,
     signal,
   });
   let finalGrounded = groundDeck(trimRes.deck, researchText, { label });
@@ -985,7 +985,7 @@ export async function sweepDensity({
     coherence = pass;
     if (pass.findings.length) {
       finalGrounded = groundDeck(pass.deck, researchText, { label });
-      const retrim = await trimDeckToFit({ deck: finalGrounded.notes, themeName, deckDir: dir, signal });
+      const retrim = await trimDeckToFit({ deck: finalGrounded.notes, themeName, signal });
       finalGrounded = groundDeck(retrim.deck, researchText, { label });
     }
   }

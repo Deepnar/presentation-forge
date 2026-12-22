@@ -35,7 +35,8 @@ if (values.json) {
     for (const f of s.folded) note("moved to notes", f);
     for (const [key, themes] of lines) console.log(`  ${key}: ${where(themes)}`);
   }
-  if (!report.compiled) console.log("\nnot compiled: the editor refuses the deck until those fields are shorter");
+  for (const { index, reason } of report.skipped) console.log(`\nslide ${index + 1} not measured: ${reason}`);
+  if (!report.compiled) console.log("the editor refuses this deck until those slides are fixed");
   console.log(report.clean ? "\nevery slide fits" : `\n${report.slides.filter((s) => s.findings.length || s.folded.length).length} slides do not fit somewhere`);
 }
 process.exitCode = report.clean ? 0 : 1;

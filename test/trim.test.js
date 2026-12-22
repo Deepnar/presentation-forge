@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFloorProblems, shortenString, trimSlide } from "../src/ai/trim.js";
+import { cutToWords, parseFloorProblems, shortenTo, trimDeckToFit, trimSlide } from "../src/ai/trim.js";
 
 test("parseFloorProblems extracts slide indexes and roles from render problems", () => {
   const problems = [
@@ -20,116 +20,91 @@ test("parseFloorProblems ignores non-floor problems and empty input", () => {
   assert.equal(parseFloorProblems(["slide 3 (cards): no renderer for type"]).size, 0);
 });
 
-test("shortenString cuts prose at a sentence boundary with an ellipsis", () => {
-  const s = "First impressions form within four seconds of contact. Your posture, gaze, and tone arrive together.";
-  const out = shortenString(s);
-  assert.ok(out.length < s.length, "must get shorter");
-  assert.ok(out.endsWith("…"), "must end with an ellipsis");
-  assert.ok(s.includes(out.slice(0, -1)), "must be a prefix of the original");
-  assert.ok(out.endsWith("contact…"), "must stop at a sentence boundary, not a word");
+const target = (length, target, { kind = "floor-hit", themes = ["own"] } = {}) => ({ length, target, kinds: new Set([kind]), themes: new Set(themes) });
+
+test("shortenTo keeps whole sentences, with no ellipsis", () => {
+  const s = "First impressions form within four seconds. Posture, gaze and tone arrive together. The listener reads all three.";
+  assert.equal(shortenTo(s, 90), "First impressions form within four seconds. Posture, gaze and tone arrive together.");
+  assert.equal(shortenTo(s, 50), "First impressions form within four seconds.");
+  // Not even the first sentence fits: it is still the shortest honest cut.
+  assert.equal(shortenTo(s, 20), "First impressions form within four seconds.");
 });
 
-test("shortenString refuses to cut mid-sentence — no 'the…' ever", () => {
-  // No sentence end inside the cut window → the field is left alone, never
-  // chopped at a word boundary into a fragment.
-  const s = "MPI ranks own NUMA domains and OpenMP threads share the same rank memory across every level";
-  assert.equal(shortenString(s), null);
-  // A comma is not a sentence end either.
-  assert.equal(shortenString("One rank per NUMA domain, not per core of the machine at all really"), null);
+test("shortenTo never cuts inside a sentence", () => {
+  assert.equal(shortenTo("MPI ranks own NUMA domains and OpenMP threads share the same rank memory", 30), null);
+  assert.equal(shortenTo("Solid vs. Liquid cells compared on 3.5 V and cost across the whole pack", 30), null);
+  assert.equal(shortenTo("short", 30), null);
 });
 
-test("shortenString refuses short strings and single tokens", () => {
-  assert.equal(shortenString("short"), null);
-  assert.equal(shortenString("53kWh"), null);
-  assert.equal(shortenString(""), null);
+test("cutToWords ends on a whole word, inside the limit", () => {
+  const out = cutToWords("Removing the flammable liquid eliminates the primary fuel, and so on", 58);
+  assert.equal(out, "Removing the flammable liquid eliminates the primary fuel\u2026");
+  assert.ok(out.length <= 58);
+  assert.equal(cutToWords("fits", 58), null);
 });
 
-test("trimSlide drops the last bullet before shortening, and never below minItems", async () => {
-  let slide = {
-    type: "bullets",
-    presenter: "P",
-    section: 2,
-    headline: "Key mechanisms",
-    bullets: [
-      "First impressions form within four seconds of contact. Faster than most people assume, the read lands early.",
-      "Your posture, gaze, and tone arrive together as one signal. The listener reads all three channels at once.",
-      "A warm open stance reads as approachable. Crossed arms and a turned shoulder signal the opposite.",
-      "Eye contact length and frequency change trust. The balance shifts the whole feel of an exchange.",
-      "Mirror-image postures between speakers mark rapport. The pair quietly synchronise as they talk.",
-      "The full channel set is live at once. Sight, hearing, smell, touch and taste all contribute.",
-    ],
-  };
-  // Six bullets, minItems 4 → two drops allowed, then it must shorten instead.
-  for (let i = 0; i < 2; i++) {
-    const next = await trimSlide(slide);
-    assert.ok(next, "still droppable");
-    assert.equal(next.type, "bullets");
-    assert.equal(next.presenter, "P");
-    assert.equal(next.section, 2);
-    assert.equal(next.bullets.length, slide.bullets.length - 1, "one bullet dropped");
-    slide = next;
-  }
-  assert.equal(slide.bullets.length, 4, "at minItems");
-  const next = await trimSlide(slide);
-  assert.ok(next, "now shortens instead of dropping");
-  assert.equal(next.bullets.length, 4, "minItems is a floor, not a drop target");
-  assert.ok(next.bullets.some((b) => b.length < slide.bullets[slide.bullets.length - 1].length));
+const SIX = [1, 2, 3, 4, 5, 6].map((n) => `Point ${n} is a single sentence with no stop to cut it at`);
+
+test("trimSlide shortens the named field and leaves the rest of the slide", async () => {
+  const body = "Cells store more energy per kilogram. The lithium anode replaces graphite and saves weight.";
+  const slide = { type: "cards", headline: "Two gains", cards: [{ title: "A", body }, { title: "B", body }, { title: "C", body: "Short." }] };
+  const t = await trimSlide(slide, new Map([["cards[1].body", target(body.length, 60)]]), { themeName: "own" });
+  assert.equal(t.slide.cards[0].body, body);
+  assert.equal(t.slide.cards[1].body, "Cells store more energy per kilogram.");
+  assert.equal(t.slide.cards.length, 3);
+  assert.deepEqual(t.cuts, [{ path: "cards[1].body", action: "shortened", before: body, after: "Cells store more energy per kilogram." }]);
 });
 
-test("trimSlide drops the lowest-value item first (the trailing element)", async () => {
-  const slide = {
-    type: "cards",
-    headline: "Four approaches",
-    cards: [
-      { title: "A", body: "first card body" },
-      { title: "B", body: "second card body" },
-      { title: "C", body: "third card body" },
-      { title: "D", body: "fourth card body" },
-    ],
-  };
-  const next = await trimSlide(slide);
-  assert.equal(next.cards.length, 3);
-  assert.equal(next.cards.at(-1).title, "C", "the trailing card went first");
+test("trimSlide drops the last item only when the deck's own theme overflows", async () => {
+  const slide = { type: "bullets", headline: "Points", bullets: SIX };
+  const over = (themes) => new Map([["bullets[0]", target(SIX[0].length, 40, { themes })]]);
+  assert.equal(await trimSlide(slide, over(["another"]), { themeName: "own" }), null);
+  const t = await trimSlide(slide, over(["own"]), { themeName: "own" });
+  assert.deepEqual(t.slide.bullets, SIX.slice(0, 5));
+  assert.deepEqual(t.cuts, [{ path: "bullets[5]", action: "dropped", before: SIX[5] }]);
+  // Four bullets is the type's minimum.
+  assert.equal(await trimSlide({ ...slide, bullets: SIX.slice(0, 4) }, over(["own"]), { themeName: "own" }), null);
 });
 
-test("trimSlide shortens a scalar body when there is no array to drop", async () => {
-  const slide = {
-    type: "callout",
-    label: "Key point",
-    body: "A long callout body that genuinely runs on and on past any reasonable single-slide budget. It needs to be cut down to a sentence that still fits.",
-  };
-  const next = await trimSlide(slide);
-  assert.equal(next.type, "callout");
-  assert.ok(next.body.length < slide.body.length, "body shortened");
-  assert.ok(next.body.endsWith("…"));
+test("trimSlide never drops for a headline, a long word or a node others link to", async () => {
+  const slide = { type: "bullets", headline: "A headline with no stop in it that runs on", bullets: SIX };
+  assert.equal(await trimSlide(slide, new Map([["headline", target(42, 30)]]), { themeName: "own" }), null);
+  assert.equal(await trimSlide(slide, new Map([["bullets[0]", target(50, 30, { kind: "word-floor-hit" })]]), { themeName: "own" }), null);
+  const nodes = [1, 2, 3, 4, 5].map((n) => ({ id: `n${n}`, label: `Node number ${n} with a label` }));
+  assert.equal(await trimSlide({ type: "diagram", headline: "Links", nodes }, new Map([["nodes[0].label", target(27, 15)]]), { themeName: "own" }), null);
 });
 
-test("trimSlide touches nested side bodies on a compare slide", async () => {
-  const slide = {
-    type: "compare",
-    headline: "In person vs on screen",
-    left: {
-      title: "In Person",
-      body: "A deliberately long left-column body full of words. It clearly exceeds the length the column is worth trimming by this pass.",
-      points: ["one"],
-    },
-    right: {
-      title: "On Screen",
-      body: "A deliberately long right-column body full of words. It clearly exceeds the length the column is worth trimming by this pass.",
-    },
-  };
-  // left.points can drop (minItems 0); then the longest body shortens.
-  const dropped = await trimSlide(slide);
-  assert.deepEqual(dropped.left.points, []);
-  const next = await trimSlide(dropped);
-  assert.ok(next.left.body.length < dropped.left.body.length || next.right.body.length < dropped.right.body.length);
+test("a citation is left whole, but text past the editor's cap is always cut", async () => {
+  const cite = "Author, A. A long title of a paper. Journal of Things, 2024.";
+  const slide = { type: "references", headline: "References", items: [cite] };
+  assert.equal(await trimSlide(slide, new Map([["items[0]", target(cite.length, 40)]]), { themeName: "own" }), null);
+  const long = "word ".repeat(70).trim();
+  const t = await trimSlide({ ...slide, items: [long] }, new Map([["items[0]", target(long.length, 300, { kind: "intent-cap", themes: [] })]]), { themeName: "own" });
+  assert.ok(t.slide.items[0].length <= 300 && t.slide.items[0].endsWith("word\u2026"));
 });
 
-test("trimSlide returns null when nothing more can be trimmed", async () => {
-  const slide = {
-    type: "bullets",
-    headline: "Minimal",
-    bullets: ["a", "b"],
-  };
-  assert.equal(await trimSlide(slide), null);
+test("trimDeckToFit brings an overfull deck to fit in the real compiler", async () => {
+  const two = (n) => `Solid electrolytes resist damage and never evaporate, which keeps cell ${n} safe. They also block the dendrites that pierce liquid separators, and they hold their shape through years of charging and heat, unlike the liquids they replace in every pack sold today.`;
+  const deck = { title: "Fit", theme: "high-contrast-mono", slides: [
+    { type: "bullets", headline: "Why solid cells last", bullets: [1, 2, 3, 4, 5, 6].map(two) },
+    { type: "bullets", headline: "Already fine", bullets: ["One point.", "Two points.", "Three points.", "Four points."] },
+  ] };
+  const r = await trimDeckToFit({ deck, themeName: deck.theme });
+  assert.equal(r.converged, true, JSON.stringify(r.problems));
+  assert.ok(r.trimmed.length > 0 && r.trimmed.every((t) => t.index === 0 && t.before));
+  assert.equal(r.deck.slides[0].bullets.length, 6, "shortening was enough; nothing was dropped");
+  assert.ok(r.deck.slides[0].bullets.every((b) => /[.]$/.test(b)), "every bullet is still whole sentences");
+  assert.deepEqual(r.deck.slides[1], deck.slides[1]);
+  assert.deepEqual((await trimDeckToFit({ deck, themeName: deck.theme, onlySlides: [1] })).deck, deck);
+});
+
+test("trimDeckToFit names what it could not cut, and survives a failed audit", async () => {
+  const deck = { title: "Fit", slides: [{ type: "bullets", headline: "Points", bullets: SIX.slice(0, 4) }] };
+  const finding = { theme: "own", kind: "floor-hit", message: "body would need 10pt — floor 14pt", fields: [{ path: "slides[0].bullets[0]", length: SIX[0].length }] };
+  const r = await trimDeckToFit({ deck, themeName: "own", audit: async () => ({ slides: [{ index: 0, findings: [finding], folded: [] }] }) });
+  assert.equal(r.converged, false);
+  assert.match(r.problems[0], /^slide 1 \(bullets\): bullets\[0\] is \d+ characters, about \d+ fit \(own\)$/);
+  const failed = await trimDeckToFit({ deck, audit: async () => { throw new Error("no compiler"); } });
+  assert.deepEqual(failed.deck, deck);
+  assert.match(failed.problems[0], /audit failed \(no compiler\)/);
 });
