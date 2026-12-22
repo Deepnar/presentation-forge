@@ -273,7 +273,8 @@ rise (roadmap F5, ten numbered steps).
   puts every role on Nemotron 3.5 Lightning, thinking off, with the local
   pipeline's budgets. GLM and Gemma were refused as busy.
 - **Next, in the owner's short list:** R1, starting with the content
-  faults listed in the roadmap (invented figures in text first), then the Assistant, report, script
+  faults listed in the roadmap (the field-length rewrite that fails, then
+  progress bars of invented percentages), then the Assistant, report, script
   and exports on a real model; then the signed-in screens (F5/F6),
   workspace first. My themes (F6b) is a new entry.
 - Scratch for this task lives in `out/r1/` (`stretched2.yaml`, a deck
