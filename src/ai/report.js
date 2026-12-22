@@ -414,7 +414,9 @@ async function planReport({ brief, research, deckSections, identity, structure =
 
 const ACK_PROMPT =
   "You write the Acknowledgement of an academic report. A short, sincere paragraph " +
-  "thanking the guide, the institution and the sources used. One or two paragraphs.";
+  "thanking the guide, the institution and the authors of the sources used. Thank only those: " +
+  "never funding bodies, industry partners, collaborators or anyone else the notes do not name. " +
+  "One or two paragraphs.";
 
 async function writeSection({ spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
