@@ -6,6 +6,7 @@ import {
   sanitizeSubtopics,
   ownersFor,
   planSubtopics,
+  documentOutline,
 } from "../src/ai/subtopics.js";
 
 /**
@@ -52,16 +53,25 @@ test("sanitize drops title-less, focus-less and duplicate parts", () => {
   assert.deepEqual(out.map((s) => s.title), ["Cells", "Costs"]);
 });
 
-test("a split short of the team is asked for again, with what it had", async () => {
+test("a split short of the team is topped up with what is missing", async () => {
   const asked = [];
-  const parts = (n) => Array.from({ length: n }, (_, i) => ({ title: `Part ${i + 1}`, focus: "What it must show." }));
   const { subtopics } = await planSubtopics({ brief: "Tea", identity: identityWith(["A", "B", "C"]), count: 3, chat: async ({ messages }) => {
     asked.push(messages);
-    return { data: { subtopics: parts(asked.length === 1 ? 2 : 3) } };
+    return { data: { subtopics: (asked.length === 1 ? ["Farming", "Outlook"] : ["Trade"]).map((title) => ({ title, focus: "What it must show." })) } };
   } });
-  assert.equal(subtopics.length, 3);
+  assert.deepEqual(subtopics.map((s) => s.title), ["Farming", "Trade", "Outlook"], "the last part stays last");
   assert.match(asked[0][0].content, /exactly 3 parts/);
-  assert.match(asked[1][1].content, /had 2 parts \(Part 1, Part 2\)\. Give all 3/);
+  assert.match(asked[1][1].content, /these parts: Farming, Outlook\. Give only the 1 missing/);
+});
+
+test("a talk from a document is split by what the document covers", async () => {
+  const document = `# Smart Parking\n\nWe built a parking app.\n\n2.1 System Architecture\n\nThree services talk over a queue. 4 sensors report.\n\n${"Long text. ".repeat(2000)}\n\n## Testing and Results\n\nIt worked.`;
+  assert.match(documentOutline(document), /^Headings:\nSmart Parking\n2\.1 System Architecture\nTesting and Results\n/, "headings past the opening are kept");
+  assert.ok(documentOutline(document).length < 11_000);
+  let asked;
+  await planSubtopics({ brief: "Our project", document, count: 1, chat: async ({ messages }) => { asked = messages; return { data: { subtopics: [{ title: "A", focus: "B" }] } }; } });
+  assert.match(asked[0].content, /own DOCUMENT and nothing else/);
+  assert.match(asked[1].content, /DOCUMENT\nHeadings:/);
 });
 
 test("owners are contiguous shares — one member may own several parts", () => {
