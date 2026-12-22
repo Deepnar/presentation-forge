@@ -2263,3 +2263,22 @@ A browser helper that throws before handing back its page leaves Chrome open,
 and `node --test` then waits for ever without printing the error. Close the
 page on the way out of every failing helper. The errors only print at the
 end, so rerun the failures by name with `--test-reporter=tap`.
+
+## Models wrap what a schema asks for plainly
+
+Asked for a list of strings, a model sends `[{"paragraph": "..."}]`; asked for
+an object, it sends that object as JSON text, sometimes with a stray closing
+bracket; now and then it sends the schema itself back. Validation then throws
+away good work, and the person sees "could not write". Unwrap before judging,
+ask once more with the reason, and always log what was refused: a report lost
+seven sections of ten, and nothing recorded why.
+
+## "Empty" is not "has no text"
+
+A filter that dropped blocks with no words also dropped every table and chart.
+Name the kinds that carry something other than text.
+
+## Read a dialog before answering it for a test
+
+A test page set to answer every `confirm()` with yes agreed to go past the
+account's spending limit. Record the question, read it, then answer that one.

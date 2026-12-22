@@ -2017,8 +2017,10 @@ and carries the person's edits (`carryEdits`), detached slides untouched.
 
 **The project keeps its structure (F3).** `v2_project_intents` holds the
 compiled `DeckIntent`, the chrome recipe and the style server-side — never
-sent to the browser — plus `added`: the intent of each slide the Assistant
-added or rewrote. From it:
+sent to the browser — plus `added` (the intent of each slide the Assistant
+added) and `rewrites[slideId][version]` (each rewrite it proposed, the last
+40). A rewritten scene names its version in `contentVersion`, so a rewrite
+that was rejected or undone is never compiled again. From it:
 
 - *theme change* (`src/projects/retheme.js`) recompiles the whole project in
   another theme or appearance as one revision, edits carried, a slide's
@@ -2033,7 +2035,15 @@ added or rewrote. From it:
 
 **The Assistant runs on the account's provider (F2)** through
 `src/agent/account-host-policy.js`; up to ten tools reach the model
-(`packages/agent/provider.ts`).
+(`packages/agent/provider.ts`). The model is resolved before a request is
+accepted, so one that nothing can serve is refused with the reason. Tool
+arguments sent as JSON text are read as what they hold, and an unreadable
+answer is asked for once more; the schema still decides. A proposal lists its
+figures that are in neither the deck nor the request (`unsourcedFigures`), for
+the person to check.
+
+**Draw order on a recompile** is the compiler's, unless the person reordered
+the slide: a reorder ranks elements 0, 1, 2…, where the compiler steps by ten.
 
 **Files are project material (F8).** `v2_project_files` keeps each added
 file's extracted text with a role (source, source-of-truth, dataset, …):
