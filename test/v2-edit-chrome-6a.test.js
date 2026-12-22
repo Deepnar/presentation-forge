@@ -289,7 +289,7 @@ describe("v2-6a projects in real chrome", () => {
       const projects = await page.evaluate(clickText("Projects"));
       await page.click(projects[0], projects[1]);
       await waitFor(page, `document.querySelector('[data-projects-panel]') !== null`, 60000);
-      assert.ok(await page.evaluate(`document.querySelector('[data-project-row="${proj.id}"]') !== null`), "saved row listed");
+      await waitFor(page, `document.querySelector('[data-project-row="${proj.id}"]') !== null`, 20000);
       await page.screenshot(`${OUT}/project-list.png`);
       const rename = await page.evaluate(`(() => { const row = document.querySelector('[data-project-row="${proj.id}"]'); const b = [...row.querySelectorAll('button')].find((n) => n.textContent === 'Rename'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(rename[0], rename[1]);

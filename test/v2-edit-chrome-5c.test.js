@@ -343,7 +343,8 @@ describe("v2-5c chrome editing", () => {
         assert.ok(before, `${c.name}: inspector reports scene position`);
         const dx = d0[0] + 140 < (c.opts.w - 40) ? 120 : -120;
         const dy = 60;
-        await page.drag(d0[0], d0[1], d0[0] + dx, d0[1] + dy);
+        // Alt: no snapping, so the drag means exactly what the pointer did.
+        await page.drag(d0[0], d0[1], d0[0] + dx, d0[1] + dy, { alt: true });
         await waitFor(page, `(${EDIT}).rev === 1`, 60000);
         const after = await page.evaluate(`(() => {
           const m = (document.querySelector('[data-inspector]')?.textContent ?? '').match(/@ ([\\d.]+),([\\d.]+)/);

@@ -213,22 +213,23 @@ export async function openViewer(url, { w = 1440, h = 900, timeoutMs = 90000 } =
     // Trusted drag: press, move in steps, release. Exercises the
     // real pointer path including hit testing, capture, threshold,
     // and coordinate projection — never bypassed.
-    async drag(x1, y1, x2, y2, { steps = 8 } = {}) {
+    async drag(x1, y1, x2, y2, { steps = 8, alt = false } = {}) {
+      const modifiers = alt ? 1 : 0;
       await send(g.ws, seq++, "Input.dispatchMouseEvent", {
         type: "mousePressed", x: Math.round(x1), y: Math.round(y1),
-        button: "left", clickCount: 1,
+        button: "left", clickCount: 1, modifiers,
       });
       for (let i = 1; i <= steps; i++) {
         await send(g.ws, seq++, "Input.dispatchMouseEvent", {
           type: "mouseMoved",
           x: Math.round(x1 + ((x2 - x1) * i) / steps),
           y: Math.round(y1 + ((y2 - y1) * i) / steps),
-          button: "left",
+          button: "left", modifiers,
         });
       }
       await send(g.ws, seq++, "Input.dispatchMouseEvent", {
         type: "mouseReleased", x: Math.round(x2), y: Math.round(y2),
-        button: "left", clickCount: 1,
+        button: "left", clickCount: 1, modifiers,
       });
     },
     async allowDownloads(directory) {
