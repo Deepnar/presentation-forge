@@ -6,6 +6,7 @@ import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { fetchPage } from "../search.js";
 import { excerptResearch, deepResearch, readResearchPages } from "./research.js";
+import { shareOfNotes } from "./retrieve.js";
 import { ingestUpload, readStagedUpload } from "./upload.js";
 import { planDeck, generateDeck, sweepDeck, convertSlide, insertSlide } from "./generate.js";
 import { generateScript } from "./script.js";
@@ -128,6 +129,7 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, on
 export async function runResearch(brief, sources = [], onProgress, { papers = false, briefing = "" } = {}) {
   const profile = await researchProfile();
   let out = [];
+  let shared = null;
   const allSources = [];
   if (sources.length) {
     const pages = await Promise.all(sources.map((url) => fetchPage(url)));
@@ -135,6 +137,8 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
   } else if (brief?.trim()) {
     const r = await deepResearch(brief.trim(), { onProgress, profile, briefing });
     out = r.pages;
+    // Pages the search chose share the notes; ones a person named are kept whole.
+    shared = shareOfNotes(out, brief.trim(), await researchExcerptCap());
   }
   allSources.push(...out.map(({ url, title, words }) => ({ url, title, words })));
 
@@ -151,7 +155,7 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
   }
 
   return {
-    text: out.map((s) => `## ${s.title}\n\n${s.text}`).join("\n\n"),
+    text: out.map((s, i) => `## ${s.title}\n\n${shared?.[i] ?? s.text}`).join("\n\n"),
     sources: allSources,
     pages: out.map((s) => ({ url: s.url ?? null, title: s.title ?? "", words: s.words ?? 0, text: s.text ?? "" })),
   };

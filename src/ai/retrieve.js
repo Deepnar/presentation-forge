@@ -1,3 +1,4 @@
+import { levelFor } from "../v2-fit.js";
 
 export const CALL_RESEARCH_CHARS = 12_000;
 
@@ -85,6 +86,18 @@ export function scoreChunks(chunks, query) {
     }
     return score;
   });
+}
+
+// Notes built from pages, within what a model is shown of them. One paper of
+// 200,000 characters used to push every other source past the cut; now the
+// longest pages give way first, each keeping the passages that speak of the
+// topic.
+export function shareOfNotes(pages, query, budget) {
+  const lengths = pages.map((p) => p.text.length);
+  const total = lengths.reduce((a, b) => a + b, 0);
+  if (total <= budget) return pages.map((p) => p.text);
+  const level = levelFor(lengths, budget / total);
+  return pages.map((p) => (p.text.length <= level ? p.text : selectResearch(p.text, query, { budget: level })));
 }
 
 export function selectResearch(text, query, { budget = CALL_RESEARCH_CHARS, minChunks = 2 } = {}) {

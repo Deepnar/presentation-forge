@@ -5,7 +5,7 @@ import { imageSeat } from "./images.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
-import { chartRefusal } from "./chartfacts.js";
+import { figureRefusal } from "./chartfacts.js";
 import { straighten } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
@@ -152,7 +152,11 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
           "  research carries one — still one sentence, still under 180 characters.",
         ]
       : []),
-    "- `sections` labels are short — two to four words each.",
+    "- `sections` labels are short — two to four words each — and there is one",
+    "  for every section a slide points at.",
+    "- The deck is about the BRIEF's subject. A company, product or vendor the",
+    "  brief does not name is evidence for one or two slides, never a section and",
+    "  never the conclusion, however much of the notes comes from its own site.",
     "- Vary the types across families. A deck of nothing but `bullets` is a failure.",
     "- Think in terms of what each beat needs: a number → data family, a process →",
     "  flow family, a comparison → comparison family, a definition → definition",
@@ -572,7 +576,7 @@ export function nameSections(deck) {
     const opener = deck.slides.find((s) => s.section === k && DIVIDER_TYPES.has(s.type) && s.headline)
       ?? deck.slides.find((s) => s.section === k && s.headline);
     if (!opener) break;
-    sections.push(cutToWords(opener.headline, 40) ?? opener.headline);
+    sections.push(tidyTitle((cutToWords(opener.headline, 40) ?? opener.headline).replace(/\u2026$/, "")));
   }
   const slides = deck.slides.map((s) => {
     if (s.section === undefined || (Number.isInteger(s.section) && s.section >= 0 && s.section < sections.length)) return s;
@@ -632,7 +636,7 @@ export async function generateDeck({
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
         const v = await validateDeck(a.deck);
-        const invented = chartRefusal(a.deck.slides[before], research);
+        const invented = figureRefusal(a.deck.slides[before], research);
         return { a, ok: v.ok && !invented, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       res = await attempt();
@@ -689,7 +693,7 @@ export async function generateDeck({
       const candidate = structuredClone(deck);
       candidate.slides[ph.index] = rep;
       if (spec.section != null) candidate.slides[ph.index].section = spec.section;
-      if ((await validateDeck(candidate)).ok && !chartRefusal(rep, research)) {
+      if ((await validateDeck(candidate)).ok && !figureRefusal(rep, research)) {
         deck = candidate;
         recovered.push(ph.index);
       }

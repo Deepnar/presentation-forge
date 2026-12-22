@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { topicTerms, topicalDensity, topicalHits, hostDiversifier, RELEVANCE_FLOOR, RELEVANCE_MIN_HITS } from "../src/ai/research.js";
+import { topicTerms, topicalDensity, topicalHits, hostDiversifier, rankResults, RELEVANCE_FLOOR, RELEVANCE_MIN_HITS } from "../src/ai/research.js";
 
 /**
  * Whether a fetched page is about the topic at all.
@@ -127,4 +127,32 @@ test("the per-host cap still overflows and still backfills", () => {
   assert.equal(pages.length, 2, "capped per host");
   backfill();
   assert.equal(pages.length, 4, "and the surplus returns when the corpus is too thin");
+});
+
+const ASKED = "How solid-state batteries work and why they matter for electric vehicles";
+
+test("the words a topic is asked with are not its subject", () => {
+  assert.deepEqual(topicTerms(ASKED).sort(), ["batteries", "electric", "solid-state", "vehicles"]);
+  // Both were kept for this very brief, on "they" and "work".
+  const pages = [];
+  const { absorb, offtopic } = hostDiversifier(pages, new Set(), { terms: topicTerms(ASKED) });
+  absorb([
+    { ok: true, url: "https://support.test/restricted-mode", text: "They can turn it on. It works on this device and why it matters to them. ".repeat(20) },
+    { ok: true, url: "https://wiki.test/Electric_guitar", text: "An electric guitar is an electric instrument. ".repeat(40) },
+    { ok: true, url: "https://good.test/a", text: "A solid state battery in an electric vehicle stores more. ".repeat(10) },
+  ]);
+  assert.deepEqual(pages.map((p) => p.url), ["https://good.test/a"], "one word of the topic, however often, is another subject");
+  assert.equal(offtopic.length, 2);
+});
+
+test("a topic word is found in its other number and spelling", () => {
+  assert.equal(topicalHits("One battery, a solid state cell, an EV or vehicle.", topicTerms(ASKED)).distinct, 3);
+});
+
+test("search results are read in order of what they are about", () => {
+  const terms = topicTerms(ASKED);
+  const r = (title, snippet = "") => ({ title, snippet });
+  const picked = rankResults([r("SOLID Principles in Programming"), r("SolidJS"), r("Batteries at home", "for a torch"), r("Solid-state battery", "Used in electric vehicles")], terms);
+  assert.deepEqual(picked.map((x) => x.title), ["Solid-state battery", "Batteries at home"]);
+  assert.equal(rankResults([r("Anything")], []).length, 1, "with no yardstick nothing is dropped");
 });
