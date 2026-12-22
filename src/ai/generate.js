@@ -6,6 +6,7 @@ import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, dens
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
 import { chartRefusal } from "./chartfacts.js";
+import { straighten } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
 
@@ -543,7 +544,8 @@ async function writeSlide({ spec, plan, deck, theme, research, model, signal, ch
 async function appendedSlide(ops, spec) {
   const op = (ops ?? []).find((o) => o?.op === "append_slide" && o.slide) ?? (ops ?? []).find((o) => o?.slide && typeof o.slide === "object");
   if (!op) return [];
-  return [{ op: "append_slide", slide: (await cutToCaps({ ...op.slide, type: spec.type })).slide }];
+  const slide = await straighten({ ...op.slide, type: spec.type }, spec.type);
+  return [{ op: "append_slide", slide: (await cutToCaps(slide)).slide }];
 }
 
 async function sanitizePlan(plan, types) {
@@ -639,7 +641,9 @@ export async function generateDeck({
       // keeps getting wrong) still has a point to make: the same slide as
       // bullets, before giving up on it.
       if (!res.ok && spec.type !== "bullets" && !DIVIDER_TYPES.has(spec.type) && !FRONT_MATTER_TYPES.has(spec.type) && !REFERENCE_TYPES.has(spec.type)) {
-        const plain = await attempt([], { ...spec, type: "bullets" });
+        const asBullets = { ...spec, type: "bullets" };
+        let plain = await attempt([], asBullets);
+        if (!plain.ok) plain = await attempt(plain.errors, asBullets);
         if (plain.ok) res = plain;
       }
     } catch (err) {
