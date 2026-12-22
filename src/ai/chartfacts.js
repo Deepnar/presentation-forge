@@ -10,6 +10,14 @@ const SCALE_WORD = /\b(score|scores|rating|ratings|index|level|levels|relative|r
 // A key that defines its own scale ("1 = high", "0-100", "out of 10").
 const SCALE_KEY = /\b\d+\s*=\s*[a-z]+|\b0\s*[-\u2013]\s*\d+|\bout of \d+/i;
 
+// A page's own footnote marks are not figures: "[114]" vouched for 114 GW.
+let cleaned = { from: null, text: "" };
+function evidence(research) {
+  const from = String(research ?? "");
+  if (cleaned.from !== from) cleaned = { from, text: from.replace(/\\?\[\s?\d{1,4}(?:\s?[,\u2013-]\s?\d{1,4})*\s?\\?\]/g, " ") };
+  return cleaned.text;
+}
+
 const numbersIn = (text) => new Set((String(text).match(NUMBER) ?? []).map((n) => Number(n.replace(/,/g, ""))));
 
 // Where each figure slide keeps its numbers. Scores a slide gives its own
@@ -27,10 +35,14 @@ const FIGURES = {
   "metric-comparison": (s) => [s.left?.value, s.right?.value],
 };
 
-// A figure stated in a sentence: a share, a multiple, an amount of money or a
-// measured decimal. Bare whole numbers, years and list positions are left
+// Units a figure is measured in, and the ones written a thousand apart.
+const UNIT = "(?:[kMGT]Wh?|Wh|km|kg|tonnes?|tons?|hectares?|acres?|lit(?:re|er)s?)";
+const THOUSANDS = /^\s?[kMGT]Wh?\b/;
+
+// A figure stated in a sentence: a share, a multiple, an amount of money, a
+// measured quantity, a decimal or a count in the thousands. Bare whole numbers, years and list positions are left
 // alone: they are often counts of what the slide itself shows.
-const STATED = /(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|\u00b0|degrees?\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b))|\d[\d,]*\.\d+/gi;
+const STATED = new RegExp(String.raw`(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|\u00b0|degrees?\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b|${UNIT}\b))|\d[\d,]*\.\d+|\d{1,3}(?:,\d{2,3})+`, "gi");
 const SKIP = new Set(["type", "notes", "section", "cites", "presenter", "image", "icon", "url", "href", "id"]);
 const REFERENCE = new Set(["references", "sources", "bibliography"]);
 
@@ -48,10 +60,12 @@ function* strings(node, key = "", around = null) {
 
 // The same quantity written another way: a ratio as a percentage, or rounded
 // to fewer places than the notes give it.
-function isKnown(n, places, known) {
+const sameAs = (k, thousands) => (thousands ? [k, k * 1000, k / 1000] : [k, k * 100, k / 100]);
+
+function isKnown(n, places, known, thousands = false) {
   if (known.has(n)) return true;
   for (const k of known) {
-    for (const v of [k, k * 100, k / 100]) if (Number(v.toFixed(places)) === n) return true;
+    for (const v of sameAs(k, thousands)) if (Number(v.toFixed(places)) === n) return true;
   }
   return false;
 }
@@ -105,13 +119,13 @@ function placesIn(research) {
  * by a 0.15 in a regression. Something the sentence names, other than the
  * deck's own subject, has to stand near it there.
  */
-function givenFor(n, digits, sentence, research, subject) {
+function givenFor(n, digits, sentence, research, subject, thousands = false) {
   const common = new Set([...MEASURED, ...stems(subject)]);
   const about = [...stems(sentence)].filter((w) => !common.has(w));
   if (!about.length) return true;
   const { text, at, words } = placesIn(research);
   for (const [k, places] of at) {
-    if (![k, k * 100, k / 100].some((v) => v === n || Number(v.toFixed(digits)) === n)) continue;
+    if (!sameAs(k, thousands).some((v) => v === n || Number(v.toFixed(digits)) === n)) continue;
     for (const i of places) {
       if (!words.has(i)) words.set(i, stems(text.slice(Math.max(0, i - NEAR), i + NEAR)));
       if (about.some((w) => words.get(i).has(w))) return true;
@@ -123,6 +137,7 @@ function givenFor(n, digits, sentence, research, subject) {
 /** Figures a slide's words state that the notes do not give for it, as written. */
 export function unsourcedInText(slide, research, subject = "") {
   if (!slide || REFERENCE.has(slide.type) || !String(research ?? "").trim()) return [];
+  research = evidence(research);
   const known = numbersIn(research);
   const shares = sharesIn(research);
   const degrees = degreesIn(research);
@@ -142,7 +157,8 @@ export function unsourcedInText(slide, research, subject = "") {
       const share = /^\s?(?:%|per ?cent\b)/i.test(rest);
       // All and half are how people speak, not measurements.
       if (n <= 1 || (share && (n === 100 || n === 50))) continue;
-      if (!isKnown(n, digits, share ? shares : known) || !givenFor(n, digits, sentence, research, subject)) out.push(share ? `${m[0]}%` : m[0]);
+      const thousands = THOUSANDS.test(rest);
+      if (!isKnown(n, digits, share ? shares : known, thousands) || !givenFor(n, digits, sentence, research, subject, thousands)) out.push(share ? `${m[0]}%` : m[0]);
     }
   }
   return [...new Set(out)];
@@ -154,8 +170,8 @@ export function withoutUnsourcedSentences(text, research, subject = "") {
     .filter((s) => !unsourcedInText({ text: s }, research, subject).length).join(" ").trim();
 }
 
-const AMOUNT = "[$\\u20ac\\u00a3\\u20b9]?\\s?\\d[\\d,.]*(?:\\s?(?:[-\\u2013\\u2014]|to)\\s?\\d[\\d,.]*)?\\s?(?:%|percent\\b|per cent\\b|\\u00b0\\s?[CF]?|degrees?\\b|times\\b|[x\\u00d7]\\b|million\\b|billion\\b|crore\\b|lakh\\b)?";
-const BY_AMOUNT = new RegExp(`\\s+(?:by|of|at|up to)\\s+(?:(?:up to|about|around|nearly|over|as much as)\\s+)?${AMOUNT}(?=[\\s.,;:!?]|$)`, "gi");
+const AMOUNT = "[$\\u20ac\\u00a3\\u20b9]?\\s?\\d[\\d,.]*(?:\\s?(?:[-\\u2013\\u2014]|to)\\s?\\d[\\d,.]*)?\\s?(?:%|percent\\b|per cent\\b|\\u00b0\\s?[CF]?|degrees?\\b|times\\b|[x\\u00d7]\\b|million\\b|billion\\b|crore\\b|lakh\\b|[KMB]\\b|"+ `${UNIT}\\b)?`;
+const BY_AMOUNT = new RegExp(`\\s+(?:by|of|at|up to|to|hit|reached|passed|topped)\\s+(?:(?:up to|about|around|nearly|over|as much as)\\s+)?${AMOUNT}(?=[\\s.,;:!?]|$)`, "gi");
 
 /** A line without the amount it adds at its end or in passing: "cools streets by 5\u00b0C" still says what it does. */
 export function withoutAmounts(line) {
@@ -184,6 +200,11 @@ export function withoutUnsourced(slide, research, subject = "") {
       const kept = lighter(value);
       if (kept) out[key] = kept;
       else if (key !== "headline") delete out[key];
+      // The line under a headline often makes its point without the figure.
+      else if (typeof slide.standfirst === "string" && slide.standfirst.length <= 75 && !bad(slide.standfirst)) {
+        out.headline = slide.standfirst.replace(/\.$/, "");
+        delete out.standfirst;
+      }
     } else if (Array.isArray(value)) {
       const eased = value.map((x) => {
         if (typeof x === "string") return bad(x) ? lighter(x) : x;
@@ -221,6 +242,7 @@ const quote = (values) => [...new Set(values)].slice(0, 6).join(", ");
  */
 export function figureRefusal(slide, research, subject = "") {
   if (!slide || !String(research ?? "").trim()) return null;
+  research = evidence(research);
   if (slide.type === "chart") return chartRefusal(slide, research, subject);
   if (QUOTES.has(slide.type) && !isQuoted(slide.quote, research)) {
     return "the quotation is not in the RESEARCH NOTES: quote a sentence of theirs word for word, or none";
@@ -233,6 +255,25 @@ export function figureRefusal(slide, research, subject = "") {
   const missing = numeric.filter((v) => [...numbersIn(v)].some((n) => n !== 0 && !known.has(n)));
   if (missing.length * 4 <= numeric.length) return null;
   return `the figures ${quote(missing)} are not in the RESEARCH NOTES: give only figures the notes give, as they give them`;
+}
+
+const YEAR = /\b(?:19|20)\d\d\b/;
+const YEARS = /\b(?:19|20)\d\d\b/g;
+
+/**
+ * Whether the notes give a value for its year: the last year named before it,
+ * as in a sentence or a table's row, or, where years stand side by side as
+ * the heads of columns, a neighbour's value beside it.
+ */
+function givenForYear(v, year, beside, research) {
+  const { text, at } = placesIn(research);
+  const columns = new RegExp(`\\b(?:${year}\\D{1,12}${Number(year) + 1}|${Number(year) - 1}\\D{1,12}${year})\\b`).test(text);
+  const neighbours = columns ? beside.flatMap((n) => at.get(n) ?? []) : [];
+  return (at.get(v) ?? []).some((i) => {
+    if (text.slice(Math.max(0, i - NEAR), i).match(YEARS)?.at(-1) === year) return true;
+    if (/^[\d.,]+\s?\S{0,12}\s(?:in|by|during)\s/.test(text.slice(i, i + 40)) && text.slice(i, i + 60).match(YEARS)?.[0] === year) return true;
+    return neighbours.some((j) => j !== i && Math.abs(i - j) <= 24);
+  });
 }
 
 function chartRefusal(slide, research, subject) {
@@ -257,11 +298,13 @@ function chartRefusal(slide, research, subject) {
   }
   // Whole numbers are all somewhere in long notes. Four cities "measured" at
   // 60, 58, 55 and 59 were, and none of them had been: a bar's figure has to
-  // stand near what the bar is called.
-  const bars = (chart.series ?? []).flatMap((s) => (s.values ?? []).map((v, i) => ({ v, name: String(chart.categories?.[i] ?? "") })))
-    .filter(({ v, name }) => typeof v === "number" && v !== 0 && stems(name).size);
-  const stray = bars.filter(({ v, name }) => !givenFor(v, String(v).split(".")[1]?.length ?? 0, name, research, subject));
-  if (stray.length * 2 > bars.length) {
+  // stand near what the bar is called, and a year's near its year: the years
+  // between two known ones are where a model draws a smooth line.
+  const bars = (chart.series ?? []).flatMap((s) => (s.values ?? []).map((v, i, all) => ({ v, name: String(chart.categories?.[i] ?? ""), beside: [all[i - 1], all[i + 1]].filter((x) => typeof x === "number" && x !== v) })))
+    .filter(({ v, name }) => typeof v === "number" && Math.abs(v) > 1 && (stems(name).size || YEAR.test(name)));
+  const stray = bars.filter(({ v, name, beside }) => !(YEAR.test(name) ? givenForYear(v, YEAR.exec(name)[0], beside, research) : givenFor(v, String(v).split(".")[1]?.length ?? 0, name, research, subject)));
+  // A short chart's labels are often reworded, so it is given more slack.
+  if (stray.length >= 2 && stray.length * (bars.length > 4 ? 3 : 2) > bars.length) {
     return `the RESEARCH NOTES do not give ${stray.slice(0, 4).map((b) => `${b.v} for "${b.name}"`).join(", ")}: chart only figures the notes give, for what they give them for`;
   }
   return null;

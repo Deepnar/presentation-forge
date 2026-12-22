@@ -499,3 +499,15 @@ test("a subtitle over its cap costs a clause, never the deck", async () => {
   assert.deepEqual(r.deck.slides.map((s) => s.type), ["title", "bullets"]);
   assert.ok(r.deck.subtitle.length <= 140);
 });
+
+test("a planned source list is dropped, and a purpose's guessed figure is called off", async () => {
+  const { planDeck } = await import("../src/ai/generate.js");
+  const { plan } = await planDeck({ brief: "Tea farming", identity: {}, research: "Tea farms in Assam employ many people and sold 40% more in 2021.", maxSlides: 3, sections: ["Trade"], chat: async () => ({ data: { title: "Tea", slides: [
+    { type: "title", section: 0, purpose: "Open." }, { type: "cards", section: 0, purpose: "Sales in Assam rose 40%." }, { type: "timeline", section: 0, purpose: "Exports hit $18.6B." },
+    { type: "references", section: 0, purpose: "List the papers." }, { type: "closing", section: 0, purpose: "End." },
+  ] } }) });
+  assert.ok(!plan.slides.some((s) => s.type === "references"));
+  assert.equal(plan.slides.filter((s) => !DIVIDER_TYPES.has(s.type)).length, 3);
+  assert.equal(plan.slides[1].purpose, "Sales in Assam rose 40%.");
+  assert.match(plan.slides[2].purpose, /Do not state \$18\.6: the research does not give it/);
+});
