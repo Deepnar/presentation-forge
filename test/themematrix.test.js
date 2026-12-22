@@ -41,10 +41,8 @@ const ALLOWED = [
  * never draws.
  */
 const ALLOWED_WITH_NOTES = [
-  "minimal-muji feature-grid",
-  "minimal-muji feature-grid",
-  // Always over; seen once text was measured with its font's own widths.
-  "minimal-muji feature-grid",
+  // Empty since text is measured with its font's own widths: the last two,
+  // both `minimal-muji feature-grid`, had fitted all along.
 ];
 
 test("every theme seats every slide type at a readable size", async () => {
