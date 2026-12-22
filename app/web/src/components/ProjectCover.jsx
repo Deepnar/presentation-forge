@@ -19,10 +19,10 @@ export default function ProjectCover({ project, loader, onOpen, onRefresh, disab
   const unavailable = state.status === 'error' || state.status === 'expired';
   const status = state.status === 'ready' ? 'First slide preview' : unavailable ? 'Preview unavailable' : loading ? 'Loading preview' : 'First slide preview loads when visible';
   return (
-    <div ref={node} className="relative mb-3" data-project-cover={project.id} data-cover-state={state.status} data-cover-revision={project.revision}>
+    <div ref={node} className="relative" data-project-cover={project.id} data-cover-state={state.status} data-cover-revision={project.revision}>
       <button type="button" disabled={disabled} aria-label={`Open ${project.title}`} aria-describedby={`cover-status-${project.id}`} aria-busy={loading}
         onClick={() => onOpen(project.id)} data-project-cover-open={project.id}
-        className="relative block aspect-video w-full overflow-hidden rounded-md border border-line bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default">
+        className="slide-frame relative block aspect-video w-full overflow-hidden focus-visible:outline-2 disabled:cursor-default">
         {state.status === 'ready' ? <div aria-hidden="true" className="pointer-events-none h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: state.svg }} /> :
           <div aria-hidden="true" className={`flex h-full items-center justify-center px-3 text-xs text-fg-faint ${loading ? 'skeleton' : ''}`}>{unavailable ? 'Preview unavailable' : loading ? 'Loading preview…' : 'First slide'}</div>}
       </button>

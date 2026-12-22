@@ -361,3 +361,9 @@ export function applyFreeText(briefing, key, text) {
     default: return null;
   }
 }
+
+export function chatName(title, topic) {
+  const t = String((title ?? "").trim() || (topic ?? "").trim()).replace(/\s+/g, " ").trim();
+  if (!t) return "New chat";
+  return t.length > 48 ? `${t.slice(0, 45).trimEnd()}…` : t;
+}

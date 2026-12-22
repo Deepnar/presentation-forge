@@ -22,6 +22,11 @@ async function wait(page, expression, timeout = 30000) {
   throw new Error(`timed out: ${expression}; ${await page.evaluate('document.body.innerText.slice(-1400)').catch(() => 'closed context')}`);
 }
 async function click(page, selector) {
+  // Most actions on a project are in its menu; reach them as a person does.
+  const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
+  if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
+    await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);
+  }
   await wait(page, `document.querySelector(${JSON.stringify(selector)}) && !document.querySelector(${JSON.stringify(selector)}).disabled`);
   await page.evaluate(`(() => {const n=document.querySelector(${JSON.stringify(selector)});n.scrollIntoView({block:'center',behavior:'instant'});window.__coverPoint=null;window.__coverPointTrace=[];let previous=null;const end=performance.now()+5000;function frame(){if(!n.isConnected)return;const r=n.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);window.__coverPointTrace.push({rect:[r.x,r.y,r.width,r.height],hit:hit?.tagName});if(previous&&Math.abs(previous.x-r.x)<.1&&Math.abs(previous.y-r.y)<.1&&(hit===n||n.contains(hit))){window.__coverPoint=[x,y];return}previous={x:r.x,y:r.y};if(performance.now()<end)requestAnimationFrame(frame)}requestAnimationFrame(frame)})()`);
   try { await wait(page, 'window.__coverPoint', 6000); }
@@ -99,7 +104,7 @@ test('human edits, first-slide reorder and history restoration refresh the saved
     const saved = await fixture.request(`/api/v2/projects/${p.id}`, { token: fixture.token }).then(r => r.json());
     const scenes = [saved.project.scenes[1], saved.project.scenes[0], saved.project.scenes[2]];
     assert.equal((await fixture.request(`/api/v2/projects/${p.id}`, { token: fixture.token, method: 'PUT', body: JSON.stringify({ baseRevision: saved.project.revision, scenes }) })).status, 200);
-    await click(page, '[title="Reload the project list"]'); await ready(page, p, 2);
+    await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await ready(page, p, 2);
     assert.ok(await page.evaluate(`document.querySelector('${selector(p)} svg').textContent.includes('Conductivity')`));
     await click(page, `[data-project-history="${p.id}"]`); await wait(page, "document.querySelector('[data-history-select=\"0\"]')");
     await click(page, '[data-history-select="0"]'); await click(page, '[data-history-restore="0"]'); await wait(page, "document.querySelector('[data-restore-done]')");
@@ -204,10 +209,10 @@ test('refresh rejects old revision work and deletion cannot resurrect a card', a
     await wait(page, 'window.__coverCalls.length===1');
     const scenes = structuredClone(p.scenes); scenes[0].elements.find(el => el.kind === 'text').paragraphs[0].runs[0].text = 'New saved cover';
     assert.equal((await fixture.request(`/api/v2/projects/${p.id}`, { token: fixture.token, method: 'PUT', body: JSON.stringify({ baseRevision: 0, scenes }) })).status, 200);
-    await click(page, '[title="Reload the project list"]'); await wait(page, "window.__coverCalls.some(url=>url.endsWith('revision=1'))");
+    await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await wait(page, "window.__coverCalls.some(url=>url.endsWith('revision=1'))");
     await page.evaluate('window.__releaseAllCovers()'); await ready(page, p, 1);
     assert.ok(await page.evaluate(`document.querySelector('${selector(p)} svg').textContent.includes('New saved cover')`));
-    await fixture.request(`/api/v2/projects/${p.id}`, { token: fixture.token, method: 'DELETE' }); await click(page, '[title="Reload the project list"]');
+    await fixture.request(`/api/v2/projects/${p.id}`, { token: fixture.token, method: 'DELETE' }); await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
     await wait(page, "!document.querySelector('[data-project-card]')"); assert.equal(await page.evaluate("document.querySelectorAll('[data-project-cover] svg').length"), 0);
   } finally { await page.close(); }
 });
@@ -219,7 +224,7 @@ test('pending and settled account changes clear previews and guard navigation', 
       if (kind === 'pending') await wait(page, 'window.__coverCalls.length===1'); else await ready(page, p);
       const hash = await page.evaluate('location.hash');
       if (kind === 'cross-tab') {
-        await click(page, 'h1');
+        await click(page, '#start-title');
         await page.evaluate("window.__coverStorage=[];addEventListener('storage',event=>window.__coverStorage.push(event.key));window.__coverPeer=window.open('/scenes.html?deck=mech-warm-humanist-plain','_blank');true");
         await wait(page, "window.__coverPeer && window.__coverPeer.document.readyState==='complete'");
         await page.evaluate(`window.__coverPeer.localStorage.setItem('forge.token',${JSON.stringify(fixture.otherToken)});window.__coverPeer.close()`);

@@ -13,7 +13,7 @@ import { defaultProjectPage } from "./components/ProjectNav.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import ProfileModal from "./components/ProfileModal.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
-import { BRIEFING_QUESTIONS } from "./lib/briefing.js";
+import { BRIEFING_QUESTIONS, chatName, initialBriefing, stepForTier, suggestTitle } from "./lib/briefing.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const Home = lazy(() => import("./views/Home.jsx"));
@@ -193,6 +193,22 @@ function AppContent() {
     navigate("chat", { chatId: id });
   }
 
+  // A topic typed in the workspace opens the chat with it already sent, and a
+  // document already chosen as the only source.
+  function startPresentation({ topic, source = null }) {
+    if (!user) return;
+    const title = suggestTitle(topic), chat = createChat({ kind: "deck" });
+    const next = {
+      ...chat, topic, title: chatName(title, topic), briefStep: stepForTier("deck", "required"),
+      briefing: { ...initialBriefing(identity), title, ...(source ? { researchSource: "upload", research: false, uploadedSource: source } : {}) },
+    };
+    saveChat(user.email, next);
+    setChats((list) => [next, ...list]);
+    setPendingChat(null);
+    setActiveChatId(next.id);
+    navigate("chat", { chatId: next.id });
+  }
+
   function handleChatChanged(chat) {
     if (!user) return;
     const isPending = pendingChat && chat.id === pendingChat.id;
@@ -305,7 +321,9 @@ function AppContent() {
   useEffect(() => {
     if (!user) return;
     const r = parseHash(window.location.hash);
-    const explicit = r.view !== "chat";
+    // A chat named in the address is where the person was: a refresh or a
+    // bookmark returns to it. Only a chat that is not theirs is dropped.
+    const explicit = r.view !== "chat" || (r.chatId && loadChats(user.email).some((c) => c.id === r.chatId));
     if (explicit) { routerRef.current?.sync(); return; }
     window.history.replaceState(window.history.state, "", "#/chat");
     routerRef.current?.sync();
@@ -547,6 +565,15 @@ function AppContent() {
             key={view === "chat" ? `chat-${activeChatId ?? "none"}` : view}
             className={`view-in relative min-w-0 flex-1 ${isTourView ? "" : "overflow-x-hidden overflow-y-auto"}`}
           >
+            {narrow && !isTourView && view !== "chat" && view !== "project" && (
+              // The sidebar is off the page at this width; the chat and the
+              // editor carry their own way back to it.
+              <div className="sticky top-0 z-20 flex h-12 items-center border-b border-line bg-base px-3">
+                <button type="button" onClick={() => setLeftOpen(true)} aria-label="Open the menu" className="grid h-10 w-10 place-items-center rounded-md text-fg-muted hover:bg-hover hover:text-fg">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                </button>
+              </div>
+            )}
             {view === "chat" && activeChat && (
               <ErrorBoundary key={`chat-err-${activeChat.id}`}>
                 <ChatView
@@ -626,7 +653,7 @@ function AppContent() {
                   onGeneratedChanged={bumpDeck}
                   onOpen={(id) => navigate("project", { projectId: id })}
                   onHistory={(id) => navigate("project", { projectId: id, history: true })}
-                  onCreateAI={() => newChat("deck")}
+                  onStart={startPresentation}
                   onAuth={() => { setAuthMode("login"); setAuthOpen(true); }}
                 />
               </ErrorBoundary>
