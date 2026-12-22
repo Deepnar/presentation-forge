@@ -235,7 +235,7 @@
             "properties": {
               "bullets": {
                 "type": "array",
-                "minItems": 4,
+                "minItems": 3,
                 "maxItems": 6,
                 "items": {
                   "type": "string",

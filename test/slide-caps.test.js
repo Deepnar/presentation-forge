@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { generateDeck, nameSections } from "../src/ai/generate.js";
 import { convertGeneratedDeck } from "../src/projects/legacy-conversion.js";
 import { cutToCaps } from "../src/ai/trim.js";
+import { straighten } from "../src/ai/slideshape.js";
 import { catalogForType, deckSchema } from "../src/ai/catalog.js";
 import { validateDeck } from "../src/validate.js";
 import { v2CapFit } from "../src/v2-capfit.js";
@@ -89,4 +90,13 @@ test("sections an outline numbers but never names take their opener's headline",
   // An older deck with the same fault opens, without the label.
   const { dropped } = await convertGeneratedDeck({ title: "D", sections: ["One"], slides: [{ type: "bullets", headline: "Gains", section: 4, bullets: ["A.", "B.", "C.", "D."] }] });
   assert.ok(dropped.some((d) => d.path === "slides[0].section"));
+});
+
+test("small mistakes of shape are read the one way they can be meant", async () => {
+  const s = await straighten({ type: "bullets", headline: 2025, standfirst: null, bullets: [{ bullet: "No leakage." }, { title: "No fire", body: "It cannot burn." }, "- A dash.", ": A colon.", "Five.", "Six.", "Seven."] }, "bullets");
+  assert.deepEqual(s, { type: "bullets", headline: "2025", bullets: ["No leakage.", "No fire: It cannot burn.", "A dash.", "A colon.", "Five.", "Six."] });
+  const vague = { a: "x", b: "y", c: "z" };
+  assert.deepEqual((await straighten({ type: "bullets", bullets: [vague] }, "bullets")).bullets, [vague], "three texts have no single reading");
+  const cards = await straighten({ type: "cards", cards: [{ title: "A", body: { text: "B" } }] }, "cards");
+  assert.deepEqual(cards.cards, [{ title: "A", body: "B" }]);
 });

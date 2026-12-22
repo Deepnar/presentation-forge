@@ -62,8 +62,8 @@ test("trimSlide drops the last item only when the deck's own theme overflows", a
   const t = await trimSlide(slide, over(["own"]), { themeName: "own" });
   assert.deepEqual(t.slide.bullets, SIX.slice(0, 5));
   assert.deepEqual(t.cuts, [{ path: "bullets[5]", action: "dropped", before: SIX[5] }]);
-  // Four bullets is the type's minimum.
-  assert.equal(await trimSlide({ ...slide, bullets: SIX.slice(0, 4) }, over(["own"]), { themeName: "own" }), null);
+  // Three bullets is the type's minimum.
+  assert.equal(await trimSlide({ ...slide, bullets: SIX.slice(0, 3) }, over(["own"]), { themeName: "own" }), null);
 });
 
 test("trimSlide never drops for a headline, a long word or a node others link to", async () => {
