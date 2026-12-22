@@ -264,13 +264,18 @@ rise (roadmap F5, ten numbered steps).
 - **Steps 3 and 4 done (2026-12-22):** the field-length pass and the trim
   read the V2 audit. The owner now wants this finished quickly, so more
   than one step a session is fine.
-- **OpenRouter for model tests:** the owner offered a key for its free
-  models. The provider is in `config/models.yaml`; the key goes in `.env`
-  as `OPENROUTER_API_KEY`. Point the sandbox's `models.yaml` roles at
-  `provider: openrouter`; the committed roles stay local. Not run yet.
-- **Next: step 5,** measure every slide type in V2: which caps are too
-  small and which layouts too stingy (diagram bodies, matrix axis labels,
-  agendas, roadmaps). `out/r1/trimall.mjs x` lists what still overflows.
+- **The whole text-fit task is done** (steps 5 to 10): roadmap F5 has the
+  numbers. Commit `9a4892ff` also carries the layout work its message does
+  not mention: type size per slide, titles of one to three lines, subtitles,
+  chart colours, chart kinds, garbled-dash repair.
+- **Model runs go through OpenRouter.** The key is in `.env`. Run
+  `out/openrouter/run.sh <checkout> <decks dir> generate <slug>`: its config
+  puts every role on Nemotron 3.5 Lightning, thinking off, with the local
+  pipeline's budgets. GLM and Gemma were refused as busy.
+- **Next, in the owner's short list:** R1, starting with charts of invented
+  numbers (roadmap, "Content faults"), then the Assistant, report, script
+  and exports on a real model; then the signed-in screens (F5/F6),
+  workspace first. My themes (F6b) is a new entry.
 - Scratch for this task lives in `out/r1/` (`stretched2.yaml`, a deck
   pushed past the caps; `v2look.mjs <deck> <theme> <slide…>` renders
   slides to PNG for looking).

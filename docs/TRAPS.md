@@ -2235,3 +2235,17 @@ A retry rule keyed on the status alone waited on it for minutes, so a run that
 should have stopped at once hung. Waiting is for a provider's reply only
 (`CloudHttpError`, `src/ai/ratelimit.js`). The same path must give back the
 tokens a refused call reserved, or waiting spends the person's budget.
+
+## A fit rule that never looks at the empty case
+
+Body text that only shrinks from its nominal size leaves every sparse slide
+half empty, and no fit check reports it, because everything fits. Judge a layout
+at both ends: the crowded slide and the one with four short lines. The same goes
+for a box with a fixed height: a one-line title in a two-line band is waste no
+checker calls a defect.
+
+## A cap a grammar enforces is only a wish on the cloud
+
+Ollama's grammar stops text at `maxLength`; an OpenAI-compatible provider gets
+the schema as prose and runs over by a clause. Anything that rejects on length
+must be able to trim instead, or a good slide is replaced by a placeholder.
