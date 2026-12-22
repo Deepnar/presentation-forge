@@ -584,6 +584,17 @@ by side. Each component is necessary and none is sufficient; a high score is
 not a good deck. It exists so a defect somebody already found cannot quietly
 come back.
 
+**How a slide's type size is chosen.** `compilePlannedSlide` draws a slide at
+18, 16.5, 15 and 14pt body text, then the theme's own size, then the same with a
+smaller title, then once at a compact size, and keeps the first where every text
+fits at its full size and nothing is moved to the notes. One size serves the
+whole slide. When none seats it, the drawing that loses least is kept and its
+misfits reported. Text is measured with each font's own glyph widths
+(`packages/core/advances.generated.ts`, written by `tools/font-advances.mjs`
+from the installed fonts; run it after changing the font manifest). `npm run
+v2capfit` measures what every field holds, and the schema's caps are set from
+it: `aim` is what a model is told, `maxLength` where text is cut.
+
 **The same fit question against the V2 compiler: `npm run v2fit -- --deck
 decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures
 the legacy renderer; decks now live in the editor, compiled by

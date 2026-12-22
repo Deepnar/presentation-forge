@@ -777,8 +777,8 @@ fitter suites; both fail identically without that day's changes):
   longer overflows since dense content folds into the notes (F1g). Update
   the test or its deck.
 
-**[ ] Generation measures fit with the V2 compiler, then the caps rise**
-(started 2026-12-05; about one step a day, one or two commits each). The
+**[x] Generation measures fit with the V2 compiler, then the caps rise**
+(2026-12-05 to 2026-12-22; about one step a day, one or two commits each). The
 order above, split into steps that each land complete:
 1. [x] **V2 fit audit** (2026-12-05). `src/v2-fit.js` `auditDeckFit(deck)`
    converts a generated deck as an import does and compiles it in the eight
@@ -828,21 +828,72 @@ order above, split into steps that each land complete:
    > axis labels, roadmap items of 30 characters, diagram labels): step 5's
    > work, not the writer's. Text a layout moves to the notes is not
    > rewritten, for the same reason.
-5. [ ] **Measure every slide type's caps in V2**: a tool that compiles each
-   type at rising lengths in the covering themes, records where fit
-   breaks, and renders the boundary cases to look at.
-6. [ ] **Raise the caps** to those measurements in `schema/deck.schema.json`
-   and the outline and planner schemas; `tools/v2-types.mjs` after.
-7. [ ] **Grammar headroom** in `buildOpsSchema`, with a whole-word
-   fallback, so a model is never cut mid-word at a cap.
-8. [ ] **A taller header band** where a headline needs three lines, then
-   the headline cap rises.
-9. [ ] **Before/after on a real model.** `nvidia/nemotron-3.5-lightning:free`
-   on OpenRouter is the model local decks are judged on, so this no longer
-   has to wait for the GPU (it needs `OPENROUTER_API_KEY` in `.env`; the
-   client waits out its rate limits). Or on the local model when the GPU is free:
-   the R1 topic, cut text and trimmed fields counted both times.
-10. [ ] Docs, TRAPS and the `> **Learned.**` block.
+5. [x] **Every slide type measured in V2** (2026-12-22). `npm run v2capfit`
+   (`src/v2-capfit.js`) grows each field of all 75 types in the covering
+   themes, fifty trial slides to a deck, in about 25 s. First run: 74
+   fields could not hold their own cap. The causes were few and shared, so
+   the layouts were fixed first (74 → 4):
+   - **the type size:** body text was always the theme's own 11.5-14pt, with
+     no larger setting for a slide with room and none smaller for a crowded
+     one, which dropped its details into the notes. A slide now takes the
+     largest of 18, 16.5, 15 and 14pt, the theme's own, or one compact step,
+     at which everything fits (`compilePlannedSlide`);
+   - **the width of text:** `measure()` used one average per family, up to
+     16% out either way. It now uses each font's own glyph widths
+     (`tools/font-advances.mjs` → `advances.generated.ts`);
+   - **the title:** a fixed two-line box, and a 15pt subhead on dense
+     slides. It is now one to three lines, always a heading;
+   - captions and axis labels held to one line; diagram nodes held to
+     2.4 x 1.2in.
+6. [x] **Caps raised** (`9a4892ff`): 153 of them, half as much again where a
+   type holds every field at that length together, up to double for the
+   plainly small ones. Headlines 120, standfirsts 220. 57 of 75 types hold
+   every field at its new cap at once.
+7. [x] **Headroom without a grammar.** The schema's `aim` is the length a
+   model is told to write to, `maxLength` where text is cut, so a local
+   grammar stops well past the target. A cloud model has no grammar at all:
+   four of 17 slides of the baseline deck were thrown away for running a
+   few characters over. A slide is now trimmed at a sentence, else at a word
+   (`cutToCaps`), and a refused reply is retried with the reason.
+8. [x] **A taller header band**: done with step 5.
+9. [x] **Before/after on a real model** (2026-12-22). The R1 topic, one
+   outline, Nemotron 3.5 Lightning on OpenRouter with thinking off:
+
+   | | before | after |
+   |---|---|---|
+   | slides lost to a placeholder | 4 of 17 | 0 |
+   | text cut mid-word or with an ellipsis | 4 | 0 |
+   | slide text, characters | 5,492 | 7,262 |
+   | time | 6½ min | 4 min |
+
+   Four more faults came out of the run and are fixed: a slide of a type
+   with no valid placeholder vanished; a deck whose outline numbered more
+   sections than it named could not open in the editor; a deck shorter than
+   its outline was taken for an unfinished run; presenter notes were printed
+   on slides as "Audience note".
+10. [x] Docs and TRAPS (2026-12-22).
+
+> **Learned.** The caps were a symptom. Raising them alone would have moved
+> the overflow; what let them rise was measuring text exactly and giving a
+> slide more than one type size. Measure every type before choosing which
+> to fix: 74 failing fields had four causes.
+
+**Left from this task, small** (`npm run v2capfit` lists them):
+`grid-items` values, `framework` concept bodies, `funnel` values,
+`dependencies` titles, `branching-flow` decisions; a diagram of nine nodes
+still moves its details to the notes in five themes; `hierarchy` over 12
+nodes and `freeform` refuse the deck.
+
+**Content faults the 2026-12-22 deck shows, for R1:**
+- **Charts of invented scores.** Two of three charts plot numbers no source
+  gives ("Score (0-100)", "Risk level 1/0"), and one card says 500 Wh/kg
+  where the notes say over 400. The grounding check named one of them and
+  changed nothing. A chart whose values are not in the notes must become
+  another slide type; this is the first thing to fix in R1.
+- A matrix filled with its own axis names ("Low impact / low difficulty:
+  monitor but not critical").
+- One carmaker still takes over the deck; a section title repeats; the
+  closing slide comes before the last section.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.

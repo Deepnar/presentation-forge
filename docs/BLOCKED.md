@@ -130,6 +130,10 @@ point at it without creating a broken or misleading payment link.
 
 ### 2.6 Local inference waits for the GPU
 
+**No longer blocks (2026-12-22):** the owner's OpenRouter key runs the same
+Nemotron model for free, so R1 can go ahead. What follows is about runs on
+this machine's own GPU only.
+
 **Blocks:** roadmap **R1**, the end-to-end run of the whole product on a
 fast real model, and with it the real-model checks owed by F2, F3 and F7.
 
