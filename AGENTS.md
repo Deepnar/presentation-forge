@@ -1,5 +1,9 @@
 # Presentation Forge — working agreement
 
+> **We are on `main`.** V2 was merged into it on 2026-12-22 and the `v2` branch
+> is finished. Older notes that say "branch `v2`" or "push to `origin/v2`" are
+> history, not instructions.
+
 The one guide for any agent or person working here; `CLAUDE.md` imports it.
 It is the operational map and the rules. How the system is built, and why,
 is `docs/ARCHITECTURE.md`.
@@ -8,7 +12,7 @@ Presentation Forge turns a topic or the user's own material into a themed,
 editable deck — and the report and speaker script that go with it — for
 academic submissions. Node 24, ESM. One core drives three surfaces: a CLI
 (`src/ai/pipeline.js`), an Express API (`app/server/`) and a Vite/React UI
-(`app/web/`). V2, merged on 2026-12-22, is the product: a project is the
+(`app/web/`). V2 is the product: a project is the
 workspace, the editor is where a deck lives, and the legacy deck pipeline
 still generates and feeds it.
 

@@ -6,6 +6,9 @@ beforehand and would otherwise be rediscovered the expensive way.
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` not started
 
+> **V2 is merged; work happens on `main`** (2026-12-22, M1 below). Entries that
+> name branch `v2` or `origin/v2` record how a slice was built at the time.
+
 ---
 
 > **Every future work item lives in this file.** [`PRODUCTION.md`](PRODUCTION.md)
