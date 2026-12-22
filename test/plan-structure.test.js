@@ -352,21 +352,21 @@ test("fixed sections survive planning: labels kept, indexes clamped, every part 
 
 test("an outline answers every part of the brief", async () => {
   const { planDeck } = await import("../src/ai/generate.js");
-  const asks = ["how bridges survive earthquakes", "which designs have worked"];
-  const how = Array.from({ length: 8 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Mechanism ${i}.`, ...(i < 6 ? { answers: 0 } : {}) }));
+  const how = Array.from({ length: 8 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Mechanism ${i}.`, ...(i < 6 ? { answers: "A" } : { answers: "none" }) }));
   const run = async (second, maxSlides = 24) => {
     const seen = [];
     const chat = async ({ messages }) => {
       seen.push(messages.at(-1).content);
-      return { model: "stub", data: { title: "T", asks, sections: ["Design"], slides: seen.length > 1 ? second : how } };
+      return { model: "stub", data: { title: "T", sections: ["Design"], slides: seen.length > 1 ? second : how } };
     };
     const { plan } = await planDeck({ brief: "How bridges survive earthquakes, and which designs have worked", maxSlides, chat });
-    assert.equal(plan.slides.some((s) => "answers" in s) || "asks" in plan, false, "the bookkeeping stays out of the plan");
+    assert.equal(plan.slides.some((s) => "answers" in s), false, "the bookkeeping stays out of the plan");
     return { seen, content: plan.slides.filter((s) => /Mechanism|Rion|Answer this/.test(s.purpose)) };
   };
-  const better = await run([...how, { type: "cards", section: 0, purpose: "Rion-Antirion slid and stood.", answers: 1 }]);
+  const better = await run([...how, { type: "cards", section: 0, purpose: "Rion-Antirion slid and stood.", answers: "B" }]);
   assert.equal(better.seen.length, 2);
-  assert.match(better.seen[1], /all but skipped these parts[^]*- which designs have worked/);
+  assert.match(better.seen[0], /THE BRIEF ASKS\nA\. How bridges survive earthquakes\nB\. which designs have worked/);
+  assert.match(better.seen[1], /all but skipped this part of the brief[^]*: which designs have worked/);
   assert.match(better.content.at(-1).purpose, /Rion/);
   const stubborn = await run(how);
   assert.equal(stubborn.content.length, 9);
@@ -374,4 +374,62 @@ test("an outline answers every part of the brief", async () => {
   const full = await run(how, 8);
   assert.equal(full.content.length, 8, "at the limit it takes the place of a slide that answers nothing");
   assert.match(full.content.at(-1).purpose, /which designs have worked/);
+});
+
+test("an outline comes near the length asked for, on charts it can fill, with no empty part", async () => {
+  const { planDeck, spareCharts, withoutEmptySections } = await import("../src/ai/generate.js");
+  const beats = (n, type = "bullets") => Array.from({ length: n }, (_, i) => ({ type, section: 0, purpose: `Point ${i} of it.` }));
+  const seen = [];
+  const chat = async ({ messages }) => {
+    seen.push(messages.at(-1).content);
+    return { model: "stub", data: { title: "T", sections: ["One", "Never used"], slides: beats(seen.length > 1 ? 12 : 5) } };
+  };
+  const { plan } = await planDeck({ brief: "It", maxSlides: 16, chat });
+  assert.match(seen[1], /It had 5 content slides\. Plan about 16, and no fewer than 10/);
+  assert.equal(seen.length, 2);
+  assert.equal(plan.slides.filter((s) => /^Point/.test(s.purpose)).length, 12);
+  assert.deepEqual(plan.sections, ["One"]);
+
+  const charts = beats(8, "chart").map((s, i) => (i === 6 ? { ...s, purpose: "Downtime falls 40.3%." } : { ...s, purpose: "Shows how effective it is." }));
+  assert.deepEqual(spareCharts(charts).map((s) => s.type).filter((t) => t === "chart").length, 2);
+  assert.equal(spareCharts(charts)[6].type, "chart", "the one with a figure stays");
+
+  const out = withoutEmptySections([{ type: "title", section: 0 }, { type: "cards", section: 0 }, { type: "section", section: 1 }, { type: "cards", section: 2 }, { type: "closing", section: 3 }], ["A", "B", "C", "D"]);
+  assert.deepEqual(out.sections, ["A", "C"]);
+  assert.deepEqual(out.slides.map((s) => [s.type, s.section]), [["title", 0], ["cards", 0], ["cards", 1], ["closing", 1]]);
+});
+
+test("the parts of a brief are read from its own words", async () => {
+  const { briefAsks } = await import("../src/ai/generate.js");
+  assert.deepEqual(briefAsks("How bridges are designed to survive earthquakes, and which designs have worked"), ["How bridges are designed to survive earthquakes", "which designs have worked"]);
+  assert.deepEqual(briefAsks("How solid-state batteries work and why they matter for electric vehicles?"), ["How solid-state batteries work", "why they matter for electric vehicles"]);
+  assert.deepEqual(briefAsks("Urban heat: measuring heat, cooling streets, and who pays"), ["Urban heat: measuring heat", "Urban heat: cooling streets", "Urban heat: who pays"]);
+  assert.deepEqual(briefAsks("Cover these:\n- the causes of it\n- the cost of it"), ["the causes of it", "the cost of it"]);
+  for (const one of ["Perovskite solar cell stability challenges", "Supply and demand", "Search and rescue: a history", "", "Long. ".repeat(80)]) assert.deepEqual(briefAsks(one), [], one);
+});
+
+test("an agenda or a closing in the wrong place is put right, and nothing follows the closing", async () => {
+  const { planDeck } = await import("../src/ai/generate.js");
+  const point = (i, answers) => ({ type: "bullets", section: 1, purpose: `Point ${i}.`, answers });
+  const chat = async () => ({ model: "stub", data: { title: "T", sections: ["Empty", "Full"], slides: [
+    { type: "title", purpose: "Open.", section: 0 }, { type: "section", purpose: "Opens nothing.", section: 0 },
+    ...Array.from({ length: 8 }, (_, i) => point(i, "A")), { type: "closing", purpose: "Close.", section: 1 }, { type: "agenda", purpose: "The way.", section: 0, answers: "none" },
+  ] } });
+  const { plan } = await planDeck({ brief: "How it works, and which ones worked", maxSlides: 12, chat });
+  assert.deepEqual(plan.sections, ["Full"]);
+  assert.deepEqual(plan.slides.slice(0, 3).map((s) => s.type), ["title", "agenda", "section"]);
+  assert.match(plan.slides.at(-2).purpose, /which ones worked/);
+  assert.equal(plan.slides.at(-1).type, "closing");
+});
+
+test("a second asking that fails leaves the first outline standing", async () => {
+  const { planDeck } = await import("../src/ai/generate.js");
+  let calls = 0;
+  const chat = async () => {
+    if (++calls > 1) throw new Error("host went away");
+    return { model: "stub", data: { title: "T", sections: ["One"], slides: [{ type: "bullets", section: 0, purpose: "The point." }] } };
+  };
+  const { plan } = await planDeck({ brief: "It", maxSlides: 16, chat });
+  assert.equal(calls, 2);
+  assert.ok(plan.slides.some((s) => s.purpose === "The point."));
 });
