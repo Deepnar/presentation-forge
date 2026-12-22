@@ -28,7 +28,7 @@ const FIGURES = {
 // A figure stated in a sentence: a share, a multiple, an amount of money or a
 // measured decimal. Bare whole numbers, years and list positions are left
 // alone: they are often counts of what the slide itself shows.
-const STATED = /(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b))|\d[\d,]*\.\d+/gi;
+const STATED = /(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|\u00b0|degrees?\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b))|\d[\d,]*\.\d+/gi;
 const SKIP = new Set(["type", "notes", "section", "cites", "presenter", "image", "icon", "url", "href", "id"]);
 const REFERENCE = new Set(["references", "sources", "bibliography"]);
 
@@ -62,17 +62,36 @@ function sharesIn(text) {
   return out;
 }
 
+// The temperatures the notes give, in the scale they give them in: a 2 in
+// "2\u20135\u00b0F" does not vouch for 2\u00b0C.
+const DEGREES = /^\s?(?:\u00b0|degrees?\b)\s?(c|f)?/i;
+function degreesIn(text) {
+  const out = new Set();
+  for (const m of String(text).matchAll(/(?:(\d[\d,]*(?:\.\d+)?)\s?(?:\u00b0\s?[cf]?)?\s?(?:[-\u2013\u2014~]|to|and|or)\s?)?(\d[\d,]*(?:\.\d+)?)\s?(?:\u00b0|\u00ba|degrees?\b)\s?(c|f)?/gi)) {
+    for (const n of [m[1], m[2]]) if (n) out.add(`${Number(n.replace(/,/g, ""))}${(m[3] ?? "").toLowerCase()}`);
+  }
+  return out;
+}
+
 /** Figures a slide's words state that the notes do not hold, as written. */
 export function unsourcedInText(slide, research) {
   if (!slide || REFERENCE.has(slide.type) || !String(research ?? "").trim()) return [];
   const known = numbersIn(research);
   const shares = sharesIn(research);
+  const degrees = degreesIn(research);
   const out = [];
   for (const text of strings(slide)) {
     for (const m of text.matchAll(STATED)) {
       const raw = m[0].replace(/^[^\d]+/, "").replace(/,/g, "");
       const n = Number(raw);
-      const share = /^\s?(?:%|per ?cent\b)/i.test(text.slice(m.index + m[0].length));
+      const rest = text.slice(m.index + m[0].length);
+      const scale = DEGREES.exec(rest);
+      if (scale) {
+        const c = (scale[1] ?? "").toLowerCase();
+        if (![`${n}${c}`, String(n)].some((d) => degrees.has(d)) && (c || !["c", "f"].some((d) => degrees.has(`${n}${d}`)))) out.push(`${m[0]}${scale[0].trimEnd()}`);
+        continue;
+      }
+      const share = /^\s?(?:%|per ?cent\b)/i.test(rest);
       // All and half are how people speak, not measurements.
       if (n <= 1 || (share && (n === 100 || n === 50))) continue;
       if (!isKnown(n, raw.split(".")[1]?.length ?? 0, share ? shares : known)) out.push(share ? `${m[0]}%` : m[0]);

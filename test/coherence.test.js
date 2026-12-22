@@ -220,11 +220,23 @@ test("a source-map slide is never a coherence finding, even when flagged", async
 test("the review rewords what it flagged and never removes, moves or touches the rest", () => {
   const before = { title: "D", slides: [{ type: "section", headline: "Part", section: 0 }, { type: "bullets", headline: "Off topic", section: 1 }, { type: "bullets", headline: "Fine", section: 1 }] };
   const flagged = new Set([1]);
-  const reworded = { title: "Renamed", slides: [before.slides[0], { type: "cards", headline: "On topic", section: 4 }, { ...before.slides[2], headline: "Also changed" }] };
+  const reworded = { title: "Renamed", slides: [before.slides[0], { type: "bullets", headline: "On topic", section: 4, presenter: "Dr. Nobody" }, { ...before.slides[2], headline: "Also changed" }] };
   const kept = keepOutline(before, reworded, flagged);
   assert.deepEqual(kept.slides.map((s) => s.headline), ["Part", "On topic", "Fine"]);
   assert.equal(kept.slides[1].section, 1);
   assert.equal(kept.title, "D");
+  assert.equal("presenter" in kept.slides[1], false, "a rewrite names nobody");
+  assert.deepEqual(keepOutline(before, { slides: [before.slides[0], { type: "cards", headline: "On topic" }, before.slides[2]] }, flagged).slides, before.slides, "a rewrite of another type is not used");
   assert.equal(keepOutline(before, { slides: before.slides.slice(1) }, flagged), null, "a slide was deleted");
   assert.equal(keepOutline(before, { slides: [before.slides[1], before.slides[0], before.slides[2]] }, flagged), null, "two slides swapped");
+});
+
+test("a new headline over the old text is used only when it suits that text", () => {
+  const points = ["Higher temperatures raise air-conditioning demand.", "More demand strains electricity grids."];
+  const before = { slides: [{ type: "bullets", headline: "Rising temperatures strain the grid through air-conditioning demand", bullets: points }] };
+  const after = (headline, bullets = points) => ({ slides: [{ type: "bullets", headline, bullets }] });
+  const said = (a) => keepOutline(before, a, new Set([0])).slides[0].headline;
+  assert.match(said(after("Urban heat drives preventable mortality")), /^Rising/);
+  assert.match(said(after("Air-conditioning demand in higher temperatures strains electricity grids")), /^Air-con/);
+  assert.match(said(after("Urban heat drives preventable mortality", ["Heat deaths rose by a third."])), /^Urban/, "with text of its own it stands");
 });

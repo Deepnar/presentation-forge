@@ -33,15 +33,32 @@ function normalizeStrict(s) {
   return String(s).toLowerCase().replace(/,/g, "").replace(/[\s'’]+/g, " ").trim();
 }
 
-function strictGrounded(claim, text) {
+const COMMON = new Set(["about", "above", "after", "also", "been", "between", "both", "from", "have", "into", "more", "most", "over", "than", "that", "their", "them", "there", "these", "they", "this", "were", "when", "which", "will", "with", "would"]);
+const stems = (text) => new Set((String(text).toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.slice(0, 6).replace(/s$/, "")));
+
+// How far around a figure its subject is looked for. A bare small number is
+// on every long page, so its subject has to stand right beside it.
+const AROUND = 240;
+const BESIDE = 60;
+
+/**
+ * How often the page states the claim about the same thing. A number alone is
+ * a coincidence: "80%" of one page is about cities and of another about a
+ * religion, and the second was cited for urban heat. The words around it have
+ * to be the slide's own as well.
+ */
+function strictGrounded(claim, text, about) {
   const norm = normalizeStrict(text);
   const n = normalizeStrict(claim);
-  if (hasUnit(claim)) {
-    const re = new RegExp(`(^|\\s)${escapeRegExp(n)}(?=[\\s.,;:!?()\\[\\]]|$)`, "g");
-    return (norm.match(re) ?? []).length;
+  const after = hasUnit(claim) ? "[\\s.,;:!?()\\[\\]]" : "[\\s.,;:!?()\\[\\]%°a-zA-Z]";
+  const reach = hasUnit(claim) || /\d{3}|\./.test(n) ? AROUND : BESIDE;
+  let count = 0;
+  for (const m of norm.matchAll(new RegExp(`(^|\\s)${escapeRegExp(n)}(?=${after}|$)`, "g"))) {
+    let shared = 0;
+    for (const w of stems(norm.slice(Math.max(0, m.index - reach), m.index + n.length + reach))) if (about.has(w)) shared++;
+    if (shared >= Math.min(2, about.size)) count++;
   }
-  const re = new RegExp(`(^|\\s)${escapeRegExp(n)}(?=[\\s.,;:!?()\\[\\]%°a-zA-Z]|$)`, "g");
-  return (norm.match(re) ?? []).length;
+  return count;
 }
 
 const SOURCES_PER_SLIDE = 3;
@@ -49,6 +66,7 @@ const SOURCES_PER_SLIDE = 3;
 export function slideSourceUse(slide, pages, section = null) {
   const claims = slideClaims(slide);
   if (!claims.length || !pages?.length) return [];
+  const about = stems(flattenSlide(slide).join(" "));
   const unit = claims.filter(hasUnit);
   const bare = claims.filter((c) => !hasUnit(c));
   const use = [];
@@ -57,10 +75,10 @@ export function slideSourceUse(slide, pages, section = null) {
     const text = page.text ?? "";
     if (!text.trim()) continue;
     if (page.subtopic != null && section != null && page.subtopic !== section) continue;
-    if (unit.some((c) => strictGrounded(c, text))) { use.push(i); continue; }
+    if (unit.some((c) => strictGrounded(c, text, about))) { use.push(i); continue; }
     let hits = 0;
     for (const c of bare) {
-      hits += Math.min(2, strictGrounded(c, text));
+      hits += Math.min(2, strictGrounded(c, text, about));
       if (hits >= 2) break;
     }
     if (hits >= 2) use.push(i);
@@ -69,8 +87,8 @@ export function slideSourceUse(slide, pages, section = null) {
   // Every page on a topic carries its common figures (a year, a round
   // number), so with many pages all of them "support" every slide. What marks
   // a slide's source is the claim few pages carry.
-  const carriers = new Map(claims.map((c) => [c, pages.filter((p) => strictGrounded(c, p?.text ?? "")).length]));
-  const weight = (i) => claims.reduce((sum, c) => sum + (strictGrounded(c, pages[i].text) ? (hasUnit(c) ? 2 : 1) / carriers.get(c) : 0), 0);
+  const carriers = new Map(claims.map((c) => [c, pages.filter((p) => strictGrounded(c, p?.text ?? "", about)).length]));
+  const weight = (i) => claims.reduce((sum, c) => sum + (strictGrounded(c, pages[i].text, about) ? (hasUnit(c) ? 2 : 1) / carriers.get(c) : 0), 0);
   return use.map((i) => ({ i, w: weight(i) })).sort((a, b) => b.w - a.w || a.i - b.i).slice(0, SOURCES_PER_SLIDE).map((x) => x.i).sort((a, b) => a - b);
 }
 

@@ -225,3 +225,24 @@ test("a text refused once is asked for again, alone and with the reason", async 
   assert.equal(r.deck.slides[0].concept.body, "MPI ranks own NUMA domains.");
   assert.deepEqual(r.problems, []);
 });
+
+test("a cut text is closed where it last made sense, or left marked", async () => {
+  const { closeCut } = await import("../src/ai/fieldlength.js");
+  assert.equal(closeCut("Disinvestment left low-income communities of color with\u2026"), "Disinvestment left low-income communities of color");
+  assert.equal(closeCut("Agencies conduct community outreach to improve heat awareness and reduce\u2026"), "Agencies conduct community outreach to improve heat awareness");
+  assert.equal(closeCut("Public health agencies are responsible for implementing heat warning\u2026"), null);
+});
+
+test("a rewrite that only stops copying is refused", async () => {
+  const { fieldLengthPass } = await import("../src/ai/fieldlength.js");
+  const long = "Disinvestment left low-income communities of color with fewer trees and far more pavement than others";
+  const deck = { title: "D", slides: [{ type: "cards", headline: "Who bears the heat", cards: [{ title: "Trees", body: long }, { title: "Roofs", body: "Dark roofs hold the heat." }] }] };
+  const asked = [];
+  const chat = async ({ messages }) => {
+    asked.push(messages.at(-1).content);
+    return { data: { texts: [{ n: 1, text: asked.length > 1 ? "Poorer areas have fewer trees." : "Disinvestment left low-income communities of color with" }] } };
+  };
+  const { deck: out } = await fieldLengthPass({ deck, chat, audit: async () => ({ diagnostics: [], findings: [] }) });
+  assert.match(asked[1], /the old text cut off/);
+  assert.equal(out.slides[0].cards[0].body, "Poorer areas have fewer trees.");
+});

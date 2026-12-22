@@ -32,12 +32,15 @@ export async function straighten(slide, type) {
       return node.maxItems ? items.slice(0, node.maxItems) : items;
     }
     if (node.type === "object" && value && typeof value === "object" && !Array.isArray(value)) {
-      return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, fix(v, node.properties?.[k])]));
+      return Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== null && !(ECHOED.has(k) && !node.properties?.[k])).map(([k, v]) => [k, fix(v, node.properties?.[k])]));
     }
     return value;
   };
   return Object.fromEntries(Object.entries(slide).filter(([, v]) => v !== null).map(([k, v]) => [k, fix(v, properties[k])]));
 }
+
+// Words of the schema itself, copied into the answer beside what it asked for.
+const ECHOED = new Set(["aim", "maxLength", "minLength"]);
 
 // A list marker or a stray separator the model typed itself.
 const tidy = (text) => text.replace(/^\s*(?:[-*\u2022:]\s+)+/, "").trim();

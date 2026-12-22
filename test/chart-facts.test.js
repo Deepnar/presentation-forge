@@ -102,3 +102,11 @@ test("a deck asks again about an invented figure, and never loses the slide to i
 
   assert.equal((await twoSlides([invented], "Say that we reach 92% of homes")).asked.length, 1, "the person's own figure is given");
 });
+
+test("a temperature has to be in the notes, in the notes' own scale", async () => {
+  const { unsourcedInText } = await import("../src/ai/chartfacts.js");
+  const notes = "Nights stay 2\u20135\u00b0F warmer, and cool roofs keep rooms 3 to 4 \u00b0C cooler. In 2 cities it reached 46 degrees Celsius.";
+  const said = (text) => unsourcedInText({ type: "bullets", bullets: [text] }, notes);
+  assert.deepEqual(said("Waste heat adds 1\u20132\u00b0C."), ["2\u00b0C"]);
+  for (const ok of ["Nights are 2\u20135\u00b0F warmer.", "Rooms are 4\u00b0C cooler.", "It reached 46\u00b0C.", "Up to 5\u00b0 warmer."]) assert.deepEqual(said(ok), [], ok);
+});

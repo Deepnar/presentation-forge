@@ -2,6 +2,7 @@ import { chatJSON, authorTransport } from "./ollama.js";
 import { runTurn } from "./turn.js";
 import { loadTheme } from "../theme.js";
 import { validateDeck } from "../validate.js";
+import { flattenSlide } from "./grounding.js";
 
 const MAX_ROUNDS = 2;
 
@@ -192,13 +193,35 @@ export async function coherenceFindings({ deck, sections = [], model, signal, ch
     .filter((f) => !SOURCE_MAP_TYPES.has(deck?.slides?.[f.index]?.type));
 }
 
+const words = (value) => headWords(flattenSlide({ value }).join(" "));
+
+// A new headline over the old text has to suit it at least as well as the old
+// one did. Told that a slide repeats another, a small model renames it and
+// leaves the text: "Drives Preventable Mortality" over air-conditioning demand.
+function suitsItsText(before, after) {
+  const text = ({ headline, standfirst, speaker_note, notes, cites, presenter, type, section, ...rest }) => rest;
+  if (after.headline === before.headline || JSON.stringify(text(after)) !== JSON.stringify(text(before))) return true;
+  const body = words(text(before));
+  const shared = (headline) => [...headWords(headline)].filter((w) => body.has(w)).length;
+  return shared(after.headline) >= shared(before.headline);
+}
+
 // The review rewords the slides it flagged. The outline is what the person
-// approved: no slide is added, removed or reordered here, and one that was not
-// flagged comes back as it was. Null when the rewrite no longer lines up.
+// approved: no slide is added, removed, reordered or given another type here,
+// its presenter stays, and one that was not flagged comes back as it was. Null
+// when the rewrite no longer lines up.
 export function keepOutline(before, after, flagged) {
   if (after.slides.length !== before.slides.length) return null;
   if (after.slides.some((s, i) => !flagged.has(i) && s.type !== before.slides[i].type)) return null;
-  return { ...before, slides: before.slides.map((s, i) => (flagged.has(i) ? { ...after.slides[i], ...(s.section !== undefined ? { section: s.section } : {}) } : s)) };
+  return {
+    ...before,
+    slides: before.slides.map((s, i) => {
+      const next = after.slides[i];
+      if (!flagged.has(i) || next.type !== s.type || !suitsItsText(s, next)) return s;
+      const { presenter: _named, ...rest } = next;
+      return { ...rest, ...(s.section !== undefined ? { section: s.section } : {}), ...(s.presenter ? { presenter: s.presenter } : {}) };
+    }),
+  };
 }
 
 export async function coherencePass({
