@@ -120,25 +120,27 @@ export function slidesPerPart(slides, parts) {
   return have;
 }
 
+// Each names the talk's subject: "give a real example of the Architecture part"
+// brought back a slide on microkernels, which the document never mentions.
 const ANGLES = [
   ["bullets", "Establish"],
-  ["cards", "Give a real example or case from the research for"],
-  ["stacked-list", "Explain how it works, step by step, for"],
+  ["cards", "Show two or three particulars the RESEARCH NOTES give on"],
+  ["stacked-list", "Explain, step by step and only as the RESEARCH NOTES describe it,"],
   ["takeaway", "State what follows from, and why it matters,"],
 ];
 
-function added(title, given, nth) {
+function added(title, given, nth, subject) {
   // The split is made before the research, so a figure in it is a guess.
   const focus = /\d/.test(given ?? "") ? "" : given;
   const [type, does] = ANGLES[nth % ANGLES.length];
-  return { type, purpose: `${does} the "${title}" part${nth === 0 && focus ? `: ${focus}` : ", with a point its other slides do not make"}.` };
+  return { type, purpose: `${does} the "${title}" part${subject ? ` of "${subject}"` : ""}${nth === 0 && focus ? `: ${focus}` : ", with a point its other slides do not make"}.` };
 }
 
 /**
  * An outline whose parts have exactly the slides they are due: what is over
  * goes, plain lists first, and what is missing is asked for as a new slide.
  */
-export function shareSlides(slides, { sections, focuses = [], shares }) {
+export function shareSlides(slides, { sections, focuses = [], shares, subject = "" }) {
   const last = sections.length - 1;
   const content = slides.filter((s) => !DIVIDER_TYPES.has(s.type));
   const out = [];
@@ -148,7 +150,7 @@ export function shareSlides(slides, { sections, focuses = [], shares }) {
       const list = mine.findLastIndex((s) => s.type === "bullets");
       mine.splice(list > 0 ? list : mine.length - 1, 1);
     }
-    while (mine.length < shares[part]) mine.push({ section: part, ...added(title, focuses[part], mine.length) });
+    while (mine.length < shares[part]) mine.push({ section: part, ...added(title, focuses[part], mine.length, subject) });
     out.push(...mine);
   });
   const title = slides.find((s) => s.type === "title");

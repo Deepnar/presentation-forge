@@ -549,6 +549,11 @@ designed twice, and the old deck page is deleted, not restyled.
         - an outline that has to be filled up to its length gets slides with
           general purposes ("give a real example for this part"); they are
           written from the notes, but a specific outline is better;
+        - a slide can still name things its notes never do (a slide on
+          microkernels in a deck about this project, from a filler purpose
+          that has since been reworded). Counting a slide's words that the
+          notes lack does not tell it from honest rewording: 0.23 for that
+          slide, up to 0.64 for sound ones;
         - sources for an Indian topic are often world-wide ones: a page has to
           share two of the subject's words, and "renewable energy" is two.
       - **[x] Any team, any length** (asked by the owner, 2026-12-22: 11
