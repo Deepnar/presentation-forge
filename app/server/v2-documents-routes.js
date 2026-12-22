@@ -14,6 +14,17 @@ import { projectsAllowed, resolveProjectOwner } from "./v2-projects-routes.js";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+const validScenes = (scenes) => scenes === null || (Array.isArray(scenes) && scenes.length <= 200
+  && scenes.every((sc) => sc && typeof sc.id === "string" && Array.isArray(sc.elements)));
+
+function sendDocx(res, { title, bytes }, suffix = "") {
+  const base = String(title).replace(/[^\w .-]+/g, "").trim().slice(0, 80);
+  res.set("Content-Type", DOCX);
+  res.set("Content-Disposition", `attachment; filename="${[base || (suffix ? "" : "report"), suffix].filter(Boolean).join(" - ")}.docx"`);
+  res.set("Cache-Control", "private, no-store");
+  res.send(Buffer.from(bytes));
+}
+
 export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAutoOrThrow, settleRequest }) {
   const gate = async (req, res) => {
     if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host"), null;
@@ -63,11 +74,7 @@ export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAu
     const { renderProjectReport } = await import("../../src/projects/report.js");
     try {
       const out = await renderProjectReport({ owner: who.owner, admin: who.admin, id: req.params.id, documentId: String(req.params.documentId) });
-      const name = `${String(out.title).replace(/[^\w .-]+/g, "").trim().slice(0, 80) || "report"}.docx`;
-      res.set("Content-Type", DOCX);
-      res.set("Content-Disposition", `attachment; filename="${name}"`);
-      res.set("Cache-Control", "private, no-store");
-      res.send(Buffer.from(out.bytes));
+      sendDocx(res, out);
     } catch (err) {
       if (err?.code === "not-found") return fail(res, 404, err.message);
       if (err?.code === "no-donor") return fail(res, 409, err.message);
@@ -83,6 +90,22 @@ export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAu
     ok(res, {});
   }));
 
+  // The speaker notes as one .docx, from the slides as the editor has them.
+  app.post("/api/v2/projects/:id/script/docx", wrap(async (req, res) => {
+    const who = await gate(req, res);
+    if (!who) return;
+    const scenes = req.body?.scenes ?? null;
+    if (!validScenes(scenes)) return fail(res, 422, "scenes must be the project's slides");
+    const { renderProjectScript } = await import("../../src/projects/script.js");
+    try {
+      sendDocx(res, await renderProjectScript({ owner: who.owner, admin: who.admin, id: req.params.id, scenes }), "speaker script");
+    } catch (err) {
+      if (err?.code === "not-found") return fail(res, 404, err.message);
+      if (err?.code === "empty") return fail(res, 422, err.message);
+      throw err;
+    }
+  }));
+
   // The speaker script, one slide at a time as each is written; the editor
   // puts the words into the slides' notes. `scenes` is the deck as the
   // editor has it, so unsaved edits are what the script speaks to.
@@ -92,9 +115,7 @@ export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAu
     const user = await resolveUser(req, { allowCookie: false }).catch(() => null);
     if (user && !user.verified && verificationRequired()) return fail(res, 403, "confirm your email before writing a script");
     const { scenes = null, overwrite = false, model } = req.body ?? {};
-    if (scenes !== null && (!Array.isArray(scenes) || scenes.length > 200 || scenes.some((sc) => !sc || typeof sc.id !== "string" || !Array.isArray(sc.elements)))) {
-      return fail(res, 422, "scenes must be the project's slides");
-    }
+    if (!validScenes(scenes)) return fail(res, 422, "scenes must be the project's slides");
     const sse = startSSE(res);
     const ctrl = new AbortController();
     sse.done.catch(() => ctrl.abort());

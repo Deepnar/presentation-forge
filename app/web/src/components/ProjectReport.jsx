@@ -3,7 +3,7 @@
 // first, so writing again never loses the one already read.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { apiListDocuments, apiRemoveDocument, apiDownloadDocument, apiGetDocument, apiReportSlides } from "../lib/v2project.js";
+import { apiListDocuments, apiRemoveDocument, apiDownloadDocument, apiDownloadScript, apiGetDocument, apiReportSlides } from "../lib/v2project.js";
 import { withBudgetRetry } from "../lib/budget.js";
 import { progressLabel } from "../lib/progress.js";
 
@@ -187,13 +187,19 @@ export function ProjectScript({ projectId, getScenes, onWritten }) {
   }
 
   const busy = status !== null;
+  const hasNotes = getScenes().some((s) => s.notes?.trim());
   return (
     <div data-project-script className="flex flex-col gap-1.5 border-t border-line pt-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] text-fg-faint">Speaker notes</span>
-        <button type="button" data-write-script disabled={busy} onClick={write}
-          title="Write what to say for every slide into its notes"
-          className="rounded border border-line px-2 py-0.5 text-[12.5px] text-fg hover:bg-raised disabled:opacity-40">Write for all slides</button>
+        <div className="flex items-center gap-1.5">
+          <button type="button" data-write-script disabled={busy} onClick={write}
+            title="Write what to say for every slide into its notes"
+            className="rounded border border-line px-2 py-0.5 text-[12.5px] text-fg hover:bg-raised disabled:opacity-40">Write for all slides</button>
+          <button type="button" data-download-script disabled={busy || !hasNotes} title="Download the notes of every slide as a Word document"
+            onClick={() => { setError(null); apiDownloadScript(projectId, getScenes()).catch((e) => setError(e.message)); }}
+            className="rounded border border-line px-2 py-0.5 text-[12px] text-fg hover:bg-raised disabled:opacity-40">.docx</button>
+        </div>
       </div>
       <label className="flex items-center gap-1.5 text-[12px] text-fg-muted">
         <input type="checkbox" checked={overwrite} disabled={busy} onChange={(e) => setOverwrite(e.target.checked)} />
