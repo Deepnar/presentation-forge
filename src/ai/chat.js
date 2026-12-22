@@ -318,10 +318,10 @@ export async function runChatTurn({
     .filter((i) => i >= 0);
   try {
     const tr = touched.length
-      ? await trimDeckToFit({ deck: edited, themeName: edited.theme, deckDir: dir, signal, onlySlides: touched })
+      ? await trimDeckToFit({ deck: edited, themeName: edited.theme, signal, onlySlides: touched })
       : { deck: edited, trimmed: [] };
     edited = tr.deck;
-    trimmedSlides = tr.trimmed ?? [];
+    trimmedSlides = [...new Set((tr.trimmed ?? []).map((t) => t.index))];
   } catch { /* a trim that cannot run must not lose the user's edit */ }
 
   await writeFile(deckFile, YAML.stringify(edited), "utf8");

@@ -8,6 +8,7 @@ import { convertGeneratedDeck } from "./projects/legacy-conversion.js";
 import { chromeRecipe, chromeFromRecipe } from "./projects/import-source.js";
 import { compileSceneDeck } from "./v2-compile.js";
 import { COVERING_THEMES } from "./coverage.js";
+import { placeholderSlides } from "./placeholders.js";
 import { effectiveBranding } from "../packages/core/chrome.ts";
 import { FOLDED_NOTES_HEADING } from "../packages/compiler/mechanisms.ts";
 
@@ -15,6 +16,10 @@ import { FOLDED_NOTES_HEADING } from "../packages/compiler/mechanisms.ts";
 // slide numbers and presenter. No brand marks: a crest's clearance depends
 // on the install's artwork, which generation does not choose.
 const DEFAULT_PROFILE = { branding: effectiveBranding(undefined), slideNumbers: true, presenterOnSlides: true, crestOnContentSlides: true };
+
+// The themes a generation pass checks: the deck's own and the covering set,
+// since the person can switch theme in the editor.
+export const auditThemes = (theme) => [...new Set([...(theme ? [theme] : []), ...COVERING_THEMES])];
 
 // The converter names slides by position (legacy-s1 is slides[0]).
 export function deckIndexOf(slideId) {
@@ -134,11 +139,49 @@ function overCap(deck, index, message) {
   return fields.filter((f) => (f.path === heading) === title).map((f) => ({ path: f.path, length: f.value.length }));
 }
 
+// The editor refuses a whole deck over one slide it cannot take: one never
+// written, or one holding text past an intent cap. The audit still has to
+// measure the others, so a refused slide is swapped for an empty divider,
+// which keeps every other slide at its position. Text past a cap is that
+// slide's finding; any refusal that names no slide is thrown.
+async function convertAround(deck, slides) {
+  const source = { ...deck, slides: [...deck.slides] };
+  const skipped = new Map();
+  const skip = (index, reason) => {
+    if (!source.slides[index] || skipped.has(index)) return false;
+    skipped.set(index, reason);
+    source.slides[index] = { type: "section", headline: "Not measured" };
+    return true;
+  };
+  for (const { index } of placeholderSlides(deck)) skip(index, "not written yet");
+  for (;;) {
+    try {
+      return { intent: (await convertGeneratedDeck(source)).intent, source, skipped };
+    } catch (error) {
+      let progress = false;
+      for (const d of error.details ?? []) {
+        const reason = typeof d === "string" ? d : d.reason ?? "";
+        const named = /^slide (\d+)\b(?:: (.*))?/.exec(reason);
+        const at = /^slides\[(\d+)\]/.exec(d.path ?? "");
+        const index = named ? Number(named[1]) - 1 : at ? Number(at[1]) : null;
+        if (index === null) continue;
+        if (named?.[2] && /more than \d+ characters/.test(reason)) {
+          slides[index]?.findings.push({ theme: null, kind: "intent-cap", role: null, elementId: null, blockId: null, message: named[2], fields: overCap(deck, index, named[2]) });
+          progress = skip(index, "text longer than the editor accepts") || progress;
+        } else progress = skip(index, reason) || progress;
+      }
+      if (!progress) throw error;
+    }
+  }
+}
+
 /**
  * @param deck a generated legacy deck object (deck.yaml parsed)
  * @param opts.themes themes to compile in (default: the covering themes)
  * @param opts.identity identity used for the footer's presenter text
- * @returns {{ themes: string[], slides: Array<{ index, type, headline, findings, folded }>, clean: boolean, compiled: boolean }}
+ * @returns {{ themes: string[], slides: Array<{ index, type, headline, findings, folded }>, clean: boolean, compiled: boolean, skipped: Array<{ index, reason }> }}
+ *   compiled: false when the editor would refuse the deck as it stands; the
+ *     slides it refuses are in `skipped`, and the others are still measured;
  *   findings: { theme, kind, role, elementId, blockId, message, fields } per unfit element,
  *     or kind "intent-cap" (theme null) for text the editor's intent refuses;
  *   folded: { theme, text, fields } per line a layout moved to the notes;
@@ -147,21 +190,8 @@ function overCap(deck, index, message) {
  */
 export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = {}, mode = "light" } = {}) {
   const slides = deck.slides.map((s, index) => ({ index, type: s.type, headline: s.headline ?? (s.type === "title" ? deck.title : ""), findings: [], folded: [] }));
-  let intent;
-  try {
-    ({ intent } = await convertGeneratedDeck(deck));
-  } catch (error) {
-    // Text longer than the editor's intent accepts refuses the whole
-    // import, so nothing compiles: those fields are the findings.
-    const over = (error.details ?? []).map((d) => /^slide (\d+): (.*)$/.exec(d.reason ?? "")).filter(Boolean);
-    if (error.code !== "unsupported-content" || !over.length) throw error;
-    for (const [, n, message] of over) {
-      const index = Number(n) - 1;
-      slides[index]?.findings.push({ theme: null, kind: "intent-cap", role: null, elementId: null, blockId: null, message, fields: overCap(deck, index, message) });
-    }
-    return { themes: [...themes], slides, clean: false, compiled: false };
-  }
-  const chromeForDeck = chromeFromRecipe(chromeRecipe(DEFAULT_PROFILE, deck, identity));
+  const { intent, source, skipped } = await convertAround(deck, slides);
+  const chromeForDeck = chromeFromRecipe(chromeRecipe(DEFAULT_PROFILE, source, identity));
   const own = new Map(intent.slides.map((s) => [s.id, s.speakerNotes]));
   const fields = deck.slides.map((_, i) => textFields(deck, i));
   const blocks = intent.slides.map((s, i) => blockFields(s, fields[i]));
@@ -171,7 +201,7 @@ export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = 
     for (const d of fitDiagnostics) {
       const index = deckIndexOf(d.slideId);
       const slide = slides[index];
-      if (!slide) continue;
+      if (!slide || skipped.has(index)) continue;
       const candidates = blocks[index].get(d.semanticRef) ?? fields[index].map((f) => f.path);
       slide.findings.push({
         theme, kind: d.kind, role: d.role, elementId: d.elementId, blockId: d.semanticRef ?? null, message: d.message,
@@ -181,17 +211,22 @@ export async function auditDeckFit(deck, { themes = COVERING_THEMES, identity = 
     for (const scene of scenes) {
       const index = deckIndexOf(scene.id);
       const slide = slides[index];
-      if (!slide) continue;
+      if (!slide || skipped.has(index)) continue;
       // A folded line is "label: text"; the label stays on the slide.
-      const source = intent.slides[index].blocks;
+      const drawn = intent.slides[index].blocks;
       for (const text of foldedLines(scene.notes, own.get(scene.id))) {
-        const block = source.find((b) => b.label && b.text && `${b.label}: ${b.text}` === text);
+        const block = drawn.find((b) => b.label && b.text && `${b.label}: ${b.text}` === text);
         const moved = block ? fieldsFor(block.text, blocks[index].get(block.id), fields[index]) : fieldsFor(text, [...blocks[index].values()].flat(), fields[index]);
         slide.folded.push({ theme, text, fields: moved });
       }
     }
   }
-  return { themes: [...themes], slides, clean: slides.every((s) => !s.findings.length && !s.folded.length), compiled: true };
+  return {
+    themes: [...themes], slides,
+    clean: !skipped.size && slides.every((s) => !s.findings.length && !s.folded.length),
+    compiled: !skipped.size,
+    skipped: [...skipped].map(([index, reason]) => ({ index, reason })),
+  };
 }
 
 // How much shorter a finding says its text must get: text area scales with

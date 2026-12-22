@@ -86,6 +86,7 @@ test("text longer than the editor accepts is a finding, not a crash", async () =
   const report = await auditDeckFit(deck, { themes: THEMES });
   assert.equal(report.compiled, false);
   assert.equal(report.clean, false);
+  assert.deepEqual(report.skipped.map((x) => x.index), [2]);
   const [finding] = report.slides[2].findings;
   assert.equal(finding.kind, "intent-cap");
   assert.equal(finding.theme, null);
@@ -190,4 +191,17 @@ test("a slide-relative path reads and writes one value", () => {
   assert.equal(setValueAt(slide, "items[0].body", "e"), true);
   assert.equal(slide.items[0].body, "e");
   assert.equal(setValueAt(slide, "items[4].body", "e"), false);
+});
+
+test("a slide the editor refuses does not hide the others", async () => {
+  const deck = await specimen();
+  deck.slides[1].bullets = [1, 2, 3, 4, 5, 6].map(() => long(290));
+  deck.slides[2].headline = long(160);
+  deck.slides[3] = { type: "compare", headline: "Two options" };
+  const report = await auditDeckFit(deck, { themes: ["high-contrast-mono"] });
+  assert.equal(report.compiled, false);
+  assert.deepEqual(report.skipped.map((x) => x.index).sort(), [2, 3]);
+  assert.equal(report.slides[1].findings[0].kind, "floor-hit");
+  assert.equal(report.slides[1].findings[0].fields.length, 6);
+  assert.deepEqual(report.slides[2].findings.map((f) => f.kind), ["intent-cap"]);
 });

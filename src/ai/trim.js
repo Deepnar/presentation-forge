@@ -1,8 +1,8 @@
 
 import { deckSchema } from "./catalog.js";
 import { validateDeck } from "../validate.js";
-import { render } from "../render.js";
-import { themeMatrix } from "../themematrix.js";
+import { auditDeckFit, auditThemes, fitTargets, setValueAt, valueAt } from "../v2-fit.js";
+import { REFERENCE_TYPES } from "./team.js";
 
 export function parseFloorProblems(problems) {
   const re = /^slide (\d+) \(([^)]+)\): (.+?) would need [\d.]+pt — floor \d+pt/;
@@ -63,10 +63,6 @@ async function metaFor(type) {
   return meta;
 }
 
-export function readArray(slide, path) {
-  return path.split(".").reduce((o, k) => o?.[k], slide);
-}
-
 export function walkStrings(slide, path) {
   const segs = path.split(".");
   let nodes = [{ val: slide, path: [] }];
@@ -104,87 +100,116 @@ export function walkStrings(slide, path) {
     }));
 }
 
-export function shortenString(s) {
-  const t = String(s).trim();
-  if (t.length <= 40 || !t.includes(" ")) return null;
-  const target = Math.max(40, Math.ceil(t.length * 0.72));
-  const cut = t.slice(0, target);
-  const sent = Math.max(
-    cut.lastIndexOf(". "),
-    cut.lastIndexOf("? "),
-    cut.lastIndexOf("! "),
-    cut.lastIndexOf("; "),
-  );
-  if (sent < 32) return null; // no sentence end reachable — do not cut mid-sentence
-  const kept = t.slice(0, sent + 1).trimEnd().replace(/[.,;:—–]+$/, "");
-  if (kept.length >= t.length) return null;
-  return `${kept}…`;
+// The longest run of whole sentences within `target` characters; if even the
+// first is longer, the shortest cut there is. Null when the text is one
+// sentence: half a sentence is worse than a line too many.
+export function shortenTo(text, target) {
+  const t = String(text).trim();
+  if (t.length <= target) return null;
+  // A stop after a short word is usually an abbreviation ("vs. ", "e.g. ").
+  const ends = [...t.matchAll(/[\p{L}\p{N}%)"\u201d]{3,}[.!?]["\u201d)]?(?=\s+["\u201c(]?[\p{Lu}\p{N}])/gu)]
+    .map((m) => m.index + m[0].length);
+  const end = ends.filter((e) => e <= target).at(-1) ?? ends[0];
+  return end ? t.slice(0, end) : null;
 }
 
-export async function trimSlide(slide) {
-  const { arrays, strings } = await metaFor(slide.type);
+// The last resort for text past the editor's hard cap, which would refuse
+// the whole deck: whole words, marked as cut.
+export function cutToWords(text, max) {
+  const t = String(text).trim();
+  if (t.length <= max) return null;
+  const room = t.slice(0, max - 1);
+  const words = /[\s.,;:]/.test(t[max - 1]) ? room : room.replace(/\s+\S*$/, "");
+  return `${words.replace(/[\s.,;:\u2014\u2013-]+$/, "")}\u2026`;
+}
 
-  const droppable = arrays
-    .map((a) => ({ ...a, arr: readArray(slide, a.path) }))
-    .filter((a) => Array.isArray(a.arr) && a.arr.length > a.minItems)
-    .sort((x, y) => (y.arr.length - y.minItems) - (x.arr.length - x.minItems));
-  if (droppable.length) {
-    const out = structuredClone(slide);
-    readArray(out, droppable[0].path).pop();
-    return out;
-  }
+// The list a field sits in, innermost first: "phases[0].items[2].body" is
+// in phases[0].items, then phases.
+function listsAround(at) {
+  return [...at.matchAll(/\[\d+\]/g)].map((m) => at.slice(0, m.index)).reverse();
+}
 
-  for (const skipHeadline of [true, false]) {
-    const candidates = [];
-    for (const path of strings) {
-      if (skipHeadline && (path === "headline" || path === "standfirst")) continue;
-      for (const w of walkStrings(slide, path)) {
-        if (w.value.length > 40 && w.value.includes(" ")) candidates.push({ ...w, path });
-      }
-    }
-    if (!candidates.length) continue;
-    candidates.sort((a, b) => b.value.length - a.value.length);
-    const best = candidates[0];
-    const next = shortenString(best.value);
-    if (!next) continue;
+// Without its last item, the list that overflows; null when it is at its
+// minimum or other parts of the slide point into it by id.
+async function dropFrom(slide, at) {
+  const { arrays } = await metaFor(slide.type);
+  for (const list of listsAround(at)) {
+    const meta = arrays.find((a) => a.path === list.replace(/\[\d+\]/g, "[]"));
+    const items = valueAt(slide, list);
+    if (!meta || !Array.isArray(items) || items.length <= Math.max(1, meta.minItems)) continue;
+    if (items.some((item) => item?.id !== undefined)) return null;
     const out = structuredClone(slide);
-    for (const w of walkStrings(out, best.path)) {
-      if (w.value === best.value) { w.set(next); return out; }
-    }
+    const [removed] = valueAt(out, list).splice(-1);
+    return { slide: out, path: `${list}[${items.length - 1}]`, removed };
   }
   return null;
 }
 
-export async function trimDeckToFit({ deck, themeName, deckDir, maxRounds = 24, signal, everyTheme = true, onlySlides = null }) {
+// One round on one slide: every field the audit names is brought to its
+// target where a sentence ends; only if none can be, and the deck's own
+// theme is what overflows, the overflowing list gives up its last item.
+export async function trimSlide(slide, fields, { themeName = null } = {}) {
+  const out = structuredClone(slide);
+  const cuts = [];
+  const reference = REFERENCE_TYPES.has(slide.type);
+  for (const [at, t] of fields) {
+    const text = valueAt(out, at);
+    if (typeof text !== "string") continue;
+    const hard = t.kinds.has("intent-cap");
+    // A shortened citation is a wrong citation.
+    if (reference && !hard) continue;
+    let next = shortenTo(text, t.target);
+    if (hard && (!next || next.length > t.target)) next = cutToWords(text, t.target);
+    if (!next || !setValueAt(out, at, next)) continue;
+    cuts.push({ path: at, action: "shortened", before: text, after: next });
+  }
+  if (cuts.length) return { slide: out, cuts };
+  if (reference) return null;
+  for (const [at, t] of fields) {
+    if (!t.themes.has(themeName)) continue;
+    if (!t.kinds.has("floor-hit") && !t.kinds.has("table-cell-overflow")) continue;
+    const dropped = await dropFrom(slide, at);
+    if (dropped) return { slide: dropped.slide, cuts: [{ path: dropped.path, action: "dropped", before: dropped.removed }] };
+  }
+  return null;
+}
+
+/**
+ * Brings a generated deck's text to what the V2 editor can seat, without a
+ * model: what the field-length pass left over. `trimmed` lists every cut
+ * with the text it removed. A slide that cannot be cut honestly is left, and
+ * `problems` names it; the editor opens it with a fit warning.
+ */
+export async function trimDeckToFit({ deck, themeName, maxRounds = 24, signal, onlySlides = null, audit = auditDeckFit }) {
   const scope = Array.isArray(onlySlides) && onlySlides.length ? new Set(onlySlides) : null;
+  const themes = auditThemes(themeName);
   let cur = structuredClone(deck);
   const trimmed = [];
-  let audit = { problems: [] };
+  let left = new Map();
 
-  for (let round = 0; round < maxRounds; round++) {
-    audit = await render({ deck: cur, themeName, deckDir, write: false, signal });
-    const sweepProblems = everyTheme
-      ? (await themeMatrix({ deck: cur, deckDir })).runs.flatMap((r) => r.problems.map((p) => p.raw))
-      : [];
-    let overfull = parseFloorProblems([...audit.problems, ...sweepProblems]);
-    if (scope) overfull = new Map([...overfull].filter(([idx]) => scope.has(idx)));
-    if (!overfull.size) return { deck: cur, trimmed, converged: true, problems: audit.problems };
-
-    let changed = false;
-    for (const [idx] of overfull) {
-      const t = await trimSlide(cur.slides[idx]);
-      if (t) {
-        cur.slides[idx] = t;
-        changed = true;
-        trimmed.push({ index: idx, type: cur.slides[idx].type });
-      }
+  for (let round = 0; ; round++) {
+    signal?.throwIfAborted?.();
+    let report;
+    try { report = await audit(cur, { themes }); } catch (err) {
+      return { deck: cur, trimmed, converged: false, problems: [`V2 fit audit failed (${String(err.message).slice(0, 90)})`] };
     }
-    if (!changed) return { deck: cur, trimmed, converged: false, problems: audit.problems };
-
-    const { ok } = await validateDeck(cur);
-    if (!ok) return { deck: cur, trimmed, converged: false, problems: audit.problems };
+    left = new Map([...fitTargets(report)].filter(([i]) => !scope || scope.has(i)));
+    if (!left.size || round >= maxRounds) break;
+    const next = structuredClone(cur);
+    const cuts = [];
+    for (const [index, fields] of left) {
+      const t = await trimSlide(next.slides[index], fields, { themeName });
+      if (!t) continue;
+      next.slides[index] = t.slide;
+      for (const c of t.cuts) cuts.push({ index, type: t.slide.type, ...c });
+    }
+    if (!cuts.length) break;
+    if (!(await validateDeck(next)).ok && (await validateDeck(cur)).ok) break;
+    cur = next;
+    trimmed.push(...cuts);
   }
 
-  audit = await render({ deck: cur, themeName, deckDir, write: false, signal });
-  return { deck: cur, trimmed, converged: audit.problems.length === 0, problems: audit.problems };
+  const problems = [...left].flatMap(([index, fields]) => [...fields].map(([at, t]) =>
+    `slide ${index + 1} (${cur.slides[index].type}): ${at} is ${t.length} characters, about ${t.target} fit${t.themes.size ? ` (${[...t.themes].join(", ")})` : ""}`));
+  return { deck: cur, trimmed, converged: !left.size, problems };
 }
