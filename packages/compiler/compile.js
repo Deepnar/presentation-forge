@@ -404,15 +404,12 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
       el.dataCustomized = true;
       el.provenance = "human";
     }
-    // Layer decisions survive regeneration: draw order (z is the
-    // rank both projections sort by — carried on exact-id matches,
-    // so a human reorder is never silently unstacked), user locks
-    // and visibility (carried on any lineage match: they attach to
+    // Layer decisions survive regeneration: draw order (below), user
+    // locks and visibility (carried on any lineage match: they attach to
     // the content, not the geometry). The compiler never emits
     // hidden, so any defined value is human-made; system chrome
     // re-locks itself from the fresh compile.
     if (p) {
-      if (el.id === p.id && typeof p.z === "number" && Number.isFinite(p.z)) el.z = p.z;
       if (p.locked === true && (p.provenance !== "compiler" || p.semanticRef !== undefined)) {
         el.locked = true;
         if (el.provenance === "compiler") el.provenance = "human";
@@ -437,21 +434,23 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
       el.provenance = "human";
     }
   }
-  // Draw order follows the human arrangement on customized slides:
-  // shared ids take the previous relative sequence (fresh-only ids
-  // keep fresh relative order at the end), so a human reorder is
-  // never silently unstacked. Managed slides keep the compiler
-  // sequence; content-only or lock-only edits leave identical
-  // sequences, making this a no-op for them. z ranks were carried
-  // per element above, so both projections agree either way.
-  if (prev.layoutState === "customized") {
-    const shared = new Set(fresh.elements.map((e) => e.id));
-    const rank = new Map(prev.elements.map((e) => e.id).filter((id) => shared.has(id)).map((id, i) => [id, i]));
-    fresh.elements.sort((a, b) => {
-      const ra = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER;
-      const rb = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER;
-      return ra - rb;
-    });
+  // Draw order follows the person's, but only once they have changed it: a
+  // reorder ranks every element 0, 1, 2…, while the compiler steps by ten.
+  // Carrying an unchanged order onto another arrangement put a new card on
+  // top of the text it holds. Under a changed one, an element that is new
+  // here goes right below whatever the compiler draws after it.
+  const freshIdsNow = new Set(fresh.elements.map((e) => e.id));
+  const sharedPrev = prev.elements.filter((e) => freshIdsNow.has(e.id));
+  if (prev.layoutState === "customized" && sharedPrev.some((e) => Number.isFinite(e.z) && e.z % 10 !== 0)) {
+    const byId = new Map(fresh.elements.map((e) => [e.id, e]));
+    const order = [...sharedPrev].sort((x, y) => (x.z ?? 0) - (y.z ?? 0)).map((e) => e.id);
+    for (let i = fresh.elements.length - 1; i >= 0; i--) {
+      const { id } = fresh.elements[i];
+      if (order.includes(id)) continue;
+      const above = fresh.elements[i + 1];
+      order.splice(above ? order.indexOf(above.id) : order.length, 0, id);
+    }
+    fresh.elements = order.map((id, z) => Object.assign(byId.get(id), { z }));
   }
   const suppressed = new Set((prev.suppressed ?? []).map((t) => t.id));
   if (suppressed.size > 0) {
