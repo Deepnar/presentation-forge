@@ -1,4 +1,4 @@
-import { getDb } from "./db.js";
+import { atomically, getDb } from "./db.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export const DEFAULT_BYOK_DAILY_TOKENS = 180_000;
@@ -83,8 +83,7 @@ export function reserveByokCall({ userId, provider, tokens, now = Date.now() }) 
   if (!userId) return null;
   const amount = Math.max(1, Math.ceil(Number(tokens) || 0));
   const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  return atomically(db, () => {
     const limit = byokBudgetFor(userId);
     const since = now - BYOK_WINDOW_MS;
     const used = Number(db.prepare(
@@ -92,12 +91,8 @@ export function reserveByokCall({ userId, provider, tokens, now = Date.now() }) 
     ).get(userId, since)?.tokens) || 0;
     if (used + amount > limit) throw new ByokBudgetError({ used, limit, requested: amount });
     const result = insertByokEvent(db, { userId, provider, tokens: amount, now });
-    db.exec("COMMIT");
     return { eventId: Number(result.lastInsertRowid), reserved: amount };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  });
 }
 
 function insertByokEvent(db, { userId, provider, tokens, now }) {
@@ -128,8 +123,7 @@ export function startByokRun({ userId, provider, estimate, allowOverrun = false,
   if (!userId) return null;
   const amount = Math.max(1, Math.ceil(Number(estimate) || 0));
   const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  return atomically(db, () => {
     const limit = byokBudgetFor(userId);
     const since = now - BYOK_WINDOW_MS;
     const used = Number(db.prepare(
@@ -139,7 +133,6 @@ export function startByokRun({ userId, provider, estimate, allowOverrun = false,
       throw new ByokBudgetError({ used, limit, requested: amount });
     }
     const result = insertByokEvent(db, { userId, provider, tokens: amount, now });
-    db.exec("COMMIT");
     return {
       eventId: Number(result.lastInsertRowid),
       userId,
@@ -148,10 +141,7 @@ export function startByokRun({ userId, provider, estimate, allowOverrun = false,
       actual: 0,
       reported: false,
     };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  });
 }
 
 export function reportByokRunUsage(run, tokens) {

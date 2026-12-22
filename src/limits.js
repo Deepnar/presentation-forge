@@ -1,4 +1,4 @@
-import { getDb } from "./db.js";
+import { atomically, getDb } from "./db.js";
 import { settingValue } from "./runtime.js";
 import { AUTO_PROVIDER } from "./autoid.js";
 
@@ -175,19 +175,14 @@ export function checkAutoLimits({ userId, provider = AUTO_PROVIDER, upcomingSlid
 
 export function reserveAuto({ userId, provider = AUTO_PROVIDER, upcomingSlides = 0, upcomingTokens = 0, plan = null }) {
   const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  return atomically(db, () => {
     const chk = checkAutoLimits({ userId, provider, upcomingSlides, upcomingTokens, plan });
     let eventId = null;
     if (chk.allowed) {
       eventId = recordAutoEvent({ userId, slides: upcomingSlides, tokens: upcomingTokens, provider });
     }
-    db.exec("COMMIT");
     return { ...chk, eventId };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  });
 }
 
 export function usageByUser({ provider = AUTO_PROVIDER } = {}) {

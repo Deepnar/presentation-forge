@@ -10,11 +10,12 @@ import { caps } from './v2-provider-fixture.js';
 
 export async function until(read, predicate, timeout = 5000) {
   const end = performance.now() + timeout;
+  let value;
   while (performance.now() < end) {
-    const value = await read(); if (predicate(value)) return value;
+    value = await read(); if (predicate(value)) return value;
     await new Promise(resolve => setTimeout(resolve, 10));
   }
-  throw new Error('Fixture state did not complete.');
+  throw new Error(`Fixture state did not complete; last seen ${value?.state ?? 'nothing'}, ${value?.code ?? 'no code'}.`);
 }
 export async function wakeScenario(t, options = {}) {
   const baseCleanup = [], hosts = [], apiStops = [];
