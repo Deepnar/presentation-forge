@@ -485,3 +485,17 @@ test("a slide's purpose does not carry the letters of the brief's parts", async 
   assert.equal(withoutLetters("Address part D of the brief \u2014 the single best first step."), "The single best first step.");
   for (const kept of ["Show the part a city plays in cooling.", "Vitamin B matters in part because of heat."]) assert.equal(withoutLetters(kept), kept);
 });
+
+test("a subtitle over its cap costs a clause, never the deck", async () => {
+  const { generateDeck, endsWithin } = await import("../src/ai/generate.js");
+  const long = "A comprehensive analysis of renewable energy growth from 2016 to 2023, covering capacity trends, policy frameworks, and the future outlook across all major technologies.";
+  assert.equal(endsWithin(long, 140), "A comprehensive analysis of renewable energy growth from 2016 to 2023, covering capacity trends, policy frameworks");
+  assert.equal(endsWithin("Short.", 140), "Short.");
+  const plan = { title: "D", subtitle: long, sections: ["S"], slides: [{ type: "title", purpose: "Open.", section: 0 }, { type: "bullets", purpose: "Sales.", section: 0 }] };
+  const r = await generateDeck({ brief: "", plan, research: "", chat: async ({ schema }) => {
+    const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
+    return { data: { ops: [{ op: "append_slide", slide: type === "title" ? { type, headline: "D" } : { type, headline: "Sales", bullets: ["One.", "Two.", "Three.", "Four."] } }] } };
+  } });
+  assert.deepEqual(r.deck.slides.map((s) => s.type), ["title", "bullets"]);
+  assert.ok(r.deck.subtitle.length <= 140);
+});
