@@ -52,6 +52,18 @@ test("sanitize drops title-less, focus-less and duplicate parts", () => {
   assert.deepEqual(out.map((s) => s.title), ["Cells", "Costs"]);
 });
 
+test("a split short of the team is asked for again, with what it had", async () => {
+  const asked = [];
+  const parts = (n) => Array.from({ length: n }, (_, i) => ({ title: `Part ${i + 1}`, focus: "What it must show." }));
+  const { subtopics } = await planSubtopics({ brief: "Tea", identity: identityWith(["A", "B", "C"]), count: 3, chat: async ({ messages }) => {
+    asked.push(messages);
+    return { data: { subtopics: parts(asked.length === 1 ? 2 : 3) } };
+  } });
+  assert.equal(subtopics.length, 3);
+  assert.match(asked[0][0].content, /exactly 3 parts/);
+  assert.match(asked[1][1].content, /had 2 parts \(Part 1, Part 2\)\. Give all 3/);
+});
+
 test("owners are contiguous shares — one member may own several parts", () => {
   assert.deepEqual(ownersFor([1, 2, 3, 4, 5, 6], ["A", "B", "C"]), ["A", "A", "B", "B", "C", "C"]);
   assert.deepEqual(ownersFor([1, 2, 3], ["A", "B", "C"]), ["A", "B", "C"]);
