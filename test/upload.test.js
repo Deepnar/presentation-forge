@@ -51,6 +51,12 @@ test("ingestUpload rejects a document beyond the word cap", async () => {
   await assert.rejects(ingestUpload(Buffer.from(text), { name: "long.md" }), /too long/);
 });
 
+test("a document with almost no text is refused as a source, saying what to do", () => {
+  assert.throws(() => upload.requireSource({ text: "x", words: 1, ext: "pdf" }), /only 1 word could be read from it\. A scanned PDF/);
+  assert.throws(() => upload.requireSource({ text: "a b", words: 2, ext: "docx" }), /it holds only 2 words, too little/);
+  assert.equal(upload.requireSource({ words: 40, ext: "md" }).words, 40);
+});
+
 test("stage + resolve a briefing document round-trips", async () => {
   const staged = await stageUpload({ text: "# Only this file\n\n42 MW of pumping.", name: "brief.docx", ext: "docx", words: 7 });
   assert.ok(staged.token.startsWith("up-"));

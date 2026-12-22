@@ -92,6 +92,19 @@ export async function ingestUpload(buf, { name = "", ext = "" } = {}) {
   return { text: trimmed, name: name || `upload.${e}`, ext: e, words };
 }
 
+const MIN_SOURCE_WORDS = 40;
+
+// A document chosen as the only source has to hold one. A scan, a slide of
+// pictures or a broken file reads as a word or two, and a deck written from
+// that is invented from its title.
+export function requireSource(ingested) {
+  if (ingested.words >= MIN_SOURCE_WORDS) return ingested;
+  const count = `${ingested.words} word${ingested.words === 1 ? "" : "s"}`;
+  throw new Error(ingested.ext === "pdf"
+    ? `only ${count} could be read from it. A scanned PDF has no text to read: use one whose text you can select, or a Word file`
+    : `it holds only ${count}, too little to make a presentation from`);
+}
+
 export async function stageUpload({ text, name, ext, words }) {
   await mkdir(uploadStageDir(), { recursive: true });
   await sweepStagedUploads();

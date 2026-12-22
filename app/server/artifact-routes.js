@@ -10,7 +10,7 @@ import { renderReport, validateReport, donorStatus, donorDirForDeck } from "../.
 import { DECKS } from "../../src/paths.js";
 import { sweepDensity, convertSlideType, insertDeckSlide, reportUnavailable } from "../../src/ai/pipeline.js";
 import { generateScript } from "../../src/ai/script.js";
-import { ingestUpload, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT } from "../../src/ai/upload.js";
+import { ingestUpload, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT, requireSource } from "../../src/ai/upload.js";
 import { generateReport } from "../../src/ai/report.js";
 import { researchSummary } from "../../src/ai/research.js";
 import { loadIdentity } from "../../src/ai/identity.js";
@@ -139,7 +139,7 @@ app.post("/api/briefing/upload", (req, res, next) => {
     if (err) return fail(res, 413, `file too large — max ${Math.round(UPLOAD_MAX_BYTES / 1024 / 1024)} MB`);
     (async () => {
       try {
-        const ingested = await ingestUpload(req.body, { name, ext });
+        const ingested = requireSource(await ingestUpload(req.body, { name, ext }));
         const staged = await stageUpload(ingested);
         ok(res, { ...staged, preview: ingested.text.slice(0, 500) });
       } catch (err) {

@@ -2,7 +2,7 @@ import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
-import { ingestUpload } from "./upload.js";
+import { ingestUpload, requireSource } from "./upload.js";
 import { runChatTurn } from "./chat.js";
 import { generateReport } from "./report.js";
 import { generateScript } from "./script.js";
@@ -133,7 +133,7 @@ export async function runCli(argv = process.argv.slice(2)) {
 
   const uploadFromFile = async (p) => {
     const buf = await readFile(p);
-    const { text, name, ext, words } = await ingestUpload(buf, { name: path.basename(p) });
+    const { text, name, ext, words } = requireSource(await ingestUpload(buf, { name: path.basename(p) }));
     return { name, text, ext, words };
   };
 
