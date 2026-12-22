@@ -1091,7 +1091,11 @@ function comparisonScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[]
     rowDemands.push(row);
   }
   const rowsH = rowDemands.reduce((a, b) => a + b, 0) + gap * sideRows;
-  const supportDemands = support.map((b) => Math.max(MIN_SUPPORT, supportDemand(ctx, b, box.w)));
+  // A lone callout carries the verdict styling of this comparison: a rule
+  // above its text, which starts clear of it.
+  const ruled = (b: { kind: string }) => b.kind === "callout" && comp.takeawayTreatment !== "verdict" && !slide.takeaway;
+  const ruleGap = 0.16;
+  const supportDemands = support.map((b) => Math.max(MIN_SUPPORT, supportDemand(ctx, b, box.w)) + (ruled(b) ? ruleGap : 0));
   const supportH = supportDemands.reduce((a, b) => a + b, 0) + 0.1 * support.length;
   const available = bottom - y;
   let rowHs: number[];
@@ -1129,10 +1133,9 @@ function comparisonScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[]
   const supportHeights = supHs;
   support.forEach((block, i) => {
     const h = supportHeights[i];
-    if (block.kind === "callout" && comp.takeawayTreatment !== "verdict" && !slide.takeaway) {
-      // A lone callout carries the verdict styling of this comparison.
+    if (ruled(block)) {
       // Outcome and uncertainty treatments still apply orthogonally.
-      placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ);
+      placePrimary(ctx, els, block, { x: box.x, y: y + ruleGap, w: box.w, h: Math.max(0.2, h - ruleGap) }, takeZ);
       els.push(shapeEl(`${slide.id}:${block.id}:rule`, block.id,
         { x: box.x, y, w: box.w, h: 0.06 }, "rect", design.palette.accent.hex, takeZ()));
     } else {

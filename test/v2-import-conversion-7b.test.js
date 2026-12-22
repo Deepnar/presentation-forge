@@ -233,3 +233,24 @@ for (const type of specimenTypes) test(`${type} preserves every authored text fa
   walk(source); const authored = JSON.stringify(intent);
   for (const fact of facts) assert.ok(authored.includes(JSON.stringify(fact).slice(1, -1)), `lost ${type} fact: ${fact}`);
 });
+
+test("a slide the generator failed to write opens as an unwritten slide and keeps the rest editable", async () => {
+  const { placeholderFor } = await import("../src/ai/generate.js");
+  const { UNWRITTEN_SLIDE } = await import("../src/projects/legacy-conversion.js");
+  const { purpose, ...slide } = placeholderFor({ type: "chart", purpose: "Compare the three kinds of bearing." });
+  const { intent, dropped } = await convertGeneratedDeck(deck([{ ...slide, purpose }, bullets]));
+  const text = JSON.stringify(intent.slides.at(-2));
+  assert.ok(text.includes(UNWRITTEN_SLIDE)); assert.ok(!text.includes("Details in the full briefing"));
+  assert.match(intent.slides.at(-2).speakerNotes, /Compare the three kinds of bearing/);
+  assert.ok(JSON.stringify(intent.slides.at(-1)).includes("Second claim"));
+  assert.ok(dropped.some(({ reason }) => /never written/.test(reason)));
+});
+
+test("a comparison's verdict starts clear of the rule above it", async () => {
+  const { compileSceneDeck } = await import("../src/v2-compile.js");
+  const { intent } = await convertGeneratedDeck(deck([{ type: "compare", headline: "Options", left: { title: "A", body: "First" }, right: { title: "B", body: "Second" }, verdict: "Choose A." }]));
+  const { scenes } = await compileSceneDeck({ intent, theme: "warm-humanist" });
+  const els = scenes.at(-1).elements, rule = els.find(el => el.id.endsWith(":rule"));
+  const verdict = els.find(el => el.id === rule.id.replace(/:rule$/, ":content"));
+  assert.ok(verdict.y >= rule.y + rule.h + 0.05, `${verdict.y} under ${rule.y}`);
+});

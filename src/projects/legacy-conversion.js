@@ -541,6 +541,8 @@ export function titleCredits(identity) {
   ].filter(Boolean);
 }
 
+export const UNWRITTEN_SLIDE = "This slide has not been written yet. Write it here, or ask the Assistant to rewrite it.";
+
 export async function convertGeneratedDeck(deck, { identity = null } = {}) {
   try { if (JSON.stringify(deck).length > 2 * 1024 * 1024) throw new Error(); }
   catch { throw importError("invalid-source", "source is cyclic, too deep or exceeds the import bound"); }
@@ -557,8 +559,17 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
   const structural = validation.structural.filter(message => !untitled(message));
   if (structural.length) throw importError("invalid-source", "source deck is invalid", structural);
   if (!deck.title.trim() || deck.slides.length > 60) throw importError("invalid-source", "source needs a title and 1..60 slides");
-  if (placeholderSlides(deck).length) throw importError("invalid-source", "source contains incomplete placeholder slides");
   const details = [], dropped = [], cites = [];
+  // One slide the model failed to write must not keep the others out of the
+  // editor. It opens saying it is unwritten, with its brief in the notes, for
+  // the owner to write or have rewritten.
+  const unwritten = new Set(placeholderSlides(deck).map(({ index }) => index));
+  deck = { ...deck, slides: deck.slides.map((slide, index) => {
+    if (!unwritten.has(index)) return slide;
+    dropped.push({ path: `slides[${index}]`, reason: "the slide was never written, so it opens as an unwritten slide" });
+    return { type: "bullets", headline: slide.headline, ...(slide.section === undefined ? {} : { section: slide.section }),
+      bullets: [UNWRITTEN_SLIDE], ...(slide.purpose ? { notes: `This slide was meant to cover: ${slide.purpose}` } : {}) };
+  }) };
   const refuse = (path, reason) => details.push({ path, reason });
   deck = { ...deck, slides: deck.slides.map((source, index) => stripUndeclared(source, slideSchema(source.type), `slides[${index}]`, dropped, RULES[source.type]?.fields ?? null)) };
   const keys = (record, allowed, path) => {
