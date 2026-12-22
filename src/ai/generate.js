@@ -526,6 +526,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   slides = spareLists(seatIllustratedBeats(withFigures(slides, research)));
   plan.slides = slides;
   plan.title = tidyTitle(plan.title);
+  plan = withinFrame(plan, schema);
   if (owners?.length) plan.owners = [...owners];
 
   return {
@@ -796,6 +797,27 @@ async function appendedSlide(ops, spec) {
   return [{ op: "append_slide", slide: (await cutToCaps(slide)).slide }];
 }
 
+/** A line brought under its cap where it can stop: after a clause, or failing that a word. */
+export function endsWithin(text, cap) {
+  const line = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (line.length <= cap) return line;
+  const head = line.slice(0, cap + 1);
+  const clause = Math.max(...[". ", ", ", "; ", ": ", " \u2014 ", " \u2013 "].map((stop) => head.lastIndexOf(stop)));
+  return tidyTitle(clause >= cap * 0.4 ? head.slice(0, clause) : head.slice(0, head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : cap));
+}
+
+// The deck's own lines are part of every slide's check: a subtitle one word
+// over its cap had all thirteen slides of a deck refused, and the deck lost.
+function withinFrame(plan, schema) {
+  const { title, subtitle, sections } = schema.properties;
+  return {
+    ...plan,
+    ...(plan.title ? { title: endsWithin(plan.title, title.maxLength ?? 90) } : {}),
+    ...(plan.subtitle ? { subtitle: endsWithin(plan.subtitle, subtitle.maxLength ?? 140) } : {}),
+    ...(plan.sections ? { sections: plan.sections.map((s) => endsWithin(s, sections.items?.maxLength ?? 60)) } : {}),
+  };
+}
+
 async function sanitizePlan(plan, types) {
   const slides = (plan.slides ?? [])
     .filter((s) => s?.purpose)
@@ -807,7 +829,7 @@ async function sanitizePlan(plan, types) {
   if (slides.length && slides[0].type !== "title") {
     slides.unshift({ type: "title", purpose: "Open the deck.", section: 0 });
   }
-  return { ...plan, slides };
+  return withinFrame({ ...plan, slides }, await deckSchema());
 }
 
 // An outline sometimes numbers more sections than it names. Each missing name
@@ -859,6 +881,11 @@ export async function generateDeck({
     sections: plan.sections ?? [],
     slides: [],
   };
+
+  // Anything else wrong with the deck itself is said now, not after every
+  // slide has been written and refused for it.
+  const frame = await validateDeck({ ...deck, slides: [{ type: "title", headline: "Title" }] });
+  if (!baseDeck && !frame.ok) return { ok: false, errors: frame.errors, plan, deck: null };
 
   let skipped = [];
 
