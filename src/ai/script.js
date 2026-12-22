@@ -61,7 +61,7 @@ function writerSystem() {
     "- Never read the slide verbatim and never say 'this slide shows...' or a slide's",
     "  number. Return only what is said to the room: no word count, no note to whoever",
     "  asked for the script.",
-    "- Bridge the bullets to the deck's argument: the 'so what' the slide implies",
+    "- Bridge the bullets to the deck's argument: why it matters, which the slide implies",
     "  but does not state, and how this slide connects to the one before and after.",
     "- Use the RESEARCH NOTES to fill the gaps the slide leaves — where the slide",
     "  says a result, the script says what made it, and the figures come from the",
@@ -103,7 +103,6 @@ export async function writeSlideScript({
         content: [
           `DECK: ${deck.title ?? plan.title ?? "(untitled)"}`,
           sectionsNote ? `SECTIONS: ${sectionsNote}` : "",
-          `THIS SLIDE is number ${index + 1} in the deck.`,
           presenter ? `Presented by: ${presenter}. Write in their voice — what THEY say aloud.` : "",
           sectionName ? `It opens part "${sectionName}".` : "",
           `Its type is "${slide.type}".`,
