@@ -8,7 +8,7 @@ Presentation Forge turns a topic or the user's own material into a themed,
 editable deck — and the report and speaker script that go with it — for
 academic submissions. Node 24, ESM. One core drives three surfaces: a CLI
 (`src/ai/pipeline.js`), an Express API (`app/server/`) and a Vite/React UI
-(`app/web/`). The active program is V2 on branch `v2`: a project is the
+(`app/web/`). V2, merged on 2026-12-22, is the product: a project is the
 workspace, the editor is where a deck lives, and the legacy deck pipeline
 still generates and feeds it.
 
@@ -206,8 +206,10 @@ session. Other docs link to roadmap entries rather than restating them:
 
 ## Commits
 
-Follow the global `git-workflow` skill. Push to `origin/v2`; never to `main` by
-habit.
+Follow the global `git-workflow` skill. `main` is home, public, and what people
+download, so it must always work: small finished changes go straight to it. A
+large or risky job gets its own short branch and a pull request, merged when
+CI passes. The old `v2` branch is retired; do not push to it.
 
 ```
 <type>: <concise description>

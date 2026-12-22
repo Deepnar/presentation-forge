@@ -1,6 +1,7 @@
 # Handoff — 2026-12-22
 
-Branch `v2`, pushed to `origin/v2`; never merged to `main` without the owner.
+V2 was merged into `main` on 2026-12-22 (roadmap M1). Work on `main`; a large
+job gets a short branch and a pull request. The `v2` branch is retired.
 Work follows the **Finish line** at the top of
 [ROADMAP.md](ROADMAP.md#finish-line). Earlier handoffs are in Git history.
 
@@ -28,14 +29,12 @@ until the internals are done.
 Items 1 and 2 are done but for one more real report (roadmap R1, *Run 3*,
 lists what is open). The next session:
 
-1. **If the owner says merge:** the three checks in roadmap **M1** (full test
-   run in a quiet window, Docker image build, click-through), then a
-   fast-forward of `main`. Offer this first; it is best done before item 3.
-2. One whole real run on the current code: outline, deck, then its report
+1. One whole real run on the current code: outline, deck, then its report
    (about 45 calls), read as pages. No deck has been written from the new
    outlines yet, and the bridges project keeps invented sources from before
    the citation fix. `out/openrouter/r3-decks` holds research to start from.
-3. Item 3, **one home for a deck**.
+2. Item 3, **one home for a deck**, on its own branch: it deletes the old deck
+   page.
 
 ## Running the model
 
