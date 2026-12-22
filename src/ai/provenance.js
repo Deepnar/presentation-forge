@@ -44,6 +44,8 @@ function strictGrounded(claim, text) {
   return (norm.match(re) ?? []).length;
 }
 
+const SOURCES_PER_SLIDE = 3;
+
 export function slideSourceUse(slide, pages, section = null) {
   const claims = slideClaims(slide);
   if (!claims.length || !pages?.length) return [];
@@ -63,7 +65,13 @@ export function slideSourceUse(slide, pages, section = null) {
     }
     if (hits >= 2) use.push(i);
   }
-  return use;
+  if (use.length <= SOURCES_PER_SLIDE) return use;
+  // Every page on a topic carries its common figures (a year, a round
+  // number), so with many pages all of them "support" every slide. What marks
+  // a slide's source is the claim few pages carry.
+  const carriers = new Map(claims.map((c) => [c, pages.filter((p) => strictGrounded(c, p?.text ?? "")).length]));
+  const weight = (i) => claims.reduce((sum, c) => sum + (strictGrounded(c, pages[i].text) ? (hasUnit(c) ? 2 : 1) / carriers.get(c) : 0), 0);
+  return use.map((i) => ({ i, w: weight(i) })).sort((a, b) => b.w - a.w || a.i - b.i).slice(0, SOURCES_PER_SLIDE).map((x) => x.i).sort((a, b) => a - b);
 }
 
 export function mapDeckSources(deck, pages) {

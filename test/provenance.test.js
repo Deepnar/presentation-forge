@@ -122,3 +122,13 @@ test("tagged pages only link slides of their own part", () => {
   assert.deepEqual(slideSourceUse(slide, pages, 0), [0, 2]);
   assert.deepEqual(slideSourceUse(slide, pages, null), [0, 1, 2], "without a section every page is tested");
 });
+
+test("with many pages on one topic, a slide names the few that carry what it says", () => {
+  const common = "In 2025 the market grew and by 2030 it will grow again.";
+  const pages = [...Array(8)].map((_, i) => ({ url: `https://s${i}.test`, text: common }));
+  pages[5].text += " Cells reach 412 Wh/kg.";
+  const slide = { type: "bullets", headline: "Range in 2025", bullets: ["By 2030 cells reach 412 Wh/kg."] };
+  const use = slideSourceUse(slide, pages);
+  assert.equal(use.length, 3);
+  assert.ok(use.includes(5), `the page with the figure is one of them: ${use}`);
+});

@@ -54,6 +54,10 @@ function chartRefusal(slide, research) {
   if (scale && !String(research).toLowerCase().includes(scale[0].toLowerCase())) {
     return `the chart's scale ("${(chart.unit ?? scale[0]).slice(0, 40)}") is not in the RESEARCH NOTES: chart only figures the notes give, in their own unit`;
   }
+  // One axis measures one thing: kilometres beside minutes draws the smaller
+  // as nothing and compares what cannot be compared.
+  const units = new Set((chart.series ?? []).map((x) => /\(([^()]+)\)\s*$/.exec(x.name ?? "")?.[1]?.trim().toLowerCase()).filter(Boolean));
+  if (units.size > 1) return `the series are in different units (${[...units].join(", ")}): chart one measure, in one unit`;
   const known = numbersIn(research);
   // Zero is an absence, which notes seldom write as a figure.
   const values = (chart.series ?? []).flatMap((s) => s.values ?? []).filter((v) => typeof v === "number" && v !== 0);
