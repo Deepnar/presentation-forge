@@ -73,6 +73,11 @@ designed twice, and the old deck page is deleted, not restyled.
      from when the card is queued) and a font that did not load look the same
      on the card. Show the code in the test's failure first, then try a
      passing fault once more by itself (`app/web/src/lib/projectCovers.js`).
+     Two other browser tests failed once that day and passed on other runs:
+     the export dialog (waits lengthened) and "standalone uncited creation"
+     in `test/v2-project-copy-chrome-8j.test.js` (run 51128443876), where the
+     notice after a copy never came. Read all three as one question: a slow
+     runner, or something that is really lost when the page is slow.
 - *Front end, after it:*
   1. **one shape everywhere**: the rebuilt workspace is square-edged and
      every older screen is rounded cards and pills; one set of corners,
