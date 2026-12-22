@@ -39,9 +39,11 @@ lists what is open). The next session:
 2. Item 3, **one home for a deck**, on its own branch: it deletes the old deck
    page.
 
+Finish 1 before starting 2: the owner asked for leftovers first.
+
 Any team and any length now comes out even (roadmap R1, *Any team, any
-length*). One question there is the owner's: whether "10 slides" should count
-the title, closing and references, which are extra today.
+length*). "10 slides" means ten topic slides; the title, section and ending
+slides are extra (owner, 2026-12-22).
 
 ## Running the model
 
