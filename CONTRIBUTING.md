@@ -55,8 +55,8 @@ list, and update the architecture document when built behavior changes.
 
 Run the tests for what you changed and the code it directly touches; run the
 full suite before a merge to `main`. Browser suites share the Vite build output,
-so run them serially (`node --test --test-concurrency=1 test/*chrome*.test.js`)
-rather than alongside each other or a build. Screenshots they take land in
+so `npm test` runs them after the others, one at a time (`npm run test:core`,
+`npm run test:browser`); do not run them beside each other or a build. Screenshots they take land in
 `out/evidence/`, which is not committed.
 
 For presentation changes, render and inspect the result:
