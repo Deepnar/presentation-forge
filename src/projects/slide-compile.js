@@ -29,7 +29,8 @@ export async function compileSlide(binding, { slide, index, total, replaces = nu
   const { intent: stored } = await store.getProjectIntent({ owner: binding.owner ?? null, id: binding.id });
   const id = replaces ?? `a-${randomBytes(6).toString("hex")}`;
   // A block with nothing in it would draw as an empty card.
-  const said = slide.blocks.filter((b) => [b.text, b.value, ...(b.items ?? [])].some((v) => String(v ?? "").trim()));
+  const said = slide.blocks.filter((b) => ["table", "chart", "image"].includes(b.kind)
+    || [b.text, b.value, ...(b.items ?? [])].some((v) => String(v ?? "").trim()));
   if (!said.length) return null;
   const intentSlide = {
     id, purpose: slide.purpose ?? slide.title, title: slide.title,

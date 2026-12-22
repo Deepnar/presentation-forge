@@ -81,8 +81,8 @@ export default function ProjectReport({ projectId, revision, insertAt, onInsert 
         const r = api.projectReport(projectId, { depth, allowOverrun }, {
           status: (p) => setStatus(progressLabel(p) ?? "Writing…"),
           result: (out) => {
-            const skipped = out?.skipped?.length ?? 0;
-            setNotice(skipped ? `Written, without ${skipped} section${skipped > 1 ? "s" : ""} the model could not write.` : "Written.");
+            const missing = (out?.skipped ?? []).map((s) => s.section);
+            setNotice(missing.length ? `Written, but the model could not write: ${missing.join(", ")}. Write again to retry.` : "Written.");
           },
         });
         run.current = r;

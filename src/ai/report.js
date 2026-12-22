@@ -290,11 +290,30 @@ function proseWithin(node) {
     return parts.length ? parts.join(" ") : null;
   }
   if (node && typeof node === "object") {
-    for (const key of ["text", "paragraph", "content", "body"]) {
+    for (const key of ["text", "paragraph", "content", "body", "entry", "reference", "citation"]) {
       if (typeof node[key] === "string" && node[key].trim()) return node[key];
     }
   }
   return null;
+}
+
+// What a model sent, as the section it stands for, before the schema judges it:
+// models wrap each paragraph in an object ({"paragraph": "..."}), and a report
+// lost seven good sections of ten to that. Prose is only unwrapped, never
+// written: the schema echoed back as an answer has none, and stays refused.
+export function readSection(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+  const out = { ...data };
+  for (const key of ["paragraphs", "entries"]) {
+    if (typeof out[key] === "string" && out[key].trim()) out[key] = out[key].split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    if (Array.isArray(out[key])) out[key] = out[key].map((p) => (typeof p === "string" ? p : proseWithin(p))).filter((p) => p?.trim());
+  }
+  const cell = (c) => (typeof c === "number" || typeof c === "boolean" ? String(c) : c === null ? "" : c);
+  if (out.table === null) delete out.table;
+  else if (Array.isArray(out.table?.rows) && Array.isArray(out.table.header)) {
+    out.table = { ...out.table, header: out.table.header.map(cell), rows: out.table.rows.map((row) => (Array.isArray(row) ? row.map(cell) : row)) };
+  }
+  return out;
 }
 
 const LINK_LABELS =
@@ -397,7 +416,7 @@ const ACK_PROMPT =
   "You write the Acknowledgement of an academic report. A short, sincere paragraph " +
   "thanking the guide, the institution and the sources used. One or two paragraphs.";
 
-async function writeSection({ spec, plan, report, research, identity, depth, density, model, signal, chat }) {
+async function writeSection({ spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
 
   const outline = (plan ?? [])
@@ -482,6 +501,9 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
           outline ? `\nTHE OTHER SECTIONS AND WHAT THEY COVER\n${outline}` : "",
           written ? `\nALREADY WRITTEN — do not restate these\n${written}` : "",
           sectionResearch ? `\nRESEARCH NOTES\n${sectionResearch}` : "",
+          refused
+            ? `\nYour last answer could not be used (${refused}). Send the finished section itself, not a description of its format: "${isRefs ? "entries" : "paragraphs"}" is a list of plain strings, each one ${isRefs ? "a reference" : "a paragraph of prose"}.`
+            : "",
         ].filter(Boolean).join("\n"),
       },
     ],
@@ -536,20 +558,37 @@ export async function generateReport({
 
   for (const [i, spec] of planned.sections.entries()) {
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
-    try {
-      const data = await writeSection({
-        spec, plan: planned.sections, report, research, identity, depth, density, model, signal, chat,
-      });
-      const check = validateSection(spec.name, depth, data ?? {});
-      if (!check.ok) {
-        skipped.push({ section: spec.name, reason: check.errors.slice(0, 2).join("; ") });
-        continue;
+    const write = (refused) => writeSection({
+      spec, plan: planned.sections, report, research, identity, depth, density, model, signal, chat, refused,
+    });
+    let data = null, reason = "";
+    // Asked twice at most: the second time with what was wrong with the first.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        data = readSection(await write(reason));
+        const check = validateSection(spec.name, depth, data ?? {});
+        reason = check.ok ? "" : check.errors.slice(0, 3).join("; ");
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        data = null;
+        reason = err.message.slice(0, 120);
+        // Only an unreadable answer is worth asking again; the client has
+        // already retried everything else.
+        if (!/did not return JSON/.test(err.message)) break;
       }
-      sectionsData[spec.name] = data;
-      report.content[spec.name] = data;
-    } catch (err) {
-      skipped.push({ section: spec.name, reason: err.message.slice(0, 120) });
+      if (!reason) break;
     }
+    // Sound prose is not thrown away for the table beside it.
+    if (reason && data?.table) {
+      const { table, ...prose } = data;
+      if (validateSection(spec.name, depth, prose).ok) { data = prose; reason = ""; }
+    }
+    if (reason) {
+      skipped.push({ section: spec.name, reason });
+      continue;
+    }
+    sectionsData[spec.name] = data;
+    report.content[spec.name] = data;
   }
 
   const assembled = assembleReport({ ...planned, title }, sectionsData);
