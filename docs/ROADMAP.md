@@ -127,22 +127,28 @@ designed twice, and the old deck page is deleted, not restyled.
      keeping detached slides and touched slides the new deck dropped. A
      changed theme or appearance still refuses. Not yet: new cites are not
      added as project sources.
-   **[ ] M1 — Merge `v2` into `main` (proposed 2026-11-11; the owner said
-   not now — revisit when asked, not automatically after F1).** Everything on `v2` is additive: the legacy generator, deck
-   page and report flow are untouched, and the editor sits behind Open in
-   editor. Merging once F1 is done stops the branch drifting further from
-   `main` and lets F2 onward land as ordinary small PRs. Before merging: one
-   full test-suite run in a quiet window the owner picks, a Docker image build,
-   and a click-through of generate → editor → export and the legacy deck page.
-   Known before that run (2026-11-12): `test/v2-handoff-chrome-7b.test.js` has
-   two stale cases — "unsupported content refuses visibly" uses a slide with
-   speaker notes, which F1a made supported, and the long "completed chat …
-   exports" flow failed and has not been looked at since the editor changes.
-   Checked 2026-12-22, after the owner asked when it is safe: `main` has no
-   commit `v2` lacks, so it is a fast-forward with no conflicts, and nothing
-   deploys from `main` (it only runs CI). The three checks above are what is
-   missing, and none depends on the front end. Best done before *one home for
-   a deck* starts deleting the old deck page. Still the owner's word to merge.
+   **[x] M1 — Merge `v2` into `main`** (2026-12-22, on the owner's word,
+   as a fast-forward after pull request 3 passed CI). `main` is where work
+   happens now; a large job gets a short branch of its own.
+   Checked first: every test file, browser and PostgreSQL ones included; the
+   Docker image built, booted and rendering; a click-through of the workspace,
+   editing, saving, undo, presenting, export and the old deck page. The full
+   suite was not repeated locally after the fixes, only the files they
+   touched; CI ran it whole. Generating a new deck was not part of the
+   click-through (R1's open real run covers it).
+   57 commits from November carry a co-author line the working agreement
+   rules out. The owner chose to leave them: removing them means rewriting
+   published history.
+
+   > **Learned.** The run found one real fault, a token reservation that could
+   > undo a project save in progress (TRAPS, *One SQLite connection, two
+   > transactions*). The other failures were tests left behind by the editor:
+   > a toolbar that scrolls, drags that snap, a reworded message. Browser
+   > suites were only run when someone thought of them; CI now runs them on
+   > every pull request, on machines of their own, because beside the other
+   > tests on a small runner they starve and time out. A test that starts a
+   > lease before its worker has booted passes here and fails there.
+   > Not in CI yet: the PostgreSQL contracts, which skip without a server.
 
 3. **[~] F2 — The Assistant works for every account.** Done 2026-11-12 apart
    from a real-model check: `createAccountHostPolicy` resolves an `assistant`
@@ -547,6 +553,10 @@ designed twice, and the old deck page is deleted, not restyled.
       - **For the front end:** the slide is not fitted again when the side
         panel opens, so its right edge is cut off; the thumbnail strip does
         not follow the current slide; a hub's centre text touches its oval.
+      - **README, once the new look is in:** record two short clips again,
+        topic to outline and a deck in the editor, and retake the editor
+        picture. The September clips (`app-workflow`, `briefing-workflow`)
+        show the old app and were taken off the page; the files are kept.
     - **Then, on Nemotron 3.5 Lightning, locally:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.

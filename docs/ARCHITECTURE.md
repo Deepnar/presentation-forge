@@ -1404,7 +1404,7 @@ linked editor/persistence/workspace records supersede its original deferrals:
 commands, editing ownership, locked chrome, fitting and durable projects now
 exist. Do not interpret the seed slice's limitations as current missing work.
 
-On branch `v2`, beside the legacy pipeline and sharing none of its code
+Beside the legacy pipeline and sharing none of its code
 paths yet, `packages/` holds the first agent-native primitive:
 
 - `packages/model/` — `DeckIntent`/`SlideIntent`/`ContentBlock` (Layer A,
