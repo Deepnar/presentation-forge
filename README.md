@@ -1,11 +1,17 @@
-# Presentation Forge
-
 <p align="center">
-  <img src="app/web/public/logo.svg" width="80" height="80" alt="Presentation Forge logo" />
+  <img src="app/web/public/logo.svg" width="96" height="96" alt="" />
 </p>
 
 <p align="center">
-  <strong>A topic goes in. A themed deck and a graded report come out.</strong><br />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/name-dark.svg" />
+    <img src="docs/assets/name-light.svg" width="760" alt="Presentation Forge" />
+  </picture>
+</p>
+
+<h3 align="center">A topic goes in. A themed deck and a graded report come out.</h3>
+
+<p align="center">
   Local-first presentation and report generation for academic work.
 </p>
 
@@ -24,25 +30,12 @@
 | Sci-Fi HUD · 21 slides | Letterpress · 20 slides | Academic · 14 slides |
 | [PDF](published/mixed-mode-programming-presentation.pdf) · [PPTX](published/mixed-mode-programming-presentation.pptx) · [report](published/mixed-mode-programming-report.docx) · [script](published/mixed-mode-programming-script.md) | [PDF](published/first-impressions-presentation.pdf) · [PPTX](published/first-impressions-presentation.pptx) · [report](published/first-impressions-report.docx) · [script](published/first-impressions-script.md) | [PDF](published/perovskite-solar-cells-presentation.pdf) · [PPTX](published/perovskite-solar-cells-presentation.pptx) · [report](published/perovskite-solar-cells-report.docx) · [script](published/perovskite-solar-cells-script.md) |
 
-These are complete outputs from the current pipeline. Open a PDF in GitHub, or
-download the editable presentation, companion report and speaker script.
+These are complete outputs of earlier runs. Open a PDF in GitHub, or download
+the editable presentation, companion report and speaker script.
 
-| A real briefing session — topic → choices → optional thesis |
+| The editor: every generated deck opens here |
 |:---:|
-| <img src="app/gallery/landing/briefing-workflow.gif" width="720" alt="Presentation Forge accepting a presentation topic, asking for deck choices, and opening optional thesis and audience questions" /> |
-
-Captured from a fresh private Docker install. The session enters a real topic,
-chooses presentation settings, and opens the actual optional-detail questions.
-It stops before generation because no model was available; it does **not**
-pretend a deck was produced. [Download the MP4](app/gallery/landing/briefing-workflow.mp4).
-
-| A real local app session — project workspace → slide viewer |
-|:---:|
-| <img src="app/gallery/landing/app-workflow.gif" width="720" alt="Presentation Forge opening the public Green Hydrogen deck, then showing its editable first PowerPoint slide" /> |
-
-Captured from the local Docker bundle using the public Green Hydrogen deck in
-this repository. It shows opening and inspecting existing work, **not a
-fabricated live-generation run**. [Download the MP4](app/gallery/landing/app-workflow.mp4).
+| <img src="app/gallery/landing/editor.webp" width="720" alt="The slide editor with a 24-slide deck open: slide list on the left, a five-step slide in the middle, theme, files and report on the right" /> |
 
 ## Run it locally
 
@@ -83,8 +76,9 @@ sparse or malformed slides.
 Always inspect the rasterized preview before presenting or publishing a deck.
 In repository testing, `muse-spark-1.3-contributor` completed the API workflow
 but produced inconsistent deck quality, so it is supported as a transport target
-and is not used as the public quality baseline. The hosted Auto route remains the
-product baseline; local and BYOK results depend on the model selected.
+and is not used as the public quality baseline. Forge ships no model of its own:
+quality is judged on local models, currently Nemotron 3.5 Lightning 30B, with
+`qwen3.6:35b-a3b` as the fallback. Both need a capable GPU.
 
 ```bash
 # Optional install check; Node runs inside the container.
@@ -112,7 +106,9 @@ font sizes fails the moment content changes length. So it cannot express them:
 
 The model picks a semantic slide *type* and writes its content. It cannot supply
 a coordinate, a hex value, or a font name — those keys do not exist in the
-schema it is decoding against.
+schema it is decoding against. In the editor the same rule holds: a compiler
+turns content into exact, editable slide objects, and your edits to them survive
+when the deck is written again.
 
 Which is what makes this possible. **The same slide, same words, four themes:**
 
@@ -127,9 +123,8 @@ them ship. [Download the MP4](app/gallery/landing/theme-system.mp4).
 ## The pipeline
 
 ```text
-brief → research → outline → HUMAN GATE → content → validate → render → preview → critique
-         notes.md   plan.yaml              deck.yaml           .pptx     PNGs
-                                                               .docx
+brief → research → outline → HUMAN GATE → content → compile → editable project
+         notes.md   plan.yaml              deck.yaml             ↘ .pptx · report .docx · speaker script
 ```
 
 The gate is deliberate: nothing renders until a person has read the outline and
@@ -243,7 +238,7 @@ layer holds no presentation logic, because the pipeline has to run headless.
 
 ---
 
-## The editor (V2, branch `v2`)
+## The editor
 
 Every finished generation opens as a saved, editable **project** — the same
 scene the browser draws is what exports to native PowerPoint. In the editor:
@@ -292,7 +287,8 @@ None of them replaces looking at the image.
 ```text
 app/server/       Express transport over the shared core — no logic of its own
 app/web/          Vite + React browser application
-src/              renderer, pipeline, research, validation, previews, metering
+packages/         slide model, compiler, editor, PowerPoint/Word exports, Assistant
+src/              pipeline, projects, research, validation, previews, metering
 themes/           34 design languages
 styles/           reusable token overrides layered over a theme
 schema/           the content contracts for decks and reports
@@ -307,11 +303,13 @@ docs/             architecture, blockers, economics, roadmap, traps
 
 ## Data and privacy
 
-No external database service is required. A deck workspace is ordinary files
-and copies to another installation.
+No external database service is required on your own machine. Projects live in a
+local SQLite file; a generated deck's workspace is ordinary files and copies to
+another installation. The hosted stack keeps projects in its own PostgreSQL.
 
 | Data | Location | Committed? |
 |---|---|---|
+| Projects, their files, reports and scripts | `config/forge.db` | no |
 | Deck content, outline, research, output | `decks/<slug>/` | definitions yes, output no |
 | Institution identity | `config/identity.yaml`, `config/identities/` | no |
 | Accounts, sessions, keys, usage | `config/forge.db` | no — keys encrypted under `FORGE_KEY_PEPPER` |

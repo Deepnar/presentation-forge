@@ -38,6 +38,7 @@ const MANUAL_ASSETS = new Set([
   "app-workflow.mp4",
   "briefing-workflow.gif",
   "briefing-workflow.mp4",
+  "editor.webp",
 ]);
 
 const HELD_BACK = new Set();
