@@ -97,6 +97,14 @@ test("a chart over years needs each value given for its year", () => {
   assert.equal(figureRefusal(bars([5, 9, 14, 21]), "It was 5 GW in 2016 and 9 GW in 2017, then 14 GW in 2018 and 21 GW in 2019."), null);
 });
 
+test("a figure deep in a table answers to the table's head", () => {
+  const rows = Array.from({ length: 12 }, (_, i) => `${2014 + i} ${20 + i}.4 8.${i} 0.1 0.3 5.${i} 40.${i} 100.${i}`).join(" ");
+  const found = (text) => unsourcedInText({ type: "bullets", bullets: [text] }, `Year Wind Hydro Biomass Total ${rows}`);
+  assert.deepEqual(found("Wind stood at 31.4 GW"), []);
+  assert.deepEqual(found("Mosquitoes fell 31.4%"), ["31.4%"]);
+  assert.deepEqual(found("Wind stood at 99.9 GW"), ["99.9"]);
+});
+
 test("a footnote mark vouches for nothing, and plain amounts are held to the notes too", () => {
   const found = (text, research) => unsourcedInText({ type: "bullets", bullets: [text] }, research);
   assert.deepEqual(found("Solar reached 114 GW", "Solar has grown fast.\\[114\\]\\[115\\] Solar [114] leads."), ["114"]);

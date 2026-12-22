@@ -129,6 +129,13 @@ function givenFor(n, digits, sentence, research, subject, thousands = false) {
     for (const i of places) {
       if (!words.has(i)) words.set(i, stems(text.slice(Math.max(0, i - NEAR), i + NEAR)));
       if (about.some((w) => words.get(i).has(w))) return true;
+      // Deep in a table the words are at its head, long before the row. Only a
+      // figure exact enough not to be there by chance may look that far.
+      const exact = digits > 0 || n >= 1000;
+      if (exact && (text.slice(Math.max(0, i - 60), i + 60).match(NUMBER)?.length ?? 0) >= 8) {
+        const head = stems(text.slice(Math.max(0, i - 2000), i));
+        if (about.some((w) => head.has(w))) return true;
+      }
     }
   }
   return false;
