@@ -36,7 +36,7 @@ const FIGURES = {
 };
 
 // Units a figure is measured in, and the ones written a thousand apart.
-const UNIT = "(?:[kMGT]Wh?|Wh|km|kg|tonnes?|tons?|hectares?|acres?|lit(?:re|er)s?)";
+const UNIT = "(?:[kMGT]Wh?|Wh|km|kg|tonnes?|tons?|hectares?|acres?|lit(?:re|er)s?|ms|min(?:ute)?s?|hours?|hrs?)";
 const THOUSANDS = /^\s?[kMGT]Wh?\b/;
 
 // A figure stated in a sentence: a share, a multiple, an amount of money, a

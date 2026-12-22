@@ -58,6 +58,7 @@ test("a full part gives up plain lists first, and an empty one is filled from it
   const out = shareSlides(slides, { sections: ["One", "Two"], focuses: ["", "Why it matters."], shares: [2, 2] });
   assert.deepEqual(out.map((s) => s.type), ["title", "chart", "cards", "bullets", "cards", "closing"]);
   assert.match(out[3].purpose, /"Two" part: Why it matters/);
+  assert.match(shareSlides([], { sections: ["Architecture"], shares: [2], subject: "How Forge is built" })[1].purpose, /RESEARCH NOTES give on the "Architecture" part of "How Forge is built"/);
   assert.deepEqual(slidesPerPart(out, 2), [2, 2]);
 });
 

@@ -520,7 +520,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     // Approved parts are the contract: the model's own labels go, a part it
     // starved is filled, and one it overfilled gives way.
     plan.sections = [...fixedSections];
-    slides = shareSlides(slides, { sections: plan.sections, focuses, shares: dueParts(slidesPerPart(slides, plan.sections.length), due) });
+    slides = shareSlides(slides, { sections: plan.sections, focuses, shares: dueParts(slidesPerPart(slides, plan.sections.length), due), subject: tidyTitle(plan.title) });
   }
   slides = spareCharts(slides).map(({ answers, ...s }) => s);
   if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
