@@ -10,8 +10,11 @@ Work follows the **Finish line** at the top of
 - **Decks.** Every slide type converts to the editor, and the text-fit task is
   finished (roadmap F5 has the numbers). On OpenRouter's Nemotron 3.5
   Lightning a topic becomes an editable deck in under three minutes, from
-  sources that are about the topic. The best real one is in
-  `out/openrouter/r9-decks` (11 people, a slide each, asked for in words).
+  sources that are about the topic. Real ones are in
+  `out/openrouter/r9-decks` (11 people, a slide each, asked for in words) and
+  `doc-decks` (3 people, from a document). Both were written before the last
+  fact checks of the day, and reading them is what led to those: r9 has a
+  guessed solar chart and invented references, doc slide 4 is made up.
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
@@ -29,8 +32,10 @@ until the internals are done.
 Items 1 and 2 are done but for one more real report (roadmap R1, *Run 3*,
 lists what is open). The next session:
 
-1. **One real report** from a deck made on the current code (about 15 calls),
-   read as pages: `out/openrouter/run.sh $PWD r9-decks report <slug> --generate`.
+1. **One whole deck and its report** on the current code (about 60 calls),
+   read as pages: `out/openrouter/run.sh $PWD <decks> report <slug> --generate`.
+   The outline for 11 people was made again on the final code and was right;
+   no slides have been written on it yet.
 2. Item 3, **one home for a deck**, on its own branch: it deletes the old deck
    page.
 
