@@ -556,14 +556,14 @@ designed twice, and the old deck page is deleted, not restyled.
         fixed (below); tests cover them, a real report has not been read since.
         A free host once held a request for minutes; since 2026-12-22 one
         that sends nothing for 60 s is dropped and asked again.
-      - **The daily limit is small for one deck.** Measured on real runs: a
+      - **The daily limit was small for one deck.** Measured on real runs: a
         report used 60,778 and 114,640 tokens, a 24-slide script 42,367; a
         22-slide deck with research is estimated at 134,600. A deck and its
-        report do not fit in the 180,000 default for a person's own key. The
+        report did not fit in the old 180,000 default for a person's own key. The
         reservations are about right (66,100 for a full project report); an
         earlier note here called them far too high and was wrong.
-        **Open, the owner's call:** a higher default, 400,000 say, which would
-        cover a deck, its report and its script in one day.
+        **Decided and done** (owner, 2026-12-22): the default is 500,000,
+        which covers a deck, its report and its script in one day.
       - **Content, item 2, done 2026-12-22:**
         - figures in slide sentences and in report sections are held to the
           research; one second asking, then the sentence, list point or table
