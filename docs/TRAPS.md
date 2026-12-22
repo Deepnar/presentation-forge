@@ -2292,3 +2292,33 @@ as a test that failed one run in four under load, saying "provider
 unavailable". Write through `atomically()` (`src/db.js`), never a bare `BEGIN`
 outside the project store. And a test that fails now and then is reporting
 something: make it print the state it last saw before giving it more time.
+
+## The same number is not the same fact
+
+Matching a slide's figures against the pages that were read cited "History of
+India" for urban heat: 80% of one page is city dwellers, of the other a
+religion. A figure's surroundings have to match as well as its digits, and a
+bare small number is on every long page (`strictGrounded`, `provenance.js`).
+Temperatures need their scale: a 2 in "2–5°F" does not vouch for 2°C.
+
+## A brief's side question is not its subject
+
+"…and what an Indian city should do first" made *Indian*, *city* and *first*
+topic words, and the research kept Indian Motorcycle. Pages and searches are
+judged by the brief's first clause (`subjectTerms`, `research.js`).
+
+## Search engines answer with junk before they answer with nothing
+
+After a day of runs Google and Brave refused the local SearXNG, and the one
+engine left returned football forums for "urban heat island causes". A result
+count proves nothing. Judge what came back, then ask the scholarly engines,
+which neither throttle nor guess; and when nothing is left, say so rather than
+write from the model's memory.
+
+## What the model guessed must not be filed with what was read
+
+The split of a talk into topics is made before any research, and its one-line
+focus for each part ("battery costs fell 80%") was written into the research
+notes as that part's heading. Every later check then found the figure "in the
+notes". Anything a model writes stays out of the text its claims are checked
+against (`runSubtopicResearch`, `src/ai/pipeline.js`).

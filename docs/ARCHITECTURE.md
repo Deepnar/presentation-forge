@@ -636,7 +636,8 @@ have no ceiling: the per-call model-schema bounds are set to the requested
 count, and only the floor (at least one part, at least three sections by
 default) is fixed. Each part has an owner (`ownersFor`: contiguous shares, one
 member may own several), carried on `plan.owners` into `distributePresenters`,
-which honours it whole-section rather than rebalancing. The outline gate edits
+which honours it whole-section. With more people than parts nobody owns one and
+the slides are shared out in running order. The outline gate edits
 the parts (rename, add freely, remove with re-homing, reassign owners) before
 anything is written. Legacy callers that pass no `mode` keep the old rule:
 `max(3, members)` from the merged identity's team.
@@ -650,6 +651,20 @@ because the floor counted the TOTAL sections while the prompt separately
 requires that same four-section core. Every team of four or fewer therefore
 spent its whole budget on the frame, and `report-new`, solo by construction,
 could only ever emit Abstract/Introduction/Conclusion/References.
+
+**The split is counted by code, not asked for** (`src/ai/share.js`). The model
+is told how many slides each part is due and asked once more when it misses;
+whatever it returns, `shareSlides` then drops what a part has over (plain lists
+first) and adds what it lacks. People who own parts get the same number of
+slides each, to within one; a solo talk keeps the model's weighting as long as
+no part takes more than twice its even share. The length is slides per person
+times people, or the number chosen, and never fewer than one slide a person. A
+part gets a divider only when parts average three slides, so eleven people with
+one slide each make 13 slides, not 25. `askedShape` reads the head count,
+slides each and length from the brief's own words when the settings leave them
+open; a count without names gives "Presenter 1", "Presenter 2" (`team.size`),
+since a guessed name is worse. `test/share.test.js` runs eleven team shapes
+against four kinds of bad outline.
 
 **Presenters are assigned centrally, not by the model.** `distributePresenters`
 in `src/ai/team.js` is the one place the split is computed: content slides
@@ -668,6 +683,20 @@ automatic per-member target (still contiguous) and reaches generation
 structurally through meta.yaml; solo mode ignores it and sizes by parts plus
 slide count. Chat turns can still reassign a presenter by hand — their grammar
 keeps the field.
+
+**Research survives a search engine's refusal.** Searches and pages are judged
+by the brief's subject (`subjectTerms`). When the general engines return too
+little on it, `researchQuery` asks SearXNG's science engines and Wikipedia, and
+reads a closed paper by its abstract. With nothing found, `createDeck` stops
+and says so rather than plan from the model's memory. A team's parts are
+researched three at a time. Calls to OpenRouter are read as streams, and one
+that is silent for 60 s (`defaults.stall_ms`) is dropped and asked again.
+
+**A figure has to be given for what it is said of.** `unsourcedInText`
+(`src/ai/chartfacts.js`) accepts a slide's number only where the notes have it
+near something the sentence names; charts are held to it bar by bar, and a
+quotation must be the notes' own words. The slide is asked for once more, then
+the headline, sentence or card loses the figure and the slide stays.
 
 **The deck carries its own source map.** `research/pages.json` keeps every
 source's full text beside the merged `notes.md` (same bytes the writer drew

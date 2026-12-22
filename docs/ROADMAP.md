@@ -525,8 +525,8 @@ designed twice, and the old deck page is deleted, not restyled.
         beside the script in the editor.
       - **Left:** the report was not run again after its last six faults were
         fixed (below); tests cover them, a real report has not been read since.
-        A free host once held a request for minutes: the client waits 300 s
-        and does not notice a silent stream.
+        A free host once held a request for minutes; since 2026-12-22 one
+        that sends nothing for 60 s is dropped and asked again.
       - **The daily limit is small for one deck.** One report reserves
         131,700 tokens at the start and the script about 42,000, so a
         report and a script on one day meet the 180,000 default. The
@@ -544,15 +544,25 @@ designed twice, and the old deck page is deleted, not restyled.
         - an outline answers each part of the brief, comes near the length
           asked for, and has charts in at most a quarter of its slides.
       - **Content, still open:**
-        - a true figure used for the wrong subject is not caught;
         - decks imported before this keep the invented sources they came with
-          (the bridges project does); generate or import again to replace them;
-        - outlines from the small model vary from run to run: some purposes
-          are vague, and two slides can share one headline. The last outline
-          read was specific and on the brief, but had slides after the closing
-          one; that is fixed and tested, and the free host stalled before a
-          real run could confirm it. No whole deck has been written from an
-          outline made this way yet.
+          (the bridges project does); generate or import again to replace them.
+        - an outline that has to be filled up to its length gets slides with
+          general purposes ("give a real example for this part"); they are
+          written from the notes, but a specific outline is better;
+        - sources for an Indian topic are often world-wide ones: a page has to
+          share two of the subject's words, and "renewable energy" is two.
+      - **[x] Any team, any length** (asked by the owner, 2026-12-22: 11
+        people with a slide each, 3 people with 10 slides, one person with
+        10, a deck from a project report). It was not so: ten slides for three
+        people could come out 9, 1 and 1; two people of four could get none;
+        a solo ten became nineteen. Code now counts the split
+        (ARCHITECTURE, *The split is counted by code*), the brief's own words
+        are enough ("we are 11 people, one slide each"), and an uploaded
+        document is split by its own headings.
+        - **Open, the owner's call:** the number chosen counts content slides;
+          the title, closing and references come on top, so "10 slides" is 13.
+        - **For the front end:** a people count beside the names; the chat
+          asks for each name today.
       - **For the front end:** the slide is not fitted again when the side
         panel opens, so its right edge is cut off; the thumbnail strip does
         not follow the current slide; a hub's centre text touches its oval.
