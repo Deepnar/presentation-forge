@@ -58,7 +58,9 @@ function writerSystem() {
     "",
     "Write in the presenter's voice, as natural spoken English (first and second",
     "person are fine — this is a person talking to a room, not a document).",
-    "- Never read the slide verbatim and never say 'this slide shows...'.",
+    "- Never read the slide verbatim and never say 'this slide shows...' or a slide's",
+    "  number. Return only what is said to the room: no word count, no note to whoever",
+    "  asked for the script.",
     "- Bridge the bullets to the deck's argument: the 'so what' the slide implies",
     "  but does not state, and how this slide connects to the one before and after.",
     "- Use the RESEARCH NOTES to fill the gaps the slide leaves — where the slide",
@@ -81,6 +83,10 @@ export async function writeSlideScript({
     : "";
   const headline = slide.headline ?? slide.quote ?? slide.title ?? slide.type;
 
+  const nameOf = (s) => s && String(s.headline ?? s.quote ?? s.title ?? s.type ?? "").slice(0, 200);
+  const before = nameOf(deck.slides?.[index - 1]);
+  const after = nameOf(deck.slides?.[index + 1]);
+
   const timing = isDivider
     ? "This is a DIVIDER slide — it announces structure. Keep the script to a short spoken transition, about 15-30 seconds (roughly 40-80 words): what the section ahead covers and why it matters."
     : "Target 60-90 seconds of speech — roughly 180-250 words.";
@@ -101,6 +107,10 @@ export async function writeSlideScript({
           presenter ? `Presented by: ${presenter}. Write in their voice — what THEY say aloud.` : "",
           sectionName ? `It opens part "${sectionName}".` : "",
           `Its type is "${slide.type}".`,
+          // The writer is asked to connect the slide to its neighbours, so it
+          // is shown them; told only a number, it guessed the running order.
+          before ? `The slide BEFORE it: ${before}` : "It is the first slide.",
+          after ? `The slide AFTER it: ${after}` : "It is the last slide.",
           "",
           "THE SLIDE'S CONTENT (what is on the slide, not what you write):",
           digestSlide(slide),
@@ -114,7 +124,7 @@ export async function writeSlideScript({
     ],
   });
 
-  const words = String(res.data?.words ?? "").trim();
+  const words = withoutAsides(res.data?.words);
 
   if (!isSpeech(words)) {
     throw new Error(`unusable segment ${JSON.stringify(words.slice(0, 40))}`);
@@ -122,6 +132,19 @@ export async function writeSlideScript({
 
   const cap = isDivider ? 600 : 1999;
   return healCutField(words, cap) ?? words;
+}
+
+// A model signs off to whoever asked ("That's about 190 words. Let me know if
+// you need any adjustments."), and the presenter would read it aloud. Only a
+// closing run of such sentences goes; the same words mid-speech are speech.
+const ASIDE = /^(?:\(?(?:(?:that|it|this)(?:(?:'|’)s| is))?\s*(?:about|around|roughly|approximately|~)?\s*\d+(?:\s*[-–]\s*\d+)? words\b.*|\(?word count\b.*|(?:please )?let me know if (?:you(?:'|’)d like|you need|you want|this)\b.*(?:adjust|chang|revis|edit|version|tweak|works?\b).*|(?:i can|i(?:'|’)m happy to|happy to) (?:adjust|revise|shorten|expand|tweak)\b.*)$/i;
+export function withoutAsides(raw) {
+  let text = String(raw ?? "").trim();
+  for (;;) {
+    const at = Math.max(...[...text.matchAll(/[.!?…”"')\]](?=\s+\S)|\n(?=\S)/g)].map((m) => m.index + 1), 0);
+    if (!at || !ASIDE.test(text.slice(at).trim())) return text;
+    text = text.slice(0, at).trim();
+  }
 }
 
 function spokenWordsOf(block) {

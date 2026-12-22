@@ -538,6 +538,10 @@ async function chatOnce({
       if (err.name === "AbortError" && signal?.aborted) throw err;
       lastErr = err;
 
+      // The account's own spending guard: asking again cannot change it, and
+      // its name is what the caller shows and offers to go past.
+      if (err.name === "ByokBudgetError") throw err;
+
       const wait = rateLimitWait(err, rateWaits);
       if (wait != null) {
         rateWaits++;

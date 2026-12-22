@@ -136,3 +136,21 @@ test("a report's sections come back as compiled slides: lead sentences, entries,
   await assert.rejects(reportSlides({ owner: "other@example.test", id: doc.id, documentId: "doc_slides", sections: ["Introduction"] }), { code: "not-found" });
   await assert.rejects(reportSlides({ owner, id: doc.id, documentId: "doc_slides", sections: ["Conclusion"] }), { code: "empty" });
 });
+
+test("a script says only what is said to the room, and knows the slides either side", async () => {
+  const { withoutAsides } = await import("../src/ai/script.js");
+  const said = "Geometry drives demand. Policy sets the standard we hold it to.";
+  assert.equal(withoutAsides(`${said}\n\nThat's about 190 words. Let me know if you need any adjustments.`), said);
+  assert.equal(withoutAsides(`${said} (Word count: 190)`), said);
+  for (const speech of [said, "Let me know if you want to see the data afterwards.", "The motto is three words long. It was about 40 words once, and nobody read it."]) assert.equal(withoutAsides(speech), speech);
+
+  const { writeProjectScript } = await import("../src/projects/script.js");
+  const doc = await project();
+  const prompts = [];
+  const chat = async ({ messages }) => { prompts.push(messages.at(-1).content); return { data: { words: "Here is what matters, said aloud to the room. That is about 9 words." } }; };
+  const out = [];
+  for await (const s of writeProjectScript({ owner, id: doc.id, overwrite: true, chat })) out.push(s);
+  assert.deepEqual([...new Set(out.map((o) => o.words))], ["Here is what matters, said aloud to the room."]);
+  assert.match(prompts[0], /It is the first slide\.\nThe slide AFTER it: What fixes it/);
+  assert.match(prompts.at(-1), /The slide BEFORE it: .+\nIt is the last slide\./);
+});
