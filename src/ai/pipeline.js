@@ -19,7 +19,7 @@ import { runChatTurn } from "./chat.js";
 import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
 import { researchSubtopic } from "./research.js";
-import { buildReferencesSlide, insertReferencesSlide } from "./provenance.js";
+import { buildReferencesSlide, citeDeckSources, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
 import { scoreDeck } from "../deckscore.js";
 import { recordScore } from "../scorelog.js";
@@ -737,12 +737,10 @@ export async function finalizeDeck({
 
   try {
     const pages = await readResearchPages(dir);
-    const refSlide = buildReferencesSlide(tr.grounded.deck, pages ?? []);
-    const { deck: withRefs, inserted } = insertReferencesSlide(tr.grounded.deck, refSlide);
-    if (inserted) {
-      tr.grounded.deck = withRefs;
-      await writeFile(deckFile, YAML.stringify(tr.grounded.deck), "utf8");
-    }
+    const cited = citeDeckSources(tr.grounded.deck, pages ?? []);
+    const refSlide = buildReferencesSlide(cited, pages ?? []);
+    tr.grounded.deck = insertReferencesSlide(cited, refSlide).deck;
+    await writeFile(deckFile, YAML.stringify(tr.grounded.deck), "utf8");
   } catch { /* a missing source map is not a generation failure */ }
 
   const creditSlide = creditsSlide(imageResult?.credits ?? []);
