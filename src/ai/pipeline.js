@@ -289,6 +289,7 @@ export async function createDeck({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   const identityObj = deepMerge(await loadIdentity(), { ...(identity ?? {}), ...(mode === "team" || mode === "solo" ? { mode } : {}) });
+  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
   const splitMode = mode === "team" || mode === "solo" ? mode : null;
   let subtopics = null;
   let owners = null;
@@ -296,7 +297,7 @@ export async function createDeck({
     onProgress?.({ status: "splitting" });
     try {
       const split = await planSubtopics({
-        brief: topic, briefing, identity: identityObj,
+        brief: topic, briefing, document: src.mode === "upload" ? src.text : "", identity: identityObj,
         count: subtopicCountFor({ mode: splitMode, subtopicCount, identity: identityObj, maxSlides }),
         model, signal,
       });
@@ -313,7 +314,6 @@ export async function createDeck({
     } catch { /* a failed split falls back to the legacy whole-brief flow */ }
   }
 
-  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
   let researchText = "";
 
   if (src.mode === "upload") {

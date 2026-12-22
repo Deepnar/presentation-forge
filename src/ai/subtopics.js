@@ -73,7 +73,18 @@ export function ownersFor(subtopics, members) {
   return out;
 }
 
-export async function planSubtopics({ brief, briefing = "", identity, count, model, signal, chat = chatJSON }) {
+const OUTLINE_CHARS = 3000;
+const OPENING_CHARS = 7000;
+
+/** What a split needs of a person's document: its headings, then how it opens. */
+export function documentOutline(text) {
+  const lines = String(text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const heading = (l) => /^#{1,4}\s+\S/.test(l) || (/^(?:chapter\s+)?\d+(?:\.\d+)*[.):]?\s+[A-Z]/i.test(l) && l.length <= 80 && !/[.;,]$/.test(l));
+  const headings = [...new Set(lines.filter(heading).map((l) => l.replace(/^#+\s*/, "")))].join("\n").slice(0, OUTLINE_CHARS);
+  return [headings && `Headings:\n${headings}`, `Opening:\n${lines.join("\n").slice(0, OPENING_CHARS)}`].filter(Boolean).join("\n\n");
+}
+
+export async function planSubtopics({ brief, briefing = "", document = "", identity, count, model, signal, chat = chatJSON }) {
   const members = presentingNames(identity);
   const want = clampSubtopics(count ?? subtopicCountFor({ identity }));
   const teamNote = members.length
@@ -82,6 +93,7 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
 
   const system = [
     "You split a presentation topic into ordered subtopics. You do not write slide content, and you do NOT browse — this is your own structuring judgement.",
+    ...(document ? ["The talk is made from the person's own DOCUMENT and nothing else: every part is something the document covers, named as it names it."] : []),
     "A strong split is judged by one thing: after the last part, the audience remembers the takeaway and can act on it. Split for that.",
     "",
     "Rules:",
@@ -91,7 +103,7 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
     "- `focus` states what that part must establish — ONE specific sentence under ~140 characters, with a concrete angle, never a restatement of the title.",
     "- If the briefing contains a Thesis/takeaway line, it is the talk's central claim — every part must serve it; the closing lands that sentence.",
     "- The audience and emphasis answers are strategy: the ideas marked 'most important' must own the most parts. Cut anything that doesn't serve the takeaway.",
-    "- Nothing has been researched yet: a `focus` names what to find out, never a figure, a date or a target.",
+    "- A `focus` names what the part must show, never a figure, a date or a target: nothing has been checked yet.",
     members.length ? `- Give exactly ${want} parts: every presenter needs one of their own.` : `- Split into about ${want} parts.`,
     teamNote,
   ].join("\n");
@@ -101,7 +113,7 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
       role: "author",
       model,
       signal,
-      schema: subtopicSchema(want),
+      schema: subtopicSchema(want - have.length),
       messages: [
         { role: "system", content: system },
         {
@@ -109,7 +121,8 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
           content: [
             `BRIEF\n${brief}`,
             briefing ? `\n${briefing}` : "",
-            have.length ? `\nYour last split had ${have.length} parts (${have.map((s) => s.title).join(", ")}). Give all ${want}, dividing the broadest ones.` : "",
+            document ? `\nDOCUMENT\n${documentOutline(document)}` : "",
+            have.length ? `\nThe talk already has these parts: ${have.map((s) => s.title).join(", ")}. Give only the ${want - have.length} missing, each on a side of the topic none of those covers.` : "",
           ].filter(Boolean).join("\n"),
         },
       ],
@@ -118,9 +131,16 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
   };
 
   let { res, subtopics } = await ask();
-  if (subtopics.length < want) {
-    const retry = await ask(subtopics);
-    if (retry.subtopics.length > subtopics.length) ({ res, subtopics } = retry);
+  if (subtopics.length && subtopics.length < want) {
+    // Asked for the whole split again, a small model stops at the same number;
+    // asked for what is missing, it finds it. The last part stays last.
+    const more = await ask(subtopics).catch((err) => {
+      if (signal?.aborted) throw err;
+      return { subtopics: [] };
+    });
+    subtopics = sanitizeSubtopics([...subtopics.slice(0, -1), ...more.subtopics, subtopics.at(-1)], want);
+  } else if (!subtopics.length) {
+    ({ res, subtopics } = await ask());
   }
   return { subtopics, stats: { model: res.model, want, planned: subtopics.length } };
 }
