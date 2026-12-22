@@ -96,6 +96,8 @@ test("small mistakes of shape are read the one way they can be meant", async () 
   const s = await straighten({ type: "bullets", headline: 2025, standfirst: null, bullets: [{ bullet: "No leakage." }, { title: "No fire", body: "It cannot burn." }, "- A dash.", ": A colon.", "Five.", "Six.", "Seven."] }, "bullets");
   assert.deepEqual(s, { type: "bullets", headline: "2025", bullets: ["No leakage.", "No fire: It cannot burn.", "A dash.", "A colon.", "Five.", "Six."] });
   const vague = { a: "x", b: "y", c: "z" };
+  const grid = await straighten({ type: "feature-grid", items: [{ icon: "0757", title: "A" }, { icon: "\u26a1", title: "B" }] }, "feature-grid");
+  assert.deepEqual(grid.items, [{ title: "A" }, { icon: "\u26a1", title: "B" }], "a number is not a symbol");
   const vs = await straighten({ type: "vs", headline: "H", left: { title: "Trees", left_body: "Shade." }, right: { title: "Roofs", right_body: "Reflect." } }, "vs");
   assert.deepEqual([vs.left, vs.left_body, vs.right_body], [{ title: "Trees" }, "Shade.", "Reflect."], "a side's text written inside it is put beside it");
   assert.deepEqual((await straighten({ type: "bullets", bullets: [vague] }, "bullets")).bullets, [vague], "three texts have no single reading");

@@ -462,7 +462,9 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
           const ask = ASK_LETTERS.indexOf(answers);
           return { ...s, ...(typeof s.purpose === "string" ? { purpose: withoutLetters(s.purpose) } : {}), type: types.includes(s.type) ? s.type : "bullets", ...(ask >= 0 && ask < asks.length ? { answers: ask } : {}) };
         })
-        .filter((s) => s.purpose),
+        // The source list is built from the pages read, never planned: one the
+        // model wrote named papers nobody had opened, in somebody's place.
+        .filter((s) => s.purpose && !REFERENCE_TYPES.has(s.type) && !(fixedSections?.length && FRONT_MATTER_TYPES.has(s.type))),
     );
     return { res, plan, slides };
   };
@@ -524,7 +526,13 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
   slides = ensureStructuralSlides(slides, plan.sections ?? [], { dividers: !fixedSections?.length || earnDividers(planned(slides), fixedSections.length) });
   slides = spareLists(seatIllustratedBeats(withFigures(slides, research)));
-  plan.slides = slides;
+  // What a purpose asserts, the writer repeats: a figure the notes do not give
+  // is called off here.
+  const about = `${subjectTerms(brief).join(" ")} ${plan.title ?? ""}`;
+  plan.slides = slides.map((s) => {
+    const guessed = unsourcedInText({ purpose: s.purpose }, research ? `${research}\n${brief}\n${briefing}` : "", about);
+    return guessed.length ? { ...s, purpose: `${s.purpose} Do not state ${guessed.join(", ")}: the research does not give ${guessed.length > 1 ? "them" : "it"} for this.` } : s;
+  });
   plan.title = tidyTitle(plan.title);
   plan = withinFrame(plan, schema);
   if (owners?.length) plan.owners = [...owners];

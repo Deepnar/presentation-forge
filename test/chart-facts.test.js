@@ -87,6 +87,31 @@ test("a bar's figure has to stand near what the bar is called", () => {
   assert.match(figureRefusal(bars([60, 58]), long), /do not give 60 for "Delhi", 58 for "Mumbai"/);
 });
 
+test("a chart over years needs each value given for its year", () => {
+  const bars = (values) => ({ type: "chart", chart: { kind: "bar", categories: ["2016", "2017", "2018", "2019"], series: [{ name: "Solar", values }] } });
+  const far = "Filler words go here. ".repeat(20);
+  const rows = `2016 26.8 6.8 2017 32.3 12.3 2018 34.1 20.6 2019 35.6 26.4 ${far} Page 10, 15 and 22 of 2020.`;
+  assert.equal(figureRefusal(bars([6.8, 12.3, 20.6, 26.4]), rows), null, "a row a year");
+  assert.match(figureRefusal(bars([6.8, 10, 15, 22]), rows), /10 for "2017"/, "a line drawn between two known years");
+  assert.equal(figureRefusal(bars([6.8, 12.3, 20.6, 26.4]), `2016 2017 2018 2019 ${far} Solar | 6.8 | 12.3 | 20.6 | 26.4`), null, "a year a column");
+  assert.equal(figureRefusal(bars([5, 9, 14, 21]), "It was 5 GW in 2016 and 9 GW in 2017, then 14 GW in 2018 and 21 GW in 2019."), null);
+});
+
+test("a footnote mark vouches for nothing, and plain amounts are held to the notes too", () => {
+  const found = (text, research) => unsourcedInText({ type: "bullets", bullets: [text] }, research);
+  assert.deepEqual(found("Solar reached 114 GW", "Solar has grown fast.\\[114\\]\\[115\\] Solar [114] leads."), ["114"]);
+  assert.deepEqual(found("Solar reached 114 GW", "Solar capacity was 114,430 MW."), []);
+  assert.deepEqual(found("Solar reached 114.43 GW", "Solar capacity was 114,430 MW."), []);
+  assert.deepEqual(found("Solar serves 12,000 villages", "Solar serves many villages."), ["12,000"]);
+  assert.deepEqual(found("Solar serves 12 villages", "Solar serves many villages."), [], "a small count is not a measurement");
+});
+
+test("a headline whose figure cannot go gives way to the line under it", () => {
+  const out = withoutUnsourced({ type: "bullets", headline: "$18.6B was invested", standfirst: "Solar took over half of it." }, notes);
+  assert.deepEqual([out.headline, out.standfirst], ["Solar took over half of it", undefined]);
+  assert.equal(withoutUnsourced({ type: "bullets", headline: "Renewable investment hit $18.6B in 2023" }, notes).headline, "Renewable investment in 2023");
+});
+
 test("a quotation has to be the notes' own words", () => {
   const said = (quote) => figureRefusal({ type: "quote", quote }, "The review says: trees are the cheapest way to cool a street, by far.");
   assert.equal(said("\u201cTrees are the cheapest way to cool a street.\u201d"), null);

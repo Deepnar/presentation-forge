@@ -32,7 +32,7 @@ export async function straighten(slide, type) {
       return node.maxItems ? items.slice(0, node.maxItems) : items;
     }
     if (node.type === "object" && value && typeof value === "object" && !Array.isArray(value)) {
-      return Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== null && !(ECHOED.has(k) && !node.properties?.[k])).map(([k, v]) => [k, fix(v, node.properties?.[k])]));
+      return Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== null && !(ECHOED.has(k) && !node.properties?.[k]) && !(k === "icon" && /^\d{2,}$/.test(String(v)))).map(([k, v]) => [k, fix(v, node.properties?.[k])]));
     }
     return value;
   };
