@@ -561,6 +561,10 @@ export async function writeDeckContent({
       `every slide fell back to a placeholder — nothing was written: ${reasons}${res.skipped.length > 3 ? ` (+${res.skipped.length - 3} more)` : ""}`,
     );
   }
+  // onSlide saved the deck as each slide was written. What generateDeck does
+  // once the last one is (recovered slides, presenters, section names) exists
+  // only in what it returned, and the finishing pass reads the file.
+  await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(res.deck), "utf8");
   return { deck: res.deck, plan, skipped: res.skipped ?? [], stats: res.stats, problems: res.problems ?? [] };
 }
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings } from "../src/ai/coherence.js";
+import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline } from "../src/ai/coherence.js";
 
 const DECK = {
   title: "First Impressions and Networking Behaviour Among College Students",
@@ -215,4 +215,16 @@ test("a source-map slide is never a coherence finding, even when flagged", async
   const chat = async () => ({ data: { findings: [{ index: 1, kind: "topic", detail: "data without a point" }] } });
   const found = await coherenceFindings({ deck, chat });
   assert.ok(!found.some((f) => f.index === 1), "the source map survives review verbatim");
+});
+
+test("the review rewords what it flagged and never removes, moves or touches the rest", () => {
+  const before = { title: "D", slides: [{ type: "section", headline: "Part", section: 0 }, { type: "bullets", headline: "Off topic", section: 1 }, { type: "bullets", headline: "Fine", section: 1 }] };
+  const flagged = new Set([1]);
+  const reworded = { title: "Renamed", slides: [before.slides[0], { type: "cards", headline: "On topic", section: 4 }, { ...before.slides[2], headline: "Also changed" }] };
+  const kept = keepOutline(before, reworded, flagged);
+  assert.deepEqual(kept.slides.map((s) => s.headline), ["Part", "On topic", "Fine"]);
+  assert.equal(kept.slides[1].section, 1);
+  assert.equal(kept.title, "D");
+  assert.equal(keepOutline(before, { slides: before.slides.slice(1) }, flagged), null, "a slide was deleted");
+  assert.equal(keepOutline(before, { slides: [before.slides[1], before.slides[0], before.slides[2]] }, flagged), null, "two slides swapped");
 });
