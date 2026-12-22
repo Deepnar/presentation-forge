@@ -192,6 +192,15 @@ export async function coherenceFindings({ deck, sections = [], model, signal, ch
     .filter((f) => !SOURCE_MAP_TYPES.has(deck?.slides?.[f.index]?.type));
 }
 
+// The review rewords the slides it flagged. The outline is what the person
+// approved: no slide is added, removed or reordered here, and one that was not
+// flagged comes back as it was. Null when the rewrite no longer lines up.
+export function keepOutline(before, after, flagged) {
+  if (after.slides.length !== before.slides.length) return null;
+  if (after.slides.some((s, i) => !flagged.has(i) && s.type !== before.slides[i].type)) return null;
+  return { ...before, slides: before.slides.map((s, i) => (flagged.has(i) ? { ...after.slides[i], ...(s.section !== undefined ? { section: s.section } : {}) } : s)) };
+}
+
 export async function coherencePass({
   deck, sections = [], model, signal, onProgress, chat = chatJSON,
 }) {
@@ -210,6 +219,7 @@ export async function coherencePass({
     const turn = await runTurn({
       deck: current,
       instruction: buildFixInstruction(findings, sections),
+      onlySlides: [...new Set(findings.map((f) => f.index))],
       theme: themeObj,
       model,
       signal,
@@ -217,6 +227,11 @@ export async function coherencePass({
     });
     if (!turn.ok) {
       problems.push(`coherence: ${(turn.errors ?? []).slice(0, 3).join("; ")}`);
+      return { deck: current, findings: allFindings, problems };
+    }
+    turn.deck = keepOutline(current, turn.deck, new Set(findings.map((f) => f.index)));
+    if (!turn.deck) {
+      problems.push("coherence: the rewrite removed or moved slides, so it was not used");
       return { deck: current, findings: allFindings, problems };
     }
     const { ok, errors } = await validateDeck(turn.deck);

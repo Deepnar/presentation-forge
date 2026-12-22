@@ -873,6 +873,12 @@ order above, split into steps that each land complete:
    on slides as "Audience note".
 10. [x] Docs and TRAPS (2026-12-22).
 
+Reading the finished file against its outline then found two older faults,
+both fixed: the finishing pass read a deck saved *before* the end-of-deck
+repairs, so recovered slides, presenters and section names were worked out
+and thrown away; and the coherence review could delete slides from an
+approved outline. It now rewords only what it flagged (`keepOutline`).
+
 > **Learned.** The caps were a symptom. Raising them alone would have moved
 > the overflow; what let them rise was measuring text exactly and giving a
 > slide more than one type size. Measure every type before choosing which
