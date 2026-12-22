@@ -46,6 +46,34 @@ the signed-in screens (F5, F6), F10, F11 and a release. The admin redesign,
 plugins (F12) and the extra public pages follow after it. Several steps a
 session; model runs go through the owner's OpenRouter key.
 
+**Internals, then the front end** (owner, 2026-12-22, replacing the order
+in the short list above). Screens designed before the internals settle are
+designed twice, and the old deck page is deleted, not restyled.
+
+- *Internals, in order:*
+  1. the rest of R1 on the real model, fixing what breaks;
+  2. the open content faults under R1 (an outline that skips part of the
+     brief, a real figure used for the wrong subject);
+  3. **one home for a deck**: a project opens straight in the editor, a
+     generated deck included, and what only the deck page does moves there
+     (who presents which slide, density, clone, the PDF and bundle exports,
+     research, finishing an interrupted run). "Changes to either copy stay
+     separate" stops being true or said. A deck that cannot convert says why;
+  4. F10, one AI connection;
+  5. F6b, My themes;
+  6. F11, remove the legacy surfaces;
+  7. release preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2).
+- *Front end, after it:*
+  1. **one shape everywhere**: the rebuilt workspace is square-edged and
+     every older screen is rounded cards and pills; one set of corners,
+     buttons, fields and menus for all of them;
+  2. the editor, completely (F5): an icon toolbar, fewer words, side panels
+     a newcomer understands, easier adding and re-laying out of slides;
+  3. chat and creation: the briefing, the outline, watching a deck being
+     made; theme names there are cut to "B…";
+  4. settings, themes, sign-in and small faults across the site;
+  5. the new identity, last.
+
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
 2. **[ ] F1 — Every generation lands in the editor.** When a deck finishes
