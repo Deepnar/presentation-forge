@@ -5,6 +5,7 @@ import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { loadIdentity } from "./identity.js";
+import { unsourcedInText, withoutUnsourcedSentences } from "./chartfacts.js";
 import { excerptResearch } from "./research.js";
 import { flattenSlide } from "./grounding.js";
 import { selectResearch } from "./retrieve.js";
@@ -260,8 +261,13 @@ export async function resolveReportInputs(dir, { requirePlan = true, model } = {
   }
   research = excerptResearch(research, await researchExcerptCap({ model }));
 
+  let sources = [];
+  try {
+    sources = JSON.parse(await readFile(path.join(dir, "research", "sources.json"), "utf8"));
+  } catch { /* an older deck keeps none */ }
+
   const identity = await loadIdentity(dir);
-  return { meta, plan, research, identity };
+  return { meta, plan, research, identity, sources: Array.isArray(sources) ? sources : [] };
 }
 
 export function salvageParagraph(raw) {
@@ -312,6 +318,51 @@ export function readSection(data) {
   if (out.table === null) delete out.table;
   else if (Array.isArray(out.table?.rows) && Array.isArray(out.table.header)) {
     out.table = { ...out.table, header: out.table.header.map(cell), rows: out.table.rows.map((row) => (Array.isArray(row) ? row.map(cell) : row)) };
+  }
+  return out;
+}
+
+// The references, from the sources themselves. A model given notes about a
+// study writes an entry for it with a year and a publisher nobody checked.
+export function referenceEntries(sources) {
+  const seen = new Set();
+  const out = [];
+  for (const s of sources ?? []) {
+    let site = "";
+    try { site = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* a file has no address */ }
+    const title = String(s.title ?? s.name ?? "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "") || site;
+    const key = site ? String(s.url).replace(/#.*$/, "").replace(/\/+$/, "") : title;
+    if (!title || seen.has(key)) continue;
+    seen.add(key);
+    out.push(`${out.length + 1}. ${title.slice(0, 280)}.${site && title !== site ? ` ${site}.` : ""}${site ? ` ${String(s.url).length <= 260 ? s.url : ""}` : ""}`.trim());
+  }
+  return out.slice(0, 40);
+}
+
+const tableFigures = (table) => new Set((table?.rows ?? []).flat().flatMap((c) => String(c).match(/\d[\d.,]*/g) ?? []));
+
+// A section as it goes into the report: nothing it could not source, and no
+// table that only repeats the figures of one already there.
+function soundSection(name, depth, data, given, content) {
+  if (name === "References") return data;
+  let out = { ...data };
+  // Left out of these sections when the report is put together, so it must
+  // not count as a table the report has.
+  if (PROSE_ONLY_SECTIONS.has(name.trim().toLowerCase())) delete out.table;
+  if (out.paragraphs) {
+    const cut = out.paragraphs.map((p) => withoutUnsourcedSentences(p, given)).filter(Boolean);
+    if (validateSection(name, depth, { ...out, paragraphs: cut }).ok) out.paragraphs = cut;
+  }
+  if (out.table) {
+    const figures = tableFigures(out.table);
+    const repeats = figures.size > 0 && Object.values(content).some((sec) => {
+      const theirs = tableFigures(sec?.table);
+      return [...figures].every((f) => theirs.has(f));
+    });
+    if (repeats || unsourcedInText({ ...out.table }, given).length) {
+      const { table, ...prose } = out;
+      out = prose;
+    }
   }
   return out;
 }
@@ -414,9 +465,9 @@ async function planReport({ brief, research, deckSections, identity, structure =
 
 const ACK_PROMPT =
   "You write the Acknowledgement of an academic report. A short, sincere paragraph " +
-  "thanking the guide, the institution and the authors of the sources used. Thank only those: " +
-  "never funding bodies, industry partners, collaborators or anyone else the notes do not name. " +
-  "One or two paragraphs.";
+  "thanking only those listed under WHO MAY BE THANKED, by the names given there: " +
+  "never funding bodies, industry partners, collaborators or anyone else. " +
+  "One short paragraph.";
 
 async function writeSection({ spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
@@ -433,6 +484,17 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
     })
     .filter(Boolean)
     .join("\n");
+
+  const tables = Object.entries(report.content ?? {})
+    .filter(([, sec]) => sec?.table)
+    .map(([name, { table }]) => `- ${name}: ${table.caption || table.header.join(", ")}`)
+    .join("\n");
+
+  // Told to thank a guide it is never given the name of, a writer thanks
+  // funding agencies and industry partners.
+  const guide = identity?.guide?.name && [identity.guide.name, identity.guide.designation].filter(Boolean).join(", ");
+  const place = [identity?.institution?.department, identity?.institution?.name].filter(Boolean).join(", ");
+  const thanked = [guide && `- The guide: ${guide}`, place && `- The institution: ${place}`, "- The authors of the sources used, as a group"].filter(Boolean).join("\n");
 
   const densityNote = density === "sparse"
     ? "Keep the prose lean: state each point once, avoid restating the same idea in consecutive sentences."
@@ -480,7 +542,7 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
             "already used in another section. Formal academic English.",
             "",
             "Every paragraph must serve THIS report's topic and section focus: a claim, its",
-            "support, and an implied 'so what'. If a researched fact does not serve THIS report's",
+            "support, and why it matters. If a researched fact does not serve THIS report's",
             "argument, do not use it — even if it is grounded. A report that drifts from its",
             "topic is incoherent, however well-sourced each paragraph is.",
           ]),
@@ -502,6 +564,8 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
           subject ? `Subject: ${subject}` : "",
           outline ? `\nTHE OTHER SECTIONS AND WHAT THEY COVER\n${outline}` : "",
           written ? `\nALREADY WRITTEN — do not restate these\n${written}` : "",
+          tables ? `\nTABLES ALREADY IN THE REPORT — a table here must show something else, or leave it out\n${tables}` : "",
+          isAck ? `\nWHO MAY BE THANKED\n${thanked}` : "",
           sectionResearch ? `\nRESEARCH NOTES\n${sectionResearch}` : "",
           refused
             ? `\nYour last answer could not be used (${refused}). Send the finished section itself, not a description of its format: "${isRefs ? "entries" : "paragraphs"}" is a list of plain strings, each one ${isRefs ? "a reference" : "a paragraph of prose"}.`
@@ -535,7 +599,7 @@ export async function generateReport({
   }
 
   const deckDir = inputs ? null : path.resolve(dir ?? path.join(DECKS, slug ?? ""));
-  const { meta, plan, research, identity } = inputs ?? await resolveReportInputs(deckDir, { requirePlan, model });
+  const { meta, plan, research, identity, sources } = inputs ?? await resolveReportInputs(deckDir, { requirePlan, model });
 
   const reportStructure = structure ?? (deckDir ? await reportStructureForDeck(deckDir) : REPORT_SECTIONS);
 
@@ -557,19 +621,32 @@ export async function generateReport({
   onProgress?.({ status: "report_writing", total: planned.sections.length });
   const sectionsData = {};
   const skipped = [];
+  // What the person wrote in the brief counts as given.
+  const given = [research, meta.brief, title].filter(Boolean).join("\n");
 
   for (const [i, spec] of planned.sections.entries()) {
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
     const write = (refused) => writeSection({
       spec, plan: planned.sections, report, research, identity, depth, density, model, signal, chat, refused,
     });
-    let data = null, reason = "";
+    if (spec.name === "References" && sources?.length) {
+      sectionsData[spec.name] = report.content[spec.name] = { entries: referenceEntries(sources) };
+      continue;
+    }
+    let data = null, reason = "", spare = null;
     // Asked twice at most: the second time with what was wrong with the first.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         data = readSection(await write(reason));
         const check = validateSection(spec.name, depth, data ?? {});
         reason = check.ok ? "" : check.errors.slice(0, 3).join("; ");
+        // Sound but for figures the notes do not hold: asked about once, and
+        // kept without them if the second answer is no better.
+        const invented = check.ok && spec.name !== "References" ? unsourcedInText({ ...data }, given) : [];
+        if (invented.length && attempt === 0) {
+          spare = data;
+          reason = `these figures are not in the RESEARCH NOTES: ${invented.slice(0, 6).join(", ")}; state only figures the notes give`;
+        }
       } catch (err) {
         if (signal?.aborted) throw err;
         data = null;
@@ -585,10 +662,12 @@ export async function generateReport({
       const { table, ...prose } = data;
       if (validateSection(spec.name, depth, prose).ok) { data = prose; reason = ""; }
     }
+    if (reason && spare) { data = spare; reason = ""; }
     if (reason) {
       skipped.push({ section: spec.name, reason });
       continue;
     }
+    data = soundSection(spec.name, depth, data, given, report.content);
     sectionsData[spec.name] = data;
     report.content[spec.name] = data;
   }

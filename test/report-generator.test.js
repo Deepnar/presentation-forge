@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import YAML from "yaml";
 import { REPORT_SECTIONS, validateReport } from "../src/report.js";
-import {
+import { referenceEntries,
   sanitizeReportPlan,
   sectionSchema,
   validateSection,
@@ -422,7 +422,8 @@ test("generateReport: full depth writes four paragraphs and a table, from shared
   const { ok, errors } = await validateReport(onDisk);
   assert.equal(ok, true, errors.join("; "));
   assert.equal(onDisk.content["Theoretical Background"].paragraphs.length, 4);
-  assert.ok(onDisk.content["Theoretical Background"].table);
+  assert.ok(onDisk.content.Introduction.table);
+  assert.equal(onDisk.content["Theoretical Background"].table, undefined, "the same table is not printed twice");
 });
 
 test("generateReport: brief depth is visibly shorter — no tables, sentence-level paragraphs", async (t) => {
@@ -481,12 +482,12 @@ async function reportWithIntroduction(t, answer) {
 test("paragraphs a model wrapped in objects are read, not thrown away", async (t) => {
   const { r, asked } = await reportWithIntroduction(t, () => ({
     paragraphs: [{ paragraph: "One." }, { text: "Two." }, "Three."],
-    table: { header: ["Event", "Cut"], rows: [["975-year", 40.3], ["2475-year", 46.3]] },
+    table: { header: ["Card", "Cores"], rows: [["One", 16384], ["Two", 12]] },
   }));
   assert.equal(asked.length, 1);
   assert.deepEqual(r.skipped, []);
   assert.deepEqual(r.report.content.Introduction.paragraphs, ["One.", "Two.", "Three."]);
-  assert.deepEqual(r.report.content.Introduction.table.rows[0], ["975-year", "40.3"]);
+  assert.deepEqual(r.report.content.Introduction.table.rows[0], ["One", "16384"]);
   assert.equal(r.report.content.References.entries[1], "2. S.");
 });
 
@@ -509,6 +510,46 @@ test("a broken table costs the table, not the section beside it", async (t) => {
   assert.equal(asked.length, 2);
   assert.deepEqual(r.skipped, []);
   assert.equal(r.report.content.Introduction.table, undefined);
+});
+
+test("a report states no figure its notes do not hold, and repeats no table", async (t) => {
+  const table = { caption: "Cores", header: ["Card", "Cores"], rows: [["A", "16,384"], ["B", "24"]] };
+  const dir = await fixtureDir(t);
+  await writeDeckFiles(dir);
+  const asked = {};
+  const r = await generateReport({ dir, depth: "full", chat: async ({ schema, messages }) => {
+    if (schema.properties?.sections) return { data: { title: "T", sections: ["Introduction", "Application"].map((name) => ({ name, focus: "" })) } };
+    if (schema.required?.includes("entries")) return { data: { entries: ["1. S.", "2. S.", "3. S.", "4. S."] } };
+    const user = messages.at(-1).content, name = /SECTION: (.*)/.exec(user)[1];
+    (asked[name] ??= []).push(user);
+    const paragraphs = ["The card has 16,384 cores. It cuts cost by 80%. It is fast.", "B.", "C."];
+    return { data: name === "Introduction" ? { paragraphs, table } : { paragraphs: ["A.", "B.", "C."], table: name === "Application" ? { ...table, rows: [...table.rows].reverse() } : undefined } };
+  } });
+  assert.equal(asked.Introduction.length, 2);
+  assert.match(asked.Introduction[1], /not in the RESEARCH NOTES: 80%/);
+  assert.equal(r.report.content.Introduction.paragraphs[0], "The card has 16,384 cores. It is fast.");
+  assert.ok(r.report.content.Introduction.table);
+  assert.match(asked.Application[0], /TABLES ALREADY IN THE REPORT[^]*- Introduction: Cores/);
+  assert.equal(r.report.content.Application.table, undefined);
+});
+
+test("the references are the sources themselves, and only named people are thanked", async (t) => {
+  assert.deepEqual(referenceEntries([
+    { title: "Bridge design.", url: "https://www.example.org/a" }, { title: "The same page", url: "https://www.example.org/a/#top" }, { name: "notes.pdf" }, { url: "https://b.example/x" }, {},
+  ]), ["1. Bridge design. example.org. https://www.example.org/a", "2. notes.pdf.", "3. b.example. https://b.example/x"]);
+  const seen = [];
+  const r = await generateReport({
+    inputs: { meta: { brief: "GPUs" }, plan: { title: "GPUs" }, research: "Notes.", identity: { guide: { name: "Dr. A. Sharma" }, institution: { name: "Example Institute" } }, sources: [{ title: "One", url: "https://one.example/" }] },
+    persist: false, structure: ["Abstract", "Acknowledgement", "References"],
+    chat: async ({ schema, messages }) => {
+      if (schema.properties?.sections) return { data: { title: "T", sections: [{ name: "Acknowledgement", focus: "" }] } };
+      seen.push(messages.at(-1).content);
+      return { data: { paragraphs: ["A.", "B.", "C."].slice(0, schema.properties.paragraphs.maxItems) } };
+    },
+  });
+  assert.deepEqual(r.report.content.References.entries, ["1. One. one.example. https://one.example/"]);
+  assert.equal(seen.some((m) => /SECTION: References/.test(m)), false, "no model writes them");
+  assert.match(seen.find((m) => /SECTION: Acknowledgement/.test(m)), /WHO MAY BE THANKED\n- The guide: Dr\. A\. Sharma\n- The institution: Example Institute\n/);
 });
 
 /* ------------------------------------------ what one section knows of another */

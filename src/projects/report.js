@@ -10,6 +10,7 @@ import { generateReport } from "../ai/report.js";
 import { researchExcerptCap } from "../ai/ollama.js";
 import { loadIdentity } from "../ai/identity.js";
 import { donorDirFor, resolveDonor, donorSections, renderReportBytes } from "../report.js";
+import { createSourceRegistry } from "./sources.js";
 import { DEFAULT_REPORT_SECTIONS } from "../../packages/model/report.ts";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
@@ -45,6 +46,25 @@ async function fileText(store, who, id, file, budget) {
   return text;
 }
 
+// The web sources the project's slides cite, in slide order, so the report
+// lists what was read. Unreadable or none: the writer falls back to the notes.
+async function citedSources(store, owner, doc) {
+  const registry = createSourceRegistry(store), binding = { id: doc.id, owner };
+  const seen = await registry.inspect(binding);
+  if (!seen.ok || !seen.catalog.count) return [];
+  const { generation, revision } = seen.catalog;
+  const found = new Map();
+  let cursor = null;
+  do {
+    const page = await registry.list(binding, { generation, revision, cursor });
+    if (!page.ok) return [];
+    for (const s of page.sources) found.set(s.id, s);
+    cursor = page.cursor;
+  } while (cursor);
+  const ids = new Set(doc.scenes.flatMap((s) => (s.citations ?? []).map((c) => c.source.id)));
+  return [...ids].map((id) => found.get(id)).filter(Boolean).map(({ title, url }) => ({ title, url }));
+}
+
 // The generator's inputs, from the project. The research budget is shared
 // so neither part crowds out the other: facts a person marked as truth
 // first, then the deck's own words, then the rest of their files.
@@ -77,10 +97,12 @@ export async function projectReportInputs({ owner = null, admin = false, id, mod
   parts.push(deckPart);
   left -= deckPart.length;
   await take(others, left, "Source");
+  const sources = [...await citedSources(store, owner ?? null, doc), ...files.filter((f) => f.role !== "unknown").map((f) => ({ name: f.name }))];
   return {
     title: doc.title,
     revision: doc.revision,
     inputs: {
+      sources,
       meta: { brief: doc.title },
       plan: { title: doc.title, sections: slides.map((s) => s.title).filter(Boolean).slice(0, 40) },
       research: parts.join("\n\n"),

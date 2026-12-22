@@ -81,6 +81,12 @@ export function unsourcedInText(slide, research) {
   return [...new Set(out)];
 }
 
+/** A passage without the sentences that state such a figure; "" if none is left. */
+export function withoutUnsourcedSentences(text, research) {
+  return String(text).split(/(?<=[.!?]["”’')\]]?)\s+(?=["“‘(\[]?[A-Z0-9])/)
+    .filter((s) => !unsourcedInText({ text: s }, research).length).join(" ").trim();
+}
+
 /**
  * The slide without the list points that still state such a figure, when the
  * list can spare them. A point is a whole claim, so it goes whole: a sentence

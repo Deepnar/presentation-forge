@@ -54,11 +54,11 @@ function bodyPara(text: unknown): string {
 }
 
 function sectionHeading(text: unknown): string {
-  return `<w:p><w:pPr><w:spacing w:line="259" w:lineRule="auto"/><w:rPr>${HEAD_RPR}</w:rPr></w:pPr>${t(text, HEAD_RPR)}</w:p>`;
+  return `<w:p><w:pPr><w:keepNext/><w:spacing w:line="259" w:lineRule="auto"/><w:rPr>${HEAD_RPR}</w:rPr></w:pPr>${t(text, HEAD_RPR)}</w:p>`;
 }
 
 function caption(text: unknown): string {
-  return `<w:p><w:pPr><w:jc w:val="center"/><w:rPr>${CAPTION_RPR}</w:rPr></w:pPr>${t(text, CAPTION_RPR)}</w:p>`;
+  return `<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/><w:rPr>${CAPTION_RPR}</w:rPr></w:pPr>${t(text, CAPTION_RPR)}</w:p>`;
 }
 
 function cover(title: string, coverCtx: ReportCoverContext): string {
@@ -151,11 +151,14 @@ function contentTable({ header, rows }: { header: string[]; rows: string[][] }):
   widths[n - 1] = total - widths.slice(0, n - 1).reduce((a, b) => a + b, 0);
   const cellsXml = (cells: string[], isHdr: boolean): string => cells.map((c, ci) => {
     const rpr = `${CELL_FONT}${isHdr ? "<w:b/>" : '<w:b w:val="0"/>'}<w:sz w:val="24"/>`;
-    return `<w:tc><w:tcPr><w:tcW w:w="${widths[ci]}" w:type="dxa"/></w:tcPr><w:p>${t(c ?? "", rpr)}</w:p></w:tc>`;
+    return `<w:tc><w:tcPr><w:tcW w:w="${widths[ci]}" w:type="dxa"/></w:tcPr><w:p>${isHdr ? "<w:pPr><w:keepNext/></w:pPr>" : ""}${t(c ?? "", rpr)}</w:p></w:tc>`;
   }).join("");
-  const trs = [header, ...rows].map((cells, ri) => `<w:tr>${cellsXml(cells, ri === 0)}</w:tr>`).join("");
+  // No row splits over a page, and the header comes again on the next one.
+  const trs = [header, ...rows].map((cells, ri) => `<w:tr><w:trPr><w:cantSplit/>${ri === 0 ? "<w:tblHeader/>" : ""}</w:trPr>${cellsXml(cells, ri === 0)}</w:tr>`).join("");
+  const rule = (side: string): string => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`;
   return (
     '<w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/>' +
+    `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(rule).join("")}</w:tblBorders>` +
     `<w:tblLook w:val="04A0" w:firstRow="1" w:firstColumn="1" w:lastRow="0" ` +
     `w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>` +
     `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${trs}</w:tbl>`
