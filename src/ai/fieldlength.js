@@ -85,8 +85,37 @@ async function rewriteFields({ slide, fields, refused, research, model, signal, 
   return new Map((res.data?.texts ?? []).filter((t) => fields[t?.n - 1] && typeof t.text === "string").map((t) => [fields[t.n - 1], t.text.trim()]));
 }
 
+const lastWord = (text) => (String(text).match(/[A-Za-z']+$/) ?? [""])[0].toLowerCase();
+
+// Asked to shorten, a small model often stops copying: "communities of color
+// with". The old text up to a stop of its own is a sentence; up to anywhere
+// else it is a cut.
+function cutFrom(before, text) {
+  if (!text) return false;
+  if (DANGLING.has(lastWord(text))) return true;
+  return text.length < before.length && before.startsWith(text) && !/^\s*[.!?,;:(\u2014\u2013]/.test(before.slice(text.length)) && !/[.!?]$/.test(text);
+}
+
+// A text already cut, brought back to where it last made sense: without the
+// words that only lead on, or without its last joined part. Null when there is
+// no such place.
+export function closeCut(text) {
+  const open = String(text).trim().replace(/\s*(?:\u2026|\.\.\.)$/, "");
+  let kept = open.split(/\s+/);
+  while (kept.length > 1 && DANGLING.has(lastWord(kept.at(-1)))) kept = kept.slice(0, -1);
+  let out = kept.join(" ");
+  if (out === open) {
+    const joints = [...open.matchAll(/\s*[,;:\u2014]\s|\s(?:and|or|but|while|because|which|through)\s/g)];
+    const at = joints.at(-1)?.index;
+    out = at && !/\bbetween\b/i.test(open) ? open.slice(0, at) : "";
+  }
+  out = out.replace(/[\s,;:\u2014\u2013-]+$/, "");
+  return out.split(/\s+/).length >= 3 && out.length >= open.length * 0.5 && !DANGLING.has(lastWord(out)) ? out : null;
+}
+
 // Why a rewritten text cannot be used, or null.
 function rewriteRefusal(field, text) {
+  if (cutFrom(field.text, text)) return "it is the old text cut off, not a finished phrase";
   const limit = Math.max(field.target ?? 0, field.target == null ? field.cap ?? Infinity : 0);
   if (!text) return "it was empty";
   if (/(…|\.\.\.)$/.test(text)) return "it ends in an ellipsis";
@@ -220,6 +249,12 @@ export async function fieldLengthPass({
         return false;
       });
     }
+    left = left.filter((f) => {
+      const closed = /(?:\u2026|\.\.\.)$/.test(f.text) ? closeCut(f.text) : null;
+      if (!closed || !setValueAt(slide, f.at, closed)) return true;
+      repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: closed });
+      return false;
+    });
     for (const f of left) problems.push(`slide ${i + 1} (${slide.type}): ${f.at} kept its length, the rewrite was refused: ${refused.get(f) ?? "no reply"}`);
   }
 

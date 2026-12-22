@@ -98,6 +98,8 @@ export function assignPresenters(deck, identity, slidesPerMember = null, owners 
   const assignment = distributePresenters(deck.slides, presenters, { slidesPerMember, owners });
   for (let i = 0; i < deck.slides.length; i++) {
     if (assignment[i]) deck.slides[i].presenter = assignment[i];
+    // With no team named, a presenter is a person the model made up.
+    else delete deck.slides[i].presenter;
   }
   return deck;
 }

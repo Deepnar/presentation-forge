@@ -100,7 +100,7 @@ test("a bare year mentioned once does not link a page", () => {
   const slide = { type: "bullets", headline: "2023 review after 9 trials", bullets: ["First point here.", "Second point here.", "Third point here.", "Fourth point here."] };
   const pages = [
     { url: "https://a.example/x", title: "Passing mention", words: 10, text: "Published in 2023. Nothing else of note." },
-    { url: "https://b.example/y", title: "Both figures", words: 10, text: "Published in 2023, revised after 9 trials." },
+    { url: "https://b.example/y", title: "Both figures", words: 10, text: "The review, published in 2023, was revised after 9 trials." },
   ];
   assert.deepEqual(slideSourceUse(slide, pages), [1]);
 });
@@ -128,7 +128,7 @@ test("with many pages on one topic, a slide names the few that carry what it say
   const common = "In 2025 the market grew and by 2030 it will grow again.";
   const pages = [...Array(8)].map((_, i) => ({ url: `https://s${i}.test`, text: common }));
   pages[5].text += " Cells reach 412 Wh/kg.";
-  const slide = { type: "bullets", headline: "Range in 2025", bullets: ["By 2030 cells reach 412 Wh/kg."] };
+  const slide = { type: "bullets", headline: "Range in 2025", bullets: ["By 2030 cells reach 412 Wh/kg as the market grows."] };
   const use = slideSourceUse(slide, pages);
   assert.equal(use.length, 3);
   assert.ok(use.includes(5), `the page with the figure is one of them: ${use}`);
@@ -145,4 +145,13 @@ test("a slide cites the pages that were read, never an address a model wrote", (
   assert.deepEqual(cited({ ...body, bullets: ["Plain."], cites: [{ url: study, title: "The study" }] }, [{ ...PAGES[0], text: `See ${study}.` }]), [{ url: study, title: "The study" }]);
   assert.equal(cited({ ...body, cites: [{ url: "https://made.up/page" }] }, []), undefined, "nothing read, nothing cited");
   assert.equal(cited({ type: "section", headline: "Part", cites: [{ url: PAGES[0].url }] }), undefined);
+});
+
+test("a page with the same number about something else is not the source", () => {
+  const slide = { type: "bullets", headline: "Heat reaches most people in cities", bullets: ["80% of Americans live in urban areas where heat islands form."] };
+  const pages = [
+    { url: "https://a.example/india", title: "Indian people", text: "Although 80% of the citizens of the country follow one religion, many others are followed there." },
+    { url: "https://b.example/heat", title: "Heat islands", text: "With 80% of Americans living in urban areas, the heat island effect matters." },
+  ];
+  assert.deepEqual(slideSourceUse(slide, pages), [1]);
 });
