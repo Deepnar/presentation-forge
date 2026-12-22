@@ -49,7 +49,7 @@ async function ready(page, id) { return wait(page, `${SAVE}==='saved' && ${PROJE
 async function openSource(slug, { deckPage = false, turns = [], sourceFailure = false } = {}) {
   const page = await openViewer(`${fixture.base}/scenes.html?deck=mech-warm-humanist-plain`);
   try {
-    await page.onNewDocument(`window.__handoffPolicy=[];addEventListener('securitypolicyviolation',e=>window.__handoffPolicy.push(e.violatedDirective));window.__handoffRequests=[];window.__exports=[];const actualFetch=window.fetch;window.fetch=async function(url,options){const response=await actualFetch.apply(this,arguments);if(String(url).endsWith('/v2-project'))window.__handoffRequests.push({body:JSON.parse(options.body),status:response.status,result:await response.clone().json()});if(String(url).endsWith('/export.pptx')){const bytes=new Uint8Array(await response.clone().arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);window.__exports.push({status:response.status,bearer:!!options.headers.Authorization,bytes:btoa(binary)})}return response}`);
+    await page.onNewDocument(`window.__handoffPolicy=[];addEventListener('securitypolicyviolation',e=>window.__handoffPolicy.push(e.violatedDirective));window.__handoffRequests=[];window.__exports=[];const actualFetch=window.fetch;window.fetch=async function(url,options){const response=await actualFetch.apply(this,arguments);if(String(url).endsWith('/v2-project'))window.__handoffRequests.push({body:JSON.parse(options.body),status:response.status,result:await response.clone().json()});if(String(url).endsWith('/export.pptx')){const bytes=new Uint8Array(await response.clone().arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);window.__exports.push({status:response.status,bearer:new Headers(options.headers).has('Authorization'),bytes:btoa(binary)})}return response}`);
     if (sourceFailure) await page.onNewDocument(`window.__failSourceRead=true;const sourceFetch=window.fetch;window.fetch=function(url){if(window.__failSourceRead&&String(url)===${JSON.stringify(`/api/decks/${slug}`)}){window.__failSourceRead=false;return Promise.reject(new TypeError('injected source read failure'))}return sourceFetch.apply(this,arguments)}`);
     const chat = { id: `handoff-${slug}`, kind: "deck", topic: "Measured results", title: "Imported results", produced: true, deckSlug: slug, turns, briefStep: 99, briefing: {}, createdAt: "2026-10-16T00:00:00Z" };
     await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(fixture.token)});localStorage.setItem(${JSON.stringify(`forge.chats.${fixture.owner}`)},${JSON.stringify(JSON.stringify([chat]))});location.href=${JSON.stringify(`${fixture.base}/#/${deckPage ? `deck/${slug}` : "projects"}`)}`);
@@ -218,20 +218,20 @@ test("a transient completed-chat source read can retry without losing dark mode"
 });
 
 test("unsupported content refuses visibly with keyboard focus and usable original access at narrow width", async () => {
-  const { slug } = await fixture.source({ deck: { ...IMPORT_DECK, slides: [{ type: "title", headline: "Private notes", notes: "Must not be dropped" }] } });
+  const { slug } = await fixture.source({ deck: { ...IMPORT_DECK, slides: [{ type: "freeform", headline: "Drawn by hand", html: "<h1>Must not be dropped</h1>" }] } });
   const count = (await list()).length; const page = await openSource(slug);
   try {
     await page.viewport(480, 900);
     await wait(page, "document.querySelector('[aria-label=\"Open the menu\"]')");
     await click(page, BUTTON); await wait(page, "document.querySelector('[data-editor-handoff] [role=alert]')");
     assert.equal(await page.evaluate("document.activeElement===document.querySelector('[data-editor-handoff] [role=alert]')"), true);
-    assert.ok(await page.evaluate("document.querySelector('[data-editor-handoff]').textContent.includes('notes')"));
+    assert.ok(await page.evaluate("document.querySelector('[data-editor-handoff]').textContent.includes('freeform')"));
     const bounds = await page.evaluate("(() => {const r=document.querySelector('[data-editor-handoff] [role=alert]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
     assert.ok(bounds[0] >= 0 && bounds[0] + bounds[2] <= 481 && bounds[1] >= 0 && bounds[1] + bounds[3] <= 901);
     await page.screenshot(path.join(EVIDENCE, "refusal-narrow.png")); await writeFile(path.join(OUT, "refusal-narrow.json"), JSON.stringify({ viewport: [480, 900], bounds }, null, 2));
     assert.equal((await list()).length, count); await click(page, '[data-editor-handoff] a[href^="#/deck/"]');
     await wait(page, `location.hash===${JSON.stringify(`#/deck/${slug}`)} && document.body.textContent.includes('Render now')`);
-    assert.equal((await fixture.request(`/api/decks/${slug}`, { token: fixture.token }).then(r => r.json())).deck.slides[0].notes, "Must not be dropped");
+    assert.equal((await fixture.request(`/api/decks/${slug}`, { token: fixture.token }).then(r => r.json())).deck.slides[0].html, "<h1>Must not be dropped</h1>");
   } finally { await page.close(); }
 });
 
