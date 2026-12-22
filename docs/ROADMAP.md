@@ -496,7 +496,7 @@ designed twice, and the old deck page is deleted, not restyled.
       | Assistant rewrites a slide | applied; usable on the first ask 6 times in 8 after the fixes (0 in 8 before), a second ask covers the rest |
       | Assistant changes a layout | proposed in 2.5 s; 5 of 5 usable |
       | Theme change | half a second, edits kept |
-      | Report, full | 94 s; **3 of 10 sections kept** before the fix, and none refused in the five written after it |
+      | Report, full | 94 s; **3 of 10 sections kept** before the fix, and none refused in the four written after it |
       | Speaker script | about 3.5 s a slide; stopped at slide 9 of 24 |
       | `.pptx` | opened and looked at; its chart axis was wrong, fixed |
       | Report `.docx` | opened and looked at; sound |
