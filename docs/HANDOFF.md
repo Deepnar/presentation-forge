@@ -11,7 +11,7 @@ Work follows the **Finish line** at the top of
   finished (roadmap F5 has the numbers). On OpenRouter's Nemotron 3.5
   Lightning a topic becomes an editable deck in under three minutes, from
   sources that are about the topic. The best real one is in
-  `out/openrouter/r1-decks`.
+  `out/openrouter/r9-decks` (11 people, a slide each, asked for in words).
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
@@ -29,23 +29,29 @@ until the internals are done.
 Items 1 and 2 are done but for one more real report (roadmap R1, *Run 3*,
 lists what is open). The next session:
 
-1. One whole real run on the current code: outline, deck, then its report
-   (about 45 calls), read as pages. No deck has been written from the new
-   outlines yet, and the bridges project keeps invented sources from before
-   the citation fix. `out/openrouter/r3-decks` holds research to start from.
+1. **One real report** from a deck made on the current code (about 15 calls),
+   read as pages: `out/openrouter/run.sh $PWD r9-decks report <slug> --generate`.
 2. Item 3, **one home for a deck**, on its own branch: it deletes the old deck
    page.
 
+Any team and any length now comes out even (roadmap R1, *Any team, any
+length*). One question there is the owner's: whether "10 slides" should count
+the title, closing and references, which are extra today.
+
 ## Running the model
 
-The OpenRouter key is in `.env` (free models, 1,000 calls a day; the owner is
-fine with about 100 calls a day on free models, past the sandbox account's
-180,000-token limit too). Free hosts may keep prompts, so harmless topics only. Local inference needs the owner's
+The OpenRouter key is in `.env` (free models, 1,000 calls a day, shared with
+another project of the owner's: leave it about 100). The count is at
+`GET https://openrouter.ai/api/v1/key`, `free_model_daily_requests`. A deck with
+research is about 45 calls. Free hosts may keep prompts, so harmless topics only. Local inference needs the owner's
 word that the GPU is free.
 
 ```bash
 out/openrouter/run.sh <checkout> <decks dir> generate <slug>
 node out/r1/sheet2.mjs <deck.yaml> <theme> <out.png>
+node out/r1/deckls.mjs <deck.yaml>                    # every slide's words and sources
+node out/r1/splits.mjs                                # slides per person, every team shape, no model
+node out/r1/figs2.mjs <deckDir>...                    # figures the notes do not give, no model
 # With FORGE_CONFIG_DIR, FORGE_DB_PATH and FORGE_DECKS_DIR set to out/sandbox:
 node out/r1/psheet.mjs <projectId> <out.png>          # a project's slides
 node out/r1/pexp.mjs <projectId> <out.pptx>           # its export
