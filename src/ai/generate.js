@@ -5,7 +5,7 @@ import { imageSeat } from "./images.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
-import { figureRefusal } from "./chartfacts.js";
+import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.js";
 import { straighten } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
@@ -618,6 +618,9 @@ export async function generateDeck({
 
   let skipped = [];
 
+  // What the person wrote themselves counts as given.
+  const sources = String(research ?? "").trim() ? [research, brief, briefing].filter((x) => typeof x === "string").join("\n") : "";
+
   const noNumbers = numericFactCount(research) < 2;
   const planSlides = noNumbers
     ? plan.slides.map((s) => (s.type === "chart" ? { ...s, type: "cards" } : s))
@@ -637,10 +640,18 @@ export async function generateDeck({
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
         const v = await validateDeck(a.deck);
         const invented = figureRefusal(a.deck.slides[before], research);
-        return { a, ok: v.ok && !invented, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const figures = unsourcedInText(a.deck.slides[before], sources);
+        return { a, ok: v.ok && !invented, figures, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
+      // A figure in a sentence is asked about once and never costs the slide:
+      // the second answer is taken only when it is sound and states fewer.
+      const inventions = (r) => (r.figures?.length ? [`these figures are not in the RESEARCH NOTES: ${r.figures.slice(0, 6).join(", ")}. State only figures the notes give, or make the point without one`] : []);
       res = await attempt();
-      if (!res.ok) res = await attempt(res.errors);
+      if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
+      else if (res.figures.length) {
+        const second = await attempt(inventions(res));
+        if (second.ok && second.figures.length < res.figures.length) res = second;
+      }
       // A type the model cannot fill (figures it does not have, a shape it
       // keeps getting wrong) still has a point to make: the same slide as
       // bullets, before giving up on it.
@@ -670,6 +681,10 @@ export async function generateDeck({
       continue;
     }
     deck = res.a.deck;
+    if (res.figures.length) {
+      const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources)] };
+      if ((await validateDeck(trimmed)).ok) deck = trimmed;
+    }
     const written = deck.slides[deck.slides.length - 1];
     if (written && spec.section != null) written.section = spec.section;
     onSlide?.(deck, i + 1, plan.slides.length);

@@ -25,6 +25,77 @@ const FIGURES = {
   "metric-comparison": (s) => [s.left?.value, s.right?.value],
 };
 
+// A figure stated in a sentence: a share, a multiple, an amount of money or a
+// measured decimal. Bare whole numbers, years and list positions are left
+// alone: they are often counts of what the slide itself shows.
+const STATED = /(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b))|\d[\d,]*\.\d+/gi;
+const SKIP = new Set(["type", "notes", "section", "cites", "presenter", "image", "icon", "url", "href", "id"]);
+const REFERENCE = new Set(["references", "sources", "bibliography"]);
+
+function* strings(node, key = "") {
+  if (SKIP.has(key)) return;
+  if (typeof node === "string") yield node;
+  else if (Array.isArray(node)) for (const v of node) yield* strings(v);
+  else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) yield* strings(v, k);
+}
+
+// The same quantity written another way: a ratio as a percentage, or rounded
+// to fewer places than the notes give it.
+function isKnown(n, places, known) {
+  if (known.has(n)) return true;
+  for (const k of known) {
+    for (const v of [k, k * 100, k / 100]) if (Number(v.toFixed(places)) === n) return true;
+  }
+  return false;
+}
+
+// The shares the notes give: percentages, both ends of a range, and ratios. A
+// share has to be one there too, or any 78 in long notes vouches for "78%".
+function sharesIn(text) {
+  const out = new Set();
+  const add = (n) => out.add(Number(String(n).replace(/,/g, "")));
+  for (const m of String(text).matchAll(/(?:(\d[\d,]*(?:\.\d+)?)\s?%?\s?(?:[-\u2013\u2014~]|to|and|or|vs\.?|,|\/)\s?)?(\d[\d,]*(?:\.\d+)?)[\s\u00a0\u202f-]?(?:%|\uff05|percent|per cent|pct|percentage)/gi)) {
+    if (m[1]) add(m[1]);
+    add(m[2]);
+  }
+  for (const n of numbersIn(text)) if (n > 0 && n < 1) out.add(n);
+  return out;
+}
+
+/** Figures a slide's words state that the notes do not hold, as written. */
+export function unsourcedInText(slide, research) {
+  if (!slide || REFERENCE.has(slide.type) || !String(research ?? "").trim()) return [];
+  const known = numbersIn(research);
+  const shares = sharesIn(research);
+  const out = [];
+  for (const text of strings(slide)) {
+    for (const m of text.matchAll(STATED)) {
+      const raw = m[0].replace(/^[^\d]+/, "").replace(/,/g, "");
+      const n = Number(raw);
+      const share = /^\s?(?:%|per ?cent\b)/i.test(text.slice(m.index + m[0].length));
+      // All and half are how people speak, not measurements.
+      if (n <= 1 || (share && (n === 100 || n === 50))) continue;
+      if (!isKnown(n, raw.split(".")[1]?.length ?? 0, share ? shares : known)) out.push(share ? `${m[0]}%` : m[0]);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * The slide without the list points that still state such a figure, when the
+ * list can spare them. A point is a whole claim, so it goes whole: a sentence
+ * with its number cut out would say something nobody wrote.
+ */
+export function withoutUnsourced(slide, research) {
+  const out = structuredClone(slide);
+  for (const [key, list] of Object.entries(out)) {
+    if (SKIP.has(key) || !Array.isArray(list) || !list.every((x) => typeof x === "string")) continue;
+    const kept = list.filter((x) => !unsourcedInText({ text: x }, research).length);
+    if (kept.length >= 2) out[key] = kept;
+  }
+  return out;
+}
+
 const quote = (values) => [...new Set(values)].slice(0, 6).join(", ");
 
 /**
