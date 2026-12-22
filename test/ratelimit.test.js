@@ -44,8 +44,11 @@ test("a wait ends at once when the run is stopped", async () => {
 
 test("chat waits out more refusals than it has retries", async () => {
   let calls = 0;
+  let body = "";
   const server = createServer((req, res) => {
     calls++;
+    body = "";
+    req.on("data", (d) => { body += d; });
     if (calls <= 4) { res.writeHead(429, { "Retry-After": "0" }).end("slow down"); return; }
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ choices: [{ message: { content: "done" }, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 2 } }));
@@ -56,11 +59,12 @@ test("chat waits out more refusals than it has retries", async () => {
       "host: http://127.0.0.1:1", "defaults:", "  max_retries: 1",
       "roles:", "  author:", "    model: local:1b",
       "providers:", "  free:", "    type: openai-compatible", `    baseURL: http://127.0.0.1:${port}/v1`,
-      "    apiKey: env:FREE_TIER_KEY", "    models:", "      - some/model:free",
+      "    apiKey: env:FREE_TIER_KEY", "    thinking_param: reasoning", "    models:", "      - some/model:free",
     ].join("\n"));
     const { chat } = await import("../src/ai/ollama.js");
     const res = await chat({ role: "author", model: "some/model:free", messages: [{ role: "user", content: "hi" }] });
     assert.equal(res.content, "done");
     assert.equal(calls, 5);
+    assert.deepEqual(JSON.parse(body).reasoning, { enabled: false }, "a role that does not think says so");
   } finally { server.close(); }
 });

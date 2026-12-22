@@ -121,6 +121,7 @@ async function backendFor(cfg, spec) {
     baseURL: p.baseURL,
     apiKey: await providerKey(spec.provider, p.apiKey),
     supportsThinking: Boolean(p.supports_thinking),
+    thinkingParam: p.thinking_param ?? null,
     sessionHeader: p.session_header === true,
     responsesModels: p.responses_models ?? [],
     providerId: spec.provider,
@@ -167,6 +168,7 @@ export async function resolveRole(role) {
             baseURL: ap.baseURL,
             apiKey: await providerKey(ap.id, ap.apiKey),
             supportsThinking: Boolean(cfg.providers?.[ap.id]?.supports_thinking),
+            thinkingParam: cfg.providers?.[ap.id]?.thinking_param ?? null,
             sessionHeader: cfg.providers?.[ap.id]?.session_header === true,
             responsesModels: cfg.providers?.[ap.id]?.responses_models ?? [],
             providerId: ap.id,
@@ -188,6 +190,7 @@ export async function resolveRole(role) {
               baseURL: cp.baseURL,
               apiKey: key,
               supportsThinking: Boolean(cfg.providers?.[cp.id]?.supports_thinking),
+              thinkingParam: cfg.providers?.[cp.id]?.thinking_param ?? null,
               sessionHeader: cfg.providers?.[cp.id]?.session_header === true,
               responsesModels: cp.responsesModels ?? [],
               providerId: cp.id,
@@ -411,6 +414,7 @@ async function cloudSpec(cfg, model, role) {
         baseURL: p.baseURL,
         apiKey: await providerKey(name, p.apiKey),
         supportsThinking: Boolean(p.supports_thinking),
+        thinkingParam: p.thinking_param ?? null,
         sessionHeader: p.session_header === true,
         responsesModels: p.responses_models ?? [],
         providerId: name,
@@ -588,7 +592,12 @@ async function cloudChat(spec, {
     ...(spec.top_p != null ? { top_p: spec.top_p } : {}),
     ...(format ? { response_format: { type: "json_object" } } : {}),
     ...(tools?.length ? { tools } : {}),
-    ...(spec.thinking && spec.backend.supportsThinking
+    // OpenRouter's switch also turns thinking OFF, which its models otherwise
+    // do by default, spending the output cap before the answer starts.
+    ...(spec.backend.thinkingParam === "reasoning"
+      ? { reasoning: spec.thinking ? { effort: spec.reasoning_effort ?? "medium" } : { enabled: false } }
+      : {}),
+    ...(spec.thinking && spec.backend.supportsThinking && spec.backend.thinkingParam !== "reasoning"
       ? {
           chat_template_kwargs: {
             enable_thinking: true,
