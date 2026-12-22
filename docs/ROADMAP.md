@@ -51,9 +51,10 @@ in the short list above). Screens designed before the internals settle are
 designed twice, and the old deck page is deleted, not restyled.
 
 - *Internals, in order:*
-  1. the rest of R1 on the real model, fixing what breaks;
+  1. the rest of R1 on the real model, fixing what breaks (nearly done
+     2026-12-22; what is left is under R1, *Run 3*);
   2. the open content faults under R1 (an outline that skips part of the
-     brief, a real figure used for the wrong subject);
+     brief, a real figure used for the wrong subject, an invented figure);
   3. **one home for a deck**: a project opens straight in the editor, a
      generated deck included, and what only the deck page does moves there
      (who presents which slide, density, clone, the PDF and bundle exports,
@@ -170,8 +171,8 @@ designed twice, and the old deck page is deleted, not restyled.
    change keeps it. The Assistant has the same as `change_layout`
    (`src/projects/slide-layouts.js`). Rewriting a slide's content or
    regenerating the deck lays it out afresh. Several slides in one
-   proposal (2026-11-16): `add_slide` takes `followedBy` — up to five more
-   in order — so a run arrives in one call with parallel tool calls off,
+   proposal (2026-11-16): `add_slide` takes `slides`, one to six in
+   order (`followedBy` until 2026-12-22), so a run arrives in one call with parallel tool calls off,
    and one approval inserts them all. Left: the real-model check. Semantic proposals
    for add slide(s), regenerate a slide, change a slide's composition and
    rewrite across the deck, compiled deterministically, preserving human edits,
@@ -399,7 +400,7 @@ designed twice, and the old deck page is deleted, not restyled.
     - **What to run, through the UI** and then once through the CLI:
       1. topic → briefing → research → outline → approve → generate;
       2. the deck lands in the editor;
-      3. the Assistant adds a run of slides (`followedBy`), rewrites one,
+      3. the Assistant adds a run of slides, rewrites one,
          and changes one's layout, each approved;
       4. a theme change keeps the edits;
       5. write the report and the speaker script;
@@ -486,7 +487,51 @@ designed twice, and the old deck page is deleted, not restyled.
         - a theme change;
         - the report and the script;
         - the three exports, each opened.
-    - **Then, on Nemotron 3.5 Lightning:** the same run. If it handles the
+    - **Run 3, 2026-12-22, on `nvidia/nemotron-3.5-lightning:free` through
+      OpenRouter.** A 22-slide deck on earthquake-safe bridges, in the app.
+
+      | Step | Result |
+      |---|---|
+      | Assistant adds two slides | proposed, approved and applied |
+      | Assistant rewrites a slide | applied; usable on the first ask 6 times in 8 after the fixes (0 in 8 before), a second ask covers the rest |
+      | Assistant changes a layout | proposed in 2.5 s; 5 of 5 usable |
+      | Theme change | half a second, edits kept |
+      | Report, full | 94 s; **3 of 10 sections kept** before the fix, and none refused in the five written after it |
+      | Speaker script | about 3.5 s a slide; stopped at slide 9 of 24 |
+      | `.pptx` | opened and looked at; its chart axis was wrong, fixed |
+      | Report `.docx` | opened and looked at; sound |
+      | Script `.docx` | does not exist, see below |
+
+      - **Fixed:** the Assistant stuck on "Sent" with no usable model, and
+        every rewrite refused; rejected rewrites returning on a theme
+        change; card text hidden under its card after a layout change;
+        report sections lost to a wrapped paragraph; exported charts not
+        starting at zero; script sign-offs read aloud.
+      - **Left before this item is done:**
+        - a full report and a full script on the fixed code. Both stopped
+          at the account's own limit of 180,000 tokens a day; going past
+          it is the owner's call;
+        - **[ ] the speaker script as `.docx`.** The landing page and the
+          legal page both promise it. Old decks give `script.md`, and a
+          project keeps its script only in the slides' notes.
+      - **The daily limit is small for one deck.** One report reserves
+        131,700 tokens at the start and the script about 42,000, so a
+        report and a script on one day meet the 180,000 default. The
+        reservation is far above what is used: a report section costs
+        4,000 to 5,000 tokens. Estimate from what is measured.
+      - **For content, item 2:**
+        - invented percentages in bullets (78, 92 and 65); the figure check
+          only covers charts;
+        - base isolation and dampers, which the brief asked about, got half
+          a card;
+        - "Foundations" opens on a headline about something else, and two
+          slides share one headline;
+        - references name sources that are not in the research (a study
+          known only as a chart label became an entry).
+      - **For the front end:** the slide is not fitted again when the side
+        panel opens, so its right edge is cut off; the thumbnail strip does
+        not follow the current slide; a hub's centre text touches its oval.
+    - **Then, on Nemotron 3.5 Lightning, locally:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.
 

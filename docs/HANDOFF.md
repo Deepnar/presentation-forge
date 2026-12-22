@@ -25,11 +25,16 @@ Work follows the **Finish line** at the top of
 in the roadmap under *Internals, then the front end*. Do not restyle screens
 until the internals are done.
 
-Now: the rest of R1 on OpenRouter. The Assistant adds, rewrites and re-lays
-out slides; a theme change; the report, the script and the three exports.
+Item 1 (roadmap R1, *Run 3*) is nearly done: the Assistant, a theme change,
+the `.pptx` and the report `.docx` were checked on a real model and what broke
+is fixed. Left:
 
-Content faults still open are under roadmap R1: outlines that skip part of
-the brief, a real figure used for the wrong subject, matrix filler.
+1. build the speaker script as `.docx`, which the site already promises;
+2. rerun one full report and one full script. Both stopped at the sandbox
+   account's limit of 180,000 tokens a day. **Do not go past that limit
+   without the owner's word.** It frees itself after 24 hours.
+
+Then item 2, the content faults listed under the same run.
 
 ## Running the model
 
@@ -40,6 +45,10 @@ word that the GPU is free.
 ```bash
 out/openrouter/run.sh <checkout> <decks dir> generate <slug>
 node out/r1/sheet2.mjs <deck.yaml> <theme> <out.png>
+# With FORGE_CONFIG_DIR, FORGE_DB_PATH and FORGE_DECKS_DIR set to out/sandbox:
+node out/r1/psheet.mjs <projectId> <out.png>          # a project's slides
+node out/r1/pexp.mjs <projectId> <out.pptx>           # its export
+node --env-file=.env out/r1/rep.mjs <projectId>       # its report, each section judged
 ```
 
 ## Working here
@@ -49,7 +58,8 @@ node out/r1/sheet2.mjs <deck.yaml> <theme> <out.png>
 - The owner wants this finished quickly, several steps a session.
 - When a value only the owner has is needed (SMTP, domain, a key), open the
   page in the browser pane and walk them through it.
-- Sandbox projects: `p-304801890f356c9f861dac99` (imported, slides detached)
+- Sandbox projects: `p-c0c8aedd54b83b200504c327` (bridges, 24 slides, the one
+  used for R1), `p-304801890f356c9f861dac99` (imported, slides detached)
   and `p-33ddd3f460e2f54f4087a3b1` (generated, has an intent).
 - The linkedom harness stubs a slide's on-screen size on the `<svg>`, and
   every commit redraws it: a second gesture needs the stub again.
