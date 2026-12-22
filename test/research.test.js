@@ -34,6 +34,12 @@ test("expandQueries uses the model's angle queries, brief first", async () => {
   assert.deepEqual(out.slice(1), ["ray tracing pipeline", "ray tracing GPU hardware", "ray tracing movies", "ray tracing india", "ray tracing benchmark data", "ray tracing limitations"]);
 });
 
+test("each thing the topic asks is searched before the angles on it", async () => {
+  const chat = async () => ({ data: { asks: ["seismic bridge design principles", "bridges that survived major earthquakes"], queries: ["a query", "b query", "c query", "d query", "e query", "f query"] } });
+  const out = await expandQueries("How bridges survive, and which worked", { chat, max: 5 });
+  assert.deepEqual(out, ["How bridges survive, and which worked", "seismic bridge design principles", "bridges that survived major earthquakes", "a query", "b query"]);
+});
+
 test("expandQueries falls back to the brief alone when the model is unavailable", async () => {
   const chat = async () => { throw new Error("Ollama unreachable"); };
   assert.deepEqual(await expandQueries("Ray tracing", { chat }), ["Ray tracing"]);

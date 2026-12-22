@@ -349,3 +349,29 @@ test("fixed sections survive planning: labels kept, indexes clamped, every part 
   assert.equal(plan.slides[0].type, "title");
   assert.equal(plan.slides[plan.slides.length - 1].type, "closing");
 });
+
+test("an outline answers every part of the brief", async () => {
+  const { planDeck } = await import("../src/ai/generate.js");
+  const asks = ["how bridges survive earthquakes", "which designs have worked"];
+  const how = Array.from({ length: 8 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Mechanism ${i}.`, ...(i < 6 ? { answers: 0 } : {}) }));
+  const run = async (second, maxSlides = 24) => {
+    const seen = [];
+    const chat = async ({ messages }) => {
+      seen.push(messages.at(-1).content);
+      return { model: "stub", data: { title: "T", asks, sections: ["Design"], slides: seen.length > 1 ? second : how } };
+    };
+    const { plan } = await planDeck({ brief: "How bridges survive earthquakes, and which designs have worked", maxSlides, chat });
+    assert.equal(plan.slides.some((s) => "answers" in s) || "asks" in plan, false, "the bookkeeping stays out of the plan");
+    return { seen, content: plan.slides.filter((s) => /Mechanism|Rion|Answer this/.test(s.purpose)) };
+  };
+  const better = await run([...how, { type: "cards", section: 0, purpose: "Rion-Antirion slid and stood.", answers: 1 }]);
+  assert.equal(better.seen.length, 2);
+  assert.match(better.seen[1], /all but skipped these parts[^]*- which designs have worked/);
+  assert.match(better.content.at(-1).purpose, /Rion/);
+  const stubborn = await run(how);
+  assert.equal(stubborn.content.length, 9);
+  assert.match(stubborn.content.at(-1).purpose, /Answer this part of the brief[^]*which designs have worked/);
+  const full = await run(how, 8);
+  assert.equal(full.content.length, 8, "at the limit it takes the place of a slide that answers nothing");
+  assert.match(full.content.at(-1).purpose, /which designs have worked/);
+});

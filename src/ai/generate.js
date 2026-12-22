@@ -35,8 +35,15 @@ export function synthesisNote(mode) {
 
 const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24 } = {}) => ({
   type: "object",
-  required: ["title", "sections", "slides"],
+  required: ["title", "asks", "sections", "slides"],
   properties: {
+    asks: {
+      type: "array",
+      minItems: 1,
+      maxItems: MAX_ASKS,
+      items: { type: "string", maxLength: 120 },
+      description: "Each separate thing the BRIEF asks to be told, in its own words. Usually one to three.",
+    },
     // The deck schema's own title limit. 52 forced a 74-character topic to
     // be cut mid-phrase; a title slide holds 120 characters on four lines in
     // every covering theme, wrapped as the editor wraps.
@@ -63,11 +70,53 @@ const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24
             maxLength: 180,
             description: "What this slide must convey. One specific sentence.",
           },
+          answers: {
+            type: "integer",
+            minimum: 0,
+            maximum: MAX_ASKS - 1,
+            description: "0-based index into `asks` of the ask this slide answers. Left out when it answers none.",
+          },
         },
       },
     },
   },
 });
+
+const MAX_ASKS = 4;
+
+const answersOne = (s) => !DIVIDER_TYPES.has(s.type) && s.type !== "takeaway";
+
+/** How many slides each thing the brief asks is owed: a real share, never a token one. */
+const owedPerAsk = (slides, asks) => Math.max(1, Math.floor(slides.filter(answersOne).length / (asks.length * 4)));
+
+/** The asks the outline answers too thinly, as indexes into `asks`. */
+export function thinAsks(slides, asks) {
+  const owed = owedPerAsk(slides, asks);
+  return asks.map((_, i) => i).filter((i) => slides.filter((s) => answersOne(s) && s.answers === i).length < owed);
+}
+
+/**
+ * An outline that answers every part of the brief. A brief that asks how
+ * something works and which ones worked gets twenty slides on the first half
+ * when the notes lean that way. What is still missing after a second asking
+ * takes the place of a slide that answers nothing, or is added while there is
+ * room.
+ */
+export function coverAsks(slides, asks, contentCap) {
+  const out = [...slides];
+  for (const ask of thinAsks(out, asks)) {
+    const spec = { type: "cards", purpose: `Answer this part of the brief directly, with named examples from the research: ${asks[ask]}`.slice(0, 180), answers: ask };
+    const content = out.map((s, i) => ({ s, i })).filter(({ s }) => !DIVIDER_TYPES.has(s.type));
+    if (content.length < contentCap) {
+      const at = content.length ? content.at(-1).i + 1 : out.length;
+      out.splice(at, 0, { ...spec, section: content.at(-1)?.s.section ?? 0 });
+      continue;
+    }
+    const idle = content.filter(({ s }) => answersOne(s) && !Number.isInteger(s.answers)).at(-1);
+    if (idle) out[idle.i] = { ...spec, section: idle.s.section ?? 0 };
+  }
+  return out;
+}
 
 const SEATABLE_TYPES = new Set(["bullets", "numbered-list", "stacked-list", "icon-list"]);
 
@@ -132,6 +181,9 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     "  word like 'for', 'and' or 'of'. Put what did not fit in `subtitle`.",
     "- Use `section` dividers to open each major part.",
     "- Every slide's `section` is a 0-based index into your `sections` array.",
+    "- List in `asks` each separate thing the BRIEF asks, then plan slides that answer",
+    "  every one of them, giving each its fair share. Set a slide's `answers` to the ask",
+    "  it answers. Notes that lean to one part of the brief do not excuse skipping another.",
     "- `purpose` states what that slide must convey — ONE specific sentence, under",
     "  ~140 characters, with a concrete claim when the research carries one. It is",
     "  a private brief for the writer, never slide text, so it must stay brief.",
@@ -187,7 +239,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     ? Math.min(contentCap, presenters.length * slidesPerMember)
     : Math.min(contentCap, Math.max(presenters.length, sectionCap));
 
-  const askOutline = async () => {
+  const askOutline = async (missed = []) => {
     const res = await chat({
       role: "author",
       model,
@@ -208,6 +260,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
             briefing ? `\n${briefing}` : "",
             identity?.academic?.subject ? `\nSubject: ${identity.academic.subject}` : "",
             `\n${teamNote}`,
+            missed.length ? `\nYour last outline all but skipped these parts of the brief. Give each its own slides:\n${missed.map((m) => `- ${m}`).join("\n")}` : "",
           ].filter(Boolean).join("\n"),
         },
       ],
@@ -227,6 +280,17 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     const retry = await askOutline();
     if (planned(retry.slides) > planned(slides)) ({ res, plan, slides } = retry);
   }
+  const asksOf = (p) => (Array.isArray(p.asks) ? p.asks : []).map((a) => String(a ?? "").trim()).filter(Boolean).slice(0, MAX_ASKS);
+  let asks = asksOf(plan);
+  const thin = asks.length > 1 ? thinAsks(slides, asks) : [];
+  if (thin.length) {
+    const retry = await askOutline(thin.map((i) => asks[i]));
+    const again = asksOf(retry.plan);
+    if (again.length >= asks.length && thinAsks(retry.slides, again).length < thin.length && planned(retry.slides) * 2 >= contentFloor) {
+      ({ res, plan, slides } = retry);
+      asks = again;
+    }
+  }
   const plannedByModel = planned(slides);
 
   if (numericFactCount(research) < 2) {
@@ -241,6 +305,9 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     members: presenters.length,
     slidesPerMember,
   });
+  if (asks.length > 1) slides = coverAsks(slides, asks, contentCap);
+  slides = slides.map(({ answers, ...s }) => s);
+  delete plan.asks;
   slides = ensureStructuralSlides(slides, plan.sections ?? []);
   slides = seatIllustratedBeats(slides);
   if (fixedSections?.length) {
