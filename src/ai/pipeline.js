@@ -245,6 +245,7 @@ export async function createDeck({
 
   const meta = {
     slug, brief, sources, research, papers, theme, maxSlides, density,
+    ...(briefing?.trim() ? { briefing: briefing.trim() } : {}),
     ...(researchSource ? { researchSource } : {}),
     ...(imageSupply && imageSupply !== "none" ? { imageSupply } : {}),
     ...(slidesPerMember != null ? { slidesPerMember } : {}),
@@ -532,7 +533,7 @@ export async function writeDeckContent({
 
   onProgress?.({ status: "writing", phase: "planned", slides: plan.slides?.length ?? 0 });
   const res = await generateDeck({
-    brief: meta.brief ?? plan.title ?? "",
+    brief: meta.brief ?? plan.title ?? "", briefing: meta.briefing ?? "",
     plan,
     theme: themeObj,
     identity: identityObj,

@@ -93,8 +93,15 @@ const ANGLES = [
 export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}) {
   const schema = {
     type: "object",
-    required: ["queries"],
+    required: ["asks", "queries"],
     properties: {
+      asks: {
+        type: "array",
+        minItems: 1,
+        maxItems: 3,
+        items: { type: "string", minLength: 3, maxLength: 140 },
+        description: "One search query for each separate thing the TOPIC asks",
+      },
       queries: {
         type: "array",
         minItems: 5,
@@ -118,14 +125,19 @@ export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}
           content:
             "You turn one topic into 5-7 concrete web-search queries, one per angle:\n" +
             angleList +
+            "\nFirst, in `asks`, one query for each separate thing the topic asks: 'how X works and which " +
+            "ones succeeded' is two, and the second must find named examples. " +
             "\nQueries must be specific search terms (plain noun phrases, not questions). " +
             "Each must retrieve DIFFERENT material and be 3-8 words, never a single generic word and never the whole topic sentence verbatim. " +
-            "Include the evidence figures (numbers, scheme names from the briefing) in at least one data-angle query so the notes will contain the figures the plan needs. Return {queries}.",
+            "Include the evidence figures (numbers, scheme names from the briefing) in at least one data-angle query so the notes will contain the figures the plan needs. Return {asks, queries}.",
         },
         { role: "user", content: userBlock },
       ],
     });
-    const queries = (res.data?.queries ?? []).filter((q) => typeof q === "string" && q.trim().length >= 3);
+    const usable = (list) => (Array.isArray(list) ? list : []).filter((q) => typeof q === "string" && q.trim().length >= 3);
+    // What the topic asks comes before the angles on it: the page budget
+    // runs out, and a half of the brief nobody searched for is never written.
+    const queries = [...usable(res.data?.asks), ...usable(res.data?.queries)];
     const base = String(brief).split("\n")[0].trim().slice(0, 120);
     return [...new Set([base, ...queries])].slice(0, max);
   } catch {
