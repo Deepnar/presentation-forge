@@ -1,9 +1,9 @@
 import { chatJSON, authorTransport } from "./ollama.js";
 import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { deckSchema, catalogForType } from "./catalog.js";
-import { slideFieldMeta, walkStrings, parseFloorProblems } from "./trim.js";
+import { slideFieldMeta, walkStrings } from "./trim.js";
 import { validateDeck, errorsForSlide } from "../validate.js";
-import { themeMatrix } from "../themematrix.js";
+import { auditDeckFit, fitTargets, valueAt } from "../v2-fit.js";
 import { REFERENCE_TYPES } from "./team.js";
 
 export async function fieldInventory(slide) {
@@ -16,6 +16,7 @@ export async function fieldInventory(slide) {
       if (typeof w.value !== "string" || !w.value.trim()) continue;
       out.push({
         path,
+        at: w.at,
         label: labelPath(path),
         cap: cap ?? null,
         length: w.value.length,
@@ -92,7 +93,7 @@ async function rewriteSlide({ slide, index, inventory, research, model, signal, 
   const flagged = inventory
     .map(
       (f) =>
-        `- ${f.label} (${f.path}): ${f.length} chars, cap ${f.cap ?? "unset"} — "${f.text.slice(0, 90)}${f.text.length > 90 ? "…" : ""}"`,
+        `- ${f.label} (${f.at ?? f.path}): ${f.length} chars, ${f.target != null ? `rewrite to at most ${f.target}` : `cap ${f.cap ?? "unset"}`} — "${f.text.slice(0, 90)}${f.text.length > 90 ? "…" : ""}"`,
     );
 
   const system = [
@@ -102,7 +103,8 @@ async function rewriteSlide({ slide, index, inventory, research, model, signal, 
     "",
     "The fields below are too long for the layout to hold at a readable size.",
     "Rewrite EACH of them as ONE complete, grammatically finished sentence — as",
-    "short as it can honestly be, and never longer than its cap. Never truncate",
+    "short as it can honestly be, and never longer than the length given for it",
+    "(its target where one is given, else its cap). Never truncate",
     "with an ellipsis mid-sentence. A shorter complete sentence is correct;",
     "'the…' is never acceptable. Keep the meaning, the figures and the names;",
     "drop modifiers and subordinate clauses before dropping any fact.",
@@ -217,20 +219,21 @@ function replaceStringValue(node, from, to) {
 }
 
 export async function fieldLengthPass({
-  deck, deckDir, research = "", model, signal, onProgress, chat = chatJSON,
+  deck, research = "", model, signal, onProgress, chat = chatJSON, audit = auditDeckFit,
 }) {
-  const audit = await themeMatrix({ deck, deckDir });
-  const flagged = new Map();
-  for (const run of audit.runs) {
-    for (const [index, roles] of parseFloorProblems(run.problems.map((p) => p.raw))) {
-      if (!flagged.has(index)) flagged.set(index, new Set());
-      for (const role of roles) flagged.get(index).add(role);
-    }
+  // What does not fit is measured where the deck will live: the V2
+  // compiler, in the covering themes. Each finding names its field and how
+  // much shorter it must get.
+  const problems = [];
+  let targets = new Map();
+  try {
+    targets = fitTargets(await audit(deck));
+  } catch (err) {
+    problems.push(`V2 fit audit failed (${String(err.message).slice(0, 90)}) — checking caps only`);
   }
 
   const out = structuredClone(deck);
   const repaired = [];
-  const problems = [];
 
   for (let i = 0; i < out.slides.length; i++) {
     const slide = out.slides[i];
@@ -247,9 +250,16 @@ export async function fieldLengthPass({
     over = [...over, ...inventory
       .filter((f) => looksCutAtCap(f.text, f.cap))
       .filter((f) => !over.includes(f))];
-    if (flagged.get(i)) {
-      const long = inventory.filter((f) => f.length > 90);
-      over = [...over, ...long.filter((f) => !over.includes(f))];
+    for (const [at, t] of targets.get(i) ?? []) {
+      const known = inventory.find((f) => f.at === at);
+      const text = valueAt(slide, at);
+      if (typeof text !== "string") continue;
+      // A field the healing above already changed is measured as it is now.
+      if (text.length <= t.target) continue;
+      const pattern = at.replace(/\[\d+\](?=\.)/g, "[]").replace(/\[\d+\]/g, "");
+      const entry = known ?? { path: pattern, at, label: labelPath(pattern), cap: null, length: text.length, text };
+      entry.target = Math.min(t.target, entry.cap ?? Infinity);
+      if (!over.includes(entry)) over.push(entry);
     }
     if (!over.length) continue;
 
@@ -283,7 +293,7 @@ export async function fieldLengthPass({
 
     for (const f of over) {
       const was = f.text;
-      const now = findFieldText(candidate, f.path, f.text);
+      const now = f.at ? valueAt(candidate, f.at) : findFieldText(candidate, f.path, f.text);
       if (now && now !== was) repaired.push({ index: i, path: f.path, label: f.label, before: was, after: now });
     }
     out.slides[i] = candidate;
