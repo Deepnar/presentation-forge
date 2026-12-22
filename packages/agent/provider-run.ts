@@ -107,7 +107,7 @@ export type ProviderRunHost = {
   // without it add_slide is refused.
   // With `layout` and no slide (change_layout) it is the slide's own
   // content laid out another way.
-  compileSlide?(binding: Binding, input: { slide?: AddSlide['slide']; layout?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
+  compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
 };
 
 // A slide's title as the plan names it: its heading, else its first text.
@@ -161,9 +161,10 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
           actorId: identity, agentId: request.requestId, ...request.scope, ...(files ? { files } : {}),
           ...(loop ? { limits: { maxCalls: request.reads.length + loop.limits.maxToolCalls + 1 } } : {}) });
         const context = await composeInstructions({ session, request: request.request, reads: request.reads,
-          maxChars: request.contextChars });
+          maxChars: request.contextChars, conversation: Boolean(loop) });
         if (signal?.aborted) return fail('cancelled');
         if (!context.ok) return fail(context.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');
+        let retried = false;
         for (;;) {
           const networkWindow = await snapshot(trusted, request, signal);
           if (signal?.aborted) return fail('cancelled');
@@ -218,6 +219,15 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
           // The injectable provider is a host dependency, but every returned request
           // still crosses canonical validation before it can reach a durable plan.
           let response: ProviderExchange;
+          // One more try after an answer that could not be read: a model that
+          // garbles a tool call once usually writes it properly the next time.
+          // It spends the same exchange and output allowance as any other step.
+          const again = async () => {
+            if (!loop || retried || loop.trace.exchanges >= loop.limits.maxExchanges || loop.trace.reservedOutputTokens >= loop.limits.maxOutputTokensTotal) return false;
+            retried = true;
+            if (attemptId !== undefined) await host!.receipt(attemptId, null);
+            return true;
+          };
           try {
             const copied = cloneJson(raw, 262144);
             if (copied && typeof copied === 'object' && !Array.isArray(copied) && copied.ok === false) {
@@ -225,10 +235,11 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
               const code = (data as unknown as { code: ProviderCode }).code;
               if (Object.hasOwn(messages, code) && ['cancelled', 'deadline', 'timeout', 'provider-error'].includes(code)) return fail(code as Code);
               if (!['invalid-request','unsupported-capability','context-too-large','invalid-response','truncated','unauthorized','rate-limited','provider-unavailable','timeout','cancelled','response-too-large'].includes(code)) return fail('invalid-response');
+              if (code === 'invalid-response' && await again()) continue;
               return { ...fail('provider-error'), providerCode: code, message: providerFailure(code).message };
             }
             const data = normalizedExchange(profile, context, copied, outputTokens);
-            if (!data) return fail('invalid-response');
+            if (!data) { if (await again()) continue; return fail('invalid-response'); }
             response = data;
           } catch { return fail('invalid-response'); }
           if (loop) {
@@ -267,7 +278,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
               const order = initial.scenes.map(sc => sc.id);
               // Every slide this proposal adds, so each is numbered against
               // the deck as it will stand.
-              const adding = adds.reduce((n, c) => n + (c.request.tool === 'add_slide' ? 1 + (c.request.args.followedBy?.length ?? 0) : 0), 0);
+              const adding = adds.reduce((n, c) => n + (c.request.tool === 'add_slide' ? c.request.args.slides.length : 0), 0);
               for (const call of adds) {
                 if (call.request.tool === 'change_layout') {
                   // The slide's own content, laid out another way by the
@@ -311,8 +322,8 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
                 if (args.afterSlideId !== null && !request.scope.readableSlides.includes(args.afterSlideId) && !order.slice(initial.scenes.length).includes(args.afterSlideId)) return fail('tool-refused');
                 let index = args.afterSlideId === null ? 0 : order.indexOf(args.afterSlideId) + 1;
                 if (args.afterSlideId !== null && index === 0) return fail('tool-refused');
-                // The slide, then any that follow it, each after the last.
-                for (const slide of [args.slide, ...(args.followedBy ?? [])]) {
+                // Each slide goes after the last.
+                for (const slide of args.slides) {
                   let scene: Json | null;
                   try { scene = await host.compileSlide(trusted, { slide: structuredClone(slide), index, total: initial.scenes.length + adding }); }
                   catch { return fail('tool-refused'); }

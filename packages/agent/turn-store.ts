@@ -22,6 +22,29 @@ export function slideTitle(scene: unknown): string {
   const title = els.find(e => typeof e.id === 'string' && e.id.endsWith(':title:heading'));
   return (title?.paragraphs ?? []).map(p => (p.runs ?? []).map(r => r.text ?? '').join('')).join(' ').slice(0, 120);
 }
+// What it says, for the person to read before deciding. The number and the
+// presenter in the margin are the deck's own, not the proposal's.
+export function slideText(scene: unknown): string[] {
+  const els = (scene as { elements?: { id?: string; paragraphs?: { runs?: { text?: string }[] }[] }[] })?.elements ?? [];
+  let room = 4000;
+  return els.filter(e => typeof e.id === 'string' && !e.id.endsWith(':title:heading') && !e.id.includes(':chrome:'))
+    .flatMap(e => (e.paragraphs ?? []).map(p => (p.runs ?? []).map(r => r.text ?? '').join('').trim())).filter(Boolean)
+    .flatMap(line => { const shown = line.slice(0, Math.max(0, room)); room -= line.length; return shown ? [shown] : []; });
+}
+// Figures a proposal states that neither the deck nor the request contains: a
+// model asked to explain a number tends to supply another. Shown to the person
+// deciding; a figure from one of their files is listed too, so it is a prompt
+// to check and never a refusal. Single digits are left out as ordinary prose.
+const FIGURE = /\d[\d,]*(?:\.\d+)?/g;
+const figures = (text: string) => (text.match(FIGURE) ?? []).map(n => n.replaceAll(',', '')).filter(n => n.replace('.', '').length > 1);
+export function unsourcedFigures(plan: RunPlan | null | undefined, scenes: unknown[], request: string): string[] {
+  const words = (value: unknown): string[] => Array.isArray(value) ? value.flatMap(words)
+    : value && typeof value === 'object' ? Object.entries(value).flatMap(([k, v]) => ['text', 'rows', 'categories', 'values', 'name', 'notes'].includes(k) && !Array.isArray(v) && typeof v !== 'object' ? [String(v)] : Array.isArray(v) && v.every(x => typeof x !== 'object') ? v.map(String) : words(v)) : [];
+  const known = new Set([request, ...words(scenes)].flatMap(figures));
+  const stated = (plan?.steps ?? []).flatMap(step => step.tool === 'edit_content' ? words(step.args.edits)
+    : step.tool === 'insert_slide' || step.tool === 'replace_slide' ? [slideTitle(step.args.scene), ...slideText(step.args.scene)] : []).flatMap(figures);
+  return [...new Set(stated.filter(n => !known.has(n)))].slice(0, 12);
+}
 export const unresolved = (a: TurnAttempt) => a.state === 'reserved' || a.state === 'dispatched';
 export const activeTurn = (t: TurnRecord) => ['submitted','preparing','awaiting-decision'].includes(t.state);
 export const refuse = (code: string) => ({ ok: false as const, code });
@@ -195,6 +218,7 @@ export async function turnView(tx: RuntimeTransaction, binding: Binding, s: Stat
   return { id:t.meta.id, revision:t.meta.revision, projectRevision:t.meta.projectRevision, state:t.meta.state,
     code:t.meta.code, request:t.body.input.request, reply:t.body.reply, createdAt:t.meta.createdAt, updatedAt:t.meta.updatedAt,
     proposal:p ? {...p.meta, edits:p.plan?.steps.flatMap(step=>step.tool==='edit_content'?step.args.edits:[]) ?? [],
-      slides:p.plan?.steps.flatMap(step=>step.tool==='insert_slide'?[{position:step.args.index+1,title:slideTitle(step.args.scene),replaces:false}]
-        :step.tool==='replace_slide'?[{position:0,title:slideTitle(step.args.scene),replaces:true}]:[]) ?? []} : null, run };
+      slides:p.plan?.steps.flatMap(step=>step.tool==='insert_slide'?[{position:step.args.index+1,title:slideTitle(step.args.scene),text:slideText(step.args.scene),replaces:false}]
+        :step.tool==='replace_slide'?[{position:0,title:slideTitle(step.args.scene),text:slideText(step.args.scene),replaces:true}]:[]) ?? [],
+      unsourced:t.meta.state==='awaiting-decision' ? unsourcedFigures(p.plan,tx.doc.scenes,t.body.input.request) : []} : null, run };
 }

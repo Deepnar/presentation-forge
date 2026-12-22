@@ -33,7 +33,7 @@ test('Assistant scope is semantic, bounds edits and discloses current-slide read
   assert.throws(() => assistantScope(scenes, 's1', [], 'selection'));
   assert.throws(() => assistantScope(scenes, 's1', Array.from({ length: 33 }, (_, i) => 'x' + i), 'selection'));
   const body = assistantSubmission(snapshot(), view(), 'Shorten this.', 'key');
-  assert.equal(body.projectRevision, 0); assert.equal(body.maxOutputTokens, 2048); assert.equal(body.limits.maxExchanges, 4);
+  assert.equal(body.projectRevision, 0); assert.equal(body.maxOutputTokens, 2048); assert.equal(body.limits.maxExchanges, 6);
   for (const key of ['x', 'family', 'color', 'provider', 'apiKey']) assert.equal(Object.hasOwn(body, key), false);
 });
 test('Assistant scope cannot edit a protected ancestor or silently truncate large target sets', () => {

@@ -116,3 +116,12 @@ for(const family of ['openai-compatible','anthropic']) test(`${family}: cache co
   const missing=wire(family);if(family==='anthropic'){delete missing.usage.cache_read_input_tokens;missing.usage.cache_creation_input_tokens=null;}else missing.usage.prompt_tokens_details=null;
   const result=parseProviderExchange(provider.profile,prep,missing);assert.equal(result.ok,true);assert.equal(result.usage.inputTokens,42);assert.ok(!('cacheReadInputTokens' in result.usage));assert.ok(!('cacheWriteInputTokens' in result.usage));
 });
+
+test('a provider that names a way to switch thinking off gets it, and no other does', async t => {
+  for (const [reasoningOff, expected] of [[undefined, {}], ['reasoning', { reasoning: { enabled: false } }], ['reasoning_effort', { reasoning_effort: 'none' }]]) {
+    const {provider,seen}=await endpoint(t,'openai-compatible',undefined,{reasoningOff}),{context:ctx}=await context();
+    assert.equal((await provider.exchange(ctx)).ok,true);
+    assert.deepEqual(Object.fromEntries(Object.entries(seen[0].body).filter(([k])=>k.startsWith('reasoning'))),expected);
+  }
+  assert.throws(()=>createModelProvider({ family:'openai-compatible', id:'p', model:'m', baseURL:'https://example.test/v1', apiKey:'k', capabilities:caps(), reasoningOff:'other' }));
+});

@@ -25,7 +25,7 @@ async function scenario(t, slideArgs) {
   return e;
 }
 const next = (e) => ({ baseRevision: 0, afterSlideId: e.doc.scenes[0].id,
-  slide: { title: 'Next steps', blocks: [{ kind: 'list', items: ['Measure the baseline', 'Run the pilot', 'Report back'] }] } });
+  slides: [{ title: 'Next steps', blocks: [{ kind: 'list', items: ['Measure the baseline', 'Run the pilot', 'Report back'] }] }] });
 
 check('a proposed slide is compiled by the host, shown, and inserted only on approval', async t => {
   const e = await scenario(t, next);
@@ -34,7 +34,8 @@ check('a proposed slide is compiled by the host, shown, and inserted only on app
   assert.equal(prepared.results[0].turnState, 'awaiting-decision');
   assert.deepEqual((await e.store.getProject(e.binding)).doc.scenes, e.doc.scenes, 'nothing changes before approval');
   const state = await e.service.read(e.binding);
-  assert.deepEqual(state.turns[0].proposal.slides, [{ position: 2, title: 'Next steps', replaces: false }]);
+  assert.deepEqual(state.turns[0].proposal.slides, [{ position: 2, title: 'Next steps', text: ['Measure the baseline', 'Run the pilot', 'Report back'], replaces: false }],
+    'the person sees all it says, not only its title');
   assert.equal((await e.service.decide(e.binding, decision(state, state.turns[0]))).ok, true);
   const executed = await e.run();
   assert.equal(executed.results[0].runStatus, 'succeeded', JSON.stringify(executed));
@@ -43,7 +44,7 @@ check('a proposed slide is compiled by the host, shown, and inserted only on app
   const added = after.scenes[1];
   assert.ok((await validateScene(added)).ok);
   const text = JSON.stringify(added.elements);
-  for (const item of next(e).slide.blocks[0].items) assert.ok(text.includes(item), `${item} is on the slide`);
+  for (const item of next(e).slides[0].blocks[0].items) assert.ok(text.includes(item), `${item} is on the slide`);
   assert.ok(text.includes('Next steps'));
   assert.equal(added.layoutState, 'managed', 'laid out by the compiler');
 });
@@ -138,7 +139,7 @@ check('a layout change the project cannot lay out is refused, nothing proposed',
 });
 
 check('a run of slides in one proposal lands in order on one approval', async t => {
-  const e = await scenario(t, (env) => ({ ...next(env), followedBy: [
+  const e = await scenario(t, (env) => ({ ...next(env), slides: [...next(env).slides,
     { title: 'Measure the baseline', blocks: [{ kind: 'text', text: 'Record today\'s numbers first.' }] },
     { title: 'Report back', blocks: [{ kind: 'list', items: ['What changed', 'What it cost', 'What next'] }] },
   ] }));
@@ -154,4 +155,57 @@ check('a run of slides in one proposal lands in order on one approval', async t 
   const titles = after.scenes.slice(1, 4).map(sc => JSON.stringify(sc.elements));
   assert.ok(titles[0].includes('Next steps') && titles[1].includes('Measure the baseline') && titles[2].includes('Report back'), 'in the order proposed');
   for (const sc of after.scenes.slice(1, 4)) assert.ok((await validateScene(sc)).ok);
+});
+
+// What a real model sent (Nemotron 3.5, 2026-12-22): the nested argument as
+// JSON text, usually with a stray closing mark after it.
+const rawCall = (args, id = 'call-1') => { const body = wire('openai-compatible', [{ tool: 'get_project', args: {} }]);
+  body.choices[0].message.tool_calls[0] = { id, type: 'function', function: { name: 'add_slide', arguments: JSON.stringify(args) } }; return body; };
+const sending = (t, bodies) => hostScenario(t, { handler: (_req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(bodies.length > 1 ? bodies.shift() : bodies[0])); } });
+const work = e => createAutoHostPickup(e.store, createAccountHostPolicy({ resolve: async () => ({ backend: { type: 'openai-compatible', baseURL: e.baseURL, apiKey: 'k', providerId: 'openai', billingOwner: 'user' }, model: 'm' }) })).pickup({ owner: e.owner }, pickupInput());
+
+check('slides sent as JSON text are read as the slides they are', async t => {
+  const bodies = []; const e = await sending(t, bodies); const args = next(e);
+  const [slide] = args.slides; slide.blocks[0].label = '';
+  bodies.push(rawCall({ ...args, slides: JSON.stringify(args.slides) + '}]' }));
+  await e.submit();
+  assert.equal((await work(e)).results[0].turnState, 'awaiting-decision'); assert.equal(e.seen.length, 1);
+});
+check('one garbled answer is asked for again; a second ends the turn with the reason', async t => {
+  const bodies = []; const e = await sending(t, bodies); const args = next(e);
+  const garbled = rawCall({ ...args, slides: JSON.stringify(args.slides).slice(0, -4) });
+  bodies.push(garbled, rawCall(args, 'call-2'));
+  await e.submit();
+  assert.equal((await work(e)).results[0].turnState, 'awaiting-decision'); assert.equal(e.seen.length, 2);
+
+  const twice = await sending(t, [garbled]); await twice.submit(); await work(twice);
+  assert.equal(twice.seen.length, 2, 'asked again once, never more');
+  const { state, code } = (await twice.service.read(twice.binding)).turns[0];
+  assert.deepEqual([state, code], ['refused', 'invalid-response']);
+});
+check('a slide wholly in the message leaves the model no reason to read it again', async t => {
+  const e = await scenario(t, next); await e.run();
+  const names = e.seen[0].body.tools.map(x => x.function.name), sent = JSON.parse(e.seen[0].body.messages[1].content);
+  const whole = sent.context.some(c => c.query.tool === 'get_slide' && c.data.nextOffset === null);
+  assert.equal(names.includes('get_slide'), !whole); assert.equal(sent.revision, 0);
+  assert.ok(names.includes('add_slide') && names.includes('edit_content'));
+});
+check('stray closing marks are passed over; anything that would change the content is not guessed at', async t => {
+  const { prepareExchange, parseProviderExchange } = await import('../packages/agent/provider.ts');
+  const { endpoint, context } = await import('./v2-provider-fixture.js');
+  const { provider } = await endpoint(t, 'openai-compatible'), { context: ctx } = await context();
+  const read = slides => { const r = parseProviderExchange(provider.profile, prepareExchange(provider.profile, ctx),
+    rawCall({ baseRevision: 0, afterSlideId: null, slides })); return r.ok ? JSON.parse(JSON.stringify(r.calls[0].request.args.slides)) : r.code; };
+  const good = [{ title: 'Say "no" to }] here', blocks: [{ kind: 'text', text: 'One \\ two' }] }], text = JSON.stringify(good);
+  for (const sent of [text, text + ']', text + '}>', text.replace('"}]}]', '"}]]}]')]) assert.deepEqual(read(sent), good, sent);
+  for (const sent of [text.slice(0, -1), text + ' and more', '[' + text, text.replace('"kind":"text"', '"kind":"context"')]) assert.equal(read(sent), 'invalid-response', sent);
+});
+check('a figure the deck and the request never mention is pointed out before the decision', async t => {
+  const e = await scenario(t, env => ({ ...next(env), slides: [{ title: 'Downtime', blocks: [{ kind: 'text', text: 'Shorter by 3.5 months, over 12,000 trips and 2 lanes.' }] }] }));
+  await e.run();
+  assert.deepEqual((await e.service.read(e.binding)).turns[0].proposal.unsourced, ['3.5', '12000']);
+  const { unsourcedFigures } = await import('../packages/agent/turn-store.ts');
+  const plan = { steps: [{ tool: 'edit_content', args: { edits: [{ kind: 'text', text: 'Down 40.3% in 1994' }, { kind: 'table', rows: [['Cost', '77']] }, { kind: 'chart', categories: ['A'], series: [{ name: 'S', values: [55] }] }] } }] };
+  const deck = [{ elements: [{ paragraphs: [{ runs: [{ text: 'cuts downtime by 40.3%' }] }], x: 1994 }] }];
+  assert.deepEqual(unsourcedFigures(plan, deck, 'Use 77'), ['1994', '55'], 'geometry is not a source');
 });

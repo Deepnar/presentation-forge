@@ -283,7 +283,7 @@ export function createTurnService(backend: RuntimeBackend) {
           const reply=output.ok?output.summary.text:null;
           if(reply!==null && characters(reply)>L.replyChars){endTurn(t.meta,'refused','result-too-large',now);touch(s,now);return result(tx,binding,s,t);}
           if(options.signal?.aborted){endTurn(t.meta,'cancelled','cancelled',now);touch(s,now);return result(tx,binding,s,t);}
-          if(!output.ok){endTurn(t.meta,'refused',hostCode??output.code,now);touch(s,now);return result(tx,binding,s,t);}
+          if(!output.ok){endTurn(t.meta,'refused',hostCode??output.providerCode??output.code,now);touch(s,now);return result(tx,binding,s,t);}
           t.body.reply=reply;
           if(output.outcome==='edit-proposal') {
             if(!plan)invalidRun();
