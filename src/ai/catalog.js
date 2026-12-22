@@ -335,7 +335,8 @@ export function dataAffinityNote(research) {
     `${CHART_KINDS.join("|")}) rather than stats/big-number/cards, so the numbers are actually ` +
     "visualised: scatter for correlations, radar for multi-attribute profiles, stacked-bar for " +
     "composition over time, bar/line/area for trends and comparisons, pie/doughnut for shares. " +
-    "The chart's numbers must still come verbatim from the research."
+    "The chart's numbers must still come verbatim from the research. At most one content slide " +
+    "in four is a chart, and its `purpose` names the figures it plots."
   );
 }
 

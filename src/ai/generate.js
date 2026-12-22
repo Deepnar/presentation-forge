@@ -33,17 +33,15 @@ export function synthesisNote(mode) {
   ].join("\n");
 }
 
-const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24 } = {}) => ({
+const MAX_ASKS = 4;
+// Letters, because a slide already carries a section number and a small
+// model gives the one where the other is meant.
+const ASK_LETTERS = ["A", "B", "C", "D"];
+
+const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24, asks = 0 } = {}) => ({
   type: "object",
-  required: ["title", "asks", "sections", "slides"],
+  required: ["title", "sections", "slides"],
   properties: {
-    asks: {
-      type: "array",
-      minItems: 1,
-      maxItems: MAX_ASKS,
-      items: { type: "string", maxLength: 120 },
-      description: "Each separate thing the BRIEF asks to be told, in its own words. Usually one to three.",
-    },
     // The deck schema's own title limit. 52 forced a 74-character topic to
     // be cut mid-phrase; a title slide holds 120 characters on four lines in
     // every covering theme, wrapped as the editor wraps.
@@ -61,7 +59,7 @@ const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24
       maxItems: maxSlides + sectionCap + 2,
       items: {
         type: "object",
-        required: ["type", "purpose"],
+        required: ["type", "purpose", ...(asks ? ["answers"] : [])],
         properties: {
           type: { type: "string", maxLength: typeMax },
           section: { type: "integer", minimum: 0, maximum: Math.max(0, sectionCap - 1) },
@@ -70,21 +68,41 @@ const outlineSchema = ({ maxSlides = 24, sectionCap, minSlides = 3, typeMax = 24
             maxLength: 180,
             description: "What this slide must convey. One specific sentence.",
           },
-          answers: {
-            type: "integer",
-            minimum: 0,
-            maximum: MAX_ASKS - 1,
-            description: "0-based index into `asks` of the ask this slide answers. Left out when it answers none.",
-          },
+          ...(asks ? {
+            answers: {
+              enum: [...ASK_LETTERS.slice(0, asks), "none"],
+              description: "The letter, from THE BRIEF ASKS, of the part this slide answers.",
+            },
+          } : {}),
         },
       },
     },
   },
 });
 
-const MAX_ASKS = 4;
+const ASKING = "how|why|which|what|whether|where|when|who";
 
-const answersOne = (s) => !DIVIDER_TYPES.has(s.type) && s.type !== "takeaway";
+/**
+ * The separate things a brief asks, in its own words: "how X works, and which
+ * ones worked" is two. Read from the sentence rather than asked of a model,
+ * which rewords them until the awkward one is gone. Empty when the brief asks
+ * one thing, or is too long to be read this way.
+ */
+export function briefAsks(brief) {
+  const text = String(brief ?? "").trim();
+  const listed = text.split("\n").map((l) => /^\s*(?:[-*•]|\d+[.)])\s+(.+)/.exec(l)?.[1]?.trim()).filter(Boolean);
+  let parts = listed;
+  if (parts.length < 2) {
+    if (text.length > 300 || text.includes("\n")) return [];
+    const asked = text.split(new RegExp(`[?;]\\s+|,?\\s+and\\s+(?=(?:${ASKING})\\b)|,\\s+(?=(?:${ASKING})\\b)`, "i"));
+    const [topic, rest] = text.split(/:\s+/);
+    parts = rest?.includes(",") ? rest.split(/,\s+(?:and\s+)?/).map((p) => `${topic}: ${p}`) : asked;
+  }
+  parts = parts.map((p) => p.trim().replace(/[?.;,]+$/, "").slice(0, 120)).filter((p) => p.split(/\s+/).length > 1);
+  return parts.length > 1 ? parts.slice(0, MAX_ASKS) : [];
+}
+
+const answersOne = (s) => !DIVIDER_TYPES.has(s.type) && !FRONT_MATTER_TYPES.has(s.type) && s.type !== "takeaway";
 
 /** How many slides each thing the brief asks is owed: a real share, never a token one. */
 const owedPerAsk = (slides, asks) => Math.max(1, Math.floor(slides.filter(answersOne).length / (asks.length * 4)));
@@ -108,14 +126,52 @@ export function coverAsks(slides, asks, contentCap) {
     const spec = { type: "cards", purpose: `Answer this part of the brief directly, with named examples from the research: ${asks[ask]}`.slice(0, 180), answers: ask };
     const content = out.map((s, i) => ({ s, i })).filter(({ s }) => !DIVIDER_TYPES.has(s.type));
     if (content.length < contentCap) {
-      const at = content.length ? content.at(-1).i + 1 : out.length;
-      out.splice(at, 0, { ...spec, section: content.at(-1)?.s.section ?? 0 });
+      const talk = content.filter(({ s }) => !FRONT_MATTER_TYPES.has(s.type));
+      const before = talk.filter(({ s }) => (s.answers ?? 0) <= ask).at(-1) ?? talk.at(-1);
+      out.splice(before ? before.i + 1 : out.length, 0, { ...spec, section: before?.s.section ?? 0 });
       continue;
     }
     const idle = content.filter(({ s }) => answersOne(s) && !Number.isInteger(s.answers)).at(-1);
     if (idle) out[idle.i] = { ...spec, section: idle.s.section ?? 0 };
   }
   return out;
+}
+
+const FACT_TYPES = ["cards", "stacked-list", "feature-grid"];
+
+/**
+ * One content slide in four may be a chart. Told the notes hold figures, a
+ * planner makes most beats charts "showing how effective" something is, and
+ * the writer has to find numbers for them. The ones whose purpose names a
+ * figure are kept first.
+ */
+export function spareCharts(slides) {
+  const charts = slides.map((s, i) => ({ s, i })).filter(({ s }) => s.type === "chart");
+  const most = Math.max(1, Math.floor(slides.filter((s) => !DIVIDER_TYPES.has(s.type)).length / 4));
+  if (charts.length <= most) return slides;
+  const figured = ({ s }) => (/\d/.test(String(s.purpose)) ? 0 : 1);
+  const spare = [...charts].sort((a, b) => figured(a) - figured(b) || a.i - b.i).slice(most).map(({ i }) => i).sort((a, b) => a - b);
+  return slides.map((s, i) => (spare.includes(i) ? { ...s, type: FACT_TYPES[spare.indexOf(i) % FACT_TYPES.length] } : s));
+}
+
+/** The title and agenda first and the closing last, wherever the outline put them. */
+export function inRunningOrder(slides) {
+  const place = (s) => (s.type === "title" ? 0 : FRONT_MATTER_TYPES.has(s.type) ? 1 : s.type === "closing" ? 3 : 2);
+  return slides.map((s, i) => ({ s, i })).sort((a, b) => place(a.s) - place(b.s) || a.i - b.i).map(({ s }) => s);
+}
+
+/** Sections the outline named and then gave no slide to, taken out. */
+export function withoutEmptySections(slides, sections) {
+  const used = new Set(slides.filter((s) => !DIVIDER_TYPES.has(s.type) && !FRONT_MATTER_TYPES.has(s.type)).map((s) => s.section ?? 0));
+  const keep = sections.map((_, i) => i).filter((i) => used.has(i));
+  if (!keep.length || keep.length === sections.length) return { slides, sections };
+  const at = (n) => Math.max(0, keep.filter((k) => k <= n).length - 1);
+  return {
+    sections: keep.map((i) => sections[i]),
+    slides: slides
+      .filter((s) => !(["section", "chapter"].includes(s.type) && !used.has(s.section ?? 0)))
+      .map((s) => (Number.isInteger(s.section) ? { ...s, section: at(s.section) } : s)),
+  };
 }
 
 const SEATABLE_TYPES = new Set(["bullets", "numbered-list", "stacked-list", "icon-list"]);
@@ -161,9 +217,10 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   const sizingNote = slidesPerMember && presenters.length
     ? `- Size the talk to the team: about ${presenters.length * slidesPerMember} content slides, roughly ${slidesPerMember} per presenting member. The title, section dividers and closing slide are structural and do not count toward that number.`
     : maxSlides < 24
-      ? `- Keep the deck to about ${contentCap} content slides; the title, section dividers and closing slide are extra and do not count toward the limit.`
+      ? `- Plan about ${contentCap} content slides and never more; the title, section dividers and closing slide are extra and do not count toward that number.`
       : "";
 
+  const asks = briefAsks(brief);
   const system = [
     "You plan presentation decks. You do not write slide content yet.",
     "A strong deck is judged by one thing: after the last slide, the audience",
@@ -181,9 +238,14 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     "  word like 'for', 'and' or 'of'. Put what did not fit in `subtitle`.",
     "- Use `section` dividers to open each major part.",
     "- Every slide's `section` is a 0-based index into your `sections` array.",
-    "- List in `asks` each separate thing the BRIEF asks, then plan slides that answer",
-    "  every one of them, giving each its fair share. Set a slide's `answers` to the ask",
-    "  it answers. Notes that lean to one part of the brief do not excuse skipping another.",
+    ...(asks.length
+      ? [
+          "- Every lettered part under THE BRIEF ASKS gets its own slides and its fair share",
+          "  of them. Set a slide's `answers` to the letter of the part it answers. Notes that",
+          "  lean to one part do not excuse skipping another.",
+        ]
+      : []),
+    "- One divider opens a part: never a `section` and a `chapter` together.",
     "- `purpose` states what that slide must convey — ONE specific sentence, under",
     "  ~140 characters, with a concrete claim when the research carries one. It is",
     "  a private brief for the writer, never slide text, so it must stay brief.",
@@ -239,7 +301,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     ? Math.min(contentCap, presenters.length * slidesPerMember)
     : Math.min(contentCap, Math.max(presenters.length, sectionCap));
 
-  const askOutline = async (missed = []) => {
+  const askOutline = async (faults = []) => {
     const res = await chat({
       role: "author",
       model,
@@ -249,6 +311,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
         sectionCap,
         minSlides: contentFloor + 2,
         typeMax: planTypeMaxLength(types),
+        asks: asks.length,
       }),
       messages: [
         { role: "system", content: system },
@@ -257,10 +320,11 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
           content: [
             research ? `RESEARCH NOTES\n${research}\n` : "",
             `BRIEF\n${brief}`,
+            asks.length ? `\nTHE BRIEF ASKS\n${asks.map((a, i) => `${ASK_LETTERS[i]}. ${a}`).join("\n")}` : "",
             briefing ? `\n${briefing}` : "",
             identity?.academic?.subject ? `\nSubject: ${identity.academic.subject}` : "",
             `\n${teamNote}`,
-            missed.length ? `\nYour last outline all but skipped these parts of the brief. Give each its own slides:\n${missed.map((m) => `- ${m}`).join("\n")}` : "",
+            faults.length ? `\nWHAT WAS WRONG WITH YOUR LAST OUTLINE\n${faults.map((f) => `- ${f}`).join("\n")}` : "",
           ].filter(Boolean).join("\n"),
         },
       ],
@@ -268,29 +332,36 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     const plan = res.data ?? {};
     const slides = normalisePlanSections(
       (plan.slides ?? [])
-        .map((s) => ({ ...s, type: types.includes(s.type) ? s.type : "bullets" }))
+        .map(({ answers, ...s }) => {
+          const ask = ASK_LETTERS.indexOf(answers);
+          return { ...s, type: types.includes(s.type) ? s.type : "bullets", ...(ask >= 0 && ask < asks.length ? { answers: ask } : {}) };
+        })
         .filter((s) => s.purpose),
     );
     return { res, plan, slides };
   };
 
-  let { res, plan, slides } = await askOutline();
   const planned = (list) => list.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
-  if (planned(slides) * 2 < contentFloor) {
-    const retry = await askOutline();
-    if (planned(retry.slides) > planned(slides)) ({ res, plan, slides } = retry);
+  const missedBy = (o) => (asks.length ? thinAsks(o.slides, asks).map((i) => asks[i]) : []);
+  // A length the person chose is one to come near, not only to stay under.
+  const enough = maxSlides < 24 ? Math.ceil(contentCap * 0.6) : Math.max(Math.ceil(contentFloor * 0.6), Math.min(contentCap, 10));
+  const partsOf = (o) => new Set(o.slides.filter((s) => !DIVIDER_TYPES.has(s.type)).map((s) => s.section ?? 0)).size;
+  const worth = (o) => Math.min(1, planned(o.slides) / enough) + Math.min(1, partsOf(o) / 3) - missedBy(o).length / Math.max(1, asks.length);
+
+  let outline = await askOutline();
+  const missed = missedBy(outline);
+  const short = planned(outline.slides) < enough;
+  if (missed.length || short) {
+    const again = await askOutline([
+      ...(short ? [`It had ${planned(outline.slides)} content slides. Plan about ${contentCap}, and no fewer than ${enough}, each making its own point.`] : []),
+      ...missed.map((m) => `It all but skipped this part of the brief, which needs its own slides: ${m}`),
+    ]).catch((err) => {
+      if (signal?.aborted) throw err;
+      return null; // the first outline stands; a host that failed once more must not cost it
+    });
+    if (again && worth(again) > worth(outline)) outline = again;
   }
-  const asksOf = (p) => (Array.isArray(p.asks) ? p.asks : []).map((a) => String(a ?? "").trim()).filter(Boolean).slice(0, MAX_ASKS);
-  let asks = asksOf(plan);
-  const thin = asks.length > 1 ? thinAsks(slides, asks) : [];
-  if (thin.length) {
-    const retry = await askOutline(thin.map((i) => asks[i]));
-    const again = asksOf(retry.plan);
-    if (again.length >= asks.length && thinAsks(retry.slides, again).length < thin.length && planned(retry.slides) * 2 >= contentFloor) {
-      ({ res, plan, slides } = retry);
-      asks = again;
-    }
-  }
+  let { res, plan, slides } = outline;
   const plannedByModel = planned(slides);
 
   if (numericFactCount(research) < 2) {
@@ -300,14 +371,17 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   if (slides.length && slides[0].type !== "title") {
     slides.unshift({ type: "title", purpose: "Open the deck.", section: 0 });
   }
+  const opens = (s) => s?.type === "section" || s?.type === "chapter";
+  slides = slides.filter((s, i) => !(opens(s) && opens(slides[i - 1])));
+  slides = inRunningOrder(slides);
   slides = trimContentToBudget(slides, contentCap);
   slides = mintContentSlides(slides, plan.sections ?? [], contentCap, {
     members: presenters.length,
     slidesPerMember,
   });
-  if (asks.length > 1) slides = coverAsks(slides, asks, contentCap);
-  slides = slides.map(({ answers, ...s }) => s);
-  delete plan.asks;
+  if (asks.length) slides = coverAsks(slides, asks, contentCap);
+  slides = spareCharts(slides).map(({ answers, ...s }) => s);
+  if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
   slides = ensureStructuralSlides(slides, plan.sections ?? []);
   slides = seatIllustratedBeats(slides);
   if (fixedSections?.length) {
