@@ -58,3 +58,27 @@ test("a deck asked to be researched is not planned from nothing", async () => {
   const { createDeck, NOTHING_FOUND } = await import("../src/ai/pipeline.js");
   await assert.rejects(createDeck({ brief: "How cities can reduce urban heat", research: true }), { message: NOTHING_FOUND });
 });
+
+test("a team's parts are researched on the subject, each page once, and the guess in a part's focus stays out of the notes", async () => {
+  const { runSubtopicResearch } = await import("../src/ai/pipeline.js");
+  const queries = [];
+  global.fetch = async (address) => {
+    const url = new URL(String(address));
+    if (url.pathname === "/search") {
+      queries.push(url.searchParams.get("q"));
+      return json({ results: [
+        { url: "https://cars.example/loans", title: "Financing models for your next car", content: "Car loans and financing." },
+        { url: "https://heat.example/plans", title: "Urban heat plans in cities", content: abstract },
+      ] });
+    }
+    if (url.pathname === "/w/api.php") return json({ query: { search: [] } });
+    return new Response("closed", { status: 403 });
+  };
+  const r = await runSubtopicResearch({ brief: "Urban heat in Indian cities", subtopics: [
+    { title: "Financing models", focus: "Green bonds cut costs by 80%." }, { title: "Shade trees", focus: "Where they help." },
+  ] });
+  assert.ok(queries.length && queries.every((q) => /urban|heat/i.test(q)), queries.join(" | "));
+  assert.ok(!queries.some((q) => q.includes("80")));
+  assert.deepEqual(r.pages.map((p) => p.url), ["https://heat.example/plans"]);
+  assert.doesNotMatch(r.text, /80%/);
+});

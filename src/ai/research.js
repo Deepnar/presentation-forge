@@ -350,11 +350,14 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
     per_query_limit: 8, per_query_read: 4,
     ...(profile ?? {}),
   };
-  const head = String(topic).split("\n")[0].trim().slice(0, 60);
+  // A part's own words are often anybody's: "Financing models" alone finds
+  // car loans. Every search and every page kept is about the subject too.
+  const subject = topic ? subjectTerms(topic) : [];
+  const about = (q) => (topic ? aboutSubject(q, topic) : q);
   const seen = new Set();
   const queries = [];
-  for (const q of [String(title), head ? `${title} ${head}` : "", `${title} statistics evidence`]) {
-    const query = q.trim().slice(0, 120);
+  for (const q of [about(String(title)), about(`${title} statistics evidence`), about(topicTerms(focus.replace(/\S*\d\S*/g, "")).slice(0, 7).join(" "))]) {
+    const query = q.trim().slice(0, 140);
     if (query.length >= 3 && !seen.has(query.toLowerCase())) {
       seen.add(query.toLowerCase());
       queries.push(query);
@@ -364,8 +367,9 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
 
   const pages = [];
   const seenUrl = new Set();
-  const terms = topicTerms(`${title} ${focus}`);
-  const pick = (results) => rankResults(results, terms);
+  const terms = [...new Set([...topicTerms(`${title} ${focus}`), ...subject])];
+  const onSubject = (text) => !subject.length || topicalHits(text, subject).distinct >= Math.min(2, subject.length);
+  const pick = (results) => rankResults(results.filter((r) => onSubject(`${r.title} ${r.snippet}`)), terms);
   const { absorb, backfill, offtopic } = hostDiversifier(pages, seenUrl, {
     maxPerHost: p.max_per_host,
     minCorpus: p.min_corpus,
@@ -374,7 +378,7 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
 
   for (const q of queries) {
     onProgress?.({ query: q });
-    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read, pick })).pages);
+    absorb((await researchQuery(q, { limit: p.per_query_limit, read: p.per_query_read, pick })).pages.filter((x) => onSubject(x.text)));
   }
 
   backfill();
