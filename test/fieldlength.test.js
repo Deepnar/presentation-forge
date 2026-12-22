@@ -41,52 +41,18 @@ const DECK = {
   ],
 };
 
-/** A fake chat returning a full-slide update_slide op (the shape this local
- *  model actually drifts toward) for both flagged slides. */
-function fakeChat() {
-  return async ({ schema }) => {
-    const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
-    if (type === "framework") {
-      return {
-        data: {
-          ops: [{
-            op: "update_slide",
-            slide: {
-              type: "framework",
-              // A whole-slide replacement must carry the headline too: it is
-              // required on every content type, so an update that drops it is
-              // rejected and the repair discarded — which is the behaviour, not
-              // a fixture detail.
-              headline: "One Node, Four Parallel Levels",
-              concept: { title: "Hybrid Node Layout", body: "MPI ranks own NUMA domains, OpenMP threads share rank memory." },
-              elements: [
-                { title: "MPI Ranks", body: "One rank per NUMA domain, not per core." },
-                { title: "OpenMP Threads", body: "Threads inside a rank share its memory." },
-                { title: "CUDA", body: "GPUs attached per rank" },
-              ],
-            },
-          }],
-        },
-      };
-    }
-    return {
-      data: {
-        ops: [{
-          op: "update_slide",
-          slide: {
-            type: "flow",
-            headline: "Decompose",
-            direction: "ltr",
-            steps: [
-              { title: "Decompose", body: "Split the application into fine-grained tasks that carry their own data use." },
-              { title: "Express", body: "Task inputs and outputs form a directed acyclic graph the scheduler orders." },
-            ],
-          },
-        }],
-      },
-    };
-  };
-}
+/** The numbered texts a rewrite call asks to have shortened. */
+const asked = (messages) => [...messages[1].content.matchAll(/^(\d+)\. .*?: "([\s\S]*?)"$/gm)].map((m) => ({ n: Number(m[1]), text: m[2] }));
+
+/** Shortens by looking the text up, as a model would by reading it. */
+const answering = (table) => async ({ messages }) => ({ data: { texts: asked(messages).map(({ n, text }) => ({ n, text: table[text] })).filter((t) => t.text !== undefined) } });
+
+const fakeChat = () => answering({
+  "MPI ranks own NUMA domains, OpenMP\u2026": "MPI ranks own NUMA domains, OpenMP threads share rank memory.",
+  "One rank per NUMA domain, not per core\u2026": "One rank per NUMA domain, not per core.",
+  "Threads inside a rank share its memory\u2026": "Threads inside a rank share its memory.",
+  "Task inputs and outputs form a directed acyclic graph (DAG) the\u2026": "Task inputs and outputs form a graph the scheduler orders.",
+});
 
 test("fieldInventory states the schema cap per field — the writer's budget", async () => {
   const slide = DECK.slides[0];
@@ -196,18 +162,16 @@ test("the V2 audit names the field to rewrite and how short it must get", async 
   });
   const target = levelFor(bullets.map((b) => b.length), (13 / 14) ** 2 * 0.95);
   assert.ok(bullets[1].length <= 160, "under its cap: only the audit asks for this rewrite");
+  const short = "The solid layer blocks dendrites, so cells survive puncture and heat tests.";
   const prompts = [];
-  const chat = async ({ messages }) => {
-    prompts.push(messages[0].content);
-    return { data: { ops: [{ op: "update_slide", slide: { type: "bullets", headline: "Why solid cells are safer", bullets: [bullets[0], "The solid layer blocks dendrites, so cells survive puncture and heat tests.", bullets[2], bullets[3]] } }] } };
-  };
+  const chat = async ({ messages }) => { prompts.push(messages[1].content); return { data: { texts: [{ n: 1, text: short }] } }; };
   const r = await fieldLengthPass({ deck, model: "mock", chat, audit });
   assert.equal(prompts.length, 1);
   // Only the long bullet pays; the short ones around it are left alone.
-  assert.match(prompts[0], new RegExp(`\\(bullets\\[1\\]\\): ${bullets[1].length} chars, rewrite to at most ${target}`));
-  for (const i of [0, 2, 3]) assert.ok(!prompts[0].includes(`(bullets[${i}])`), `bullets[${i}] is not asked for`);
+  assert.deepEqual(asked([null, { content: prompts[0] }]).map((a) => a.text), [bullets[1]]);
+  assert.ok(prompts[0].includes(`at most ${target} characters (now ${bullets[1].length})`));
   assert.deepEqual(r.repaired.map((x) => x.path), ["bullets"]);
-  assert.equal(r.deck.slides[0].bullets[1], "The solid layer blocks dendrites, so cells survive puncture and heat tests.");
+  assert.deepEqual(r.deck.slides[0].bullets, [bullets[0], short, bullets[2], bullets[3]]);
 });
 
 test("a table cell the editor cannot seat is rewritten, though no cap covers it", async () => {
@@ -228,16 +192,12 @@ test("a table cell the editor cannot seat is rewritten, though no cap covers it"
       columns: ["Region", "Greeting Ritual", "Body Language Norm", "Adaptation Cue"], rows,
     }],
   };
-  const prompts = [];
-  const short = rows.map((r) => r.map((c) => c.split(/[;,]/)[0].split(" ").slice(0, 3).join(" ")));
-  const chat = async ({ messages }) => {
-    prompts.push(messages[0].content);
-    return { data: { ops: [{ op: "update_slide", slide: { ...deck.slides[0], rows: short } }] } };
-  };
+  const shorten = (c) => c.split(/[;,]/)[0].split(" ").slice(0, 3).join(" ");
+  const chat = async ({ messages }) => ({ data: { texts: asked(messages).map(({ n, text }) => ({ n, text: shorten(text) })) } });
   const r = await fieldLengthPass({ deck, model: "mock", chat });
-  assert.equal(prompts.length, 1);
-  assert.match(prompts[0], /\(rows\[0\]\[1\]\): \d+ chars, rewrite to at most \d+/);
-  assert.ok(r.repaired.some((x) => x.before === rows[0][1] && x.after === short[0][1]), JSON.stringify(r.repaired));
+  assert.equal(r.deck.slides[0].rows[0][1], shorten(rows[0][1]));
+  assert.ok(r.repaired.some((x) => x.before === rows[0][1] && x.after === shorten(rows[0][1])), JSON.stringify(r.repaired));
+  assert.equal(r.deck.slides[0].rows[0][0], "Japan", "a cell that fits is untouched");
 });
 
 test("an audit that cannot run leaves the cap checks working", async () => {
@@ -247,4 +207,21 @@ test("an audit that cannot run leaves the cap checks working", async () => {
   });
   assert.ok(r.problems.some((p) => /V2 fit audit failed \(compiler unavailable\)/.test(p)));
   assert.ok(r.repaired.length > 0);
+});
+
+test("a text refused once is asked for again, alone and with the reason", async () => {
+  const calls = [];
+  const chat = async ({ messages }) => {
+    calls.push(messages[1].content);
+    const list = asked(messages);
+    if (calls.length === 1) return { data: { texts: [{ n: 1, text: "MPI ranks own NUMA domains." }, { n: 2, text: "One rank per\u2026" }, { n: 9, text: "stray" }] } };
+    return { data: { texts: list.map(({ n }) => ({ n, text: "One rank per NUMA domain." })) } };
+  };
+  const r = await fieldLengthPass({ deck: { ...DECK, slides: [DECK.slides[0]] }, model: "mock", chat });
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(calls[1], /MPI ranks own NUMA domains, OpenMP/, "what was accepted is not asked for twice");
+  assert.match(calls[1], /Your last text was refused: it ends in an ellipsis/);
+  assert.match(calls[1], /Your last text was refused: no text came back for it/);
+  assert.equal(r.deck.slides[0].concept.body, "MPI ranks own NUMA domains.");
+  assert.deepEqual(r.problems, []);
 });
