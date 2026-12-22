@@ -217,4 +217,24 @@ export function closeDb() {
   if (db) { try { db.close(); } catch {} db = null; }
 }
 
+/**
+ * A synchronous all-or-nothing write on the shared connection. A project save
+ * holds its transaction open across awaits, so another request can arrive
+ * inside it: a plain BEGIN there fails, and its ROLLBACK would throw away the
+ * save. Inside an open transaction this is a savepoint, which can only undo
+ * its own work.
+ */
+export function atomically(d, job) {
+  const nested = d.isTransaction;
+  d.exec(nested ? "SAVEPOINT atomically" : "BEGIN IMMEDIATE");
+  try {
+    const result = job();
+    d.exec(nested ? "RELEASE atomically" : "COMMIT");
+    return result;
+  } catch (err) {
+    if (d.isTransaction) d.exec(nested ? "ROLLBACK TO atomically; RELEASE atomically" : "ROLLBACK");
+    throw err;
+  }
+}
+
 export { getDb, dbPath };

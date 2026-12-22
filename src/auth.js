@@ -2,7 +2,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import path from "node:path";
 import { CONFIG } from "./paths.js";
-import { getDb, setDbPathForTest } from "./db.js";
+import { atomically, getDb, setDbPathForTest } from "./db.js";
 import { mailConfigured } from "./mail.js";
 import { userIdentityFile, userBrandDirs, userReferenceDir } from "./tenant.js";
 
@@ -271,20 +271,15 @@ export async function registerLocalOwner({ name, email, password }) {
   const normalized = email.trim().toLowerCase();
   const d = db();
   if (d) {
-    d.exec("BEGIN IMMEDIATE");
-    try {
+    return atomically(d, () => {
       const count = Number(d.prepare("SELECT COUNT(*) AS c FROM users").get()?.c ?? 0);
       if (count !== 0) throw new Error("this local workspace already has an owner");
       const { salt, hash } = hashPassword(password);
       const now = new Date().toISOString();
       d.prepare("INSERT INTO users (email,name,password_hash,salt,role,created_at,verified_at) VALUES (?,?,?,?,?,?,?)")
         .run(normalized, name.trim(), hash, salt, "admin", now, now);
-      d.exec("COMMIT");
       return publicUser(rowToUser(d.prepare("SELECT * FROM users WHERE email=?").get(normalized)));
-    } catch (err) {
-      try { d.exec("ROLLBACK"); } catch {}
-      throw err;
-    }
+    });
   }
 
   const users = await loadUsers();

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import YAML from 'yaml';
 import { CONFIG } from '../paths.js';
-import { getDb } from '../db.js';
+import { atomically, getDb } from '../db.js';
 import { isHosted, resolveSecret } from '../cloud.js';
 import { verificationRequired } from '../auth.js';
 import { reserveAuto, settleAuto } from '../limits.js';
@@ -68,13 +68,11 @@ export function reserve(account, estimate) {
 }
 export function settle(account, reservation, estimate, actual) {
   const db = getDb();
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  atomically(db, () => {
     const row = db.prepare('SELECT user_id,provider,tokens FROM auto_events WHERE id=?').get(reservation.eventId);
     if (!row || row.user_id !== account.id || row.provider !== AUTO_PROVIDER || row.tokens !== estimate) throw new Error();
     if (!settleAuto({ eventId: reservation.eventId, tokens: actual })) throw new Error();
-    db.exec('COMMIT');
-  } catch (error) { db.exec('ROLLBACK'); throw error; }
+  });
 }
 export function exchangeOptions(options) {
   if (options === undefined) return { input: {}, signal: undefined };
