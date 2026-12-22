@@ -20,6 +20,13 @@ test("a made-up scale or made-up values are refused, with the reason", () => {
   assert.equal(figureRefusal(chart([7.4, 8.1], "score"), "The safety score rose from 7.4 to 8.1."), null, "a score the notes report is a figure");
 });
 
+test("one chart measures one thing", () => {
+  const mixed = { type: "chart", chart: { kind: "bar", categories: ["A"], series: [{ name: "Range (km)", values: [400] }, { name: "Charge time (min)", values: [17] }] } };
+  assert.match(figureRefusal(mixed, notes), /different units \(km, min\)/);
+  mixed.chart.series[1].name = "Range next year (km)";
+  assert.equal(figureRefusal(mixed, notes), null);
+});
+
 test("every slide that states figures is held to the notes, in words as well as bars", () => {
   const bars = (v) => ({ type: "progress-bars", bars: v.map(([value, target]) => ({ label: "L", value, target })) });
   assert.match(figureRefusal(bars([[60, 65], [60, 70], [99, 98]]), notes), /figures 60, 65, 70, 99, 98 are not in the RESEARCH NOTES/);
