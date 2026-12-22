@@ -1,7 +1,7 @@
 import { atomically, getDb } from "./db.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export const DEFAULT_BYOK_DAILY_TOKENS = 180_000;
+export const DEFAULT_BYOK_DAILY_TOKENS = 500_000;
 export const MIN_BYOK_DAILY_TOKENS = 10_000;
 export const MAX_BYOK_DAILY_TOKENS = 5_000_000;
 export const BYOK_OUTPUT_CAP = 12_000;

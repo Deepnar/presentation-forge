@@ -2337,7 +2337,7 @@ and settle; there is no ambient enforcement that would catch one that forgets.
 
 BYOK bypasses the operator's Auto quota but not safety enforcement.
 `src/byok-budget.js` owns a per-user rolling 24-hour budget stored through
-`user_prefs.byok_daily_tokens` and `byok_events`; the shipped default is 180,000
+`user_prefs.byok_daily_tokens` and `byok_events`; the shipped default is 500,000
 tokens. The enforcement point is `cloudChat`, after routing has identified a
 non-Auto provider and before each `fetch`. This covers both local and hosted
 deployment and every caller above the transport, including retries and repair

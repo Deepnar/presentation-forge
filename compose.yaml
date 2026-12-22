@@ -43,7 +43,7 @@ services:
       FORGE_SWEEP_DAYS: "0"
       # Install-wide default; each owner can choose a lower or higher personal
       # ceiling in Profile without rebuilding the container.
-      FORGE_BYOK_DAILY_TOKENS: "${FORGE_BYOK_DAILY_TOKENS:-180000}"
+      FORGE_BYOK_DAILY_TOKENS: "${FORGE_BYOK_DAILY_TOKENS:-500000}"
       # A shared machine (a lab, a small group): more than one account, and
       # with SMTP, address confirmation and password reset. Off by default.
       FORGE_LOCAL_MULTI_USER: "${FORGE_LOCAL_MULTI_USER:-0}"

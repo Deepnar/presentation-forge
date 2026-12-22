@@ -137,7 +137,7 @@ research, accounts and the report donor remain local.
 The key owner pays that provider directly. Forge cannot know the provider's
 prices, account balance, cached-input rules, currency conversion or final bill.
 Before a key is saved, the owner explicitly acknowledges that responsibility.
-Forge adds a safety rail—a 180,000-token rolling 24-hour default, a 12,000-token
+Forge adds a safety rail—a 500,000-token rolling 24-hour default, a 12,000-token
 maximum response per provider attempt, and at most one transport retry—and
 estimates usage when the endpoint omits it. Change the daily guard in
 **Profile → Cloud** if needed, and always configure a hard monetary limit in the
