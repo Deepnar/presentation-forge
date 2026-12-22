@@ -885,11 +885,14 @@ still moves its details to the notes in five themes; `hierarchy` over 12
 nodes and `freeform` refuse the deck.
 
 **Content faults the 2026-12-22 deck shows, for R1:**
-- **Charts of invented scores.** Two of three charts plot numbers no source
-  gives ("Score (0-100)", "Risk level 1/0"), and one card says 500 Wh/kg
-  where the notes say over 400. The grounding check named one of them and
-  changed nothing. A chart whose values are not in the notes must become
-  another slide type; this is the first thing to fix in R1.
+- **[x] Charts of invented scores.** Two of three charts plotted numbers no
+  source gives ("Score (0-100)", "Risk level 1/0"), and the grounding check
+  only named one. Fixed the same day (`src/ai/chartfacts.js`): a chart whose
+  scale or values are not in the research notes is refused with the reason,
+  tried once more, and otherwise written as bullets. Of the 20 charts in
+  `decks/` it passes 17.
+- **Invented figures in text.** A card says 500 Wh/kg where the notes say
+  over 400. The grounding pass reports such claims and changes nothing.
 - A matrix filled with its own axis names ("Low impact / low difficulty:
   monitor but not critical").
 - One carmaker still takes over the deck; a section title repeats; the
