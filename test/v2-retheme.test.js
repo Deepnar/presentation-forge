@@ -134,3 +134,25 @@ test("a rewrite counts only on the slide that took it: rejected or undone, a new
   assert.ok(words(doc).includes("Two point") && !words(doc).includes("Approved wording"), "undone: the original again");
   assert.equal(await compileSlide({ owner, id: project.id }, { slide: { title: "Empty", blocks: [{ kind: "text" }] }, index: 1, total: 4, replaces: id }), null);
 });
+
+test("a slide laid out another way draws each card under its own text, reordered by the person or not", async () => {
+  const { slideInLayout } = await import("../src/projects/slide-layouts.js");
+  const project = await imported();
+  // A list slide has no cards; laid out as parts it gains one per block.
+  const { compileSlide } = await import("../src/projects/slide-compile.js");
+  const id = project.scenes[1].id;
+  const plain = await compileSlide({ owner, id: project.id }, { slide: { title: "Points", blocks: [{ kind: "text", text: "One claim worth remembering." }, { kind: "list", items: ["First", "Second", "Third"] }] }, index: 1, total: 4, replaces: id });
+  let doc = (await save(project, project.scenes.map((s) => s.id === id ? plain : s))).doc;
+  const covered = (scene) => scene.elements.filter((e) => e.kind === "text").filter((t) => scene.elements.some((f) => f.id === t.id.replace(/:content$/, ":frame") && f.id !== t.id && f.z >= t.z)).map((t) => t.id);
+  const { scene } = await slideInLayout({ owner, id: project.id, slideId: id, layout: "cards", index: 1, total: 4 });
+  assert.ok(scene?.elements.some((e) => e.id.endsWith(":frame")), "cards were drawn");
+  assert.deepEqual(covered(scene), []);
+
+  const live = await createDocument(structuredClone(doc.scenes));
+  const heading = plain.elements.find((e) => e.id.endsWith(":title:heading")).id;
+  await live.apply({ id: "top", slideId: id, op: { type: "element.reorder", id: heading, toIndex: 99 }, baseRevision: 0, actor: "human" });
+  doc = (await save(doc, live.snapshot().scenes)).doc;
+  const again = (await slideInLayout({ owner, id: project.id, slideId: id, layout: "cards", index: 1, total: 4 })).scene;
+  assert.deepEqual(covered(again), []);
+  assert.equal([...again.elements].sort((a, b) => a.z - b.z).at(-1).id, heading, "their order stands");
+});
