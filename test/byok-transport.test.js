@@ -144,3 +144,20 @@ test("missing usage metadata is estimated instead of becoming free", async () =>
   assert.ok(usage.tokens > 1);
   assert.ok(usage.tokens < BYOK_OUTPUT_CAP, "a success settles below its worst-case reservation");
 });
+
+test("a refused-as-too-frequent call gives its reserve back and is tried again", async () => {
+  // Room for one reservation: a refusal that kept its own would block the next.
+  setByokBudget(userId, 13000);
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    if (calls <= 3) return new Response("slow down", { status: 429, headers: { "Retry-After": "0" } });
+    return new Response(JSON.stringify({
+      status: "completed", output_text: "ok", usage: { input_tokens: 8, output_tokens: 2 },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const res = await asOwner(() => chat({ role: "author", model: "paid-model", messages: [{ role: "user", content: "again" }] }));
+  assert.equal(res.content, "ok");
+  assert.equal(calls, 4);
+  assert.ok(byokUsage(userId).tokens < 20, `${byokUsage(userId).tokens} tokens counted`);
+});

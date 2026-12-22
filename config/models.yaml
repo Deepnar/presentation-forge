@@ -56,10 +56,23 @@ providers:
     # the critic skips on a Cloud route rather than guessing. Add a model here
     # when you know it reads images.
     vision_models: []
-  # openrouter:
-  #   type: openai-compatible
-  #   baseURL: https://openrouter.ai/api/v1
-  #   apiKey: env:OPENROUTER_API_KEY
+  # OpenRouter, listing its free models (checked 2026-12-22 against
+  # openrouter.ai/api/v1/models; they come and go). Free models are limited
+  # per minute and per day, and their hosts may keep the prompts, so they are
+  # for testing with topics that are not private. The first is the model
+  # local decks are judged on.
+  openrouter:
+    type: openai-compatible
+    baseURL: https://openrouter.ai/api/v1
+    apiKey: env:OPENROUTER_API_KEY
+    label: OpenRouter
+    models:
+      - nvidia/nemotron-3.5-lightning:free
+      - nvidia/nemotron-3.5-super-vl:free
+      - z-ai/glm-5.3:free
+      - google/gemma-4-31b-it:free
+    vision_models:
+      - nvidia/nemotron-3.5-super-vl:free
 
 roles:
   # Tool-calling and query formulation. Strong instruction-following matters
