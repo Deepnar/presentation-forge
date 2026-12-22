@@ -40,6 +40,10 @@
         },
     "citations": { "type": "array", "maxItems": 128, "items": { "$ref": "#/definitions/citationRecord" } },
     "recipeId": { "type": "string" },
+    "contentVersion": {
+      "type": "string", "minLength": 1, "maxLength": 32,
+      "description": "Which stored rewrite of this slide's content it was compiled from. Absent: the slide's original content."
+    },
     "layoutChoice": {
       "type": "object",
       "additionalProperties": false,
