@@ -865,6 +865,8 @@ export async function generateDeck({
   // What the person wrote themselves counts as given.
   const sources = String(research ?? "").trim() ? [research, brief, briefing].filter((x) => typeof x === "string").join("\n") : "";
 
+  const subject = `${subjectTerms(brief ?? "").join(" ")} ${plan.title ?? ""}`;
+
   const noNumbers = numericFactCount(research) < 2;
   const planSlides = noNumbers
     ? plan.slides.map((s) => (s.type === "chart" ? { ...s, type: "cards" } : s))
@@ -883,18 +885,25 @@ export async function generateDeck({
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
         const v = await validateDeck(a.deck);
-        const invented = figureRefusal(a.deck.slides[before], research);
-        const figures = unsourcedInText(a.deck.slides[before], sources);
-        return { a, ok: v.ok && !invented, figures, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const invented = figureRefusal(a.deck.slides[before], research, subject);
+        const written = a.deck.slides[before];
+        const figures = unsourcedInText(written, sources, subject);
+        const said = a.deck.slides.slice(0, before).findIndex((s) => !DIVIDER_TYPES.has(s.type) && nearDuplicateHeadlines([s, written]).length);
+        return { a, ok: v.ok && !invented, figures, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
-      // A figure in a sentence is asked about once and never costs the slide:
-      // the second answer is taken only when it is sound and states fewer.
-      const inventions = (r) => (r.figures?.length ? [`these figures are not in the RESEARCH NOTES: ${r.figures.slice(0, 6).join(", ")}. State only figures the notes give, or make the point without one`] : []);
+      // A figure in a sentence, or a headline used before, is asked about once
+      // and never costs the slide: the second answer is taken only when it is
+      // sound and no worse. What it still makes up is cut out below.
+      const inventions = (r) => [
+        ...(r.figures?.length ? [`the RESEARCH NOTES do not give these figures for this: ${r.figures.slice(0, 6).join(", ")}. State only figures the notes give, or make the point without one`] : []),
+        ...(r.repeats != null ? [`slide ${r.repeats + 1} already has the headline "${deck.slides[r.repeats].headline}": make this slide's own point`] : []),
+      ];
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
-      else if (res.figures.length) {
+      else if (faults(res)) {
         const second = await attempt(inventions(res));
-        if (second.ok && second.figures.length < res.figures.length) res = second;
+        if (second.ok && faults(second) < faults(res)) res = second;
       }
       // A type the model cannot fill (figures it does not have, a shape it
       // keeps getting wrong) still has a point to make: the same slide as
@@ -926,7 +935,7 @@ export async function generateDeck({
     }
     deck = res.a.deck;
     if (res.figures.length) {
-      const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources)] };
+      const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources, subject)] };
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
     }
     const written = deck.slides[deck.slides.length - 1];
@@ -952,7 +961,7 @@ export async function generateDeck({
       const candidate = structuredClone(deck);
       candidate.slides[ph.index] = rep;
       if (spec.section != null) candidate.slides[ph.index].section = spec.section;
-      if ((await validateDeck(candidate)).ok && !figureRefusal(rep, research)) {
+      if ((await validateDeck(candidate)).ok && !figureRefusal(rep, research, subject)) {
         deck = candidate;
         recovered.push(ph.index);
       }
@@ -968,7 +977,7 @@ export async function generateDeck({
     (s) => `slide ${s.index + 1} (${s.type}) is a PLACEHOLDER — its generation failed and it must be regenerated before this deck is presented`,
   );
 
-  deck = nameSections(deck);
+  deck = distinctDividers(nameSections(deck));
   assignPresenters(deck, identity, slidesPerMember, plan.owners ?? null);
 
   return { ok, deck, plan, skipped, errors, stats, problems: placeholderProblems };
