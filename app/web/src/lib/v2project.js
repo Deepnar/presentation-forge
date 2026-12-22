@@ -180,12 +180,18 @@ export const apiRemoveDocument = (id, documentId, fetchFn = fetch) => filesCall(
 // The .docx as a file the browser saves: fetched with the bearer header
 // (a plain link would need the cookie), then handed over as a blob.
 export async function apiDownloadDocument(id, documentId, fetchFn = fetch) {
-  const res = await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/docx`, { headers: authHeaders() });
+  await saveDocx(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/docx`, { headers: authHeaders() }), "report.docx");
+}
+export async function apiDownloadScript(id, scenes, fetchFn = fetch) {
+  await saveDocx(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/script/docx`, {
+    method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ scenes }) }), "speaker script.docx");
+}
+async function saveDocx(res, fallback) {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new Error(body?.error ?? `download failed (HTTP ${res.status})`);
   }
-  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "report.docx";
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallback;
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a);

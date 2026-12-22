@@ -154,3 +154,21 @@ test("a script says only what is said to the room, and knows the slides either s
   assert.match(prompts[0], /It is the first slide\.\nThe slide AFTER it: What fixes it/);
   assert.match(prompts.at(-1), /The slide BEFORE it: .+\nIt is the last slide\./);
 });
+
+test("the notes download as a .docx, as the editor has them", async () => {
+  const { renderProjectScript } = await import("../src/projects/script.js");
+  const doc = await project();
+  await assert.rejects(renderProjectScript({ owner, id: doc.id, scenes: doc.scenes.map((s) => ({ ...s, notes: " " })) }), { code: "empty" });
+  await assert.rejects(renderProjectScript({ owner: "other@example.test", id: doc.id }), { code: "not-found" });
+  const scenes = doc.scenes.map((s, i) => (i ? { ...s, notes: undefined } : { ...s, notes: "Say this & that.\n\nThen <pause>\u0007." }));
+  const read = async () => {
+    const zip = await JSZip.loadAsync((await renderProjectScript({ owner, id: doc.id, scenes })).bytes);
+    for (const part of ["[Content_Types].xml", "_rels/.rels", "word/_rels/document.xml.rels", "word/styles.xml", "word/footer1.xml"]) assert.ok(zip.file(part), part);
+    return zip.file("word/document.xml").async("string");
+  };
+  const xml = await read();
+  assert.ok(xml.includes("Say this &amp; that.</w:t>") && xml.includes("Then &lt;pause&gt;.</w:t>"), "one paragraph per line, escaped, no control characters");
+  assert.ok(xml.includes("2 slides, about 1 minute of speaking"));
+  assert.ok(xml.includes('w:val="Heading1"') && xml.includes("2. What fixes it") && xml.includes("No notes for this slide."));
+  assert.equal(await read(), xml);
+});
