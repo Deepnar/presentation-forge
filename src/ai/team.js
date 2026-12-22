@@ -1,14 +1,20 @@
 
 export function presentingNames(identity) {
+  // A solo talk is one person's, whoever the saved team is.
+  if (identity?.mode === "solo") return [];
   const members = identity?.team?.members ?? [];
   const named = members.filter((m) => m.name?.trim());
   const presenting = named.filter((m) => m.presenting);
-  return (presenting.length ? presenting : named).map((m) => m.name.trim());
+  const names = (presenting.length ? presenting : named).map((m) => m.name.trim());
+  const size = Math.floor(Number(identity?.team?.size) || 0);
+  if (size < 1 || size === names.length) return names;
+  // Told how many but not who: a number is right where a guessed name is not.
+  return Array.from({ length: size }, (_, i) => (names.length < size && names[i]) || `Presenter ${i + 1}`);
 }
 
 export function teamSize(identity) {
   const members = identity?.team?.members ?? [];
-  return members.filter((m) => m.name?.trim()).length || 1;
+  return Math.floor(Number(identity?.team?.size) || 0) || members.filter((m) => m.name?.trim()).length || 1;
 }
 
 export function targetSections(identity, { min = 3 } = {}) {
@@ -21,6 +27,11 @@ export const REFERENCE_TYPES = new Set(["references", "bibliography", "data-sour
 
 export const FRONT_MATTER_TYPES = new Set(["agenda"]);
 
+/**
+ * Who presents which slide. Whole parts go to one person where that is fair;
+ * where it would leave somebody with twice another's slides, or none, the
+ * slides are shared out in running order instead.
+ */
 export function distributePresenters(slides, members, { slidesPerMember = null, owners = null } = {}) {
   const names = (members ?? []).map(String).filter(Boolean);
   const out = new Array(slides.length).fill(null);
@@ -67,6 +78,13 @@ export function distributePresenters(slides, members, { slidesPerMember = null, 
       for (const idx of bySection.get(sec)) out[idx] = names[i];
     });
   } else {
+    shareInOrder();
+  }
+  const counts = names.map((name) => out.filter((x) => x === name).length);
+  if (total >= n && Math.max(...counts) > Math.max(2, 2 * Math.min(...counts))) shareInOrder();
+  return out;
+
+  function shareInOrder() {
     const targets = balancedTargets(total, n);
     let m = 0;
     let run = 0;
@@ -76,7 +94,6 @@ export function distributePresenters(slides, members, { slidesPerMember = null, 
       run++;
     }
   }
-  return out;
 }
 
 function balancedTargets(total, n) {

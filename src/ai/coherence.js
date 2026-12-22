@@ -87,6 +87,17 @@ export function nearDuplicateHeadlines(slides = [], { threshold = 0.6 } = {}) {
   return groups;
 }
 
+/** A divider that says what the slide after it says gives its part's name instead. */
+export function distinctDividers(deck) {
+  const slides = deck.slides.map((s, i) => {
+    const label = deck.sections?.[s.section];
+    if (!["section", "chapter"].includes(s.type) || !label || !s.headline) return s;
+    const near = deck.slides.slice(i + 1, i + 4).filter((n) => !STRUCTURAL_TYPES.has(n.type));
+    return near.some((n) => nearDuplicateHeadlines([{ headline: s.headline }, { headline: n.headline }]).length) ? { ...s, headline: label } : s;
+  });
+  return { ...deck, slides };
+}
+
 export function repetitionFindings(deck) {
   const slides = deck?.slides ?? [];
   const said = (i) => slides[i]?.headline ?? slides[i]?.quote ?? slides[i]?.title ?? "";

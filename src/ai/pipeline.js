@@ -18,6 +18,7 @@ import { groundDeck } from "./grounding.js";
 import { runChatTurn } from "./chat.js";
 import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
+import { AUTO_SLIDES, askedShape, withoutShape } from "./share.js";
 import { researchSubtopic } from "./research.js";
 import { buildReferencesSlide, citeDeckSources, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
@@ -228,13 +229,25 @@ async function groundNotesLabel(dir) {
 
 export async function createDeck({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
-  upload = null, theme = null, maxSlides = 24, imageSupply = "none",
+  upload = null, theme = null, maxSlides = null, imageSupply = "none",
   slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null,
   model, identity, owner, onProgress, signal,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
 
-  const slug = await uniqueSlug(brief, owner);
+  // What the brief says about people and length counts wherever the settings
+  // leave it open; "we are 11" outranks a saved team of four.
+  const shape = askedShape(brief);
+  const topic = withoutShape(brief).trim();
+  maxSlides = Number(maxSlides) > 0 ? Number(maxSlides) : shape.maxSlides ?? AUTO_SLIDES;
+  slidesPerMember = Number(slidesPerMember) > 0 ? Number(slidesPerMember) : shape.slidesPerMember ?? null;
+  if (shape.solo) mode = "solo";
+  else if (shape.people) {
+    mode ??= "team";
+    if (mode === "team") identity = { ...(identity ?? {}), team: { ...(identity?.team ?? {}), size: shape.people } };
+  }
+
+  const slug = await uniqueSlug(topic, owner);
   const dir = path.join(DECKS, slug);
   await mkdir(dir, { recursive: true });
 
@@ -262,7 +275,7 @@ export async function createDeck({
   };
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
-  const identityObj = deepMerge(await loadIdentity(), identity ?? {});
+  const identityObj = deepMerge(await loadIdentity(), { ...(identity ?? {}), ...(mode === "team" || mode === "solo" ? { mode } : {}) });
   const splitMode = mode === "team" || mode === "solo" ? mode : null;
   let subtopics = null;
   let owners = null;
@@ -270,15 +283,18 @@ export async function createDeck({
     onProgress?.({ status: "splitting" });
     try {
       const split = await planSubtopics({
-        brief: brief.trim(), briefing, identity: identityObj,
-        count: subtopicCountFor({ mode: splitMode, subtopicCount, identity: identityObj }),
+        brief: topic, briefing, identity: identityObj,
+        count: subtopicCountFor({ mode: splitMode, subtopicCount, identity: identityObj, maxSlides }),
         model, signal,
       });
       if (split.subtopics.length) {
         subtopics = split.subtopics;
-        owners = ownersFor(subtopics, presentingNames(identityObj));
+        // Fewer parts than people leaves nobody to own a whole one: the
+        // slides are shared out instead.
+        const names = presentingNames(identityObj);
+        owners = names.length && names.length <= subtopics.length ? ownersFor(subtopics, names) : null;
         meta.subtopics = subtopics;
-        meta.owners = owners;
+        if (owners) meta.owners = owners;
         await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
       }
     } catch { /* a failed split falls back to the legacy whole-brief flow */ }
@@ -299,7 +315,7 @@ export async function createDeck({
     onProgress?.({ status: "researching" });
     if (subtopics?.length) {
       const researched = await runSubtopicResearch({
-        brief: brief.trim(), subtopics, papers,
+        brief: topic, subtopics, papers,
         onProgress: (p) => onProgress?.({ status: "researching", ...p }),
       });
       if (researched.pages.length || researched.sources.length) {
@@ -307,7 +323,7 @@ export async function createDeck({
         researchText = researched.text;
       }
     } else {
-      const r = await runResearch(brief, sources, (p) => onProgress?.({ status: "researching", ...p }), { papers, briefing });
+      const r = await runResearch(topic, sources, (p) => onProgress?.({ status: "researching", ...p }), { papers, briefing });
       if (r.text) {
         await writeResearch(dir, { text: r.text, sources: r.sources, pages: r.pages });
         researchText = r.text;
@@ -321,11 +337,12 @@ export async function createDeck({
   onProgress?.({ status: "planning" });
   const themeObj = theme ? await loadTheme(theme) : undefined;
   const { plan, stats } = await planDeck({
-    brief: brief.trim(), briefing, theme: themeObj, identity: identityObj,
+    brief: topic, briefing, theme: themeObj, identity: identityObj,
     research: excerptResearch(researchText, await researchExcerptCap({ model })),
     maxSlides, model, signal,
     slidesPerMember: splitMode === "solo" ? null : slidesPerMember,
     sections: subtopics?.map((s) => s.title) ?? null,
+    focuses: subtopics?.map((s) => s.focus) ?? [],
     owners,
   });
 
