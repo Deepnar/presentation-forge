@@ -85,6 +85,46 @@ export function mapDeckSources(deck, pages) {
   return out;
 }
 
+// One address however it was written: scheme, "www.", a trailing slash, a
+// fragment and letter case are not a different page.
+function sameAddress(url) {
+  try {
+    const u = new URL(String(url));
+    if (!/^https?:$/.test(u.protocol)) return null;
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}${u.search}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Citations, from the pages the research read. A model asked for a source
+ * writes a plausible address: most citations in the decks measured pointed at
+ * pages nobody had opened, some at none that exist. So a slide cites the pages
+ * that carry its facts, and keeps a citation it came with only when that
+ * address was read, or stands in the text of a page that was.
+ */
+export function citeDeckSources(deck, pages) {
+  const read = (pages ?? []).filter((p) => sameAddress(p?.url));
+  const byAddress = new Map(read.map((p) => [sameAddress(p.url), p]));
+  const slides = (deck?.slides ?? []).map((slide) => {
+    const { cites: given, ...rest } = slide;
+    if (!isMappable(slide)) return rest;
+    const cites = new Map();
+    const add = (url, title) => cites.set(sameAddress(url), { url, ...(title ? { title: String(title).slice(0, 300) } : {}) });
+    for (const i of slideSourceUse(slide, read, slide.section ?? null)) add(read[i].url, read[i].title);
+    for (const cite of Array.isArray(given) ? given : []) {
+      const address = sameAddress(cite?.url);
+      if (!address || cites.has(address)) continue;
+      const page = byAddress.get(address);
+      if (page) add(page.url, page.title);
+      else if (read.some((p) => String(p.text ?? "").includes(cite.url))) add(cite.url, cite.title);
+    }
+    return cites.size ? { ...rest, cites: [...cites.values()] } : rest;
+  });
+  return { ...deck, slides };
+}
+
 function hostOf(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");

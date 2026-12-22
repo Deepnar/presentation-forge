@@ -147,6 +147,8 @@ export async function runTurn({
     slideCount: base.slides?.length ?? 0,
     onlyTypes: onlyTypes?.length ? [...new Set(onlyTypes)] : null,
     patchTypes: selected?.length ? selected : null,
+    // Citations come from the pages the research read (provenance.js).
+    excludeProps: ["cites"],
   });
   const synthesis = (await authorTransport({ model })) === "cloud" ? "full" : "local";
   const MAX_REPAIR = synthesis === "full" ? MAX_REPAIR_CLOUD : MAX_REPAIR_LOCAL;

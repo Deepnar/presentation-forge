@@ -5,6 +5,7 @@ import {
   mapDeckSources,
   buildReferencesSlide,
   insertReferencesSlide,
+  citeDeckSources,
 } from "../src/ai/provenance.js";
 import { validateDeck } from "../src/validate.js";
 
@@ -131,4 +132,17 @@ test("with many pages on one topic, a slide names the few that carry what it say
   const use = slideSourceUse(slide, pages);
   assert.equal(use.length, 3);
   assert.ok(use.includes(5), `the page with the figure is one of them: ${use}`);
+});
+
+test("a slide cites the pages that were read, never an address a model wrote", () => {
+  const body = { type: "bullets", headline: "Cells", bullets: ["Certified cells reach 26.1% efficiency."] };
+  const cited = (slide, pages = PAGES) => citeDeckSources(deckWith([slide]), pages).slides[0].cites;
+  assert.deepEqual(cited({ ...body, cites: [{ url: "https://www.nature.com/articles/s41557-022-01234-5", title: "Cells" }, { url: "[1]" }] }),
+    [{ url: PAGES[0].url, title: PAGES[0].title }], "the invented address goes, the page with the fact stays");
+  assert.deepEqual(cited({ ...body, cites: [{ url: "http://WWW.grid.example/storage/#costs", title: "Something else", accessed: "2024-01-15" }] }).map((c) => [c.url, c.title]),
+    [[PAGES[0].url, PAGES[0].title], [PAGES[1].url, PAGES[1].title]], "a page that was read is cited as it was read");
+  const study = "https://doi.org/10.1000/real";
+  assert.deepEqual(cited({ ...body, bullets: ["Plain."], cites: [{ url: study, title: "The study" }] }, [{ ...PAGES[0], text: `See ${study}.` }]), [{ url: study, title: "The study" }]);
+  assert.equal(cited({ ...body, cites: [{ url: "https://made.up/page" }] }, []), undefined, "nothing read, nothing cited");
+  assert.equal(cited({ type: "section", headline: "Part", cites: [{ url: PAGES[0].url }] }), undefined);
 });

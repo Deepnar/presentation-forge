@@ -444,7 +444,7 @@ async function writeSlide({ spec, plan, deck, theme, research, model, signal, ch
   const buildOps = buildOpsSchema(schema, {
     slideCount: deck.slides.length,
     onlyTypes: [spec.type],
-    excludeProps: ["presenter"],
+    excludeProps: ["presenter", "cites"],
   });
 
   const voice = theme?.voice ?? {};
@@ -749,7 +749,7 @@ export async function sweepDeck({
 
     onProgress?.({ status: "sweeping", index: i, total: deck.slides.length, type: slide.type });
     const budget = densityBudget(density, slide.type, familyFor(slide.type));
-    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type] });
+    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type], excludeProps: ["cites"] });
     const typeCatalog = await catalogForType(slide.type);
     const fullStrength = (await authorTransport({ model })) === "cloud";
 
@@ -996,7 +996,7 @@ export async function convertSlide({
 
   const schema = await deckSchema();
   const typeCatalog = await catalogForType(targetType);
-  const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [targetType] });
+  const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [targetType], excludeProps: ["cites"] });
   const isDivider = DIVIDER_TYPES.has(targetType);
   const voice = theme?.voice ?? {};
   const fullStrength = (await authorTransport({ model })) === "cloud";
