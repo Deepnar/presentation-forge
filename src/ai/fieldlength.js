@@ -1,9 +1,8 @@
 import { chatJSON, authorTransport } from "./ollama.js";
-import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
-import { deckSchema, catalogForType } from "./catalog.js";
+import { deckSchema } from "./catalog.js";
 import { capOf, slideFieldMeta, walkStrings } from "./trim.js";
-import { validateDeck, errorsForSlide } from "../validate.js";
-import { auditDeckFit, auditThemes, fitTargets, valueAt } from "../v2-fit.js";
+import { validateDeck } from "../validate.js";
+import { auditDeckFit, auditThemes, fitTargets, setValueAt, valueAt } from "../v2-fit.js";
 import { REFERENCE_TYPES } from "./team.js";
 
 export async function fieldInventory(slide) {
@@ -34,97 +33,66 @@ function labelPath(path) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function emptiedField(before, after) {
-  const byPath = (inv) => {
-    const m = new Map();
-    for (const f of inv) m.set(f.path, [...(m.get(f.path) ?? []), f.text]);
-    return m;
+// Asks for the flagged texts alone, by number. The reply used to be a whole
+// slide, and any slip in a shape the task had nothing to do with (a list
+// returned short, a card missing its title) threw the rewrite away and left
+// the text cut mid-sentence.
+async function rewriteFields({ slide, fields, refused, research, model, signal, chat = chatJSON }) {
+  const limitOf = (f) => f.target ?? f.cap ?? f.length;
+  const schema = {
+    type: "object",
+    required: ["texts"],
+    properties: {
+      texts: {
+        type: "array", minItems: 1, maxItems: fields.length,
+        items: {
+          type: "object", required: ["n", "text"],
+          properties: { n: { type: "integer", minimum: 1 }, text: { type: "string", minLength: 1, maxLength: Math.max(...fields.map((f) => f.cap ?? limitOf(f))) } },
+        },
+      },
+    },
   };
-  const was = byPath(before);
-  const now = byPath(after);
-  for (const [path, texts] of was) {
-    const left = now.get(path) ?? [];
-    if (left.length < texts.length) return path;
-  }
-  return null;
-}
-
-async function rewriteSlide({ slide, index, inventory, research, model, signal, chat = chatJSON }) {
-  const schema = await deckSchema();
-  const typeCatalog = await catalogForType(slide.type);
-  const buildOps = buildOpsSchema(schema, {
-    slideCount: Math.max(index + 1, 2),
-    onlyTypes: [slide.type],
-    excludeProps: ["presenter"],
-  });
-
-  const flagged = inventory
-    .map(
-      (f) =>
-        `- ${f.label} (${f.at ?? f.path}): ${f.length} chars, ${f.target != null ? `rewrite to at most ${f.target}` : `cap ${f.cap ?? "unset"}`} — "${f.text.slice(0, 90)}${f.text.length > 90 ? "…" : ""}"`,
-    );
-
-  const system = [
-    "You rewrite the TEXT of ONE presentation slide to make it FIT.",
-    "Layout, colour and font are not yours.",
-    `The slide type is "${slide.type}" and it stays "${slide.type}".`,
-    "",
-    "The fields below are too long for the layout to hold at a readable size.",
-    "Rewrite EACH of them as ONE complete, grammatically finished sentence — as",
-    "short as it can honestly be, and never longer than the length given for it",
-    "(its target where one is given, else its cap). Never truncate",
-    "with an ellipsis mid-sentence. A shorter complete sentence is correct;",
-    "'the…' is never acceptable. Keep the meaning, the figures and the names;",
-    "drop modifiers and subordinate clauses before dropping any fact.",
-    "",
-    "Fields to rewrite:",
-    flagged.join("\n"),
-    "",
-    "Emit exactly one update_slide op at the slide's index that patches ONLY",
-    "the fields above, with the rewritten complete sentences.",
-    typeCatalog,
-  ].join("\n");
-
-  const current = Object.entries(slide)
-    .map(([k, v]) => {
-      if (k === "notes" || k === "presenter" || k === "type") return null;
-      const val = Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" | ") : String(v ?? "");
-      return val ? `  ${k}: ${val}` : null;
-    })
-    .filter(Boolean)
-    .join("\n");
-
+  const list = fields.map((f, k) => `${k + 1}. ${f.label}, at most ${limitOf(f)} characters (now ${f.length}): "${f.text}"${refused.get(f) ? `\n   Your last text was refused: ${refused.get(f)}` : ""}`);
   const res = await chat({
     role: "author",
     model,
     signal,
-    schema: buildOps,
+    schema,
     messages: [
-      { role: "system", content: system },
+      {
+        role: "system",
+        content: [
+          "You shorten texts on ONE presentation slide so they FIT.",
+          "Rewrite EACH numbered text as a complete, grammatically finished phrase",
+          "or sentence, as short as it can honestly be and never longer than the",
+          "length given for it. Never end with an ellipsis or an unfinished clause.",
+          "Keep the meaning, the figures and the names; drop modifiers and",
+          "subordinate clauses before dropping any fact. A label stays a label.",
+          "",
+          'Reply with {"texts": [{"n": <number>, "text": "<the new text>"}]}, one entry per number.',
+        ].join("\n"),
+      },
       {
         role: "user",
         content: [
           research ? `RESEARCH NOTES (keep every figure verbatim)\n${research}\n` : "",
-          `CURRENT SLIDE [index ${index}]\n${current}`,
-          `\nRewrite the flagged fields as complete sentences within their caps.`,
+          `THE SLIDE IS ABOUT: ${slide.headline ?? slide.standfirst ?? slide.type}`,
+          `\nTEXTS TO SHORTEN\n${list.join("\n")}`,
         ].filter(Boolean).join("\n"),
       },
     ],
   });
+  return new Map((res.data?.texts ?? []).filter((t) => fields[t?.n - 1] && typeof t.text === "string").map((t) => [fields[t.n - 1], t.text.trim()]));
+}
 
-  const got = slideFromOps(res.data?.ops, index);
-  if (!got) return null;
-  let candidate;
-  if (got.kind === "patch") {
-    const applied = applyOps({ title: "t", slides: [slide] }, [{ op: "update_slide", index: 0, patch: got.patch }]);
-    candidate = applied.ok ? applied.deck.slides[0] : null;
-  } else {
-    candidate = got.slide;
-  }
-  if (!candidate) return null;
-  candidate = { ...candidate, type: slide.type, presenter: slide.presenter, section: slide.section };
-  const { ok } = await validateDeck({ title: "t", slides: [candidate] });
-  return ok ? candidate : null;
+// Why a rewritten text cannot be used, or null.
+function rewriteRefusal(field, text) {
+  const limit = Math.max(field.target ?? 0, field.target == null ? field.cap ?? Infinity : 0);
+  if (!text) return "it was empty";
+  if (/(…|\.\.\.)$/.test(text)) return "it ends in an ellipsis";
+  // A few characters over a target is still a fit; over the cap never is.
+  if (text.length > Math.min(field.cap ?? Infinity, Math.ceil(limit * 1.1))) return `it is ${text.length} characters`;
+  return null;
 }
 
 const DANGLING = new Set([
@@ -232,67 +200,31 @@ export async function fieldLengthPass({
     if (!over.length) continue;
 
     onProgress?.({ index: i, total: out.slides.length, type: slide.type, fields: over.length });
-    let candidate = null;
-    for (let attempt = 0; attempt < 2 && !candidate; attempt++) {
+    let left = over;
+    const refused = new Map();
+    for (let attempt = 0; attempt < 2 && left.length; attempt++) {
+      let texts;
       try {
-        candidate = await rewriteSlide({ slide, index: i, inventory: over, research, model, signal, chat });
+        texts = await rewriteFields({ slide, fields: left, refused, research, model, signal, chat });
       } catch (err) {
+        if (err.name === "AbortError") throw err;
         problems.push(`slide ${i + 1} (${slide.type}): field-length rewrite failed (${err.message.slice(0, 90)})`);
         break;
       }
+      left = left.filter((f) => {
+        const text = texts.get(f);
+        const why = text === undefined ? "no text came back for it" : rewriteRefusal(f, text);
+        if (why) { refused.set(f, why); return true; }
+        setValueAt(slide, f.at, text);
+        repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: text });
+        return false;
+      });
     }
-    if (!candidate) {
-      problems.push(`slide ${i + 1} (${slide.type}): field-length rewrite failed — leaving to the trim`);
-      continue;
-    }
-    const before = errorsForSlide((await validateDeck(out)).errors, i);
-    const next = structuredClone(out);
-    next.slides[i] = candidate;
-    const after = errorsForSlide((await validateDeck(next)).errors, i);
-    if (after.length > before.length) {
-      problems.push(`slide ${i + 1} (${slide.type}): field-length rewrite rejected — ${after[0]}`);
-      continue;
-    }
-    const lost = emptiedField(inventory, await fieldInventory(candidate));
-    if (lost) {
-      problems.push(`slide ${i + 1} (${slide.type}): field-length rewrite rejected — it emptied ${lost}`);
-      continue;
-    }
-
-    for (const f of over) {
-      const was = f.text;
-      const now = f.at ? valueAt(candidate, f.at) : findFieldText(candidate, f.path, f.text);
-      if (now && now !== was) repaired.push({ index: i, path: f.path, label: f.label, before: was, after: now });
-    }
-    out.slides[i] = candidate;
+    for (const f of left) problems.push(`slide ${i + 1} (${slide.type}): ${f.at} kept its length, the rewrite was refused: ${refused.get(f) ?? "no reply"}`);
   }
 
   const { errors } = await validateDeck(out);
   if (errors?.length) problems.push(...errors);
 
   return { deck: out, repaired, problems };
-}
-
-function findFieldText(slide, path, prevText) {
-  let found = null;
-  const seek = (node, segs) => {
-    if (found) return;
-    const seg = segs[0];
-    if (!seg) return;
-    if (seg.endsWith("[]")) {
-      const key = seg.slice(0, -2);
-      const arr = node?.[key];
-      if (Array.isArray(arr)) {
-        for (const item of arr) seek(item, segs.slice(1));
-      }
-    } else if (segs.length === 1 && Array.isArray(node?.[seg])) {
-      for (const item of node[seg]) if (typeof item === "string" && item !== prevText) { found = item; return; }
-    } else if (typeof node?.[seg] === "string") {
-      if (node[seg] !== prevText) found = node[seg];
-    } else {
-      seek(node?.[seg], segs.slice(1));
-    }
-  };
-  seek(slide, path.split("."));
-  return found;
 }

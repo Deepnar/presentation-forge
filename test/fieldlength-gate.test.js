@@ -56,24 +56,13 @@ function deckWith() {
   };
 }
 
-/** Stands in for the rewrite: one update_slide op patching the cut bodies,
- *  which is the shape rewriteSlide asks the model for. */
-const fixedChat = async () => ({
-  data: {
-    ops: [
-      {
-        op: "update_slide",
-        index: 0,
-        patch: {
-          items: [
-            { title: "Student Poverty Rate", body: "Free lunch data targets low-income routes." },
-            { title: "Household Median Income", body: "Lower-income areas get priority." },
-          ],
-        },
-      },
-    ],
-  },
-});
+/** Stands in for the rewrite: answers the cut body by its number, and nothing
+ *  else it is asked for. */
+const answerCut = (text) => async ({ messages }) => {
+  const n = [...messages[1].content.matchAll(/^(\d+)\. .*?: "([\s\S]*?)"$/gm)].find((m) => m[2] === CUT)?.[1];
+  return { data: { texts: n ? [{ n: Number(n), text }] : [] } };
+};
+const fixedChat = answerCut("Free lunch data targets low-income routes.");
 
 test("a repair survives an unrelated slide being over its cap", async () => {
   const deck = deckWith();
@@ -96,24 +85,9 @@ test("a repair survives an unrelated slide being over its cap", async () => {
   );
 });
 
-/** The model returns the flagged half blank — every cap satisfied, all meaning
+/** The model returns the flagged text blank: within every cap, all meaning
  *  gone. Observed on a real `compare` slide. */
-const guttingChat = async () => ({
-  data: {
-    ops: [
-      {
-        op: "update_slide",
-        index: 0,
-        patch: {
-          items: [
-            { title: "Student Poverty Rate", body: "" },
-            { title: "Household Median Income", body: "" },
-          ],
-        },
-      },
-    ],
-  },
-});
+const guttingChat = answerCut("");
 
 test("a rewrite that empties a field is refused, not accepted as short enough", async () => {
   const deck = deckWith();
@@ -123,7 +97,7 @@ test("a rewrite that empties a field is refused, not accepted as short enough", 
   assert.ok(bodies.every((b) => b && b.trim()), `no body was emptied, got ${JSON.stringify(bodies)}`);
   assert.equal(res.repaired.length, 0, "and nothing is reported as repaired");
   assert.ok(
-    res.problems.some((p) => /emptied/.test(String(p))),
+    res.problems.some((p) => /refused: it was empty/.test(String(p))),
     `the refusal is reported, got ${JSON.stringify(res.problems)}`,
   );
 });
