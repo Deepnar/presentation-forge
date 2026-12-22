@@ -679,6 +679,11 @@ second-to-last: each source with the slides that drew on it, capped at ten
 220-char items. A deck that already carries a references-family slide keeps
 it; a deck with nothing mappable gets no slide rather than an empty one.
 
+**A model never writes a citation.** The slide writers are not offered the
+`cites` field; `citeDeckSources` fills it from the same mapping, and keeps one a
+slide already had only if its address was read or stands in a page that was.
+A project's report builds its References from the sources its slides cite.
+
 ## The report generator
 
 `src/ai/report.js` is the report's half of the generation pipeline, mirroring
@@ -1046,6 +1051,11 @@ proper-noun phrases — and checks each against the research text the writer was
 given. Anything it cannot find is appended to the slide's `notes` field as a
 `[grounding]` line and surfaced in the render result's `problems[]`. It never
 edits a number to make the check pass; flagging is the whole job.
+
+Before it, `unsourcedInText` (`src/ai/chartfacts.js`) holds percentages,
+multiples, amounts and decimals in slide text and report sections to the notes
+and the brief: one more asking that names them, then the list point, sentence
+or table is dropped. A slide or section is never lost over it.
 
 The guard is deliberately conservative about what counts as a claim. Headlines
 and standfirsts are the rhetorical frame, so their noun phrases are skipped
