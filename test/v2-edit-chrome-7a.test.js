@@ -181,13 +181,13 @@ async function openSignedIn(hash, opts, token = userToken, base = APP) {
   const t0 = Date.now();
   for (;;) {
     try {
-      const ok = await page.evaluate(`location.hash === ${JSON.stringify(hash)} && !location.pathname.endsWith('scenes.html') && document.getElementById('root') !== null && document.querySelector('[data-workspace-create],[data-topbar],[data-project-grid]') !== null`);
+      const ok = await page.evaluate(`location.hash === ${JSON.stringify(hash)} && !location.pathname.endsWith('scenes.html') && document.getElementById('root') !== null && document.querySelector('[data-project-catalog],[data-topbar]') !== null`);
       if (ok) {
         if (hash === '#/projects') await waitFor(page, `document.querySelector('[data-project-catalog]') && ![...document.querySelectorAll('[data-project-catalog] [role=status]')].some(n => /^Loading (saved presentations|generated decks and reports)/.test(n.textContent)) && document.getAnimations().filter(a => a.effect?.target?.classList?.contains('view-in')).every(a => a.playState !== 'running')`);
         return page;
       }
     } catch { /* mid-navigation */ }
-    if (Date.now() - t0 > 90000) throw new Error("signed-in app never settled");
+    if (Date.now() - t0 > 90000) { await page.close(); throw new Error("signed-in app never settled"); }
     await new Promise((r) => setTimeout(r, 500));
   }
 }
@@ -285,8 +285,6 @@ describe("v2-7a workspace dashboard", () => {
     const page = await openSignedIn("#/projects");
     try {
       await waitFor(page, `document.querySelector('[data-workspace-create]') !== null`, 60000);
-      const create = await page.evaluate(byText("Create presentation"));
-      await page.click(create[0], create[1]);
       await waitFor(page, `document.querySelector('[data-create-blank]') !== null`, 60000);
       const blank = await page.evaluate(`(() => { const b = document.querySelector('[data-create-blank]'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(blank[0], blank[1]);
@@ -310,8 +308,6 @@ describe("v2-7a workspace dashboard", () => {
     const page = await openSignedIn("#/projects");
     try {
       await waitFor(page, `document.querySelector('[data-workspace-create]') !== null`, 60000);
-      const create = await page.evaluate(byText("Create presentation"));
-      await page.click(create[0], create[1]);
       await waitFor(page, `document.querySelector('[data-create-layout]') !== null`, 60000);
       const layout = await page.evaluate(`(() => { const b = document.querySelector('[data-create-layout]'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(layout[0], layout[1]);
@@ -361,8 +357,10 @@ describe("v2-7a workspace dashboard", () => {
     const page = await openSignedIn("#/projects");
     try {
       await waitFor(page, `document.querySelector('[data-project-card="${id}"]') !== null`, 60000);
-      const del = await page.evaluate(`(() => { const row = document.querySelector('[data-project-card="${id}"]'); const b = [...row.querySelectorAll('button')].find((n) => n.textContent.includes('Delete')); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-      await page.click(del[0], del[1]);
+      await clickSelector(page, `[data-project-card="${id}"] [data-project-menu]`);
+      await waitFor(page, `document.querySelector('[data-project-delete="${id}"]').closest('[popover]').matches(':popover-open')`, 10000);
+      await clickSelector(page, `[data-project-delete="${id}"]`);
+      await waitFor(page, `document.querySelector('[role=dialog]') !== null`, 10000);
       const confirm = await page.evaluate(byText("Delete"));
       await page.click(confirm[0], confirm[1]);
       await waitFor(page, `document.querySelector('[data-project-card="${id}"]') === null`, 60000);
@@ -568,7 +566,7 @@ describe("v2-7a editor shell", () => {
       const addB = await pageB.evaluate(byText("+ Text"));
       await pageB.click(addB[0], addB[1]);
       await waitFor(pageB, `${SAVE} === 'stale'`, 90000);
-      assert.ok((await pageB.evaluate(`document.querySelector('[data-save-error]').textContent`)).includes("conflict"));
+      assert.ok((await pageB.evaluate(`document.querySelector('[data-save-error]').textContent`)).includes("saved somewhere else since you opened it"));
       const kept = await apiAuthed("GET", `/api/v2/projects/${id}`);
       assert.equal(kept.body.project.revision, 1);
     } finally {
@@ -669,8 +667,8 @@ describe("v2-7a editor shell", () => {
       const asst = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Assistant'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(asst[0], asst[1]);
       await waitFor(page, `document.querySelector('[data-assistant-panel]') !== null`, 60000);
-      await waitFor(page, `document.querySelector('[data-assistant-status]')?.textContent.includes('disabled on this host')`, 10000);
-      assert.equal(await page.evaluate(`document.querySelector('[data-assistant-panel] button[type=submit]').disabled`), true, "default-off Assistant cannot submit");
+      await waitFor(page, `document.querySelector('[data-assistant-status]')?.textContent.includes('Edits require your approval')`, 10000);
+      assert.equal(await page.evaluate(`document.querySelector('[data-assistant-panel] button[type=submit]').disabled`), true, "nothing to send yet");
       assert.equal(await page.evaluate(`document.querySelectorAll('[data-assistant-panel] textarea').length`), 1, "real composer preserves unsent messages");
       // Read-only: leave edit mode, navigate slides by keyboard.
       const done = await page.evaluate(byText("Done"));

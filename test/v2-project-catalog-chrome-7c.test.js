@@ -19,6 +19,11 @@ async function wait(page, expression, timeout = 30000) {
   throw new Error(`timed out: ${expression}; ${await page.evaluate('document.body.innerText.slice(-1400)').catch(() => 'closed context')}`);
 }
 async function click(page, selector) {
+  // Most actions on a project are in its menu; reach them as a person does.
+  const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
+  if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
+    await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);
+  }
   // Ending an ancestor transform changes the containing block of fixed dialogs.
   await wait(page, "document.getAnimations().filter(a=>['view-in','fade-in'].some(name=>a.effect?.target?.classList?.contains(name))).every(a=>a.playState!=='running')", 6000);
   await wait(page, `document.querySelector(${JSON.stringify(selector)}) && !document.querySelector(${JSON.stringify(selector)}).disabled`);
@@ -36,6 +41,8 @@ async function open({ mode = 'light', inject = '', token = fixture.token, base =
     await wait(page, "document.querySelector('[data-project-catalog]')"); return page;
   } catch (error) { await page.close(); throw error; }
 }
+// A deck made into a presentation is listed once; the original on request.
+const originals = page => type(page, 'generated');
 const savedSelector = p => `[data-project-card="${p.id}"]`;
 const generatedSelector = p => `[data-generated-card="${p.slug}"]`;
 async function make() {
@@ -86,13 +93,14 @@ after(async () => {
 test('one Projects destination discovers both copies without automatic conversion and preserves explicit editor reopening', async () => {
   const { source, project } = await make(), page = await open(), start = Date.now();
   try {
-    await wait(page, `document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')`);
+    await wait(page, `document.querySelector('${savedSelector(project)}')`);
+    assert.equal(await page.evaluate(`document.querySelector('${generatedSelector(source)}')`), null, 'one project, not two');
     assert.equal(await page.evaluate("document.querySelectorAll('aside a[href=\"#/projects\"]').length"), 1);
     assert.equal(await page.evaluate("window.__catalogRequests.filter(r=>r.route.endsWith('/v2-project')).length"), 0);
     await wait(page, `document.querySelector('[data-project-cover="${project.id}"]')?.dataset.coverState==='ready'`);
-    await settledTargets(page, [`[data-project-cover-open="${project.id}"]`, `[data-project-open="${project.id}"]`, `[data-generated-open="${source.slug}"]`]);
+    await settledTargets(page, [`[data-project-cover-open="${project.id}"]`, `[data-project-open="${project.id}"]`]);
     await capture(page, 'catalog-desktop'); await data('discovery', { backend: fixture.env.FORGE_PROJECTS_BACKEND, msAfterRoot: Date.now() - start, requests: await page.evaluate('window.__catalogRequests') });
-    await click(page, `[data-generated-open="${source.slug}"]`);
+    await click(page, `[data-project-original="${source.slug}"]`);
     await wait(page, "document.querySelector('[data-editor-handoff]')"); assert.equal(await page.evaluate('location.hash'), `#/deck/${source.slug}`);
     await button(page, 'Open in editor', "document.querySelector('[data-editor-handoff]')");
     await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState==='saved'");
@@ -114,13 +122,14 @@ test('report-only sources open the report, retain companion routes and return to
 test('title, generated content and type filters give honest results and can clear an empty search', async () => {
   const { source, project } = await make(), report = await reportOnly(), page = await open();
   try {
-    await wait(page, "document.querySelectorAll('[data-generated-card]').length===2");
+    await wait(page, "document.querySelectorAll('[data-generated-card]').length===1&&document.querySelectorAll('[data-project-card]').length===1");
+    await originals(page); await wait(page, "document.querySelectorAll('[data-generated-card]').length===2");
     await type(page, 'saved'); assert.equal(await page.evaluate("document.querySelectorAll('[data-generated-card]').length"), 0); assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card]').length"), 1);
     await type(page, 'reports'); await wait(page, `document.querySelector('${generatedSelector(report)}')`); assert.equal(await page.evaluate("document.querySelectorAll('[data-generated-card]').length"), 1);
     await type(page, 'all'); await fill(page, 'Conductivity');
-    await wait(page, `document.querySelector('${generatedSelector(source)}')&&!document.querySelector('${savedSelector(project)}')&&!document.querySelector('${generatedSelector(report)}')`);
+    await wait(page, `document.querySelector('${savedSelector(project)}')&&!document.querySelector('${generatedSelector(report)}')`);
     await fill(page, 'no-such-search-zz'); await wait(page, "document.body.innerText.includes('No matching projects')");
-    await capture(page, 'catalog-no-matches'); await button(page, 'Clear search and filters'); await wait(page, "document.querySelectorAll('[data-generated-card]').length===2&&document.querySelectorAll('[data-project-card]').length===1");
+    await capture(page, 'catalog-no-matches'); await button(page, 'Clear search and filters'); await wait(page, "document.querySelectorAll('[data-generated-card]').length===1&&document.querySelectorAll('[data-project-card]').length===1");
   } finally { await page.close(); }
 });
 test('partial source failures retain the healthy kind and retry only the failed catalog', async () => {
@@ -135,7 +144,7 @@ test('partial source failures retain the healthy kind and retry only the failed 
       const before = await page.evaluate(`window.__catalogRequests.filter(r=>r.route===${JSON.stringify(route)}).length`);
       await capture(page, `catalog-${kind}-error`); await page.evaluate("window.__failSource=''");
       await button(page, kind === 'saved' ? 'Retry saved presentations' : 'Retry generated projects');
-      await wait(page, `document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')&&!document.querySelector('[data-catalog-error]')`);
+      await wait(page, `document.querySelector('${savedSelector(project)}')&&!document.querySelector('${generatedSelector(source)}')&&!document.querySelector('[data-catalog-error]')`);
       assert.equal(await page.evaluate(`window.__catalogRequests.filter(r=>r.route===${JSON.stringify(route)}).length`), before);
     } finally { await page.close(); }
   }
@@ -143,11 +152,11 @@ test('partial source failures retain the healthy kind and retry only the failed 
 test('stale content responses cannot overwrite newer queries or survive query clearing', async () => {
   const { source } = await make(), page = await open({ inject: 'window.__holdSearch=true;' });
   try {
-    await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
+    await wait(page, "document.querySelector('[data-catalog-type]')"); await originals(page); await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
     await fill(page, 'nothing-zz'); await wait(page, 'window.__aborted===1&&window.__searchRelease.length===2');
     await page.evaluate('window.__searchRelease.shift()()'); await wait(page, "document.body.innerText.includes('No matching projects')");
     assert.equal(await page.evaluate(`document.querySelector('${generatedSelector(source)}')!==null`), false);
-    await page.evaluate("window.__holdSearch=false"); await button(page, 'Clear search and filters'); await wait(page, `document.querySelector('${generatedSelector(source)}')`);
+    await page.evaluate("window.__holdSearch=false"); await button(page, 'Clear search and filters'); await originals(page); await wait(page, `document.querySelector('${generatedSelector(source)}')`);
     await page.evaluate('window.__searchRelease.splice(0).forEach(fn=>fn())'); await wait(page, 'window.__aborted===2');
     assert.equal(await page.evaluate("document.querySelector('[data-catalog-search]').value"), '');
     assert.ok(await page.evaluate(`document.querySelector('${generatedSelector(source)}')!==null`));
@@ -156,6 +165,7 @@ test('stale content responses cannot overwrite newer queries or survive query cl
 test('generated deletion names the selected copy, traps focus, cancels with Escape and retains saved edits', async () => {
   const { source, project } = await make(), page = await open();
   try {
+    await wait(page, "document.querySelector('[data-catalog-type]')"); await originals(page);
     const remove = `[data-generated-delete="${source.slug}"]`; await click(page, remove);
     await wait(page, "document.querySelector('[role=dialog]')&&document.activeElement.textContent==='Cancel'");
     for (const key of ['k', 'n']) await page.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown',{key:${JSON.stringify(key)},ctrlKey:true,bubbles:true}))`);
@@ -165,9 +175,9 @@ test('generated deletion names the selected copy, traps focus, cancels with Esca
     await page.key(9, 'Tab'); assert.equal(await page.evaluate('document.activeElement.textContent'), 'Delete generated project');
     await page.key(9, 'Tab'); assert.equal(await page.evaluate('document.activeElement.textContent'), 'Cancel');
     await capture(page, 'catalog-delete-generated'); await page.key(27, 'Escape'); await wait(page, "!document.querySelector('[role=dialog]')");
-    assert.equal(await page.evaluate(`document.activeElement===document.querySelector('${remove}')`), true);
+    assert.equal(await page.evaluate(`document.activeElement===document.querySelector('${generatedSelector(source)} [data-project-menu]')`), true);
     await click(page, remove); await button(page, 'Delete generated project', "document.querySelector('[role=dialog]')");
-    await wait(page, `!document.querySelector('${generatedSelector(source)}')&&document.querySelector('${savedSelector(project)}')`);
+    await wait(page, `!document.querySelector('${generatedSelector(source)}')`); await type(page, 'all'); await wait(page, `document.querySelector('${savedSelector(project)}')`);
     const saved = await fixture.request(`/api/v2/projects/${project.id}`, { token: fixture.token }).then(r => r.json()); assert.deepEqual(saved.project, project);
   } finally { await page.close(); }
 });
@@ -175,16 +185,16 @@ test('saved deletion retains the generated original and its existing destination
   const { source, project } = await make(), page = await open();
   try {
     await wait(page, `document.querySelector('${savedSelector(project)}')`);
-    await button(page, 'Delete…', `document.querySelector('${savedSelector(project)}')`);
+    await click(page, `[data-project-delete="${project.id}"]`);
     assert.match(await page.evaluate("document.querySelector('[role=dialog]').innerText"), /Generated originals remain separate/);
-    await button(page, 'Delete', "document.querySelector('[role=dialog]')"); await wait(page, `!document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')`);
+    await button(page, 'Delete', "document.querySelector('[role=dialog]')"); await wait(page, `!document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')`, 30000);
     assert.equal((await fixture.request(`/api/decks/${source.slug}`, { token: fixture.token })).status, 200);
   } finally { await page.close(); }
 });
 test('account changes clear settled cards, cancel pending search and block a stale destructive action', async () => {
   const { source } = await make(), page = await open({ inject: 'window.__holdSearch=true;' });
   try {
-    await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
+    await wait(page, "document.querySelector('[data-catalog-search]')"); await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
     await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(fixture.otherToken)})`);
     await wait(page, "document.body.innerText.includes('Your sign-in changed.')");
     await page.evaluate('window.__searchRelease.splice(0).forEach(fn=>fn())');
@@ -216,10 +226,10 @@ test('settled narrow dark cards, filter controls and deletion dialog remain unob
     const controls = await settledTargets(page, ['[data-catalog-search]', '[data-catalog-type]']);
     for (const c of controls) assert.ok(c.box[0] >= 0 && c.box[0] + c.box[2] <= 480);
     await capture(page, 'catalog-narrow-dark');
-    for (const selector of [`[data-project-cover-open="${project.id}"]`, `[data-project-open="${project.id}"]`, `[data-generated-open="${source.slug}"]`]) {
+    for (const selector of [`[data-project-cover-open="${project.id}"]`, `[data-project-open="${project.id}"]`, `${savedSelector(project)} [data-project-menu]`]) {
       await page.evaluate(`document.querySelector('${selector}').scrollIntoView({block:'center',behavior:'instant'})`); await settledTargets(page, [selector]);
     }
-    await click(page, `[data-generated-delete="${source.slug}"]`); await wait(page, "document.querySelector('[role=dialog]')");
+    await click(page, `[data-project-delete="${project.id}"]`); await wait(page, "document.querySelector('[role=dialog]')");
     const box = await page.evaluate("(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
     assert.ok(box[0] >= 0 && box[0] + box[2] <= 480 && box[1] >= 0 && box[1] + box[3] <= 900);
     await capture(page, 'catalog-narrow-dialog'); await data('narrow', { backend: fixture.env.FORGE_PROJECTS_BACKEND, controls, dialog: box });
@@ -240,34 +250,34 @@ test('content-search failure preserves title matches and has an independent retr
   const { source } = await make(), page = await open({ inject: "window.__searchFailures=[];window.__failSearch=true;const previousFetch=window.fetch;window.fetch=function(url){if(String(url).endsWith('/api/decks/search')&&window.__failSearch){window.__searchFailures.push(JSON.parse(arguments[1].body).q);return Promise.reject(new TypeError('injected search outage'));}return previousFetch.apply(this,arguments)};" });
   try {
     await fill(page, 'Imported results'); await wait(page, "document.body.innerText.includes('content search is unavailable')");
-    assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card],[data-generated-card]').length"), 2);
-    await fill(page, 'Conductivity'); await wait(page, "window.__searchFailures.at(-1)==='conductivity'&&document.body.innerText.includes('content search is unavailable')&&document.querySelectorAll('[data-generated-card]').length===0");
-    await page.evaluate('window.__failSearch=false'); await button(page, 'Retry content search'); await wait(page, `document.querySelector('${generatedSelector(source)}')`);
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card],[data-generated-card]').length"), 1);
+    await fill(page, 'Conductivity'); await wait(page, "window.__searchFailures.at(-1)==='conductivity'&&document.body.innerText.includes('content search is unavailable')&&document.querySelectorAll('[data-project-card],[data-generated-card]').length===0");
+    await page.evaluate('window.__failSearch=false'); await button(page, 'Retry content search'); await wait(page, "document.querySelectorAll('[data-project-card]').length===1");
     assert.ok(!(await page.evaluate('document.body.innerText')).includes('content search is unavailable'));
   } finally { await page.close(); }
 });
 test('leaving discovery aborts pending search and remounting starts a fresh lifetime', async () => {
   const { source } = await make(), page = await open({ inject: 'window.__holdSearch=true;' });
   try {
-    await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
+    await wait(page, "document.querySelector('[data-catalog-search]')"); await fill(page, 'Conductivity'); await wait(page, 'window.__searchRelease.length===1');
     await page.evaluate("location.hash='#/chat'"); await wait(page, "!document.querySelector('[data-project-catalog]')&&window.__aborted===1");
     await page.evaluate("window.__holdSearch=false;window.__searchRelease.splice(0).forEach(fn=>fn());location.hash='#/projects'");
-    await wait(page, `document.querySelector('${generatedSelector(source)}')`);
+    await wait(page, "document.querySelector('[data-project-card]')");
     assert.equal(await page.evaluate("document.querySelector('[data-catalog-search]').value"), '');
-    assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card],[data-generated-card]').length"), 2);
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card],[data-generated-card]').length"), 1);
   } finally { await page.close(); }
 });
 test('pending deletion keeps focus inside the busy dialog and suppresses navigation shortcuts', async () => {
   const { source, project } = await make(), page = await open({ inject: "const beforeDeleteFetch=window.fetch;window.fetch=async function(url,options={}){const response=await beforeDeleteFetch.apply(this,arguments);if(options.method==='DELETE')await new Promise(resolve=>window.__deleteRelease=resolve);return response};" });
   try {
-    await click(page, `[data-generated-delete="${source.slug}"]`); await button(page, 'Delete generated project', "document.querySelector('[role=dialog]')");
+    await wait(page, "document.querySelector('[data-catalog-type]')"); await originals(page); await click(page, `[data-generated-delete="${source.slug}"]`); await button(page, 'Delete generated project', "document.querySelector('[role=dialog]')");
     await wait(page, "window.__deleteRelease&&document.querySelector('[role=dialog][aria-busy=true]')&&document.activeElement===document.querySelector('[role=dialog]')");
     for (const key of ['k', 'n']) await page.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown',{key:${JSON.stringify(key)},ctrlKey:true,bubbles:true}))`);
     await page.key(9, 'Tab'); await page.key(27, 'Escape');
     assert.equal(await page.evaluate('location.hash'), '#/projects');
     assert.equal(await page.evaluate("document.activeElement===document.querySelector('[role=dialog]')"), true);
     await capture(page, 'catalog-delete-pending'); await page.evaluate('window.__deleteRelease()');
-    await wait(page, `!document.querySelector('[role=dialog]')&&!document.querySelector('${generatedSelector(source)}')&&document.querySelector('${savedSelector(project)}')`);
+    await wait(page, `!document.querySelector('[role=dialog]')&&!document.querySelector('${generatedSelector(source)}')`); await type(page, 'all'); await wait(page, `document.querySelector('${savedSelector(project)}')`);
   } finally { await page.close(); }
 });
 test('failed deletions show a focused visible error within the selected-copy dialog and retry safely', async () => {
@@ -275,9 +285,9 @@ test('failed deletions show a focused visible error within the selected-copy dia
   for (const kind of ['generated', 'saved']) {
     const page = await open({ inject: "window.__deleteFailure=true;const beforeDeleteFetch=window.fetch;window.fetch=function(url,options={}){if(options.method==='DELETE'&&window.__deleteFailure)return Promise.resolve(new Response(JSON.stringify({ok:false,error:'Temporary fixture deletion failure'}),{status:503,headers:{'Content-Type':'application/json'}}));return beforeDeleteFetch.apply(this,arguments)};" });
     try {
-      await wait(page, `document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')`);
+      await wait(page, `document.querySelector('${savedSelector(project)}')`); if (kind === 'generated') await originals(page);
       if (kind === 'generated') await click(page, `[data-generated-delete="${source.slug}"]`);
-      else await button(page, 'Delete…', `document.querySelector('${savedSelector(project)}')`);
+      else await click(page, `[data-project-delete="${project.id}"]`);
       const label = kind === 'generated' ? 'Delete generated project' : 'Delete';
       await button(page, label, "document.querySelector('[role=dialog]')");
       await wait(page, "document.querySelector('[role=dialog] [role=alert]')?.textContent.includes('Temporary fixture deletion failure')&&document.activeElement===document.querySelector('[role=dialog] [role=alert]')");
@@ -302,11 +312,11 @@ test('development StrictMode discovery and modal cancellation restore the real i
   try {
     const end = Date.now() + 15000;
     while (Date.now() < end) { if (dev.exitCode !== null) throw new Error(output); try { if ((await fetch(`http://127.0.0.1:${port}`)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve, 100)); }
-    page = await open({ base: `http://127.0.0.1:${port}` }); await wait(page, `document.querySelector('${savedSelector(project)}')&&document.querySelector('${generatedSelector(source)}')`);
+    page = await open({ base: `http://127.0.0.1:${port}` }); await wait(page, `document.querySelector('${savedSelector(project)}')`); await originals(page);
     const remove = `[data-generated-delete="${source.slug}"]`;
     await click(page, remove); await wait(page, "document.querySelector('[role=dialog]')&&document.activeElement.textContent==='Cancel'");
     await page.key(27, 'Escape'); await wait(page, "!document.querySelector('[role=dialog]')");
-    assert.equal(await page.evaluate(`document.activeElement===document.querySelector('${remove}')`), true, 'StrictMode restores the external invoker');
+    assert.equal(await page.evaluate(`document.activeElement===document.querySelector('${generatedSelector(source)} [data-project-menu]')`), true, 'StrictMode restores the external invoker');
     await capture(page, 'catalog-development'); assert.deepEqual(await page.evaluate('window.__policies'), []);
   } finally {
     await page?.close();

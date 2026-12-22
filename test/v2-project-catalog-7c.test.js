@@ -99,3 +99,21 @@ test('session expiry cannot publish an old-account response or schedule a new re
   instance.refresh('saved'); await tick(); const count = states.length; current = false; hold.resolve([saved('old-account')]); await tick(); instance.refresh();
   assert.equal(states.length, count); assert.equal(calls, 1);
 });
+test('a presentation and the deck it was made from are one project, until originals are asked for', () => {
+  const rows = catalogEntries([{ id: 'p1', title: 'Cells', updatedAt: '2026-01-02', sourceDeck: 'cells' }, { id: 'p2', title: 'Alloys 10', updatedAt: '2026-01-04' }], [{ slug: 'cells', title: 'Cells', updated: '2026-01-01' }, { slug: 'loose', title: 'Alloys 9', updated: '2026-01-03' }]);
+  assert.deepEqual(filterCatalog(rows).map(row => row.key), ['saved:p2', 'generated:loose', 'saved:p1']);
+  assert.deepEqual(filterCatalog(rows, { type: 'generated' }).map(row => row.key), ['generated:loose', 'generated:cells']);
+  assert.deepEqual(filterCatalog(rows, { query: 'inside the deck', hits: ['cells'] }).map(row => row.key), ['saved:p1']);
+  assert.deepEqual(filterCatalog(rows, { sort: 'name' }).map(row => row.title), ['Alloys 9', 'Alloys 10', 'Cells']);
+  assert.deepEqual(filterCatalog(rows, { sort: 'oldest' }).map(row => row.key), ['saved:p1', 'generated:loose', 'saved:p2']);
+});
+
+test('a list read again keeps showing what it showed until the answer arrives', async () => {
+  let release, reads = 0;
+  const instance = createCatalogLoader({ saved: async () => { if (reads++) await new Promise(resolve => { release = resolve; }); return [{ id: `p${reads}`, title: 'P' }]; }, generated: async () => [], search: async () => [], onChange() {} });
+  instance.refresh('saved'); await until(() => instance.snapshot().saved.status === 'ready');
+  instance.refresh('saved'); await until(() => release);
+  assert.deepEqual([instance.snapshot().saved.status, instance.snapshot().saved.items[0].id], ['loading', 'p1']);
+  release(); await until(() => instance.snapshot().saved.status === 'ready'); assert.equal(instance.snapshot().saved.items[0].id, 'p2');
+  instance.dispose();
+});

@@ -214,5 +214,7 @@ export function projectSummary(doc) {
     createdAt: doc.createdAt,
     slideCount: Array.isArray(doc.scenes) ? doc.scenes.length : 0,
     ...(doc.theme ? { theme: structuredClone(doc.theme) } : {}),
+    // The generated deck it was made from, so a list can show the two as one.
+    ...(typeof doc.origin?.sourceDeck === "string" ? { sourceDeck: doc.origin.sourceDeck } : {}),
   };
 }

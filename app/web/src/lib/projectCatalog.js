@@ -14,15 +14,30 @@ export function catalogEntries(saved = [], generated = []) {
   return [...entries.values()].sort((a, b) => b.updated - a.updated || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-export function filterCatalog(entries, { query = '', type = 'all', hits = [] } = {}) {
-  const needle = normalize(query), remote = new Set(hits);
+// A generated deck and the editable presentation made from it are one project
+// to the person who made it. Shown twice, the older one is the one that gets
+// opened and edited by mistake. The original is reached from its presentation,
+// or by asking for originals.
+const madeInto = entries => new Set(entries.filter(row => row.kind === 'saved' && row.value.sourceDeck).map(row => row.value.sourceDeck));
+
+export const SORTS = {
+  recent: (a, b) => b.updated - a.updated || (a.key < b.key ? -1 : 1),
+  oldest: (a, b) => a.updated - b.updated || (a.key < b.key ? -1 : 1),
+  name: (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }) || (a.key < b.key ? -1 : 1),
+};
+
+export function filterCatalog(entries, { query = '', type = 'all', hits = [], sort = 'recent' } = {}) {
+  const needle = normalize(query), remote = new Set(hits), made = madeInto(entries);
   return entries.filter(row => {
+    if (type === 'all' && row.kind === 'generated' && made.has(row.id)) return false;
     if (type === 'saved' && row.kind !== 'saved') return false;
     if (type === 'generated' && row.kind !== 'generated') return false;
     if (type === 'reports' && (row.kind !== 'generated' || !row.value.report)) return false;
     const theme = row.kind === 'saved' ? row.value.theme?.name : row.value.theme;
-    return !needle || [row.title, row.id, theme].some(text => normalize(text).includes(needle)) || (row.kind === 'generated' && remote.has(row.id));
-  });
+    return !needle || [row.title, row.id, theme].some(text => normalize(text).includes(needle)) || (row.kind === 'generated' && remote.has(row.id))
+      // Found inside the original: the presentation made from it is the answer.
+      || (row.kind === 'saved' && remote.has(row.value.sourceDeck));
+  }).sort(SORTS[sort] ?? SORTS.recent);
 }
 
 export function createCatalogLoader({ saved, generated, search, isCurrent = () => true, onChange, delay = 250, timeout = 15000 }) {
@@ -40,7 +55,9 @@ export function createCatalogLoader({ saved, generated, search, isCurrent = () =
     if (!active()) return;
     cancel(key);
     const job = { abort: new AbortController() }; jobs.set(key, job);
-    const base = key === 'search' ? { query, hits: [] } : { items: [] };
+    // A list being read again still shows what it showed: the projects a
+    // person is looking at do not vanish while the same ones are fetched.
+    const base = key === 'search' ? { query, hits: [] } : { items: state[key].items };
     publish(key, { ...base, status: 'loading' });
     function finish(value) {
       if (jobs.get(key) !== job || !active()) return;

@@ -7,7 +7,7 @@ import OpenInEditor from "../components/OpenInEditor.jsx";
 import { ChevronDown, DocIcon, LayersIcon, PanelRightOpen, SparkleIcon } from "../components/icons.jsx";
 import { useModels, anonymizeModel } from "../lib/useModels.js";
 import { progressLabel } from "../lib/progress.js";
-import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, suggestTitle, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
+import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
 import { runs } from "../lib/runs.js";
 import { withBudgetRetry } from "../lib/budget.js";
 import { deckContext } from "../lib/deckContext.js";
@@ -29,11 +29,6 @@ function phaseOf(chat, effStep, questions) {
   return briefingOpen ? "briefing" : "summary";
 }
 
-function chatName(title, topic) {
-  const t = String((title ?? "").trim() || (topic ?? "").trim()).replace(/\s+/g, " ").trim();
-  if (!t) return "New chat";
-  return t.length > 48 ? `${t.slice(0, 45).trimEnd()}…` : t;
-}
 
 export default function ChatView({
   chat, identity, onChatChanged, onOpenDeck, onOpenReport, onDeckChanged,
