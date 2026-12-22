@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { figureRefusal } from "../src/ai/chartfacts.js";
+import { figureRefusal, unsourcedInText, withoutUnsourced } from "../src/ai/chartfacts.js";
 import { generateDeck } from "../src/ai/generate.js";
 
 const notes = "Lithium-ion cells reach 250 Wh/kg today and 300 Wh/kg at best; pilot solid cells exceed 400 Wh/kg. Sales passed 20 million in 2025, up 17%.";
@@ -54,4 +54,51 @@ test("a deck gets bullets where a model can only invent a chart", async () => {
   assert.deepEqual(r.deck.slides.map((s) => s.type), ["title", "bullets"]);
   assert.equal(asked.length, 2);
   assert.match(asked[1], /REFUSED[\s\S]*not in the RESEARCH NOTES/);
+});
+
+test("a figure in a sentence has to be the notes' own, in the sense the notes give it", () => {
+  const found = (text, research = notes) => unsourcedInText({ type: "bullets", bullets: [text] }, research);
+  assert.deepEqual(found("Sales rose 17% to 20 million"), []);
+  assert.deepEqual(found("Sales rose 78%, or 3.5x"), ["78%", "3.5"]);
+  assert.deepEqual(found("It cost $900"), ["$900"]);
+  assert.deepEqual(found("A 250% gain"), ["250%"], "250 Wh/kg does not vouch for 250%");
+  assert.deepEqual(found("Down 40-46%, or 23.8 percent of bars, about 40%", "Downtime fell 40.3 to 46.3% at a 0.238 ratio."), []);
+  assert.deepEqual(found("In 1994, 12 bridges in 3 cities; half, 50%, or all 100%"), [], "years, counts and halves are not measurements");
+  assert.deepEqual(unsourcedInText({ type: "bullets", notes: "78%", cites: ["99%"], bullets: ["Fine"] }, notes), []);
+  assert.deepEqual(unsourcedInText({ type: "references", items: ["Up 78%"] }, notes), []);
+  assert.deepEqual(found("Up 78%", ""), [], "with no notes there is nothing to hold it to");
+});
+
+test("a point with an invented figure goes whole, when the list can spare it", () => {
+  const slide = { type: "bullets", headline: "H", bullets: ["Up 17%", "Up 78%", "Steady"] };
+  assert.deepEqual(withoutUnsourced(slide, notes).bullets, ["Up 17%", "Steady"]);
+  assert.equal(slide.bullets.length, 3, "the slide given is not changed");
+  assert.deepEqual(withoutUnsourced({ ...slide, bullets: ["Up 78%", "Up 17%"] }, notes).bullets, ["Up 78%", "Up 17%"]);
+});
+
+async function twoSlides(answers, brief = "") {
+  const plan = { title: "D", sections: ["S"], slides: [{ type: "title", purpose: "Open.", section: 0 }, { type: "bullets", purpose: "Sales.", section: 0 }] };
+  const asked = [];
+  const r = await generateDeck({ brief, plan, research: notes, chat: async ({ schema, messages }) => {
+    const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
+    if (type === "bullets") asked.push(messages[1].content);
+    const bullets = answers[Math.min(asked.length, answers.length) - 1];
+    return { data: { ops: [{ op: "append_slide", slide: type === "title" ? { type, headline: "D" } : { type, headline: "Sales", bullets } }] } };
+  } });
+  return { asked, r, bullets: r.deck.slides[1].bullets };
+}
+
+test("a deck asks again about an invented figure, and never loses the slide to it", async () => {
+  const sound = ["Up 17%.", "Steady.", "Strong.", "Wide."], invented = ["Up 17%.", "Steady.", "Strong.", "Reach of 92%."];
+  const mended = await twoSlides([invented, sound]);
+  assert.equal(mended.asked.length, 2);
+  assert.match(mended.asked[1], /REFUSED[\s\S]*92%/);
+  assert.deepEqual(mended.bullets, sound);
+
+  const stubborn = await twoSlides([invented]);
+  assert.equal(stubborn.asked.length, 2, "asked twice, not forever");
+  assert.deepEqual(stubborn.bullets, ["Up 17%.", "Steady.", "Strong."]);
+  assert.deepEqual(stubborn.r.skipped, []);
+
+  assert.equal((await twoSlides([invented], "Say that we reach 92% of homes")).asked.length, 1, "the person's own figure is given");
 });
