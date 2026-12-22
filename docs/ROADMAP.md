@@ -49,8 +49,8 @@ the signed-in screens (F5, F6), F10, F11 and a release. The admin redesign,
 plugins (F12) and the extra public pages follow after it. Several steps a
 session; model runs go through the owner's OpenRouter key.
 
-**Internals, then the front end** (owner, 2026-12-22, replacing the order
-in the short list above). Screens designed before the internals settle are
+**Internals, the front end, speed, then the release** (owner, 2026-12-22,
+replacing the order in the short list above). Screens designed before the internals settle are
 designed twice, and the old deck page is deleted, not restyled.
 
 - *Internals, in order:*
@@ -65,8 +65,7 @@ designed twice, and the old deck page is deleted, not restyled.
      separate" stops being true or said. A deck that cannot convert says why;
   4. F10, one AI connection;
   5. F6b, My themes;
-  6. F11, remove the legacy surfaces;
-  7. release preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2).
+  6. F11, remove the legacy surfaces.
 - *Front end, after it:*
   1. **one shape everywhere**: the rebuilt workspace is square-edged and
      every older screen is rounded cards and pills; one set of corners,
@@ -77,6 +76,24 @@ designed twice, and the old deck page is deleted, not restyled.
      made; theme names there are cut to "B…";
   4. settings, themes, sign-in and small faults across the site;
   5. the new identity, last.
+- *Speed, after the front end* (owner, 2026-12-22), since what is drawn
+  before the redesign would be tuned twice. Measure first, on a slow laptop
+  and a phone as well as this machine, then fix what the numbers show:
+  1. **first load of every page**: what is sent, and how soon it can be used.
+     Built 2026-12-22, uncompressed: shared code 271 kB, the editor 249 kB,
+     the home page 160 kB, styles 86 kB. The app's own server sends files
+     uncompressed, and does not tell the browser it may keep the ones whose
+     names change with their content; check what the Docker proxy adds;
+  2. **the landing page**: pictures, fonts and scroll scenes, smooth on a
+     weak machine and still when reduced motion is asked for;
+  3. **the workspace and the editor**: opening a project, a long deck's
+     thumbnails, dragging, typing, saving, with 50 slides and with 50 projects;
+  4. **the server**: slow requests, repeated database reads, previews and
+     exports, several people at once;
+  5. **making a deck**: where the minutes go between topic and editor, how
+     many model calls a slide takes, and what can run side by side;
+  6. a budget for each, checked in CI, so it stays fast.
+- *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2).
 
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
