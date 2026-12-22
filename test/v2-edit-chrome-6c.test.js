@@ -336,7 +336,7 @@ describe("v2-6c browser against postgres", () => {
       await saveCurrent(pageB);
       await waitFor(pageB, `${SAVE} === 'stale'`, 60000);
       const banner = await pageB.evaluate(`document.querySelector('[data-save-error]')?.textContent ?? ''`);
-      assert.ok(banner.includes("conflict"), `loser sees the conflict banner, got: ${banner.slice(0, 120)}`);
+      assert.ok(banner.includes("saved somewhere else"), `loser sees the conflict banner, got: ${banner.slice(0, 120)}`);
       const kept = await fetch(`http://127.0.0.1:${API_PORT}/api/v2/projects/${projId}`).then((r) => r.json());
       assert.equal(kept.project.revision, 1, "exactly one winner committed");
       await pageB.screenshot(`${OUT}/hosted-conflict.png`);

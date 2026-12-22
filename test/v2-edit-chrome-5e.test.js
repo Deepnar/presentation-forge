@@ -107,7 +107,7 @@ const centerOf = (id) => `(() => {
   }
   return null;
 })()`;
-const clickText = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.trim() === '${text}'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
+const clickText = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.trim() === '${text}'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
 const handlePoint = (id, handle) => `(() => {
   const n = document.querySelector('[data-handle-layer] [data-handle-for="${id}"][data-resize-handle="${handle}"]');
   if (!n) return null;
@@ -208,17 +208,23 @@ describe("v2-5e chrome resize and style", () => {
     try {
       await enterEdit(page);
       const all = await page.evaluate(`[...document.querySelectorAll('[data-stage] [data-el]')].filter((n) => !(n.parentElement && n.parentElement.closest('[data-el]')) && n.getAttribute('data-locked') !== 'true').map((n) => n.getAttribute('data-el'))`);
-      const c0 = await page.evaluate(centerOf(all[0]));
+      const id = all[0];
+      const c0 = await page.evaluate(centerOf(id));
       assert.ok(c0, "hittable at 200%");
       await page.click(c0[0], c0[1]);
       await waitFor(page, `document.querySelectorAll('[data-resize-handle]').length === 8`);
-      await page.evaluate(`document.querySelector('[data-scroll-container]').scrollBy(60, 40)`);
-      const hp = await page.evaluate(handlePoint(all[0], "nw"));
+      // Scroll in both directions, to where the corner is clear of the panels.
+      await page.evaluate(`(() => {
+        const box = document.querySelector('[data-scroll-container]'), c = box.getBoundingClientRect();
+        const h = document.querySelector('[data-handle-layer] [data-handle-for="${id}"][data-resize-handle="nw"]').getBoundingClientRect();
+        box.scrollBy(h.left - c.left - 200, h.top - c.top - 150);
+      })()`);
+      const hp = await page.evaluate(handlePoint(id, "nw"));
       assert.ok(hp, "nw handle hittable after scroll");
       const before = await page.evaluate(`document.querySelector('[data-inspector]')?.textContent ?? ''`);
       const b = before.match(/([\d.]+)×([\d.]+) @ ([\d.]+),([\d.]+)/);
       assert.ok(b, "baseline geometry readable");
-      await page.drag(hp[0], hp[1], hp[0] - 60, hp[1] - 30);
+      await page.drag(hp[0], hp[1], hp[0] - 60, hp[1] - 30, { alt: true });
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       const after = await page.evaluate(`document.querySelector('[data-inspector]')?.textContent ?? ''`);
       const m = after.match(/([\d.]+)×([\d.]+) @ ([\d.]+),([\d.]+)/);

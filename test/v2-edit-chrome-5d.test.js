@@ -118,7 +118,7 @@ const centerOf = (id) => `(() => {
   }
   return null;
 })()`;
-const clickText = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.trim() === '${text}'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
+const clickText = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.trim() === '${text}'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
 
 async function open(url, opts) {
   const { openViewer } = await import("../tools/chrome-shot.mjs");
@@ -246,15 +246,6 @@ describe("v2-5d chrome text editing", () => {
       assert.equal(sel.length, 1, "inserted text selected");
       const textId = sel[0];
       await page.screenshot(`${OUT}/inserted-text.png`);
-      const addRect = await page.evaluate(clickText("+ Rect"));
-      assert.ok(addRect, "Add Rect present");
-      await page.click(addRect[0], addRect[1]);
-      await waitFor(page, `(${EDIT}).rev === 2`, 60000);
-      sel = (await page.evaluate(STATE)).selectedIds;
-      assert.equal(sel.length, 1, "inserted shape selected");
-      const shapeId = sel[0];
-      assert.notEqual(shapeId, textId);
-      await page.screenshot(`${OUT}/inserted-shape.png`);
       // The new text drags like any element: one more revision.
       const c0 = await page.evaluate(centerOf(textId));
       assert.ok(c0, "inserted text hittable");
@@ -262,11 +253,21 @@ describe("v2-5d chrome text editing", () => {
       const d0 = await page.evaluate(centerOf(textId));
       const dx = d0[0] + 120 < 1400 ? 100 : -100;
       await page.drag(d0[0], d0[1], d0[0] + dx, d0[1]);
-      await waitFor(page, `(${EDIT}).rev === 3`, 60000);
+      await waitFor(page, `(${EDIT}).rev === 2`, 60000);
       await page.screenshot(`${OUT}/dragged-insert.png`);
       const undo = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Undo'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(undo[0], undo[1]);
+      await waitFor(page, `(${EDIT}).rev === 3`, 60000);
+      // The shape lands over the text, both being placed at the centre.
+      const addRect = await page.evaluate(clickText("+ Rect"));
+      assert.ok(addRect, "Add Rect present");
+      await page.click(addRect[0], addRect[1]);
       await waitFor(page, `(${EDIT}).rev === 4`, 60000);
+      sel = (await page.evaluate(STATE)).selectedIds;
+      assert.equal(sel.length, 1, "inserted shape selected");
+      const shapeId = sel[0];
+      assert.notEqual(shapeId, textId);
+      await page.screenshot(`${OUT}/inserted-shape.png`);
     } finally {
       await page.close();
     }

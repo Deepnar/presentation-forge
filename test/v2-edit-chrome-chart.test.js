@@ -106,6 +106,15 @@ const centerOf = (id) => `(() => {
   }
   return null;
 })()`;
+// The chart is the unit drawn with the most bars; cards are rects too.
+const CHART_POINT = `(() => {
+  const units = [...document.querySelectorAll('[data-stage] svg > g[data-el]')].filter((n) => n.getAttribute('data-locked') !== 'true');
+  units.sort((a, b) => b.querySelectorAll('rect').length - a.querySelectorAll('rect').length);
+  const bars = [...(units[0]?.querySelectorAll('rect') ?? [])].filter((r) => document.elementFromPoint(r.getBoundingClientRect().left + r.getBoundingClientRect().width / 2, r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2)?.closest('[data-el]') === units[0]);
+  if (!bars.length) return null;
+  const r = bars[0].getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
+})()`;
 const clickText = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.trim() === '${text}'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
 
 async function open(url, opts) {
@@ -141,16 +150,7 @@ describe("chart editing in real chrome", () => {
       await enterEdit(page);
       // The chart slide's chart unit: find via the inspector after
       // clicking the plot area (bars are rects inside one unit).
-      const hit = await page.evaluate(`(() => {
-        const stage = document.querySelector('[data-stage]');
-        const bars = [...stage.querySelectorAll('rect')].filter((r) => {
-          const g = r.closest('[data-el]');
-          return g && !g.parentElement.closest?.('[data-el]');
-        });
-        if (!bars.length) return null;
-        const r = bars[0].getBoundingClientRect();
-        return [r.left + r.width / 2, r.top + r.height / 2];
-      })()`);
+      const hit = await page.evaluate(CHART_POINT);
       assert.ok(hit, "chart bars hittable");
       await page.click(hit[0], hit[1]);
       await waitFor(page, `document.querySelector('[data-chart-editor]') !== null`, 60000);
@@ -201,13 +201,7 @@ describe("chart editing in real chrome", () => {
     const page = await open(CHART);
     try {
       await enterEdit(page);
-      const hit = await page.evaluate(`(() => {
-        const stage = document.querySelector('[data-stage]');
-        const bars = [...stage.querySelectorAll('rect')].filter((r) => r.closest('[data-el]'));
-        if (!bars.length) return null;
-        const r = bars[0].getBoundingClientRect();
-        return [r.left + r.width / 2, r.top + r.height / 2];
-      })()`);
+      const hit = await page.evaluate(CHART_POINT);
       assert.ok(hit, "chart hittable");
       await page.click(hit[0], hit[1]);
       await waitFor(page, `document.querySelector('[data-chart-editor]') !== null`, 60000);
