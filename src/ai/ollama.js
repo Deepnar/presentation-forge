@@ -516,7 +516,7 @@ async function chatOnce({
       } else {
         res = await cloudChat(spec, {
           messages, format, tools, images, temperature,
-          stream, onToken, timeout, signal, sessionId,
+          stream, onToken, timeout, signal, sessionId, stallMs: cfg.defaults?.stall_ms,
         });
       }
 
@@ -572,10 +572,19 @@ async function chatOnce({
   throw new Error(`Model request failed after ${maxRetries + 1} attempts: ${lastErr.message}`);
 }
 
+// How long a streamed answer may say nothing. A free host can take a request
+// and never answer it, and the whole-request limit is minutes long.
+const STALL_MS = 60_000;
+
 async function cloudChat(spec, {
   messages, format, tools, images, temperature,
-  stream, onToken, timeout, signal, sessionId,
+  stream: wanted, onToken, timeout, signal, sessionId, stallMs = STALL_MS,
 }) {
+  // OpenRouter's hosts are the ones that go quiet, and it reports usage and
+  // errors inside a stream, so its answers are read as they are written even
+  // when nobody asked to watch. Tool calls arrive in pieces there; those stay
+  // whole.
+  const stream = wanted || (spec.backend.thinkingParam === "reasoning" && !tools?.length);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   const onAbort = () => ctrl.abort();
@@ -592,6 +601,7 @@ async function cloudChat(spec, {
     model: spec.model,
     messages: cloudMessages(messages, images, format),
     stream,
+    ...(stream && spec.backend.thinkingParam === "reasoning" ? { stream_options: { include_usage: true } } : {}),
     temperature: temperature ?? spec.temperature ?? 0.7,
     ...(outputCap ? { max_tokens: outputCap } : {}),
     ...(spec.top_p != null ? { top_p: spec.top_p } : {}),
@@ -635,7 +645,16 @@ async function cloudChat(spec, {
     return responsesChat(spec, { messages, format, tools, images, temperature, outputCap, onToken, timeout, signal, sessionId, reservation, run: activeRun });
   }
 
+  let quiet = null;
+  let stalled = false;
+  const heard = () => {
+    if (!stream) return;
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { stalled = true; ctrl.abort(); }, stallMs);
+  };
+
   try {
+    heard();
     const url = `${String(spec.backend.baseURL).replace(/\/+$/, "")}/chat/completions`;
     const res = await fetch(url, {
       method: "POST",
@@ -649,7 +668,8 @@ async function cloudChat(spec, {
       throw new CloudHttpError(res, await res.text());
     }
 
-    if (!stream) {
+    // A provider may answer whole though it was asked to stream.
+    if (!stream || (!wanted && !/event-stream/.test(res.headers.get("content-type") ?? ""))) {
       const data = await res.json();
       const msg = data.choices?.[0]?.message ?? {};
       settleCall(
@@ -692,14 +712,16 @@ async function cloudChat(spec, {
         if (payload === "[DONE]") { finished = true; break; }
         let obj;
         try { obj = JSON.parse(payload); } catch { continue; }
-        const choice = obj.choices?.[0];
-        if (!choice) continue;
-        const delta = choice.delta ?? {};
-        if (delta.content) { content += delta.content; onToken(delta.content); }
-        if (delta.tool_calls?.length) toolCalls = delta.tool_calls;
-        if (choice.finish_reason) doneReason = choice.finish_reason;
+        if (obj.error) throw new CloudHttpError({ status: Number(obj.error.code) || 502, headers: res.headers }, obj.error.message ?? "the stream ended in an error");
         if (obj.usage?.completion_tokens) evalCount = obj.usage.completion_tokens;
         if (obj.usage?.prompt_tokens) promptCount = obj.usage.prompt_tokens;
+        const choice = obj.choices?.[0];
+        if (!choice) continue;
+        heard();
+        const delta = choice.delta ?? {};
+        if (delta.content) { content += delta.content; onToken?.(delta.content); }
+        if (delta.tool_calls?.length) toolCalls = delta.tool_calls;
+        if (choice.finish_reason) doneReason = choice.finish_reason;
       }
     }
 
@@ -711,8 +733,12 @@ async function cloudChat(spec, {
       model: spec.model, role: spec.role, fellBack: spec.fellBack,
       evalCount, promptCount, doneReason,
     };
+  } catch (err) {
+    if (stalled) throw new Error(`The model host sent nothing for ${Math.round(stallMs / 1000)} seconds.`);
+    throw err;
   } finally {
     clearTimeout(timer);
+    clearTimeout(quiet);
     signal?.removeEventListener("abort", onAbort);
   }
 }
