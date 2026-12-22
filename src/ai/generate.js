@@ -4,7 +4,7 @@ import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
 import { imageSeat } from "./images.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
-import { cutToCaps } from "./trim.js";
+import { cutToCaps, cutToWords } from "./trim.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
 
@@ -559,6 +559,26 @@ async function sanitizePlan(plan, types) {
   return { ...plan, slides };
 }
 
+// An outline sometimes numbers more sections than it names. Each missing name
+// is the headline of the slide that opens that section; a slide whose section
+// still has none loses the number, which would label nothing.
+export function nameSections(deck) {
+  const sections = [...(deck.sections ?? [])];
+  const last = Math.max(-1, ...deck.slides.map((s) => (Number.isInteger(s.section) ? s.section : -1)));
+  for (let k = sections.length; k <= last; k++) {
+    const opener = deck.slides.find((s) => s.section === k && DIVIDER_TYPES.has(s.type) && s.headline)
+      ?? deck.slides.find((s) => s.section === k && s.headline);
+    if (!opener) break;
+    sections.push(cutToWords(opener.headline, 40) ?? opener.headline);
+  }
+  const slides = deck.slides.map((s) => {
+    if (s.section === undefined || (Number.isInteger(s.section) && s.section >= 0 && s.section < sections.length)) return s;
+    const { section: _none, ...rest } = s;
+    return rest;
+  });
+  return { ...deck, sections, slides };
+}
+
 export async function generateDeck({
   brief, briefing = "", theme, identity, research = "", maxSlides = 24, model, signal, onProgress,
   plan: givenPlan, slidesPerMember = null,
@@ -603,8 +623,8 @@ export async function generateDeck({
     let res;
     try {
       const before = deck.slides.length;
-      const attempt = async (refused) => {
-        const ops = await writeSlide({ spec, plan, deck, theme, research, model, signal, chat, refused });
+      const attempt = async (refused, as = spec) => {
+        const ops = await writeSlide({ spec: as, plan, deck, theme, research, model, signal, chat, refused });
         const a = applyOps(deck, ops.filter((o) => o.op === "append_slide"));
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
@@ -613,6 +633,13 @@ export async function generateDeck({
       };
       res = await attempt();
       if (!res.ok) res = await attempt(res.errors);
+      // A type the model cannot fill (figures it does not have, a shape it
+      // keeps getting wrong) still has a point to make: the same slide as
+      // bullets, before giving up on it.
+      if (!res.ok && spec.type !== "bullets" && !DIVIDER_TYPES.has(spec.type) && !FRONT_MATTER_TYPES.has(spec.type) && !REFERENCE_TYPES.has(spec.type)) {
+        const plain = await attempt([], { ...spec, type: "bullets" });
+        if (plain.ok) res = plain;
+      }
     } catch (err) {
       if (err.name === "AbortError") throw err;
       res = { ok: false, errors: [err.message.slice(0, 120)] };
@@ -625,7 +652,11 @@ export async function generateDeck({
         skipped.push({ index: i, type: spec.type, reason: `${res.errors.slice(0, 2).join("; ")} — placeholder written` });
         continue;
       }
-      skipped.push({ index: i, type: spec.type, reason: res.errors.slice(0, 2).join("; ") });
+      // Not every type has a valid placeholder. An empty bullets one holds the
+      // slide's place: a slide missing with no trace is worse than one marked.
+      const marked = applyOps(deck, [{ op: "append_slide", slide: placeholderFor({ ...spec, type: "bullets" }) }]);
+      if (marked.ok) deck = marked.deck;
+      skipped.push({ index: i, type: spec.type, reason: `${res.errors.slice(0, 2).join("; ")} — placeholder written` });
       continue;
     }
     deck = res.a.deck;
@@ -668,6 +699,7 @@ export async function generateDeck({
     (s) => `slide ${s.index + 1} (${s.type}) is a PLACEHOLDER — its generation failed and it must be regenerated before this deck is presented`,
   );
 
+  deck = nameSections(deck);
   assignPresenters(deck, identity, slidesPerMember, plan.owners ?? null);
 
   return { ok, deck, plan, skipped, errors, stats, problems: placeholderProblems };

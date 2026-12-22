@@ -36,7 +36,7 @@ export function foldedLines(sceneNotes, ownNotes) {
 }
 
 // Keys whose values are never drawn as text, or are not the model's words.
-const NOT_TEXT = new Set(["id", "from", "to", "type", "icon", "image", "src", "fit", "side", "url", "accessed", "presenter", "notes", "cites", "before_image", "after_image"]);
+const NOT_TEXT = new Set(["id", "from", "to", "type", "icon", "image", "src", "fit", "side", "url", "accessed", "presenter", "notes", "speaker_note", "cites", "before_image", "after_image"]);
 const BLOCK_NOT_TEXT = new Set(["id", "kind", "emphasis", "mediaRole", "icon", "src", "fit", "status", "alt"]);
 const norm = (t) => String(t).replace(/\s+/g, " ").trim();
 

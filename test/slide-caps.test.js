@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateDeck } from "../src/ai/generate.js";
+import { generateDeck, nameSections } from "../src/ai/generate.js";
+import { convertGeneratedDeck } from "../src/projects/legacy-conversion.js";
 import { cutToCaps } from "../src/ai/trim.js";
 import { catalogForType, deckSchema } from "../src/ai/catalog.js";
 import { validateDeck } from "../src/validate.js";
@@ -62,4 +63,30 @@ test("the V2 layouts hold every cap of the common slide types", async () => {
   const rows = await v2CapFit({ types, scales: [1] });
   assert.ok(rows.length > types.length);
   assert.deepEqual(rows.filter((r) => r.at < 1).map((r) => `${r.type}.${r.path}`), []);
+});
+
+test("a slide the model cannot fill becomes bullets, and never disappears", async () => {
+  const p = { title: "Cells", sections: ["Why"], slides: [plan.slides[0], { type: "progress-bars", purpose: "How far along each line is.", section: 0 }] };
+  const typeOf = (schema) => schema.properties.ops.items.properties.slide.properties.type.enum[0];
+  const bullets = { type: "bullets", headline: "How far along", bullets: ["Pilot cells run.", "Packs are in test.", "Lines are ordered.", "Cars come next."] };
+  const saved = await generateDeck({ brief: "", plan: p, chat: async ({ schema }) => reply({ title, "progress-bars": { type: "progress-bars", headline: "Bars" }, bullets }[typeOf(schema)]) });
+  assert.deepEqual(saved.deck.slides.map((s) => s.type), ["title", "bullets"]);
+  assert.deepEqual(saved.skipped, []);
+  const lost = await generateDeck({ brief: "", plan: p, chat: async ({ schema }) => reply(typeOf(schema) === "title" ? title : { headline: "Nothing" }) });
+  assert.equal(lost.deck.slides.length, 2);
+  assert.equal(placeholderSlides(lost.deck).length, 1);
+  assert.equal(lost.skipped.length, 1);
+});
+
+test("sections an outline numbers but never names take their opener's headline", async () => {
+  const deck = nameSections({ title: "D", sections: ["One"], slides: [
+    { type: "title", headline: "D", section: 0 }, { type: "section", headline: "Where the energy density gains come from in practice", section: 1 },
+    { type: "bullets", headline: "Gains", section: 1, bullets: ["A.", "B.", "C.", "D."] }, { type: "closing", headline: "End", section: -2 },
+  ] });
+  assert.equal(deck.sections.length, 2);
+  assert.ok(deck.sections[1].length <= 40 && deck.sections[1].startsWith("Where the energy density"));
+  assert.equal(deck.slides[3].section, undefined);
+  // An older deck with the same fault opens, without the label.
+  const { dropped } = await convertGeneratedDeck({ title: "D", sections: ["One"], slides: [{ type: "bullets", headline: "Gains", section: 4, bullets: ["A.", "B.", "C.", "D."] }] });
+  assert.ok(dropped.some((d) => d.path === "slides[0].section"));
 });

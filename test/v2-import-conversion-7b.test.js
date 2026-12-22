@@ -49,7 +49,7 @@ test("coverage accounts for every current legacy type and its field gates", asyn
   }
 });
 
-test("conversion preserves slide order, section context, visible notes and both comparison bodies and points", async () => {
+test("conversion preserves slide order, section context, presenter notes and both comparison bodies and points", async () => {
   const source = deck([
     { type: "title", headline: "Cell choice" },
     { ...bullets, section: 0, speaker_note: "Explain the caveat", presenter: "Presenter A" },
@@ -62,7 +62,7 @@ test("conversion preserves slide order, section context, visible notes and both 
   const content = JSON.stringify(intent);
   assert.ok(!content.includes("Presenter A"), "the presenter is chrome, not content");
   for (const text of ["First claim", "Explain the caveat", "A grounded decision", "Mature", "Easy to make", "Flammable", "Costly", "Trial solid"]) assert.ok(content.includes(text), text);
-  assert.equal(intent.slides[1].speakerNotes, undefined);
+  assert.equal(intent.slides[1].speakerNotes, "Explain the caveat");
 });
 
 test("native chart series, units and table cells survive semantic conversion exactly", async () => {
@@ -207,11 +207,17 @@ test("strict validation refuses invalid lengths, empty decks and excessive slide
   }
 });
 
-test("inconsistent table rows and invalid section references refuse rather than repair", async () => {
-  for (const source of [
-    deck([{ type: "table", headline: "Data", columns: ["A", "B"], rows: [["Missing"]] }]),
-    deck([{ ...bullets, section: 1 }], { sections: ["Only section"] }),
-  ]) await assert.rejects(convertGeneratedDeck(source), error => ["invalid-source", "unsupported-content"].includes(error.code));
+test("inconsistent table rows refuse; a section the deck never names is dropped and reported", async () => {
+  await assert.rejects(convertGeneratedDeck(deck([{ type: "table", headline: "Data", columns: ["A", "B"], rows: [["Missing"]] }])), error => ["invalid-source", "unsupported-content"].includes(error.code));
+  const { intent, dropped } = await convertGeneratedDeck(deck([{ ...bullets, section: 1 }], { sections: ["Only section"] }));
+  assert.deepEqual(dropped.map(d => d.path), ["slides[0].section"]);
+  assert.ok(!JSON.stringify(intent).includes("Only section"));
+});
+
+test("a note for the presenter goes to the speaker notes, not onto the slide", async () => {
+  const { intent } = await convertGeneratedDeck(deck([{ ...bullets, speaker_note: "Walk through each challenge.", notes: "Then take questions." }]));
+  assert.equal(intent.slides[0].speakerNotes, "Walk through each challenge.\n\nThen take questions.");
+  assert.ok(!JSON.stringify(intent.slides[0].blocks).includes("Walk through"));
 });
 
 const specimenTypes = ["agenda", "cards", "stats", "kpi-dashboard", "data-cards", "ranking-list", "metric-comparison", "scorecard", "decision-matrix", "pipeline", "timeline", "milestone", "chronology", "definition", "glossary", "faq", "team-grid", "attribution", "contact", "equation", "bibliography", "data-source"];
