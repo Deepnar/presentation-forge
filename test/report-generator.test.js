@@ -464,26 +464,51 @@ test("generateReport rejects an unknown depth before touching the model", async 
   );
 });
 
-test("generateReport drops a section whose prose violates its depth grammar", async (t) => {
+async function reportWithIntroduction(t, answer) {
   const dir = await fixtureDir(t);
   await writeDeckFiles(dir);
-  let calls = 0;
-  const chat = async ({ schema }) => {
-    if (schema.properties?.sections) {
-      return { data: { title: "T", sections: [{ name: "Abstract", focus: "" }, { name: "Introduction", focus: "" }] } };
-    }
-    calls++;
-    if (schema.required?.includes("entries")) {
-      return { data: { entries: ["1. S.", "2. S.", "3. S.", "4. S."] } };
-    }
-    // Fail the Introduction at full depth: a table with a wrong-shaped row.
-    if (calls === 2) return { data: { paragraphs: ["A.", "B.", "C."], table: { header: ["X"], rows: [["bad"]] } } };
-    return { data: { paragraphs: ["A.", "B.", "C.", "D."], table: { caption: "c", header: ["X", "Y"], rows: [["1", "2"], ["3", "4"]] } } };
+  const asked = [];
+  const chat = async ({ schema, messages }) => {
+    if (schema.properties?.sections) return { data: { title: "T", sections: [{ name: "Abstract", focus: "" }, { name: "Introduction", focus: "" }] } };
+    if (schema.required?.includes("entries")) return { data: { entries: ["1. S.", { reference: "2. S." }, "3. S.", "4. S."] } };
+    const user = messages.at(-1).content;
+    if (/SECTION: Introduction/.test(user)) { asked.push(user); return { data: answer(asked.length) }; }
+    return { data: { paragraphs: ["A.", "B.", "C.", "D."] } };
   };
-  const r = await generateReport({ dir, depth: "full", chat });
-  assert.deepEqual(r.sections, ["Abstract", "Conclusion", "References"]);
-  assert.equal(r.skipped.length, 1);
-  assert.equal(r.skipped[0].section, "Introduction");
+  return { asked, r: await generateReport({ dir, depth: "full", chat }) };
+}
+
+test("paragraphs a model wrapped in objects are read, not thrown away", async (t) => {
+  const { r, asked } = await reportWithIntroduction(t, () => ({
+    paragraphs: [{ paragraph: "One." }, { text: "Two." }, "Three."],
+    table: { header: ["Event", "Cut"], rows: [["975-year", 40.3], ["2475-year", 46.3]] },
+  }));
+  assert.equal(asked.length, 1);
+  assert.deepEqual(r.skipped, []);
+  assert.deepEqual(r.report.content.Introduction.paragraphs, ["One.", "Two.", "Three."]);
+  assert.deepEqual(r.report.content.Introduction.table.rows[0], ["975-year", "40.3"]);
+  assert.equal(r.report.content.References.entries[1], "2. S.");
+});
+
+test("the form sent back instead of an answer is asked for once more, with the reason", async (t) => {
+  const form = { paragraphs: [{ type: "string", minLength: 1 }, { type: "string", minLength: 1 }] };
+  const second = await reportWithIntroduction(t, (n) => (n === 1 ? form : { paragraphs: ["A.", "B.", "C."] }));
+  assert.equal(second.asked.length, 2);
+  assert.doesNotMatch(second.asked[0], /could not be used/);
+  assert.match(second.asked[1], /could not be used .*list of plain strings/s);
+  assert.ok(second.r.sections.includes("Introduction"));
+
+  const never = await reportWithIntroduction(t, () => form);
+  assert.equal(never.asked.length, 2, "asked twice, not forever");
+  assert.deepEqual(never.r.sections, ["Abstract", "Conclusion", "References"]);
+  assert.equal(never.r.skipped[0].section, "Introduction");
+});
+
+test("a broken table costs the table, not the section beside it", async (t) => {
+  const { r, asked } = await reportWithIntroduction(t, () => ({ paragraphs: ["A.", "B.", "C."], table: { header: ["X"], rows: [["bad"]] } }));
+  assert.equal(asked.length, 2);
+  assert.deepEqual(r.skipped, []);
+  assert.equal(r.report.content.Introduction.table, undefined);
 });
 
 /* ------------------------------------------ what one section knows of another */
@@ -541,8 +566,8 @@ test("a section that failed its grammar is not offered as prose to avoid", async
     if (schema.required?.includes("entries")) {
       return { data: { entries: ["1. S.", "2. S.", "3. S."] } };
     }
-    // The Abstract comes back over its brief-depth length cap and is dropped.
-    if (seen.length === 1) return { data: { paragraphs: ["x".repeat(600), "B.", "C."] } };
+    // The Abstract comes back over its brief-depth length cap, twice, and is dropped.
+    if (/SECTION: Abstract/.test(seen.at(-1))) return { data: { paragraphs: ["x".repeat(600), "B.", "C."] } };
     return { data: { paragraphs: ["Real prose.", "B.", "C."] } };
   };
   const r = await generateReport({ dir, depth: "brief", chat });
@@ -550,7 +575,7 @@ test("a section that failed its grammar is not offered as prose to avoid", async
   assert.ok(!r.sections.includes("Abstract"), "the over-length Abstract should have been dropped");
   // The Abstract legitimately appears in every other section's OUTLINE — it
   // was planned. What must not appear is its prose, under "already written".
-  for (const msg of seen.slice(1)) {
+  for (const msg of seen.slice(2)) {
     const block = msg.split("ALREADY WRITTEN — do not restate these")[1] ?? "";
     assert.ok(!block.includes("- Abstract:"), "prose that failed its grammar was fed forward");
   }
