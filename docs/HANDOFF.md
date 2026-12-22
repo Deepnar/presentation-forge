@@ -21,15 +21,12 @@ Work follows the **Finish line** at the top of
 
 ## Next, in the owner's order
 
-1. **The rest of R1** on OpenRouter: the Assistant adds, rewrites and re-lays
-   out slides; a theme change; the report, the script and the three exports.
-   Not re-run since the last fixes: one unit per chart, and references that
-   name only the slides a source fed.
-2. **Chat and creation**, rebuilt alongside it. Theme names there are cut to
-   "B…".
-3. The project's sidebars, the editor's look, settings.
-4. F10 simple AI connection, F6b My themes, F11 remove legacy, release.
-5. The new identity. After release: admin, F12 plugins, the small public pages.
+**Internals first, the front end after** (owner, 2026-12-22). Both lists are
+in the roadmap under *Internals, then the front end*. Do not restyle screens
+until the internals are done.
+
+Now: the rest of R1 on OpenRouter. The Assistant adds, rewrites and re-lays
+out slides; a theme change; the report, the script and the three exports.
 
 Content faults still open are under roadmap R1: outlines that skip part of
 the brief, a real figure used for the wrong subject, matrix filler.
