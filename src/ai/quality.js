@@ -3,7 +3,7 @@ import { numericFactCount, familyFor } from "./catalog.js";
 const DATA_FAMILIES = new Set(["Data & Stats", "Chart"]);
 const DATA_TYPES = new Set(["chart", "stats", "big-number", "kpi-dashboard", "data-cards", "progress-bars", "ranking-list", "metric-comparison", "sparklines"]);
 
-function isDataSlide(slide) {
+export function isDataSlide(slide) {
   if (DATA_TYPES.has(slide.type)) return true;
   const fam = familyFor(slide.type);
   return fam && DATA_FAMILIES.has(fam);

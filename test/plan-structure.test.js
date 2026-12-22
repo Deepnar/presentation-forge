@@ -403,7 +403,8 @@ test("the parts of a brief are read from its own words", async () => {
   const { briefAsks } = await import("../src/ai/generate.js");
   assert.deepEqual(briefAsks("How bridges are designed to survive earthquakes, and which designs have worked"), ["How bridges are designed to survive earthquakes", "which designs have worked"]);
   assert.deepEqual(briefAsks("How solid-state batteries work and why they matter for electric vehicles?"), ["How solid-state batteries work", "why they matter for electric vehicles"]);
-  assert.deepEqual(briefAsks("Urban heat: measuring heat, cooling streets, and who pays"), ["Urban heat: measuring heat", "Urban heat: cooling streets", "Urban heat: who pays"]);
+  assert.deepEqual(briefAsks("Urban heat: measuring heat, cooling streets, and who pays"), ["measuring heat", "cooling streets", "who pays"]);
+  assert.deepEqual(briefAsks("How cities can cool: causes, health impact, and what to do first"), ["causes", "health impact", "what to do first"]);
   assert.deepEqual(briefAsks("Cover these:\n- the causes of it\n- the cost of it"), ["the causes of it", "the cost of it"]);
   for (const one of ["Perovskite solar cell stability challenges", "Supply and demand", "Search and rescue: a history", "", "Long. ".repeat(80)]) assert.deepEqual(briefAsks(one), [], one);
 });
@@ -432,4 +433,55 @@ test("a second asking that fails leaves the first outline standing", async () =>
   const { plan } = await planDeck({ brief: "It", maxSlides: 16, chat });
   assert.equal(calls, 2);
   assert.ok(plan.slides.some((s) => s.purpose === "The point."));
+});
+
+test("a part of the brief the outline skipped opens its own section, where the brief has it", async () => {
+  const { coverAsks } = await import("../src/ai/generate.js");
+  const slides = [{ type: "title", section: 0 }, { type: "section", section: 0 }, { type: "cards", section: 0, answers: 1 }, { type: "cards", section: 1, answers: 2 }, { type: "closing", section: 1 }];
+  const out = coverAsks(slides, ["causes", "health impact", "what to do first"], 9, ["Health", "Action"]);
+  assert.deepEqual(out.sections, ["Causes", "Health", "Action"]);
+  assert.deepEqual(out.slides.map((s) => [s.type, s.section]), [["title", 0], ["cards", 0], ["section", 1], ["cards", 1], ["cards", 2], ["closing", 2]]);
+  assert.match(out.slides[1].purpose, /: causes$/);
+  const last = coverAsks([slides[0], { type: "cards", section: 0, answers: 0 }, { type: "closing", section: 0 }], ["causes", "health impact"], 9, ["Causes"]);
+  assert.deepEqual(last.sections, ["Causes", "Health impact"]);
+  assert.deepEqual(last.slides.map((s) => [s.type, s.section]), [["title", 0], ["cards", 0], ["cards", 1], ["closing", 1]]);
+  const first = coverAsks([{ type: "title", section: 0 }, { type: "cards", section: 0, answers: 1 }], ["how it works", "which ones worked"], 16, ["One"]);
+  assert.deepEqual(first.sections, ["One"], "a question names no section");
+  assert.match(first.slides[1].purpose, /how it works/, "and still goes where the brief has it");
+  assert.equal(coverAsks(slides, ["causes", "health impact", "what to do first"], 16, ["Health", "Action"]).slides.filter((s) => /: causes$/.test(s.purpose)).length, 2, "two slides where there is room");
+});
+
+test("a section's slides stay together, and a divider inside its own part becomes a slide or goes", async () => {
+  const { inSectionOrder } = await import("../src/ai/generate.js");
+  const s = (type, section, purpose = "A claim.") => ({ type, section, purpose });
+  const out = inSectionOrder([s("title", 0), s("bullets", 0), s("section", 0, "Explain that nights are warmer."), s("section", 1, "Open the part."), s("cards", 1),
+    s("section", 2, "Open."), s("cards", 2), s("section", 2, "Introduce the last part."), s("chart", 1), s("takeaway", 0), s("closing", 2)]);
+  assert.deepEqual(out.map((x) => `${x.type}${x.section}`), ["title0", "bullets0", "cards0", "section1", "cards1", "chart1", "section2", "cards2", "takeaway0", "closing2"]);
+});
+
+test("plain lists are one slide in four at most, and never two running", async () => {
+  const { spareLists } = await import("../src/ai/generate.js");
+  const out = spareLists(Array.from({ length: 12 }, () => content(0))).map((s) => s.type);
+  assert.equal(out.filter((t) => t === "bullets").length, 3);
+  assert.equal(out.some((t, i) => t === out[i - 1]), false, out.join(" "));
+});
+
+test("notes full of figures get a slide that shows them", async () => {
+  const { withFigures } = await import("../src/ai/generate.js");
+  const notes = "Cool roofs cut heat by 2.5 C and 31%, trees by 4.1 C and 12%, 900 people, 45 km.";
+  const deck = [{ type: "title", purpose: "Open." }, content(0), { type: "cards", section: 1, purpose: "Cool roofs reduce indoor temperatures." }];
+  assert.deepEqual(withFigures(deck, notes).map((s) => s.type), ["title", "bullets", "stats"]);
+  assert.equal(withFigures(deck, "No figures here."), deck);
+  const charted = [...deck, { type: "chart", section: 1, purpose: "Shows it." }];
+  assert.equal(withFigures(charted, notes), charted, "one that has them is left alone");
+});
+
+test("a slide's purpose does not carry the letters of the brief's parts", async () => {
+  const { withoutLetters } = await import("../src/ai/generate.js");
+  assert.equal(withoutLetters("Introduce the root causes of UHI as asked in part A of the brief."), "Introduce the root causes of UHI.");
+  assert.equal(withoutLetters("Quantify the temperature gap asked about in part B."), "Quantify the temperature gap.");
+  assert.equal(withoutLetters("Introduce the cooling methods question from part C of the brief."), "Introduce the cooling methods.");
+  assert.equal(withoutLetters("Highlight the health threat framed in the brief's part B."), "Highlight the health threat.");
+  assert.equal(withoutLetters("Address part D of the brief \u2014 the single best first step."), "The single best first step.");
+  for (const kept of ["Show the part a city plays in cooling.", "Vitamin B matters in part because of heat."]) assert.equal(withoutLetters(kept), kept);
 });
