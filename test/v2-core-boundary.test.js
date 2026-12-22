@@ -58,6 +58,11 @@ const FILE_ALLOW = [
     why: "accepted generated-archive identity normalization; no filesystem or layout authority",
   },
   {
+    file: "packages/renderer-pptx/source-notes.ts",
+    bare: ["jszip"],
+    why: "writes speaker and citation notes into the generated archive; no filesystem or layout authority",
+  },
+  {
     file: "packages/agent/run-state.ts",
     bare: ["node:fs/promises"],
     why: "Node-only durable record schema validation; runtime remains backend-injected",

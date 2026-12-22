@@ -23,12 +23,12 @@ test("the root Compose file is local mode, not a disguised production deployment
   const forge = compose.services.forge;
   assert.equal(forge.environment.FORGE_HOSTED, "0");
   assert.ok(!("FORGE_OPEN_REGISTRATION" in forge.environment), "local mode owns first-run setup instead of public registration");
-  assert.ok(!("FORGE_LOCAL_MULTI_USER" in forge.environment), "the normal local bundle defaults to one owner");
+  assert.match(forge.environment.FORGE_LOCAL_MULTI_USER, /^\$\{FORGE_LOCAL_MULTI_USER:-0?\}$/, "one owner unless a lab server asks for more");
   assert.equal(forge.environment.FORGE_SWEEP_DAYS, "0");
   assert.equal(forge.environment.SEARXNG_URL, "http://searxng:8080");
   assert.ok(!("FORGE_KEY_PEPPER" in forge.environment), "a local clone must not need an operator secret");
   assert.ok(!("caddy" in compose.services), "TLS/domain belong to the production compose only");
-  assert.deepEqual(forge.ports, ["127.0.0.1:${FORGE_PORT:-8090}:5174"]);
+  assert.deepEqual(forge.ports, ["${FORGE_BIND:-127.0.0.1}:${FORGE_PORT:-8090}:5174"], "this machine only, unless FORGE_BIND opens it");
 });
 
 test("the local bundle includes research, keeps it private, and persists Forge state", () => {
