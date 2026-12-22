@@ -57,7 +57,7 @@ check('settlement rolls back event and lifetime counters together on an injected
   const r = await e.pickup().pickup({ owner: e.owner }, pickupInput());
   assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(e.seen.length, 1); assert.equal(e.events().length, 1);
   assert.ok(e.events()[0].tokens > 2048); assert.equal(e.events()[0].tokens, e.lifetime()); assert.equal(JSON.stringify(r).includes('PRIVATE'), false);
-  const current = (await e.service.read(e.binding)).turns[0]; assert.equal(current.state, 'refused'); assert.equal(current.code, 'provider-error');
+  const current = (await e.service.read(e.binding)).turns[0]; assert.equal(current.state, 'refused'); assert.equal(current.code, 'provider-unavailable');
 });
 for (const dispatched of [false, true]) check(dispatched ? 'ambiguous dispatch never retries' : 'safe pre-dispatch lease recovery prepares', async t => {
     const e = await hostScenario(t); await e.submit();
