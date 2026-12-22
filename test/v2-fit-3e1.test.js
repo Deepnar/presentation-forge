@@ -302,7 +302,7 @@ describe("v2-3e1 fit behaviors", () => {
       id: "t", title: "T",
       slides: [{
         id: "s1", purpose: "p",
-        title: "An unusually long slide title that must still fit inside its allocated heading box",
+        title: `An unusually long slide title that must still fit inside its allocated heading box ${"and then keeps on going ".repeat(6).trim()}`,
         blocks: [{ id: "b1", kind: "text", text: "Body." }],
       }],
     }, design);
@@ -514,7 +514,7 @@ describe("v2-3e1 renderer projection", () => {
     const verdict = scenes[0].elements.find((e) => e.id === "s1:takeaway:verdict");
     assert.ok(verdict && verdict.kind === "text");
     const size = verdict.paragraphs[0].runs[0].size;
-    assert.ok(size <= design.roles.body.size, `takeaway fitted at drawn size, got ${size}`);
+    assert.ok(size <= 18, `takeaway fitted at drawn size, got ${size}`);
     const xml = await ooxmlFor(scenes[0]);
     assert.match(xml, new RegExp(`sz="${Math.round(size * 100)}"`));
   });

@@ -86,7 +86,7 @@ export async function atCaps(slide, scale = 1) {
   return grow(seeded, scale, await capInventory(seeded));
 }
 
-async function seedShared(slide) {
+export async function seedShared(slide) {
   const schema = await deckSchema();
   const { strings } = await slideFieldMeta(slide.type);
   const out = structuredClone(slide);

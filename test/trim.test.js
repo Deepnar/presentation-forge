@@ -86,7 +86,7 @@ test("a citation is left whole, but text past the editor's cap is always cut", a
 test("trimDeckToFit brings an overfull deck to fit in the real compiler", async () => {
   const two = (n) => `Solid electrolytes resist damage and never evaporate, which keeps cell ${n} safe. They also block the dendrites that pierce liquid separators, and they hold their shape through years of charging and heat, unlike the liquids they replace in every pack sold today.`;
   const deck = { title: "Fit", theme: "high-contrast-mono", slides: [
-    { type: "bullets", headline: "Why solid cells last", bullets: [1, 2, 3, 4, 5, 6].map(two) },
+    { type: "bullets", headline: "Why solid cells last through years of charging, heat and puncture where the liquid ones they replace do not", standfirst: "The evidence behind each claim comes from pilot lines. ".repeat(7).trim(), bullets: [1, 2, 3, 4, 5, 6].map(two) },
     { type: "bullets", headline: "Already fine", bullets: ["One point.", "Two points.", "Three points.", "Four points."] },
   ] };
   const r = await trimDeckToFit({ deck, themeName: deck.theme });

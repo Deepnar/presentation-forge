@@ -95,7 +95,7 @@ describe("v2-3f-6 attached caveats", () => {
     const design = await warmDesign();
     // Genuinely overflowing text: the region stays full and the
     // honest floor-hit fires, exactly as without uncertainty.
-    const text = `A long evidence paragraph that fills its region. ${"Supporting detail with enough words to wrap. ".repeat(30).trim()}`;
+    const text = `A long evidence paragraph that fills its region. ${"Supporting detail with enough words to wrap. ".repeat(100).trim()}`;
     const mkSlide = (uncertainty) => ({
       id: "s1", purpose: "long evidence", title: "Finding",
       blocks: [{ id: "b1", kind: "text", label: "Result", text, ...(uncertainty ? { uncertainty } : {}) }],
@@ -104,8 +104,9 @@ describe("v2-3f-6 attached caveats", () => {
     const withU = compileDeckDetailed(mkIntent("mixed"), design);
     const withoutU = compileDeckDetailed(mkIntent(undefined), design);
     const { carrier, caveat } = carrierAndCaveat(withU.scenes[0], "b1");
-    assert.ok(Math.abs(carrier.y - 1.77) < 0.01, `dense carrier top-anchored, y=${carrier.y}`);
-    // Region runs y=1.77 h=4.41 (bottom 6.18); the band sits at its foot.
+    const title = withU.scenes[0].elements.find((e) => e.id === "s1:title:heading");
+    assert.ok(Math.abs(carrier.y - (title.y + title.h + 0.15)) < 0.01, `dense carrier top-anchored, y=${carrier.y}`);
+    // The region runs to 6.18; the band sits at its foot.
     assert.ok(Math.abs(caveat.y - 5.83) < 0.01, `dense caveat keeps region-bottom band, y=${caveat.y}`);
     assert.ok(caveat.y >= carrier.y + carrier.h - 1e-9, "caveat never covers the carrier");
     assert.equal(textOf(caveat), "MIXED");
@@ -162,7 +163,8 @@ describe("v2-3f-6 attached caveats", () => {
     const scene = scenes.find((s) => s.id === "rd-limit");
     const content = scene.elements.find((e) => e.kind === "text" && e.semanticRef === "rd-limit-b1");
     const caveat = scene.elements.find((e) => e.id === "rd-limit:rd-limit-b1:caveat");
-    assert.ok(Math.abs(content.y - 1.97) < 0.01 && Math.abs(content.h - 3.56) < 0.01, "framed text unmoved");
+    const title = scene.elements.find((e) => e.id === "rd-limit:title:heading");
+    assert.ok(Math.abs(content.y - (title.y + title.h + 0.35)) < 0.01 && Math.abs(content.y + content.h - 5.53) < 0.01, "framed text fills its panel above the caveat");
     assert.ok(Math.abs(caveat.y - 5.58) < 0.01, "framed caveat stays at region bottom");
     assert.ok(scene.elements.some((e) => e.id === "rd-limit:rd-limit-b1:frame"), "panel frame intact");
   });

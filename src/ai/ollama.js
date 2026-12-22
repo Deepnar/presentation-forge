@@ -1,3 +1,4 @@
+import { cleanStrings } from "../text-clean.js";
 import { CloudHttpError, rateLimitWait, waitFor } from "./ratelimit.js";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -901,10 +902,10 @@ export async function chatJSON({ role, messages, schema, ...rest }) {
   const res = await chat({ role, messages, format: schema, ...rest });
   const raw = res.content.trim();
   try {
-    return { ...res, data: sanitizeModelData(JSON.parse(raw)) };
+    return { ...res, data: cleanStrings(sanitizeModelData(JSON.parse(raw))) };
   } catch {
     const salvage = salvageJSON(raw);
-    if (salvage.value !== undefined) return { ...res, data: sanitizeModelData(salvage.value), salvaged: true };
+    if (salvage.value !== undefined) return { ...res, data: cleanStrings(sanitizeModelData(salvage.value)), salvaged: true };
     const why = res.doneReason === "length"
       ? ` Generation was CUT SHORT (done_reason=length, ${res.evalCount} tokens) — the ` +
         `${res.transport ?? "?"} transport's effective cap (${res.cap ?? "unset"} tokens) was hit; ` +

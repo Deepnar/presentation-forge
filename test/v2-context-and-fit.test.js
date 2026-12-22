@@ -55,7 +55,7 @@ test("context lines sit between the title and the content, one per line", async 
 test("text too long for its box imports with a warning instead of refusing the deck", async () => {
   const slug = "too-long", dir = path.join(process.env.FORGE_DECKS_DIR, slug);
   await mkdir(dir, { recursive: true });
-  const long = "A claim that goes on far longer than any slide box can hold at a readable size ".repeat(6).trim();
+  const long = "A claim that goes on far longer than any slide box can hold at a readable size ".repeat(16).trim();
   await writeFile(path.join(dir, "deck.yaml"), YAML.stringify({ title: "Long", slides: [{ type: "cards", headline: "Too much", cards: [{ title: "One", body: long }, { title: "Two", body: long }, { title: "Three", body: long }] }] }));
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify({ owner: "owner@example.test", status: "ready" }));
   const result = await importGeneratedProject({ slug, requestId: "request-long", principal: { email: "owner@example.test" } });
@@ -80,7 +80,7 @@ test("a context line too long for one line gets two, and the content starts belo
 });
 
 test("an agenda too long to seat its descriptions shows its titles, with the descriptions in the notes", async () => {
-  const desc = "A description long enough that seven of them cannot all sit on one slide at a readable size, in any arrangement";
+  const desc = "A description long enough that seven of them cannot all sit on one slide at a readable size, in any arrangement, however the cards are wrapped and however small the text is allowed to go before it stops being something a person at the back of the room could read";
   const items = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((title) => ({ title: `Stop ${title}`, desc }));
   const { intent } = await convertGeneratedDeck({ title: "A", slides: [{ type: "agenda", headline: "Seven stops", items }] });
   const { compileDeckDetailed } = await import("../packages/compiler/compile.js");

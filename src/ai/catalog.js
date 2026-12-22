@@ -458,9 +458,13 @@ function describeField(name, spec, schema) {
   return { name, text: `${name}${bits.length ? ` (${bits.join(", ")})` : ""}` };
 }
 
+// A model writes up to whatever length it is given, so it is told the length
+// a slide reads best at (`aim`); `maxLength` is what the layouts can hold.
+const lengthRule = (spec) => (spec.aim ? `≤${spec.aim} chars, ${spec.maxLength} at the very most` : `≤${spec.maxLength} chars`);
+
 function shapeOf(spec, schema) {
   const resolved = spec.$ref ? resolveRef(spec.$ref, schema) : spec;
-  if (resolved.type === "string") return resolved.maxLength ? `≤${resolved.maxLength} chars` : null;
+  if (resolved.type === "string") return resolved.maxLength ? lengthRule(resolved) : null;
 
   const range = [
     resolved.minItems ? `min ${resolved.minItems}` : null,
@@ -478,7 +482,7 @@ function shapeOf(spec, schema) {
         .join(", ");
       return `array of {${inner}}${range ? ` (${range})` : ""}`;
     }
-    const itemCap = item?.maxLength ? ` ≤${item.maxLength} chars` : "";
+    const itemCap = item?.maxLength ? ` ${lengthRule(item)}` : "";
     return `array of ${item?.type ?? "value"}${itemCap}${range ? ` (${range})` : ""}`;
   }
 

@@ -350,6 +350,13 @@
                     }
                   }
                 },
+                "colors": {
+                  "type": "array",
+                  "description": "Compiler-resolved series colours from the theme, one per series (per slice for pie and doughnut), repeating when there are fewer. Renderers project them verbatim.",
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "items": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" }
+                },
                 "labels": {
                   "type": "object",
                   "description": "Compiler-resolved chart label typography (category axis, value axis, legend). Renderers project these sizes rather than guessing; labels never shrink below them.",

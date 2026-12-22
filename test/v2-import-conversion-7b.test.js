@@ -116,7 +116,6 @@ test("before and after retain temporal roles when their authored titles repeat",
 });
 
 for (const [label, slide, pointer] of [
-  ["unsupported chart kinds", { type: "chart", headline: "Correlation", chart: { kind: "scatter", categories: ["A"], series: [{ name: "X", values: [1] }] } }, "chart.kind"],
   ["raster-only freeform", { type: "freeform", html: "<h1>Opaque</h1>" }, "freeform"],
 ]) test(`${label} refuse the whole deck with a field-specific diagnosis`, async () => {
   await assert.rejects(convertGeneratedDeck(deck([bullets, slide])), error => error.code === "unsupported-content" && error.details.some(d => d.path.includes(pointer) || d.reason.includes(pointer)));
@@ -133,6 +132,14 @@ for (const [label, slide, pointer, hidden] of [
   const { intent, dropped } = await convertGeneratedDeck(deck([bullets, slide]));
   assert.ok(dropped.some(d => d.path === pointer), JSON.stringify(dropped));
   assert.ok(!JSON.stringify(intent).includes(hidden));
+});
+
+test("a chart kind the editor lacks keeps its values instead of refusing the deck", async () => {
+  const chart = kind => ({ type: "chart", headline: "Correlation", chart: { kind, categories: ["A", "B"], series: [{ name: "X", values: [1, 2] }] } });
+  const { intent, dropped } = await convertGeneratedDeck(deck([bullets, chart("scatter"), chart("radar"), chart("stacked-bar")]));
+  assert.deepEqual(intent.slides[1].blocks.find(b => b.kind === "table").rows, [["", "A", "B"], ["X", "1", "2"]]);
+  for (const slide of intent.slides.slice(2)) assert.equal(slide.blocks.find(b => b.kind === "chart").chartKind, "bar");
+  assert.equal(dropped.filter(d => /the editor has no (scatter|radar|stacked-bar) chart/.test(d.reason)).length, 3);
 });
 
 test("claim citations convert to cite records for the importer to retain", async () => {

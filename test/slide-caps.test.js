@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generateDeck } from "../src/ai/generate.js";
+import { cutToCaps } from "../src/ai/trim.js";
+import { catalogForType, deckSchema } from "../src/ai/catalog.js";
+import { validateDeck } from "../src/validate.js";
+import { v2CapFit } from "../src/v2-capfit.js";
+import { placeholderSlides } from "../src/placeholders.js";
+
+const plan = { title: "Cells", sections: ["Why"], slides: [{ type: "title", purpose: "Open.", section: 0 }, { type: "takeaway", purpose: "Land the claim.", section: 0 }] };
+const title = { type: "title", headline: "Solid cells" };
+const two = "Solid cells pass every abuse test the liquid ones fail, on pilot lines as well as in the lab. ";
+const reply = (slide, extra = {}) => ({ data: { ops: [{ op: "append_slide", slide, ...extra }] } });
+
+test("a slide that runs over a length is trimmed at a sentence, never thrown away", async () => {
+  const body = two.repeat(4).trim();
+  const r = await generateDeck({ brief: "", plan, chat: async ({ schema }) => reply(schema.properties.ops.items.properties.slide.properties.type.enum[0] === "title" ? title : { type: "takeaway", headline: "Safer", body }) });
+  assert.deepEqual(r.skipped, []);
+  assert.equal(placeholderSlides(r.deck).length, 0);
+  assert.equal((await validateDeck(r.deck)).ok, true);
+  assert.equal(r.deck.slides[1].body, two.repeat(2).trim());
+});
+
+test("a slide whose type sits beside it, under another op, is still the slide", async () => {
+  const r = await generateDeck({ brief: "", plan, chat: async ({ schema }) => schema.properties.ops.items.properties.slide.properties.type.enum[0] === "title" ? reply(title)
+    : { data: { ops: [{ op: "insert_slide", type: "takeaway", slide: { headline: "Safer", body: "They do not burn." } }] } } });
+  assert.deepEqual(r.skipped, []);
+  assert.equal(r.deck.slides[1].type, "takeaway");
+});
+
+test("a refused reply is retried with the reason it was refused", async () => {
+  const asked = [];
+  const r = await generateDeck({ brief: "", plan, chat: async ({ schema, messages }) => {
+    if (schema.properties.ops.items.properties.slide.properties.type.enum[0] === "title") return reply(title);
+    asked.push(messages[1].content);
+    return reply(asked.length === 1 ? { type: "takeaway", headline: "Safer" } : { type: "takeaway", headline: "Safer", body: "They do not burn." });
+  } });
+  assert.deepEqual(r.skipped, []);
+  assert.doesNotMatch(asked[0], /REFUSED/);
+  assert.match(asked[1], /YOUR LAST REPLY WAS REFUSED[\s\S]*missing required field "body"/);
+});
+
+test("text with no sentence to stop at is cut at a word inside its cap", async () => {
+  const label = "Reliability of the separator under repeated fast charging and discharging";
+  const { slide, cuts } = await cutToCaps({ type: "progress-bars", headline: "Bars", bars: [{ label, value: 40 }] });
+  const cap = 38;
+  assert.ok(slide.bars[0].label.length <= cap && slide.bars[0].label.endsWith("\u2026"));
+  assert.ok(label.startsWith(slide.bars[0].label.slice(0, -1)) && /\s/.test(label[slide.bars[0].label.length - 1]), "at a word");
+  assert.deepEqual(cuts.map((c) => c.path), ["bars[0].label"]);
+});
+
+test("the model is told the length to aim for, apart from the most a layout holds", async () => {
+  const text = await catalogForType("bullets");
+  assert.match(text, /\u2264160 chars, 240 at the very most/);
+  const slide = (await deckSchema()).definitions.slide;
+  const walk = (n) => { if (!n || typeof n !== "object") return; if (n.aim) assert.ok(n.aim < n.maxLength, JSON.stringify(n)); Object.values(n).forEach(walk); };
+  walk(slide);
+});
+
+test("the V2 layouts hold every cap of the common slide types", async () => {
+  const types = ["bullets", "cards", "feature-grid", "compare", "stats", "takeaway", "agenda", "milestone"];
+  const rows = await v2CapFit({ types, scales: [1] });
+  assert.ok(rows.length > types.length);
+  assert.deepEqual(rows.filter((r) => r.at < 1).map((r) => `${r.type}.${r.path}`), []);
+});

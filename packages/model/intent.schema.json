@@ -147,7 +147,7 @@
             }
           }
         },
-        "unit": { "type": "string", "maxLength": 16 },
+        "unit": { "type": "string", "maxLength": 40 },
         "emphasis": { "enum": ["primary", "supporting", "context"] },
         "evidenceRefs": {
           "type": "array", "minItems": 1,

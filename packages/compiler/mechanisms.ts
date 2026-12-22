@@ -17,6 +17,7 @@ import { CONTENT_FOOTER_RESERVE } from "../core/chrome.ts";
 import { fittedTextEl, centerSparseBox, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
 import { measure, wordFragments } from "../core/fit.ts";
 import { maxColumns, splitWidths } from "../core/table.ts";
+import { chartSeries } from "../core/chartpalette.ts";
 import { resolveRunStyle } from "./typography.ts";
 import { emitChromeElements, type SlideChromePlan } from "./chrome.ts";
 import { cardFillOf, sceneBackground, designForSurface, type SlideBackgrounds } from "./background.ts";
@@ -308,6 +309,24 @@ function tableElement(
   };
 }
 
+// The theme's own series colours, every one legible on the slide's ground.
+// Deriving a ramp searches the hue circle, and one slide compiles several
+// times while its size is chosen, so each palette is derived once.
+const chartRamps = new Map<string, string[]>();
+function chartColors(design: DesignSystem, count: number): [string, ...string[]] {
+  const n = Math.min(12, Math.max(1, count));
+  const palette = { accent: design.palette.accent.hex, accent_alt: design.palette.accentAlt.hex, bg: design.palette.bg.hex };
+  const declared = design.chart?.series?.map((c) => c.hex);
+  const key = JSON.stringify([palette, declared, n]);
+  let ramp = chartRamps.get(key);
+  if (!ramp) {
+    ramp = chartSeries({ palette, tokens: declared?.length ? { chart: { series: declared } } : {} }, n).map((c) => c.replace(/^#/, "").toUpperCase());
+    if (chartRamps.size > 200) chartRamps.clear();
+    chartRamps.set(key, ramp);
+  }
+  return [...ramp] as [string, ...string[]];
+}
+
 // Primary semantic carrier for any block in a region. Every kind maps to
 // a native editable element; this is the no-silent-loss guarantee.
 function renderBlockPrimary(
@@ -359,6 +378,7 @@ function renderBlockPrimary(
           chartKind: chartKindFor(block),
           categories: [...(block.categories ?? [])],
           series: (block.series ?? []).map((s) => ({ name: s.name, values: [...s.values] })),
+          colors: chartColors(design, kind === "pie" || kind === "doughnut" ? block.categories?.length ?? 1 : series.length),
           labels,
         },
       };
@@ -581,18 +601,24 @@ function caveatEl(
   );
 }
 
+const TITLE_MIN_H = 0.55;
+const TITLE_MAX_H = 1.6;
+
 function titleBox(ctx: MechanismCtx, rs: { role: string; size: number }, z: number): { el: SceneElement; below: number } {
   const { slide, design, box } = ctx;
   // The heading narrows for the crest reservation with a positive
   // minimum; the fitter measures this narrower box, never the full
   // width. Crest-side geometry, not a redesign.
   const w = Math.max(1.0, box.w - ctx.topRightReserve);
-  const h = 1.0;
+  const paras = [{ runs: [{ text: slide.title ?? "", role: rs.role, size: rs.size, bold: true, color: ink(design) }], align: "left" as const }];
+  // As tall as its lines: a one-line title leaves the rest of the band to
+  // the slide, and a long one gets its third line before the fitter shrinks.
+  const h = Math.min(TITLE_MAX_H, Math.max(TITLE_MIN_H, nominalContentHeight(design, paras as RoleParagraph[], w) + 0.06));
   const el = textEl(
     `${slide.id}:title:heading`,
     undefined,
     { x: box.x, y: box.y, w, h },
-    [{ runs: [{ text: slide.title ?? "", role: rs.role, size: rs.size, bold: true, color: ink(design) }], align: "left" as const }],
+    paras,
     z,
     { design, slideId: slide.id, sink: ctx.sink },
   );
@@ -600,31 +626,32 @@ function titleBox(ctx: MechanismCtx, rs: { role: string; size: number }, z: numb
 }
 
 const isContext = (b: ContentBlock): boolean => b.kind === "callout" && b.emphasis === "context";
-const CONTEXT_LINE = 0.32;
-
-// Context callouts frame the slide rather than carry it: one muted line
-// each, directly under the title, ahead of whatever the family draws.
-// A context line longer than the slide is wide takes two lines rather
-// than shrinking below the caption floor; longer still, the fitter says so.
-const CONTEXT_TWO_LINES = 0.56;
+// Context callouts frame the slide rather than carry it, directly under the
+// title and ahead of whatever the family draws. An unlabelled one is the
+// slide's subtitle: a sentence, in the body face a step above the body and
+// muted. A labelled one (the section, a note) is a caption line.
+const SUBTITLE_MIN = 13, SUBTITLE_MAX = 16;
+const CONTEXT_LINES = 3;
 
 function contextParas(design: DesignSystem, block: ContentBlock): RoleParagraph[] {
+  const color = design.palette.inkMuted.hex;
+  if (!block.label) {
+    const size = Math.min(SUBTITLE_MAX, Math.max(SUBTITLE_MIN, roleSize(design, "body", 13) * 1.08));
+    return [{ runs: [{ text: block.text ?? "", role: "body", size, color }], align: "left" as const }] as RoleParagraph[];
+  }
   return [{ runs: [
-    ...(block.label ? [{ text: `${block.label} · `, role: "caption", bold: true, color: design.palette.inkMuted.hex }] : []),
-    { text: block.text ?? "", role: "caption", color: design.palette.inkMuted.hex },
+    { text: `${block.label} \u00b7 `, role: "caption", bold: true, color },
+    { text: block.text ?? "", role: "caption", color },
   ], align: "left" as const }] as RoleParagraph[];
 }
 
-// The height each context line needs under the title: one line, or two
-// when its text runs past the content width.
-export function contextHeights(design: DesignSystem, blocks: ContentBlock[], width: number, slideId = "context"): number[] {
-  // Asked of the fitter itself, so the choice of one line or two can never
-  // disagree with what fitting that line then does.
+// The height each context line needs under the title: its own lines, up to
+// three; longer still, the fitter says so.
+export function contextHeights(design: DesignSystem, blocks: ContentBlock[], width: number): number[] {
   return blocks.map((block) => {
-    const probe: FitDiagnostic[] = [];
-    textEl("probe:context", block.id, { x: 0, y: 0, w: width, h: CONTEXT_LINE }, contextParas(design, block) as never, 0,
-      { design, slideId, sink: probe, policy: "one-line" });
-    return probe.length > 0 ? CONTEXT_TWO_LINES : CONTEXT_LINE;
+    const paras = contextParas(design, block);
+    const one = nominalContentHeight(design, [{ ...paras[0], runs: paras[0].runs.map((r) => ({ ...r, text: "x" })) }], width);
+    return Math.min(one * CONTEXT_LINES, Math.max(one, nominalContentHeight(design, paras, width))) + 0.06;
   });
 }
 
@@ -632,20 +659,23 @@ function contextLines(ctx: MechanismCtx, blocks: ContentBlock[], top: number, ta
   const heights = contextHeights(ctx.design, blocks, ctx.box.w);
   let y = top;
   return blocks.map((block, i) => {
-    const h = heights[i];
     const el = textEl(`${ctx.slide.id}:${block.id}:context`, block.id,
-      { x: ctx.box.x, y, w: ctx.box.w, h },
+      { x: ctx.box.x, y, w: ctx.box.w, h: heights[i] },
       contextParas(ctx.design, block) as never,
-      takeZ(), { ...fitOf(ctx), policy: h > CONTEXT_LINE ? "wrap" : "one-line" });
-    y += h;
+      takeZ(), fitOf(ctx));
+    y += heights[i];
     return el;
   });
 }
 
+// Decks converted before 2026-12-22 stored their subtitle with the label
+// "Context", which the slide then printed.
+const unlabelled = (block: ContentBlock): ContentBlock =>
+  isContext(block) && block.label === "Context" ? { ...block, label: undefined } : block;
+
 function headlineSize(ctx: MechanismCtx): { role: string; size: number } {
   const density = ctx.comp.densityClass;
   if (density === "sparse") return { role: "display", size: ctx.design.roles.display?.size ?? 40 };
-  if (density === "dense") return { role: "subhead", size: ctx.design.roles.subhead?.size ?? 15 };
   return { role: "heading", size: roleSize(ctx.design, "heading", 30) };
 }
 
@@ -748,11 +778,11 @@ function proseListScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] 
   return els;
 }
 
-// A muted caption line on an axis or lane: one line, never wrapped.
-function axisText(ctx: MechanismCtx, id: string, box: Box, text: string, align: "left" | "center" | "right", takeZ: () => number): SceneElement {
+// A muted caption on an axis or lane: one line, or in a narrow gutter two.
+function axisText(ctx: MechanismCtx, id: string, box: Box, text: string, align: "left" | "center" | "right", takeZ: () => number, policy: FitPolicy = "one-line"): SceneElement {
   return { ...textEl(id, undefined, box,
     [{ runs: [{ text, role: "caption", color: ctx.design.palette.inkMuted.hex }], align }],
-    takeZ(), { ...fitOf(ctx), policy: "one-line" }), valign: "middle" as const };
+    takeZ(), { ...fitOf(ctx), policy }), valign: "middle" as const };
 }
 
 // Four blocks as a 2x2 between two axes, first block top-left, then
@@ -781,9 +811,9 @@ function quadrantGrid(ctx: MechanismCtx, top: number, bottom: number, takeZ: () 
   }
   if (axes.y) {
     const col = { x: box.x, w: gutter - 0.15 };
-    if (axes.y.high) els.push(axisText(ctx, `${slide.id}:axis-y:high`, { ...col, y: top, h: 0.3 }, axes.y.high, "right", takeZ));
-    if (axes.y.label) els.push(axisText(ctx, `${slide.id}:axis-y:label`, { ...col, y: cy - 0.15, h: 0.3 }, axes.y.label, "right", takeZ));
-    if (axes.y.low) els.push(axisText(ctx, `${slide.id}:axis-y:low`, { ...col, y: top + gh - 0.3, h: 0.3 }, axes.y.low, "right", takeZ));
+    if (axes.y.high) els.push(axisText(ctx, `${slide.id}:axis-y:high`, { ...col, y: top, h: 0.5 }, axes.y.high, "right", takeZ, "wrap"));
+    if (axes.y.label) els.push(axisText(ctx, `${slide.id}:axis-y:label`, { ...col, y: cy - 0.25, h: 0.5 }, axes.y.label, "right", takeZ, "wrap"));
+    if (axes.y.low) els.push(axisText(ctx, `${slide.id}:axis-y:low`, { ...col, y: top + gh - 0.5, h: 0.5 }, axes.y.low, "right", takeZ, "wrap"));
   }
   return els;
 }
@@ -1667,8 +1697,8 @@ function graphHierarchy(ctx: MechanismCtx, top: number, bottom: number, takeZ: (
   const labelled = links.filter((l) => l.label);
   const chipGapX = !vertical && labelled.length ? Math.max(...labelled.map((l) => Math.min(1.8, measure(l.label!, chipStyle) + 0.25))) + 0.1 : 0;
   const chipGapY = vertical && labelled.length ? 0.4 : 0;
-  const nodeW = Math.min(2.4, Math.max(1.2, layerSpaceX - 0.35 - chipGapX));
-  const nodeH = Math.max(0.6, Math.min(1.2, layerSpaceY - 0.25 - chipGapY));
+  const nodeW = Math.min(2.7, Math.max(1.2, layerSpaceX - 0.3 - chipGapX));
+  const nodeH = Math.max(0.6, Math.min(1.6, layerSpaceY - 0.25 - chipGapY));
   const centres = new Map<string, { x: number; y: number }>();
   // Along-the-layer positions: the first layer spreads evenly; every later
   // node sits at the mean of its sources, so a child lands under its parent,
@@ -1900,14 +1930,15 @@ function mediaLedScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     block.caption ?? (comp.variantKey === "media-led/evidence" ? block.alt : undefined);
   const placeImage = (block: ContentBlock, region: { x: number; y: number; w: number; h: number }) => {
     const caption = captionOf(block);
-    const lines = caption ? caption.split("\n").length : 0;
-    const textH = captionH * lines;
+    const captionParas = (caption ?? "").split("\n").map((line) => ({ runs: [{ text: line, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const }));
+    // A caption takes the lines it needs, up to a quarter of its picture.
+    const textH = caption ? Math.max(captionH * captionParas.length, Math.min(region.h * 0.25, nominalContentHeight(design, captionParas as RoleParagraph[], region.w) + 0.06)) : 0;
     const imageH = caption ? Math.max(0.3, region.h - textH - 0.05) : region.h;
     placePrimary(ctx, els, block, { x: region.x, y: region.y, w: region.w, h: imageH }, takeZ);
     if (caption) {
       els.push(textEl(`${slide.id}:${block.id}:caption`, block.id,
         { x: region.x, y: region.y + imageH + 0.05, w: region.w, h: textH },
-        caption.split("\n").map((line) => ({ runs: [{ text: line, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const })),
+        captionParas,
         takeZ(), fitOf(ctx)));
     }
   };
@@ -2011,6 +2042,31 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   return els;
 }
 
+// Body sizes a slide may be set in, largest first, in points. A theme's own
+// body size is the smallest it reads well at; a slide with room to spare is
+// set larger, as a person would, rather than leaving its lower half empty.
+const ROOMY_BODY = [18, 16.5, 15, 14];
+// Below the theme's size there is one step, for a slide that would otherwise
+// overflow or lose text to the notes; never under this.
+const COMPACT = 0.86, COMPACT_MIN = 10;
+
+function scaledDesign(design: DesignSystem, body: number, title = 1): DesignSystem {
+  const base = roleSize(design, "body", 13), k = body / base;
+  const roles = { ...design.roles };
+  const set = (role: string, size: number) => { if (roles[role]) roles[role] = { ...roles[role], size: Math.round(size * 10) / 10 }; };
+  set("body", body);
+  // Lane names and band labels keep their step above the body.
+  set("subhead", roleSize(design, "subhead", 15) * Math.max(1, k));
+  set("heading", roleSize(design, "heading", 30) * title);
+  return { ...design, roles };
+}
+
+/**
+ * One slide, set in the largest body size at which all of it fits: every
+ * text at its full size and nothing moved to the notes. One size serves the
+ * whole slide, so cards in a row never disagree. When no size seats it all,
+ * the theme's own size is used and the misfits are reported.
+ */
 export function compilePlannedSlide(
   slide: SlideIntent,
   comp: SlideCompositionPlan,
@@ -2019,6 +2075,48 @@ export function compilePlannedSlide(
   chrome: SlideChromePlan | null = null,
   backgrounds: SlideBackgrounds | null = null,
 ): SlideScene {
+  const base = roleSize(design, "body", 13);
+  const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
+  const steps = [
+    ...ROOMY_BODY.filter((size) => size > base + 0.25).map((size) => ({ size, title: 1 })),
+    { size: base, title: 1 },
+    { size: base, title: 0.8 },
+    ...(compact < base ? [{ size: compact, title: 0.8 }] : []),
+  ];
+  let fallback: { scene: SlideScene; diagnostics: FitDiagnostic[]; lost: number } | null = null;
+  for (const step of steps) {
+    const diagnostics: FitDiagnostic[] = [], folded: string[] = [];
+    const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded);
+    // A fallback to a table is a choice of form, not a misfit of size.
+    const misfits = diagnostics.filter((d) => d.kind !== "chart-fallback-table");
+    if (!misfits.length && !folded.length && (step.size <= base || setAt(scene, step.size))) {
+      sink.push(...diagnostics);
+      return scene;
+    }
+    // Losing text to the notes is worse than a line past its box.
+    const lost = folded.length * 100 + misfits.length;
+    if (step.size <= base && (!fallback || lost < fallback.lost)) fallback = { scene, diagnostics, lost };
+  }
+  sink.push(...fallback!.diagnostics);
+  return fallback!.scene;
+}
+
+// Whether every body text is drawn at `size`: a larger setting that only
+// fits by shrinking some boxes would mix sizes on one slide.
+function setAt(scene: SlideScene, size: number): boolean {
+  return scene.elements.every((el) => el.id.endsWith(":context") || (el.paragraphs ?? []).every((p) => (p.runs ?? []).every((r) => r.role !== "body" || (r.size ?? size) >= size - 0.05)));
+}
+
+function drawPlannedSlide(
+  slide: SlideIntent,
+  comp: SlideCompositionPlan,
+  design: DesignSystem,
+  sink: FitDiagnostic[],
+  chrome: SlideChromePlan | null,
+  backgrounds: SlideBackgrounds | null,
+  folded: string[],
+): SlideScene {
+  slide = { ...slide, blocks: slide.blocks.map(unlabelled) as SlideIntent["blocks"] };
   const grounded = designForSurface(design, comp, backgrounds);
   const box = contentBox(grounded);
   const context = comp.family === "divider" ? [] : slide.blocks.filter(isContext);
@@ -2028,7 +2126,7 @@ export function compilePlannedSlide(
     slide: framed ? { ...slide, blocks: carriers as SlideIntent["blocks"] } : slide,
     comp, design: grounded, box, sink, topRightReserve: chrome?.topRightReserve ?? 0,
     ...(framed ? { contextH: contextHeights(grounded, context, box.w).reduce((n, h) => n + h, 0) } : {}),
-    folded: [],
+    folded,
   };
   let z = 0;
   const takeZ = (): number => (z += 10);
@@ -2050,7 +2148,7 @@ export function compilePlannedSlide(
   }
   if (framed) {
     const title = elements.find((e) => e.id === `${slide.id}:title:heading`);
-    elements.push(...contextLines(ctx, context, title ? title.y + title.h + 0.1 : box.y, takeZ));
+    elements.push(...contextLines(ctx, context, title ? title.y + title.h + 0.06 : box.y, takeZ));
   }
   void takeZ;
   if (chrome) {

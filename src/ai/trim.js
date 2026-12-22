@@ -123,6 +123,44 @@ export function cutToWords(text, max) {
   return `${words.replace(/[\s.,;:\u2014\u2013-]+$/, "")}\u2026`;
 }
 
+// A slide just written, with every field over its schema cap brought under
+// it: whole sentences where there are any, else whole words marked as cut,
+// which the field-length pass then has rewritten. A model with no grammar to
+// hold it runs over by a clause, and the slide is worth more than the clause.
+export async function cutToCaps(slide) {
+  const schema = await deckSchema();
+  const { strings } = await metaFor(slide.type);
+  const out = structuredClone(slide);
+  const cuts = [];
+  for (const path of strings) {
+    const cap = capOf(schema, slide.type, path);
+    if (!cap) continue;
+    for (const w of walkStrings(out, path)) {
+      if (w.value.length <= cap) continue;
+      const whole = shortenTo(w.value, cap);
+      const next = whole && whole.length <= cap ? whole : cutToWords(w.value, cap);
+      w.set(next);
+      cuts.push({ path: w.at, before: w.value, after: next });
+    }
+  }
+  return { slide: out, cuts };
+}
+
+export function capOf(schema, type, path) {
+  const rule = schema.definitions.slide.allOf?.find((r) => r.if?.properties?.type?.const === type);
+  const deref = (n) => (n?.$ref ? resolveRef(n.$ref, schema) : n);
+  for (const properties of [rule?.then?.properties, schema.definitions.slide.properties]) {
+    let node = { properties: properties ?? {} };
+    for (const seg of path.split(".")) {
+      node = deref(deref(node)?.properties?.[seg.replace("[]", "")]);
+      if (seg.endsWith("[]")) node = deref(node?.items);
+    }
+    if (node?.type === "array") node = deref(node.items);
+    if (node?.type === "string") return node.maxLength ?? null;
+  }
+  return null;
+}
+
 // The list a field sits in, innermost first: "phases[0].items[2].body" is
 // in phases[0].items, then phases.
 function listsAround(at) {

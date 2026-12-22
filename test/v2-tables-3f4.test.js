@@ -58,16 +58,16 @@ describe("v2-3f-4 table layout contract", () => {
 
   it("a dense table keeps the full region with even rows", async () => {
     const design = await warmDesign();
-    const rows = Array.from({ length: 14 }, (_, i) => [`Row ${i + 1} with enough words to be a real line`, `v${i + 1}`]);
+    const rows = Array.from({ length: 24 }, (_, i) => [`Row ${i + 1} with enough words to be a real line`, `v${i + 1}`]);
     const { scenes } = compileDeckDetailed(tableDeck(rows, false), design);
     const el = tableOf(scenes[0]);
-    // Region for a lone table block on warm-humanist: title ends 1.62,
-    // below at 1.77; box bottom is 7.5 - 0.55 (margin) - 0.62 = 6.33;
-    // dataTableScene holds a 0.1 inter-block gap, so h = 4.46.
-    assert.ok(Math.abs(el.y - 1.77) < 1e-9, `dense table keeps region origin, y=${el.y}`);
+    // From a step under the title to 6.23: the box bottom is 7.5 - 0.55
+    // (margin) - 0.62 = 6.33, less dataTableScene's 0.1 inter-block gap.
+    const title = scenes[0].elements.find((e) => e.id === "s1:title:heading");
+    assert.ok(Math.abs(el.y - (title.y + title.h + 0.15)) < 1e-9, `dense table keeps region origin, y=${el.y}`);
     assert.ok(Math.abs(el.y + el.h - 6.23) < 1e-9, `dense table keeps region bottom, bottom=${el.y + el.h}`);
     const hs = el.table.layout.rowHeights;
-    assert.equal(hs.length, 14);
+    assert.equal(hs.length, 24);
     const spread = Math.max(...hs) - Math.min(...hs);
     assert.ok(spread < 1e-6, `even split, spread=${spread}`);
     assert.deepEqual(checkSceneGeometry(scenes[0]), []);
@@ -82,7 +82,7 @@ describe("v2-3f-4 table layout contract", () => {
     assert.ok(layout.headerFill, "header has a fill");
     assert.equal(layout.headerSize, layout.bodySize, "same size, bold + fill carry the distinction");
     assert.equal(layout.fontFamily, design.roles.body.family);
-    assert.equal(layout.bodySize, design.roles.body.size);
+    assert.equal(layout.bodySize, 18, "a small table is set at the largest size");
     assert.equal(layout.bodyColor, design.palette.ink.hex);
     assert.equal(layout.gridColor, design.palette.rule.hex);
     assert.equal(layout.padding, 0.05);
@@ -174,7 +174,7 @@ describe("v2-3f-4 native projections", () => {
     assert.equal(heights.length, 3, "three native rows");
     const expected = el.table.layout.rowHeights.map((h) => Math.round(h * 914400));
     heights.forEach((h, i) => assert.ok(Math.abs(h - expected[i]) <= 1, `row ${i} height matches Layer C (${h} vs ${expected[i]})`));
-    assert.match(tbl, /<a:rPr lang="en-US" sz="1300" b="1"/, "header run is bold at body size");
+    assert.match(tbl, new RegExp(`<a:rPr lang="en-US" sz="${el.table.layout.bodySize * 100}" b="1"`), "header run is bold at body size");
     assert.match(tbl, /typeface="Inter"/, "contract family projects");
   });
 
@@ -274,13 +274,13 @@ describe("v2-3f-4 invariants", () => {
     assert.ok(first);
   });
 
-  it("non-table slide geometry stays unchanged", async () => {
+  it("a slide with no table keeps its prose centred", async () => {
     const design = await warmDesign();
     const { scenes } = compileDeckDetailed(sampleDeckIntent(), design);
     const s2 = scenes.find((s) => s.id === "s2");
     const list = s2.elements.find((e) => e.semanticRef === "s2b1");
-    // 3F-3 centered values (see regenerated 3E-1 baseline): this slice
-    // must not move text geometry at all.
-    assert.ok(Math.abs(list.y - 3.29) < 0.01 && Math.abs(list.h - 1.37) < 0.01, "prose geometry untouched by table work");
+    const title = s2.elements.find((e) => e.id === "s2:title:heading");
+    const top = title.y + title.h + 0.15;
+    assert.ok(Math.abs((list.y - top) - (6.18 - list.y - list.h)) < 0.05, "prose stays centred in its region");
   });
 });

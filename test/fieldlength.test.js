@@ -219,7 +219,7 @@ test("a table cell the editor cannot seat is rewritten, though no cap covers it"
     ["China", "Slight bow paired with a soft handshake", "Avoiding direct eye contact shows deference", "Accept the softer gaze; don't read it as evasion"],
     ["India", "Namaste with palms together, or a light handshake", "A head wobble can mean yes, no, or maybe", "Watch the context and confirm verbally"],
     ["West Africa", "Handshake that lingers, sometimes ending in a snap", "Greetings include real inquiry about family", "Give the greeting time; ask about their well-being"],
-  ];
+  ].map(([region, ...cells]) => [region, ...cells.map((c) => `${c}, and wait to see what they do before you follow with anything of your own`)]);
   const deck = {
     title: "First impressions", theme: "warm-humanist", sections: ["Culture & Networking"],
     slides: [{
