@@ -272,8 +272,8 @@ rise (roadmap F5, ten numbered steps).
   `out/openrouter/run.sh <checkout> <decks dir> generate <slug>`: its config
   puts every role on Nemotron 3.5 Lightning, thinking off, with the local
   pipeline's budgets. GLM and Gemma were refused as busy.
-- **Next, in the owner's short list:** R1, starting with charts of invented
-  numbers (roadmap, "Content faults"), then the Assistant, report, script
+- **Next, in the owner's short list:** R1, starting with the content
+  faults listed in the roadmap (invented figures in text first), then the Assistant, report, script
   and exports on a real model; then the signed-in screens (F5/F6),
   workspace first. My themes (F6b) is a new entry.
 - Scratch for this task lives in `out/r1/` (`stretched2.yaml`, a deck

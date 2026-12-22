@@ -5,6 +5,7 @@ import { imageSeat } from "./images.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
+import { chartRefusal } from "./chartfacts.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
 
@@ -629,7 +630,8 @@ export async function generateDeck({
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
         const v = await validateDeck(a.deck);
-        return { a, ok: v.ok, errors: v.errors ?? [] };
+        const invented = chartRefusal(a.deck.slides[before], research);
+        return { a, ok: v.ok && !invented, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       res = await attempt();
       if (!res.ok) res = await attempt(res.errors);
@@ -683,7 +685,7 @@ export async function generateDeck({
       const candidate = structuredClone(deck);
       candidate.slides[ph.index] = rep;
       if (spec.section != null) candidate.slides[ph.index].section = spec.section;
-      if ((await validateDeck(candidate)).ok) {
+      if ((await validateDeck(candidate)).ok && !chartRefusal(rep, research)) {
         deck = candidate;
         recovered.push(ph.index);
       }
