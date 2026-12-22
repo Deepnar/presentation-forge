@@ -26,7 +26,7 @@ export function setByokBudget(userId, value) {
   if (!userId) throw new Error("log in to change the BYOK safety budget");
   const n = positiveInt(value);
   if (n == null || n < MIN_BYOK_DAILY_TOKENS || n > MAX_BYOK_DAILY_TOKENS) {
-    throw new Error(`dailyTokens must be between ${MIN_BYOK_DAILY_TOKENS.toLocaleString()} and ${MAX_BYOK_DAILY_TOKENS.toLocaleString()}`);
+    throw new Error(`dailyTokens must be between ${MIN_BYOK_DAILY_TOKENS.toLocaleString("en-US")} and ${MAX_BYOK_DAILY_TOKENS.toLocaleString("en-US")}`);
   }
   getDb().prepare(`
     INSERT INTO user_prefs (user_id, byok_daily_tokens, updated_at) VALUES (?,?,?)
@@ -69,8 +69,8 @@ export function byokUsage(userId, { now = Date.now() } = {}) {
 export class ByokBudgetError extends Error {
   constructor({ used, limit, requested }) {
     super(
-      `BYOK safety budget reached: ${used.toLocaleString()} of ${limit.toLocaleString()} tokens ` +
-      `reserved in the last 24 hours; this provider call may use up to ${requested.toLocaleString()}. ` +
+      `BYOK safety budget reached: ${used.toLocaleString("en-US")} of ${limit.toLocaleString("en-US")} tokens ` +
+      `reserved in the last 24 hours; this provider call may use up to ${requested.toLocaleString("en-US")}. ` +
       "Raise your limit under Settings → Cloud only after checking your provider's billing cap.",
     );
     this.name = "ByokBudgetError";
