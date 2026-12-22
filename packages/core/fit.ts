@@ -1,7 +1,8 @@
 // @forge/core — text measurement and shrink-only fitting. Canonical
 // implementation; src/fit.js is a compatibility facade preserving the
-// legacy process-global floor-event API. Pure: no imports, no globals —
+// legacy process-global floor-event API. Pure: no IO, no globals —
 // diagnostics go to an explicit caller-supplied sink.
+import { ADVANCES, ADVANCE_GLYPHS } from "./advances.generated.ts";
 
 const ADVANCE = {
   serif: 0.495,
@@ -169,11 +170,40 @@ export function wordFragments(word: string): string[] {
   return String(word ?? "").split(/(?<=-)/).filter(Boolean);
 }
 
+const GLYPH_AT = new Map([...ADVANCE_GLYPHS].map((ch, i) => [ch, i]));
+// Renderers differ by a hair in rounding and none is asked twice, so a line
+// planned to the last pixel would break in one of them.
+const ADVANCE_SLACK = 1.01;
+
+// The face a renderer picks for a weight the family does not ship (the CSS
+// rule): heavier first above 500, lighter first below 400.
+function faceOf(faces: Record<number, number[]>, weight: number): number[] {
+  const have = Object.keys(faces).map(Number).sort((a, b) => a - b);
+  const heavier = have.filter((w) => w >= weight), lighter = have.filter((w) => w <= weight).reverse();
+  const pick = weight > 500 ? heavier[0] ?? lighter[0]
+    : weight >= 400 ? heavier.find((w) => w <= 500) ?? lighter[0] ?? heavier[0]
+    : lighter[0] ?? heavier[0];
+  return faces[pick];
+}
+
 export function measure(
   text: string,
   { family, size, weight, tracking = 0, transform }: FitStyle = { size: 12 },
 ): number {
   const em = size / 72;
+  const faces = ADVANCES[family ?? ""];
+  if (faces) {
+    const face = faceOf(faces, weight ?? 400);
+    const drawn = transform === "upper" ? String(text).toUpperCase() : String(text);
+    let sum = 0, glyphs = 0;
+    for (const ch of drawn) {
+      glyphs++;
+      // A glyph the font lacks comes from a fallback face, about as wide as
+      // a figure; an emoji about a full em.
+      sum += face[GLYPH_AT.get(ch) ?? -1] || (ch.codePointAt(0)! > 0x2fff ? 1000 : 600);
+    }
+    return (sum / 1000) * em * ADVANCE_SLACK + (glyphs * tracking) / 72;
+  }
   const base = FAMILY_ADVANCE[family ?? ""] ?? ADVANCE[classOf(family) as keyof typeof ADVANCE] * (WIDE_SANS.has(family ?? "") ? 1.08 : 1);
   const adv = base * weightFactor(weight) * (transform === "upper" ? UPPER_FACTOR : 1);
   const track = tracking / 72;

@@ -5,14 +5,24 @@ import {
   resetFloorEvents, drainFloorEvents,
 } from "../src/fit.js";
 
-test("wide geometric sans are measured wider than plain sans", () => {
-  // Inter itself is a wide geometric sans (the most common body family), so it
-  // must be in the wide set rather than the narrow baseline it used to be.
-  const plain = measure("Ray Tracing", { family: "Source Sans 3", size: 15 });
-  for (const fam of ["Inter", "Manrope", "Poppins", "Outfit", "Space Grotesk", "DM Sans", "IBM Plex Sans"]) {
-    const wide = measure("Ray Tracing", { family: fam, size: 15 });
-    assert.ok(wide > plain, `${fam} should estimate wider than plain sans`);
+test("text is measured with its font's own glyph widths", () => {
+  // Widths drawn by librsvg at 42pt, in inches. A plan may be a little wide,
+  // never narrow: a line planned too narrow runs out of its box.
+  for (const [family, weight, text, drawn] of [
+    ["Playfair Display", 700, "PERFORMANCE EVIDENCE: WHO WINS AT SCALE", 13.81],
+    ["Playfair Display", 700, "Performance Evidence: who wins at scale", 10.93],
+    ["Inter", 700, "Performance Evidence: who wins at scale", 11.81],
+    ["Space Grotesk", 700, "PERFORMANCE EVIDENCE: WHO WINS AT SCALE", 12.70],
+    ["IBM Plex Mono", 400, "Performance Evidence: who wins at scale", 13.56],
+  ]) {
+    const planned = measure(text, { family, weight, size: 42 });
+    assert.ok(planned >= drawn && planned <= drawn * 1.04, `${family} "${text.slice(0, 11)}": planned ${planned.toFixed(2)}, drawn ${drawn}`);
   }
+});
+
+test("a family with no width table falls back to its class average", () => {
+  const plain = measure("Ray Tracing", { family: "Some Unknown Sans", size: 15 });
+  assert.ok(plain > 0.8 && plain < 1.6, String(plain));
 });
 
 test("mono and condensed families are bounded sanely", () => {
