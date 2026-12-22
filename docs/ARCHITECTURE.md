@@ -886,7 +886,9 @@ resume / finalize instead of a silent fresh run. The CLI mirrors the split:
 the deterministic trim. It renders to find slides the fitter flags below their
 floor, walks each flagged slide's string fields against their per-field schema
 caps (`fieldInventory`), and sends one scoped model call per slide: rewrite the
-flagged fields as complete sentences within their caps — no ellipsis. Only what
+flagged fields as complete sentences within their caps — no ellipsis. The texts are
+sent and returned by number, and each is accepted or refused on its own, so a
+slip in one does not lose the rest. Only what
 it cannot fix reaches the trim, and `shortenString` (`src/ai/trim.js`) now cuts
 at sentence boundaries only: with no sentence end reachable it returns null and
 the floor flag reports the slide rather than ship a mid-sentence "…". The two
@@ -1090,6 +1092,12 @@ writes arXiv IDs and DOIs into sources.json with `kind: "paper"`, and pulls the
 top papers' full text (arXiv HTML) into the notes. Jina Reader
 (`https://r.jina.ai/<url>`) is the second extraction path for JS-heavy pages,
 gated behind `RESEARCH_JINA=1` so the local-first default is untouched.
+
+**Results are judged before pages are read.** `rankResults` orders some 30
+search hits by how far each speaks of the topic, a page needs at least two of
+the topic's own words, and `shareOfNotes` divides the notes budget so one long
+page cannot fill it. Without this the deck is written from whichever page is
+longest.
 
 **A source has to be about the topic, and nothing used to check.** `absorb`
 filtered on fetch success, URL dedupe and a per-host cap, so a real run for a
@@ -1929,6 +1937,10 @@ with report/research/script access and explicit editor handoff unchanged. Search
 combines local metadata matches with the existing authorized generated-content
 search, alongside type filters. Independent read/error/retry states, request
 cancellation and the C1 session fence protect partial results and account changes.
+A generated deck with a saved presentation is listed once, as the presentation
+(`madeInto`, matched on the project's `sourceDeck`); the original shows under
+the "generated" filter and opens from the presentation's menu. A list being
+read again keeps showing what it showed, and returning to the tab re-reads it.
 The sidebar has one Projects destination. Copy-scoped confirmations retain errors
 inside the modal and contain focus during pending deletion. Details and current
 validation/review status are in the frontend record.
@@ -1980,6 +1992,15 @@ and thin authenticated cover route preserve both stores' ownership and revision
 contracts without adding document fields or persistent thumbnails. Near-visible
 requests and memory caching are bounded and canceled on view/account departure.
 See frontend architecture§9 and V2-7C-1-EVAL.md for exact behavior/evidence.
+
+### Starting from the workspace
+
+`StartPresentation.jsx` puts every way to begin in view: a topic, a document
+(the only source, refused by `requireSource` when almost no text can be read),
+a PowerPoint, a layout from real previews, or a blank slide. A topic or
+document goes to the chat already sent, so its briefing is the next thing
+seen. `ProjectTile.jsx` is a slide with one `ActionMenu.jsx`: a native popover
+menu with arrow keys, whose focus returns to its button.
 
 ## The project as the workspace (finish line, F1–F8)
 

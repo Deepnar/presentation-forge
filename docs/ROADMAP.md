@@ -223,6 +223,15 @@ session; model runs go through the owner's OpenRouter key.
    with little text — the editor as a slide editor (icon toolbar with
    tooltips, no internal vocabulary), and the workspace, chat, settings and
    admin pages to the same standard, each checked by looking at it.
+   **The identity is reviewed and will be replaced, last** (owner,
+   2026-12-22): [`docs/design/identity-review.md`](design/identity-review.md)
+   says why Ember looks generated and proposes that the site wears the deck's
+   theme. Screens built before then stay plain.
+   **The workspace is rebuilt** (2026-12-22): every way to start is in view
+   (a topic, a document, a PowerPoint, a layout with real previews, blank);
+   projects are their first slide with one menu; a deck and the presentation
+   made from it are one project; sorting; phones have a way to the menu; and
+   a refresh inside a chat returns to it.
 7. **[ ] F6 — Create from the workspace.** "New presentation" offers prompt,
    upload-as-source and blank; the prompt path runs the briefing and generation
    and lands in the editor (F1). *Done when:* a new user never needs the chat
@@ -902,24 +911,30 @@ nodes and `freeform` refuse the deck.
   scale or values are not in the research notes is refused with the reason,
   tried once more, and otherwise written as bullets. Of the 20 charts in
   `decks/` it passes 17.
-- **[ ] The field-length rewrite fails on some slides** ("field-length rewrite
-  failed — leaving to the trim"), which leaves the text cut at a word with an
-  ellipsis: three feature cards and a call to action in the last run. The
-  writer now straightens a reply's shape (`slideshape.js`); the rewrite does
-  not yet, and does not tell the model why its first try was refused.
-- **[ ] Progress bars of invented percentages** (60, 60, 100 with targets the
-  same). `chartRefusal` covers `chart` only; `progress-bars`, `sparklines`,
-  `scorecard` and `metric-comparison` state numbers the same way. It may
-  also be a little strict: a chart of 250, 300 and 405 Wh/kg fell back to
-  bullets over the 405.
-- **[ ] A section named from a long headline** ends in an ellipsis ("Five
-  Concrete EV Benefits Powered by…").
+- **[x] The field-length rewrite fails on some slides** (fixed 2026-12-22):
+  it asked for a whole slide back and lost everything to a slip in its shape.
+  It now asks for the flagged texts by number and accepts each on its own.
+- **[x] Invented percentages** (same day): `figureRefusal` holds progress bars,
+  stats, KPIs, data cards, rankings, funnels, big numbers, comparisons and
+  sparklines to the notes, as charts were; one chart may not mix units.
+- **[x] A section named from a long headline** no longer ends in an ellipsis.
 - **Invented figures in text.** A card says 500 Wh/kg where the notes say
   over 400. The grounding pass reports such claims and changes nothing.
 - A matrix filled with its own axis names ("Low impact / low difficulty:
   monitor but not critical").
-- One carmaker still takes over the deck; a section title repeats; the
-  closing slide comes before the last section.
+- **[x] One carmaker took over the deck** (same day). The cause was the
+  research, not the writer: of seven pages kept, four were junk (a YouTube
+  help page, a cache tool, "What Is a Solid?", Wikipedia's "Manufacturing"),
+  so the carmaker's own page was the best source left. Search results are now
+  ranked by how far they speak of the topic before any page is read, "work",
+  "they" and "matter" no longer count as topic words, and long pages share the
+  notes. The same topic now keeps 16 to 24 relevant sources, and its deck
+  names five companies in under three minutes from topic to editor.
+- [ ] The outline can still skip what was asked: "how solid-state batteries
+  **work**" produced no slide on how they work, and 11 slides where 14 were
+  allowed. Check the outline against the brief's own questions.
+- [ ] A figure in the notes about something else still passes ("300 km" for
+  today's lithium-ion range). Match a figure with its unit and subject.
 
 **The footer, and what a public site still lacks.** "How it works"
 pointing at the landing is right: the landing is the explanation.
