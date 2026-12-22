@@ -66,6 +66,8 @@ providers:
     baseURL: https://openrouter.ai/api/v1
     apiKey: env:OPENROUTER_API_KEY
     label: OpenRouter
+    # Thinking is asked for, and turned off, with OpenRouter's own `reasoning`.
+    thinking_param: reasoning
     models:
       - nvidia/nemotron-3.5-lightning:free
       - nvidia/nemotron-3.5-super-vl:free
