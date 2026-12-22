@@ -114,6 +114,24 @@ export async function search(query, {
   };
 }
 
+const ABSTRACT_WORDS = 60;
+const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
+
+async function wikipedia(query, limit = 3) {
+  const params = new URLSearchParams({ action: "query", list: "search", srsearch: query, srlimit: String(limit), format: "json" });
+  const res = await withTimeout(`${WIKIPEDIA}?${params}`, { headers: { "User-Agent": "presentation-forge/1.0" } });
+  if (!res.ok) return [];
+  return ((await res.json()).query?.search ?? []).map((r) => ({
+    title: r.title,
+    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, "_"))}`,
+    host: "en.wikipedia.org",
+    snippet: String(r.snippet ?? "").replace(/<[^>]+>/g, ""),
+    engine: "wikipedia",
+    score: 0,
+    published: null,
+  }));
+}
+
 export async function fetchPage(url) {
   return gate.run(async () => {
     const base = { url, host: hostOf(url), ok: false, title: "", text: "", error: null };
@@ -195,10 +213,31 @@ async function jinaRead(originalUrl, finalUrl) {
 // `pick` orders (and may drop) the results before any page is read. It is
 // given many more than will be read: what an engine ranks tenth is often the
 // first one that is about the subject.
+//
+// The general engines refuse an address that asks often, and the one left can
+// answer "urban heat island" with football forums. When too little on the
+// subject comes back, the scholarly engines and Wikipedia are asked: they
+// neither throttle a deck's worth of queries nor guess.
 export async function researchQuery(query, { limit = 8, read = 5, pick = null, ...opts } = {}) {
   const found = await search(query, { limit: pick ? Math.max(limit, 30) : limit, ...opts });
-  if (pick) found.results = pick(found.results).slice(0, limit);
-  const pages = await Promise.all(found.results.slice(0, read).map((r) => fetchPage(r.url)));
+  if (pick) {
+    found.results = pick(found.results).slice(0, limit);
+    if (found.results.length < read) {
+      const [wiki, papers] = await Promise.all([
+        wikipedia(query).catch(() => []),
+        search(query, { limit: 30, perHost: 10, categories: "science" }).then((r) => r.results, () => []),
+      ]);
+      const have = new Set(found.results.map((r) => r.url));
+      found.results = [...found.results, ...pick([...wiki, ...papers]).filter((r) => !have.has(r.url))].slice(0, limit);
+    }
+  }
+  const pages = await Promise.all(found.results.slice(0, read).map(async (r) => {
+    const page = await fetchPage(r.url);
+    // A publisher's page is often closed to a reader like this one; the
+    // abstract the engine gave with it is the paper's own words.
+    if (page.ok || !pick || r.snippet.split(/\s+/).length < ABSTRACT_WORDS) return page;
+    return { url: r.url, host: r.host, ok: true, title: r.title, words: r.snippet.split(/\s+/).length, text: r.snippet, error: null };
+  }));
 
   return {
     query,

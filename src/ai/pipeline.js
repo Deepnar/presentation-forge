@@ -191,6 +191,10 @@ export async function resolveResearchSource({ researchSource, research, papers, 
   return { mode: research || papers || (sources?.length ?? 0) > 0 ? "web" : "none" };
 }
 
+export const NOTHING_FOUND =
+  "Research found nothing about this topic. Search engines sometimes refuse requests for a while: " +
+  "try again in a few minutes, add links or a file of your own, or choose \"No research\".";
+
 export async function writeResearch(dir, { text, sources, pages }) {
   const rdir = path.join(dir, "research");
   await mkdir(rdir, { recursive: true });
@@ -298,7 +302,7 @@ export async function createDeck({
         brief: brief.trim(), subtopics, papers,
         onProgress: (p) => onProgress?.({ status: "researching", ...p }),
       });
-      if (researched.text) {
+      if (researched.pages.length || researched.sources.length) {
         await writeResearch(dir, { text: researched.text, sources: researched.sources, pages: researched.pages });
         researchText = researched.text;
       }
@@ -309,6 +313,9 @@ export async function createDeck({
         researchText = r.text;
       }
     }
+    // Asked for research and finding none, a deck written anyway is the
+    // model's memory passed off as evidence. The person decides, not the run.
+    if (!researchText) throw new Error(NOTHING_FOUND);
   }
 
   onProgress?.({ status: "planning" });
