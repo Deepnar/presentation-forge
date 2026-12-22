@@ -98,7 +98,7 @@ export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}
       asks: {
         type: "array",
         minItems: 1,
-        maxItems: 3,
+        maxItems: 4,
         items: { type: "string", minLength: 3, maxLength: 140 },
         description: "One search query for each separate thing the TOPIC asks",
       },
@@ -137,7 +137,7 @@ export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}
     const usable = (list) => (Array.isArray(list) ? list : []).filter((q) => typeof q === "string" && q.trim().length >= 3);
     // What the topic asks comes before the angles on it: the page budget
     // runs out, and a half of the brief nobody searched for is never written.
-    const queries = [...usable(res.data?.asks), ...usable(res.data?.queries)];
+    const queries = [...usable(res.data?.asks), ...usable(res.data?.queries)].map((q) => aboutSubject(q, brief));
     const base = String(brief).split("\n")[0].trim().slice(0, 120);
     return [...new Set([base, ...queries])].slice(0, max);
   } catch {
@@ -185,7 +185,7 @@ export async function gapQueries(brief, notes, { chat, max = 3 } = {}) {
         { role: "user", content: `TOPIC\n${brief}\n\nNOTES EXCERPT\n${String(notes ?? "").slice(0, 3000)}` },
       ],
     });
-    return (res.data?.gaps ?? []).filter((q) => typeof q === "string" && q.trim().length >= 3).slice(0, max);
+    return (res.data?.gaps ?? []).filter((q) => typeof q === "string" && q.trim().length >= 3).slice(0, max).map((q) => aboutSubject(q, brief));
   } catch {
     return [];
   }
@@ -230,6 +230,8 @@ const TOPIC_STOP = new Set([
   "importance", "explained", "explain", "understanding", "introduction",
   "overview", "guide", "role", "impact", "future", "need", "needs", "make",
   "makes", "made", "good", "better", "best", "like", "just", "every", "some",
+  "first", "cause", "causes", "method", "methods", "result", "results",
+  "measured", "effect", "effects", "reduce", "reduces", "reducing",
 ]);
 
 // A topic word as a page may write it: "batteries" is also "battery", and
@@ -246,6 +248,27 @@ export function topicTerms(brief) {
     if (w.length >= 4 && !TOPIC_STOP.has(w)) out.add(w);
   }
   return [...out];
+}
+
+/**
+ * The words of the brief's subject: its first clause, before the colon or the
+ * second question. The rest says which side of it to cover. Judged on every
+ * word, "…and what an Indian city should do first" let Indian Motorcycle and
+ * the history of India into a talk about urban heat.
+ */
+export function subjectTerms(brief) {
+  const line = String(brief ?? "").trim().split("\n")[0];
+  const subject = topicTerms(line.split(/:\s+|[?;]\s+|,?\s+and\s+(?=(?:how|why|which|what|whether|where|when|who)\b)/i)[0]);
+  return subject.length >= 2 ? subject : topicTerms(brief);
+}
+
+// A query for one part of the brief, still about its subject: "Indian city
+// first steps" on its own finds India.
+function aboutSubject(query, brief) {
+  const terms = subjectTerms(brief);
+  if (terms.length < 2 || topicalHits(query, terms).distinct >= Math.max(1, Math.floor(terms.length / 2))) return query;
+  const missing = terms.filter((t) => !topicalHits(query, [t]).hits).slice(0, 4);
+  return `${query.trim()} ${missing.join(" ")}`.slice(0, 140);
 }
 
 export function topicalDensity(text, terms) {
@@ -376,7 +399,7 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
   const pages = [];
   const seenUrl = new Set();
 
-  const terms = topicTerms(brief);
+  const terms = subjectTerms(brief);
   const pick = (results) => rankResults(results, terms);
   const { absorb, backfill, offtopic } = hostDiversifier(pages, seenUrl, {
     maxPerHost: p.max_per_host,

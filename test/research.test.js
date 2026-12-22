@@ -37,7 +37,7 @@ test("expandQueries uses the model's angle queries, brief first", async () => {
 test("each thing the topic asks is searched before the angles on it", async () => {
   const chat = async () => ({ data: { asks: ["seismic bridge design principles", "bridges that survived major earthquakes"], queries: ["a query", "b query", "c query", "d query", "e query", "f query"] } });
   const out = await expandQueries("How bridges survive, and which worked", { chat, max: 5 });
-  assert.deepEqual(out, ["How bridges survive, and which worked", "seismic bridge design principles", "bridges that survived major earthquakes", "a query", "b query"]);
+  assert.deepEqual(out, ["How bridges survive, and which worked", "seismic bridge design principles", "bridges that survived major earthquakes", "a query bridges survive", "b query bridges survive"], "a query that never names the subject is given it");
 });
 
 test("expandQueries falls back to the brief alone when the model is unavailable", async () => {
@@ -99,4 +99,18 @@ test("researchSummary flags single-source domains", () => {
   const s = researchSummary(sources);
   assert.deepEqual(s.singleSourceDomains, ["b.example"]);
   assert.equal(s.distinctDomains, 2);
+});
+
+test("a page is judged by the brief's subject, not by the side of it being asked about", async () => {
+  const { subjectTerms, hostDiversifier } = await import("../src/ai/research.js");
+  const terms = subjectTerms("How cities can reduce the urban heat island effect: causes, and what an Indian city should do first");
+  assert.deepEqual(terms, ["cities", "urban", "heat", "island"]);
+  assert.deepEqual(subjectTerms("How bridges survive earthquakes, and which designs worked"), ["bridges", "survive", "earthquakes"]);
+  assert.deepEqual(subjectTerms("Heat: why it pools in a city"), ["heat", "pools", "city"], "a one-word subject is judged with the rest");
+  const pages = [];
+  hostDiversifier(pages, new Set(), { terms }).absorb([
+    { ok: true, url: "https://a.example", text: "Indian Motorcycle: the first American motorcycle company. Find an Indian dealer in your city." },
+    { ok: true, url: "https://b.example", text: "Ahmedabad's heat action plan cools the urban heat island, the first such plan for an Indian city." },
+  ]);
+  assert.deepEqual(pages.map((p) => p.url), ["https://b.example"]);
 });
