@@ -11,6 +11,7 @@ import { compileSceneDeck } from "../v2-compile.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { storePlates } from "./import-generated.js";
+import { storedSlide } from "./slide-layouts.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
@@ -24,12 +25,10 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
   if (doc.revision !== baseRevision) return { status: "stale", expected: doc.revision, actual: baseRevision };
   const { intent: stored } = await store.getProjectIntent({ owner, admin, id });
   if (!stored?.deck) throw refuse("no-intent", "This project was saved before projects kept their structure, so it can't be restyled. Open it again from its deck to add it.");
-  const byId = new Map(stored.deck.slides.map((slide, i) => [slide.id, { slide, chrome: stored.chrome?.slides?.[i] }]));
-  // Slides the Assistant added keep their intent beside the deck's.
-  // A rewritten slide's newer intent replaces the deck's for that id.
-  for (const [slideId, slide] of Object.entries(stored.added ?? {})) {
-    byId.set(slideId, { slide, chrome: byId.get(slideId)?.chrome ?? { surface: "content", suppressPresenter: false, presenterText: stored.chrome?.fallback } });
-  }
+  const byId = new Map(doc.scenes.flatMap((s) => {
+    const source = storedSlide(stored, s.id, s.contentVersion);
+    return source ? [[s.id, source]] : [];
+  }));
   const kept = doc.scenes.filter((s) => byId.has(s.id));
   if (!kept.length) throw refuse("no-intent", "None of this project's slides came from its deck, so there is nothing to restyle.");
   // A layout the person picked in the editor is part of the slide.
@@ -48,6 +47,7 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
     if (!fresh) return { ...prev, background: structuredClone(ground) };
     const out = carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []);
     if (prev.layoutChoice) out.layoutChoice = structuredClone(prev.layoutChoice);
+    if (prev.contentVersion) out.contentVersion = prev.contentVersion;
     return out;
   });
   for (const asset of await storePlates(scenes)) await store.putProjectAsset({ owner, admin, id, asset });

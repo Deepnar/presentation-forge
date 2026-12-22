@@ -108,3 +108,29 @@ test("a slide the Assistant added restyles with the rest", async () => {
   assert.notDeepEqual(after.background, added.background);
   assert.ok(JSON.stringify(after.elements).includes("Three"));
 });
+
+test("a rewrite counts only on the slide that took it: rejected or undone, a new theme keeps the older wording", async () => {
+  const { compileSlide } = await import("../src/projects/slide-compile.js");
+  const project = await imported(), at = 1, id = project.scenes[at].id;
+  const rewrite = (text) => compileSlide({ owner, id: project.id }, { slide: { title: "Points", blocks: [{ kind: "text", text }, { kind: "text", label: "Nothing said" }] }, index: at, total: 4, replaces: id });
+  const words = (doc) => JSON.stringify(doc.scenes[at].elements);
+  const theme = async (doc, name) => (await changeProjectTheme({ owner, id: project.id, theme: name, mode: "light", baseRevision: doc.revision })).doc;
+
+  await rewrite("Never approved");
+  let doc = await theme(project, "editorial-magazine");
+  assert.ok(words(doc).includes("Two point") && !words(doc).includes("Never approved"), "rejected: the original stays");
+
+  const taken = await rewrite("Approved wording");
+  assert.equal(JSON.stringify(taken).includes("Nothing said"), false, "a block with no words draws nothing");
+  doc = (await store.saveProject({ owner, id: project.id, baseRevision: doc.revision, title: doc.title, theme: doc.theme, origin: doc.origin, scenes: doc.scenes.map((s) => s.id === id ? taken : s) })).doc;
+  await rewrite("Rejected later");
+  doc = await theme(doc, "warm-humanist");
+  assert.ok(words(doc).includes("Approved wording") && !words(doc).includes("Rejected later"));
+  doc = await theme(doc, "editorial-magazine");
+  assert.ok(words(doc).includes("Approved wording"), "the mark survives a theme change");
+
+  doc = (await store.saveProject({ owner, id: project.id, baseRevision: doc.revision, title: doc.title, theme: doc.theme, origin: doc.origin, scenes: doc.scenes.map((s) => s.id === id ? project.scenes[at] : s) })).doc;
+  doc = await theme(doc, "warm-humanist");
+  assert.ok(words(doc).includes("Two point") && !words(doc).includes("Approved wording"), "undone: the original again");
+  assert.equal(await compileSlide({ owner, id: project.id }, { slide: { title: "Empty", blocks: [{ kind: "text" }] }, index: 1, total: 4, replaces: id }), null);
+});

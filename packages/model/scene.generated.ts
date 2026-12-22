@@ -30,6 +30,10 @@ export interface SlideScene {
   citations?: CitationRecord[];
   recipeId?: string;
   /**
+   * Which stored rewrite of this slide's content it was compiled from. Absent: the slide's original content.
+   */
+  contentVersion?: string;
+  /**
    * The arrangement a person picked for a compiled slide. A recompile (a theme change) applies it to the slide's intent; absent means the compiler's own pick.
    */
   layoutChoice?: {

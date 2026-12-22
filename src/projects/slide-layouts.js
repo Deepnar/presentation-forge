@@ -15,12 +15,12 @@ const refuse = (code, message) => Object.assign(new Error(message), { code });
 // not content slides at all; re-arranging them offers nothing honest.
 const FIXED = new Set(["divider", "title", "chart", "data-table", "media-led"]);
 
-// The intent and chrome a slide was compiled from: a slide the Assistant
-// added or rewrote keeps its newer intent beside the deck's.
-export function storedSlide(stored, slideId) {
+// The intent and chrome a slide was compiled from: the rewrite its scene
+// names, else what the Assistant added it with, else the deck's own.
+export function storedSlide(stored, slideId, version = null) {
   const at = stored?.deck?.slides?.findIndex((s) => s.id === slideId) ?? -1;
   const content = { surface: "content", suppressPresenter: false, presenterText: stored?.chrome?.fallback };
-  const added = stored?.added?.[slideId];
+  const added = (version && stored?.rewrites?.[slideId]?.[version]) || stored?.added?.[slideId];
   if (added) return { slide: added, chrome: at >= 0 ? stored.chrome?.slides?.[at] ?? content : content };
   if (at < 0) return null;
   return { slide: stored.deck.slides[at], chrome: stored.chrome?.slides?.[at] ?? content };
@@ -61,7 +61,7 @@ async function prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal }
   const total = Number.isInteger(liveTotal) && liveTotal > index ? liveTotal : doc.scenes.length;
   if (prev.layoutState === "detached") return { prev, reason: "detached" };
   const { intent } = await store.getProjectIntent({ owner, admin, id });
-  const source = storedSlide(intent, slideId);
+  const source = storedSlide(intent, slideId, prev.contentVersion);
   if (!source) return { prev, reason: "no-intent" };
   if (FIXED.has(prev.recipeId)) return { prev, reason: "fixed" };
   const place = { doc, stored: intent, chrome: source.chrome, index, total };
@@ -89,6 +89,7 @@ async function variantScene({ prev, place, source, owned }, v) {
   scene.background = structuredClone(prev.background);
   if (v.choice) scene.layoutChoice = structuredClone(v.choice);
   else delete scene.layoutChoice;
+  if (prev.contentVersion) scene.contentVersion = prev.contentVersion;
   return { scene, fits: sink.length === 0 };
 }
 

@@ -8,6 +8,8 @@ import { compileInPlace, slideInLayout } from "./slide-layouts.js";
 import { storePlates } from "./import-generated.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 
+const MAX_REWRITES = 40;
+
 // `replaces` names an existing slide to regenerate: same id and place, and
 // what the person moved, locked or added carried across — but not their old
 // wording, which the rewrite they asked for replaces. Their own (detached)
@@ -26,9 +28,12 @@ export async function compileSlide(binding, { slide, index, total, replaces = nu
   if (replaces && (!prev || prev.layoutState === "detached")) return null;
   const { intent: stored } = await store.getProjectIntent({ owner: binding.owner ?? null, id: binding.id });
   const id = replaces ?? `a-${randomBytes(6).toString("hex")}`;
+  // A block with nothing in it would draw as an empty card.
+  const said = slide.blocks.filter((b) => [b.text, b.value, ...(b.items ?? [])].some((v) => String(v ?? "").trim()));
+  if (!said.length) return null;
   const intentSlide = {
     id, purpose: slide.purpose ?? slide.title, title: slide.title,
-    blocks: slide.blocks.map((b, i) => ({ id: `${id}-b${i + 1}`, ...b })),
+    blocks: said.map((b, i) => ({ id: `${id}-b${i + 1}`, ...b })),
   };
   // The chrome a content slide of this deck carries, numbered where the
   // slide will land.
@@ -40,12 +45,19 @@ export async function compileSlide(binding, { slide, index, total, replaces = nu
     for (const el of kept.elements) for (const k of ["contentCustomized", "formatCustomized", "dataCustomized", "tableCustomized"]) delete el[k];
     scene = carryEdits(scene, kept, compiled.design, id, []);
   }
-  // Kept under the new slide's id, so a later theme change recompiles it
-  // like any imported slide. A rejected proposal leaves an entry whose slide
-  // never appears, which nothing reads.
+  // Kept so a later theme change recompiles it like any imported slide. This
+  // is still only a proposal: a new slide is kept under its own new id, and a
+  // rewrite under a version the scene names, so one that is rejected, or
+  // undone from History, is never the content any slide is compiled from.
+  const content = compiled.intent.slides[0];
   if (stored?.deck) {
-    await store.putProjectIntent({ owner: binding.owner ?? null, id: binding.id,
-      intent: { ...stored, added: { ...(stored.added ?? {}), [id]: compiled.intent.slides[0] } } });
+    let kept;
+    if (prev) {
+      const version = scene.contentVersion = randomBytes(6).toString("hex");
+      const earlier = Object.entries(stored.rewrites?.[id] ?? {}).slice(1 - MAX_REWRITES);
+      kept = { rewrites: { ...(stored.rewrites ?? {}), [id]: Object.fromEntries([...earlier, [version, content]]) } };
+    } else kept = { added: { ...(stored.added ?? {}), [id]: content } };
+    await store.putProjectIntent({ owner: binding.owner ?? null, id: binding.id, intent: { ...stored, ...kept } });
   }
   for (const asset of await storePlates([scene])) await store.putProjectAsset({ owner: binding.owner ?? null, id: binding.id, asset });
   return scene;
