@@ -18,3 +18,8 @@ export function isSystemChrome(el: unknown): boolean {
   const e = el as { locked?: unknown; provenance?: unknown; semanticRef?: unknown };
   return e.locked === true && e.provenance === "compiler" && e.semanticRef === undefined;
 }
+
+// Corner radius of a rounded rectangle, in scene inches. Both projections
+// draw it: left to PowerPoint, the radius is a sixth of the shorter side,
+// which turned every large card into a pill.
+export const CORNER_RADIUS = 10 / 96;
