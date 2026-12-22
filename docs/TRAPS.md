@@ -2249,3 +2249,17 @@ checker calls a defect.
 Ollama's grammar stops text at `maxLength`; an OpenAI-compatible provider gets
 the schema as prose and runs over by a clause. Anything that rejects on length
 must be able to trim instead, or a good slide is replaced by a placeholder.
+
+## One company in every slide is a research fault
+
+A deck that kept returning to one carmaker looked like a writing problem and
+was tuned as one. Of seven pages read, four were about something else, so that
+company's own page was the best source left. When a deck is narrow or odd,
+read its kept sources before its prompt.
+
+## A test left waiting on a browser never says why
+
+A browser helper that throws before handing back its page leaves Chrome open,
+and `node --test` then waits for ever without printing the error. Close the
+page on the way out of every failing helper. The errors only print at the
+end, so rerun the failures by name with `--test-reporter=tap`.
