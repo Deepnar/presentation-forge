@@ -12,6 +12,9 @@ type Session = { pickup(input: { cursor: DiscoveryCursor | null; maxScannedRows:
 export type WakeServices = {
   enabled(): boolean;
   open(identity: WakeRequest, signal: AbortSignal): Promise<Session>;
+  // Told when work already accepted then stopped: the caller has had its
+  // answer by then, so nothing else would ever say so.
+  onDropped?(code: string): void;
 };
 export const WAKE_LIMITS = Object.freeze({ owners: 2, records: 128, cycles: 2,
   elapsedMs: 110000, cooldownMs: 5000, drainMs: 5000 });
@@ -50,6 +53,7 @@ type Job = { identity: WakeRequest; dirty: boolean; controller: AbortController;
 // Wake hints are ephemeral; durable turns and canonical leases remain authority.
 export function createHostWake(services: WakeServices, { now = () => performance.now() } = {}) {
   const enabled = services.enabled.bind(services), open = services.open.bind(services);
+  const dropped = (code: string) => { try { services.onDropped?.(code); } catch { /* reporting never decides the outcome */ } };
   const active = new Map<string, Job>(), cooldowns = new Map<string, number>();
   let closed = false;
   return Object.freeze({
@@ -82,13 +86,14 @@ export function createHostWake(services: WakeServices, { now = () => performance
       signal.addEventListener('abort', abortAdmission, { once: true });
       const timer = setTimeout(() => job.controller.abort(), WAKE_LIMITS.elapsedMs);
       job.done = (async () => {
+        let accepted = false;
         try {
           const session = await open(identity, signal);
           if (closed || signal.aborted || now() >= deadline) {
             admit(failure(closed ? 'host-closed' : 'wake-expired')); return;
           }
           if (enabled() !== true) { admit(failure('host-disabled')); return; }
-          admit({ ok: true, status: 'accepted' });
+          admit({ ok: true, status: 'accepted' }); accepted = true;
           let cursor: DiscoveryCursor | null = null;
           for (let cycle = 0; cycle < WAKE_LIMITS.cycles; cycle++) {
             const remaining = Math.floor(deadline - now());
@@ -102,6 +107,7 @@ export function createHostWake(services: WakeServices, { now = () => performance
           }
         } catch (error) {
           const code = (error as { code?: string })?.code;
+          if (accepted && !closed) dropped(signal.aborted ? 'wake-expired' : code ?? 'host-unavailable');
           admit(failure(closed ? 'host-closed' : code && allowed.has(code) ? code : 'host-unavailable'));
         } finally { clearTimeout(timer); signal.removeEventListener('abort', abortAdmission); active.delete(identity.owner); }
       })();

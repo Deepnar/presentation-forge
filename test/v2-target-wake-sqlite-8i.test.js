@@ -62,12 +62,18 @@ check('account recreation during opening cannot remap the targeted account', asy
   } } });
   assert.equal((await api.wake(targetRequest(e, input))).code, 'owner-ineligible'); assert.equal(e.seen.length, 0);
 });
-check('clear after admission preflight prevents provider resolution on actual work', async t => {
-  const e = await wakeScenario(t), input = lookup(await e.submit()); let configs = 0;
+check('a request no model can serve is refused at admission, with the reason', async t => {
+  const e = await wakeScenario(t), input = lookup(await e.submit());
+  await assert.rejects(openAutoTargetWork(e.identity, { projectId: e.doc.id, ...input }, { enabled: () => true,
+    policy: createAutoHostPolicy({ ...e.policyOptions, readConfiguration: () => { throw new Error('PRIVATE'); } }), backend: async () => e.store }), { code: 'host-misconfigured' });
+  assert.equal((await e.turn()).state, 'submitted', 'kept, to be retried once a model is set up'); assert.equal(e.seen.length, 0);
+});
+check('clear after admission sends nothing to the model', async t => {
+  const e = await wakeScenario(t), input = lookup(await e.submit());
   const session = await openAutoTargetWork(e.identity, { projectId: e.doc.id, ...input }, { enabled: () => true,
-    policy: createAutoHostPolicy({ ...e.policyOptions, readConfiguration: () => { configs++; throw new Error(); } }), backend: async () => e.store });
+    policy: createAutoHostPolicy(e.policyOptions), backend: async () => e.store });
   const state = await e.service.read(e.binding); await e.service.clear(e.binding, { generation: state.generation, revision: state.revision });
-  assert.equal((await session.work()).code, 'stale-generation'); assert.equal(configs, 0); assert.equal(e.seen.length, 0);
+  assert.equal((await session.work()).code, 'stale-generation'); assert.equal(e.seen.length, 0);
 });
 check('human save after approval survives target execution as a stale run refusal', async t => {
   const e = await wakeScenario(t), input = lookup(await e.submit()); const receipt = await e.api.wake(targetRequest(e, input));

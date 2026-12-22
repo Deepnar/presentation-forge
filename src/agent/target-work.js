@@ -39,6 +39,9 @@ export async function openAutoTargetWork(identityInput, targetInput, { signal,
     const preflight = await service.inspect(binding, lookup); check();
     if (!preflight.ok) fail(preflight.code);
     await session.authorize(); check();
+    // Resolved before the caller is told "accepted": with no usable model the
+    // request would otherwise sit as sent, with nothing left to say why.
+    if (preflight.turn.state === 'submitted') { await session.provider(); check(); }
     return Object.freeze({ work: () => emptyContext(async () => {
       check(); await session.authorize(); check();
       const current = await service.inspect(binding, lookup); check();

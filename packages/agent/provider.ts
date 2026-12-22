@@ -148,6 +148,41 @@ export function prepareExchange(profile: ProviderProfile, input: unknown, option
   } catch { return providerFailure('invalid-request'); }
 }
 
+// Some models send a nested argument as JSON text instead of as an object, and
+// close it with a bracket too many. Read the one complete value it holds,
+// passing over closing marks that close nothing. No content is ever changed or
+// skipped, and validation still decides whether the result is acceptable.
+function completeValue(text: string): unknown {
+  const open: string[] = []; let out = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { out += c; if (c === '\\') out += text[++i] ?? ''; else if (c === '"') quoted = false; continue; }
+    if (c === '"') quoted = true;
+    else if (c === '{' || c === '[') open.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') { if (open.at(-1) !== c) continue; open.pop(); }
+    out += c;
+    if (!open.length && out.trim()) {
+      if (!/^[\]}>"\s]{0,8}$/.test(text.slice(i + 1))) throw new Error();
+      return JSON.parse(out);
+    }
+  }
+  throw new Error();
+}
+// An optional field left as "" says nothing; the contract wants it absent.
+function withoutBlanks(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutBlanks);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== '').map(([k, v]) => [k, withoutBlanks(v)]));
+}
+function readNestedText(args: unknown): unknown {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
+  return Object.fromEntries(Object.entries(args).map(([key, value]) => {
+    if (typeof value !== 'string') return [key, withoutBlanks(value)];
+    if (!/^\s*[[{]/.test(value)) return [key, value];
+    try { return [key, withoutBlanks(completeValue(value))]; } catch { return [key, value]; }
+  }));
+}
+
 // Wire data can propose semantic arguments only. The command engine remains final authority.
 export function parseProviderExchange(profile: ProviderProfile, prepared: PreparedExchange, input: unknown): ProviderExchange | ProviderFailure {
   try {
@@ -220,7 +255,8 @@ export function parseProviderExchange(profile: ProviderProfile, prepared: Prepar
     const allowed = new Set(prepared.context.tools.map(t => t.name));
     const normalized = calls.map(c => {
       if (typeof c.name !== 'string' || !allowed.has(c.name)) throw new Error();
-      const request = validatedToolRequest({ tool: c.name, args: c.args });
+      const request = validatedToolRequest({ tool: c.name, args: c.args }) 
+        ?? (c.name === 'edit_content' ? null : validatedToolRequest({ tool: c.name, args: readNestedText(c.args) }));
       if (!request) throw new Error();
       if (request.tool === 'edit_content' && request.args.baseRevision !== prepared.context.revision) throw new Error();
       return { id: c.id as string, request };

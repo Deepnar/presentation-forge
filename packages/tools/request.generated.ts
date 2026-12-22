@@ -153,7 +153,7 @@ export type ToolRequest =
   | {
       tool: "add_slide";
       /**
-       * Propose new slides, written as content only: the compiler lays them out in the project's theme. `slide` goes after `afterSlideId`; `followedBy` adds up to five more in order after it, for a run of slides in one proposal. Nothing is added until the person approves.
+       * Propose new slides, written as content only: the compiler lays them out in the project's theme. `slides` holds every new slide in order; the first goes after `afterSlideId`. Nothing is added until the person approves.
        */
       args: {
         baseRevision: number;
@@ -161,45 +161,13 @@ export type ToolRequest =
          * The slide it follows; null puts it first.
          */
         afterSlideId: string | null;
-        slide: {
-          title: string;
-          purpose?: string;
-          /**
-           * @minItems 1
-           * @maxItems 8
-           */
-          blocks: [
-            {
-              kind: "text" | "list" | "stat" | "quote";
-              label?: string;
-              text?: string;
-              value?: string;
-              /**
-               * @minItems 1
-               * @maxItems 8
-               */
-              items?: [string, ...string[]];
-            },
-            ...{
-              kind: "text" | "list" | "stat" | "quote";
-              label?: string;
-              text?: string;
-              value?: string;
-              /**
-               * @minItems 1
-               * @maxItems 8
-               */
-              items?: [string, ...string[]];
-            }[]
-          ];
-        };
         /**
-         * More slides, in order, after `slide`.
+         * Every slide asked for, in order: one entry each.
          *
          * @minItems 1
-         * @maxItems 5
+         * @maxItems 6
          */
-        followedBy?: [
+        slides: [
           {
             title: string;
             purpose?: string;

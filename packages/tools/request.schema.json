@@ -331,9 +331,9 @@
           "required": [
             "baseRevision",
             "afterSlideId",
-            "slide"
+            "slides"
           ],
-          "description": "Propose new slides, written as content only: the compiler lays them out in the project's theme. `slide` goes after `afterSlideId`; `followedBy` adds up to five more in order after it, for a run of slides in one proposal. Nothing is added until the person approves.",
+          "description": "Propose new slides, written as content only: the compiler lays them out in the project's theme. `slides` holds every new slide in order; the first goes after `afterSlideId`. Nothing is added until the person approves.",
           "properties": {
             "baseRevision": {
               "type": "integer",
@@ -353,78 +353,11 @@
               ],
               "description": "The slide it follows; null puts it first."
             },
-            "slide": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "title",
-                "blocks"
-              ],
-              "properties": {
-                "title": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 120
-                },
-                "purpose": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 300
-                },
-                "blocks": {
-                  "type": "array",
-                  "minItems": 1,
-                  "maxItems": 8,
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "kind"
-                    ],
-                    "properties": {
-                      "kind": {
-                        "enum": [
-                          "text",
-                          "list",
-                          "stat",
-                          "quote"
-                        ]
-                      },
-                      "label": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "text": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1200
-                      },
-                      "value": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 40
-                      },
-                      "items": {
-                        "type": "array",
-                        "minItems": 1,
-                        "maxItems": 8,
-                        "items": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "followedBy": {
+            "slides": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 5,
-              "description": "More slides, in order, after `slide`.",
+              "maxItems": 6,
+              "description": "Every slide asked for, in order: one entry each.",
               "items": {
                 "type": "object",
                 "additionalProperties": false,

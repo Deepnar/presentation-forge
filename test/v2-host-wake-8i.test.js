@@ -106,3 +106,12 @@ test('disablement while admission opens refuses before acknowledgement or pickup
   const receipt = e.api.wake(identity()); enabled = false; pending.resolve();
   assert.equal((await receipt).code, 'host-disabled'); assert.equal(worked, 0);
 });
+test('accepted work that stops is reported once with its code; a refusal the caller sees is not', async t => {
+  const dropped = [], stop = Object.assign(new Error('PRIVATE'), { code: 'storage-unavailable' });
+  const e = rig(t, { onDropped: code => dropped.push(code), open: async () => ({ pickup: async () => { throw stop; } }) });
+  assert.equal((await e.api.wake(identity())).status, 'accepted'); await e.api.close();
+  assert.deepEqual(dropped, ['storage-unavailable']);
+  const refused = rig(t, { onDropped: code => dropped.push(code), open: async () => { throw stop; } });
+  assert.equal((await refused.api.wake(identity())).code, 'storage-unavailable'); await refused.api.close();
+  assert.equal(dropped.length, 1);
+});

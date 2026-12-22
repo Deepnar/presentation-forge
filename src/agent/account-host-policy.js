@@ -23,10 +23,11 @@ export function transportFor(resolved) {
   if (!b || !resolved.model) return null;
   if (b.type === 'ollama') {
     const host = String(b.host ?? process.env.FORGE_OLLAMA_HOST ?? 'http://localhost:11434').replace(/\/$/, '');
-    return { id: 'local-ollama', family: 'openai-compatible', model: resolved.model, baseURL: `${host}/v1`, apiKey: 'ollama', billedToOperator: false, local: true };
+    return { id: 'local-ollama', family: 'openai-compatible', model: resolved.model, baseURL: `${host}/v1`, apiKey: 'ollama', billedToOperator: false, local: true, reasoningOff: 'reasoning_effort' };
   }
   if (b.type === 'openai-compatible' && b.baseURL && b.apiKey) {
-    return { id: String(b.providerId ?? 'provider'), family: 'openai-compatible', model: resolved.model, baseURL: b.baseURL, apiKey: b.apiKey, billedToOperator: b.billingOwner === 'operator', local: false };
+    return { id: String(b.providerId ?? 'provider'), family: 'openai-compatible', model: resolved.model, baseURL: b.baseURL, apiKey: b.apiKey, billedToOperator: b.billingOwner === 'operator', local: false,
+      reasoningOff: b.thinkingParam === 'reasoning' ? 'reasoning' : null };
   }
   return null;
 }
@@ -63,7 +64,7 @@ export function createAccountHostPolicy({ account = lookupAccount, resolve = res
       const profile = providerProfile({ id: config.id, family: config.family, model: config.model, capabilities: CAPABILITIES(config.local) });
       let transport;
       try {
-        transport = transportFactory({ ...profile, baseURL: config.baseURL, apiKey: config.apiKey, timeoutMs: config.local ? 120000 : 60000 }, { fetch: request });
+        transport = transportFactory({ ...profile, baseURL: config.baseURL, apiKey: config.apiKey, timeoutMs: config.local ? 120000 : 60000, reasoningOff: config.reasoningOff ?? null }, { fetch: request });
       } catch { return fail('host-misconfigured'); }
       const exchange = transport.exchange.bind(transport);
       provider = Object.freeze({ profile, async exchange(context, options) {

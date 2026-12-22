@@ -116,7 +116,7 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
         {sessionMissing ? 'Sign in to use Assistant.' : state.status === 'expired' ? messages['session-changed'] : state.status === 'loading' ? 'Loading saved conversation…' : !state.available ? 'Assistant processing is disabled on this host. Saved conversation remains available.' : state.busy === 'wake' ? 'Request saved · requesting processing…' : state.busy ? 'Saving request…' : state.notice ?? 'Edits require your approval.'}
       </p>
       {state.error && <div role="alert" data-assistant-error className="flex-none break-words text-danger">
-        {messages[state.error] ?? `Assistant request could not finish (${state.error}). Saved state is authoritative.`}
+        {messages[state.error] ?? REASONS[state.error] ?? `Assistant request could not finish (${state.error}). Saved state is authoritative.`}
         <div className="mt-1 flex flex-wrap gap-1">
           <button className={button} onClick={() => controller.current?.refresh()}>Refresh status</button>
           {state.error === 'pending-data' && <button className={button} onClick={onInspector}>Open Inspector</button>}
@@ -146,8 +146,10 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
             {(turn.proposal.slides ?? []).map((added, index) => <li key={`slide-${index}`} data-proposed-slide={added.position}>
               <span className="font-semibold">{added.replaces ? "Rewritten slide" : `New slide ${added.position}`}</span>
               <p>{added.title}</p>
+              {(added.text ?? []).map((line, at) => <p key={at} className="mt-0.5 whitespace-pre-wrap text-fg-muted">{line}</p>)}
             </li>)}</ul>
             {turn.state === 'awaiting-decision' && <div className="mt-2">
+              {turn.proposal.unsourced?.length > 0 && <p className="mb-1 text-amber" data-unsourced>Check before approving: {turn.proposal.unsourced.join(', ')} {turn.proposal.unsourced.length === 1 ? 'is' : 'are'} not in this deck or your request.</p>}
               <p className="mb-1 text-[11.5px] text-fg-muted">Loading saved AI changes clears session undo. Restore earlier content through Version history.</p>
               <div className="flex gap-1">
                 <button className={button} disabled={blocked} onClick={() => controller.current?.decide(turn, 'approve', { generation: state.page.generation, revision: state.page.revision })}>Approve</button>

@@ -71,6 +71,7 @@ export interface ToolBinding {
 export interface ToolSession {
   execute(request: unknown, callId?: string): Promise<ToolResult>;
   catalog(): { name: string; inputSchema: Json }[];
+  readonly readableSlides: readonly string[];
   readonly mode: 'inspect' | 'edit';
   revision(): number | null;
 }
@@ -128,6 +129,7 @@ export function createToolSession(binding: ToolBinding): ToolSession {
   return Object.freeze({
     mode: mode === 'edit' && editable.size > 0 ? 'edit' : 'inspect',
     revision: () => authorized ? document.status().revision : null,
+    readableSlides: Object.freeze([...readable]),
     catalog() {
       if (!authorized) return [];
       // Writing tools only in edit mode; insert_slide is a host plan step and

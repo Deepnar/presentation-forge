@@ -30,7 +30,7 @@ export function assistantSubmission(snapshot, conversation, request, requestKey)
     reads: snapshot.scopeMode === 'selection' ? [{ tool: 'get_selected_elements', args: {} }] :
       [{ tool: 'get_slide', args: { slideId: snapshot.slideId, offset: 0, limit: 20 } }],
     contextChars: 48000, maxOutputTokens: 2048,
-    limits: { maxExchanges: 4, maxToolCalls: 16, maxOutputTokensTotal: 8192 } };
+    limits: { maxExchanges: 6, maxToolCalls: 16, maxOutputTokensTotal: 12288 } };
 }
 export function createAssistantApi({ projectId, token, current = projectSessionKey, fetchFn = fetch }) {
   const check = () => { if (!token || current() !== token) throw assistantFailure('session-changed'); };

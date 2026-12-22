@@ -29,7 +29,7 @@ export function createAutoHostWake({ enabled = hostWakeEnabled, policy = default
     const pickup = createAutoHostPickup(await backend(), { open: () => session });
     accountCheck(identity);
     return { pickup: (input, options) => pickup.pickup({ owner: identity.owner }, input, options) };
-  } }, { now });
+  }, onDropped: code => console.warn(`assistant: accepted work stopped (${String(code).slice(0, 64)})`) }, { now });
   return Object.freeze({ wake: identity => withoutAccount(() => withoutMeter(() => core.wake(identity))),
     close: () => withoutAccount(() => withoutMeter(() => core.close())) });
 }

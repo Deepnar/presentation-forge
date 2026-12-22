@@ -3,7 +3,7 @@ import { setImmediate as yieldEventLoop } from 'node:timers/promises';
 
 // Credentials live only in this operator-owned transport closure, outside context and trace.
 export function createModelProvider(config, { fetch: request = globalThis.fetch } = {}) {
-  let profile, endpoint, apiKey, timeoutMs, maxResponseBytes, tokenParameter;
+  let profile, endpoint, apiKey, timeoutMs, maxResponseBytes, tokenParameter, reasoningOff;
   try {
     const { family, id, model, capabilities } = config;
     profile = providerProfile({ family, id, model, capabilities });
@@ -16,6 +16,8 @@ export function createModelProvider(config, { fetch: request = globalThis.fetch 
     timeoutMs = config.timeoutMs ?? 30000;
     maxResponseBytes = config.maxResponseBytes ?? 262144;
     tokenParameter = config.tokenParameter ?? 'max_completion_tokens';
+    reasoningOff = config.reasoningOff ?? null;
+    if (![null, 'reasoning', 'reasoning_effort'].includes(reasoningOff)) throw new Error();
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 10 || timeoutMs > 120000 ||
         !Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 256 || maxResponseBytes > 262144 ||
         !['max_completion_tokens', 'max_tokens'].includes(tokenParameter) || typeof request !== 'function') throw new Error();
@@ -57,6 +59,10 @@ export function createModelProvider(config, { fetch: request = globalThis.fetch 
           if (profile.family === 'openai-compatible' && tokenParameter === 'max_tokens') {
             delete body.max_completion_tokens; body.max_tokens = prepared.outputTokens;
           }
+          // Models that think by default spend the output allowance, and the
+          // person's time, before the tool call starts.
+          if (reasoningOff === 'reasoning') body.reasoning = { enabled: false };
+          if (reasoningOff === 'reasoning_effort') body.reasoning_effort = 'none';
           const response = await request(endpoint, {
             method: 'POST', redirect: 'error', signal: controller.signal,
             headers: { 'Content-Type': 'application/json', ...(profile.family === 'anthropic'
