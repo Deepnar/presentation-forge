@@ -812,6 +812,8 @@ title(slide, ctx) {
       barGrouping: c.kind === "stacked-bar" ? "stacked" : undefined,
       chartColors: colors,
       varyColors: isCircular,
+      // Unsaid, PowerPoint starts the axis near close values and exaggerates them.
+      ...(!isCircular && raw.every((s) => s.values.every((v) => !(v < 0))) ? { valAxisMinVal: 0 } : {}),
       showLegend: c.series.length > 1,
       legendPos: "b",
       legendFontFace: theme.type.caption.family,

@@ -133,6 +133,21 @@ describe("v2-4c1 multi-series pie boundary", () => {
     assert.ok(xml.includes("<c:v>30</c:v>") && xml.includes("<c:v>40</c:v>"), "both series intact in OOXML");
   });
 
+  it("the native value axis starts at zero, like the editor's", async () => {
+    const axis = async (values) => {
+      const file = path.join(mkdtempSync(path.join(tmpdir(), "chart-zero-")), "z.pptx");
+      await renderPptxToFile([chartScene("bar", ["A", "B"], [{ name: "S", values }])], file);
+      const zip = await JSZip.loadAsync(readFileSync(file));
+      const xml = await zip.file(Object.keys(zip.files).find((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))).async("string");
+      return xml.match(/<c:valAx>[\s\S]*<\/c:valAx>/)[0];
+    };
+    const close = await axis([40.3, 46.3]);
+    assert.match(close, /<c:min val="0"\/>/);
+    assert.match(close, /<c:majorGridlines>[\s\S]*?srgbClr val="C6C6C5"/, "quiet gridlines, as on screen");
+    assert.match(await axis([-40.3, -46.3]), /<c:max val="0"\/>/);
+    assert.doesNotMatch(await axis([-5, 5]), /<c:(min|max) val/, "a range across zero already shows it");
+  });
+
   it("native pie refuses multi-series input instead of silently keeping series[0]", async () => {
     // V2-5A fail-closed boundary: pptxgenjs would collapse this to
     // a single <c:ser> and drop series B without a trace, so the

@@ -259,7 +259,24 @@ function addImageElement(slide: PptxSlide, el: SceneElement): void {
   slide.addImage({ path: el.image.src, ...at });
 }
 
-function addChartElement(slide: PptxSlide, el: SceneElement): void {
+const HEX = /^[0-9a-f]{6}$/i;
+
+// Two colours mixed, `share` of the first: OOXML gridlines written through
+// PptxGenJS carry no opacity, so the editor's 35% lines are mixed instead.
+function mixHex(a: string, b: string, share: number): string {
+  const at = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);
+  return [0, 2, 4].map((i) => Math.round(at(a, i) * share + at(b, i) * (1 - share)).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+// The editor draws every value axis from zero. Left unsaid, PowerPoint picks
+// its own start when the values are close, and 40 against 46 reads as a third.
+function zeroBaseline(series: { values?: number[] }[]): { valAxisMinVal?: number; valAxisMaxVal?: number } {
+  const values = series.flatMap((s) => s.values ?? []).filter((v) => Number.isFinite(v));
+  if (!values.some((v) => v !== 0)) return {};
+  return values.every((v) => v >= 0) ? { valAxisMinVal: 0 } : values.every((v) => v <= 0) ? { valAxisMaxVal: 0 } : {};
+}
+
+function addChartElement(slide: PptxSlide, el: SceneElement, ground?: string): void {
   const c = el.chart;
   if (!c) return;
   const data = (c.series ?? []).map((s) => ({ name: s.name, labels: c.categories, values: s.values }));
@@ -276,6 +293,7 @@ function addChartElement(slide: PptxSlide, el: SceneElement): void {
       barDir: c.chartKind === "hbar" ? "bar" : "col",
       showTitle: false, showLegend: true, legendPos: "r",
       ...(c.colors?.length ? { chartColors: [...c.colors] } : {}),
+      ...zeroBaseline(c.series ?? []),
       ...(labels ? {
         catAxisLabelFontFace: labels.family || undefined,
         catAxisLabelFontSize: labels.size,
@@ -286,6 +304,7 @@ function addChartElement(slide: PptxSlide, el: SceneElement): void {
         legendFontFace: labels.family || undefined,
         legendFontSize: labels.size,
         legendColor: labels.color,
+        ...(HEX.test(labels.color) && HEX.test(ground ?? "") ? { valGridLine: { color: mixHex(labels.color, ground!, 0.35), style: "solid", size: 0.75 } } : {}),
       } : {}),
     },
   );
@@ -362,7 +381,7 @@ function addLineElement(slide: PptxSlide, el: SceneElement): void {
   });
 }
 
-function drawElement(slide: PptxSlide, el: SceneElement, dx = 0, dy = 0, trace?: SourceNotesTrace, index = 0, scope: readonly SceneElement[] = [], chrome = false): void {
+function drawElement(slide: PptxSlide, el: SceneElement, dx = 0, dy = 0, trace?: SourceNotesTrace, index = 0, scope: readonly SceneElement[] = [], chrome = false, ground?: string): void {
   // Hidden elements stay in the scene and vanish from output —
   // omitted, never rasterized, restorable by re-showing.
   if (el.hidden === true) return;
@@ -373,11 +392,11 @@ function drawElement(slide: PptxSlide, el: SceneElement, dx = 0, dy = 0, trace?:
     case "text": addTextElement(emitted as PptxSlide, at); break;
     case "shape": addShapeElement(emitted as PptxSlide, at); break;
     case "image": addImageElement(emitted as PptxSlide, at); break;
-    case "chart": addChartElement(emitted as PptxSlide, at); break;
+    case "chart": addChartElement(emitted as PptxSlide, at, ground); break;
     case "table": addTableElement(emitted as PptxSlide, at); break;
     case "line": addLineElement(emitted as PptxSlide, at); break;
     case "group":
-      for (const c of el.group?.children ?? []) drawElement(slide, c, at.x, at.y, trace, index, next, blocked);
+      for (const c of el.group?.children ?? []) drawElement(slide, c, at.x, at.y, trace, index, next, blocked, ground);
       break;
     default: break;
   }
@@ -437,7 +456,7 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
     }
     for (const d of scene.background.decor ?? []) addDecorShape(trace ? trace.emitter(slide, index, []) as PptxSlide : slide, d);
     const els = [...scene.elements].sort((a, b) => a.z - b.z);
-    for (const el of els) drawElement(slide, el, 0, 0, trace, index);
+    for (const el of els) drawElement(slide, el, 0, 0, trace, index, [], false, scene.background.fill);
     // Authored notes come first; consented source notes follow them so a
     // presenter reads their own script before the reference trail.
     const notes = trace ? trace.notes(index, scene.notes ?? "") : scene.notes ?? "";
