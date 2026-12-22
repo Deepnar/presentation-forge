@@ -1,4 +1,4 @@
-# Handoff — 2026-12-06
+# Handoff — 2026-12-22
 
 Branch `v2`, pushed to `origin/v2`. Work follows the **Finish line** at the top
 of [ROADMAP.md](ROADMAP.md#finish-line); the gated plan/review/evidence protocol
@@ -261,10 +261,16 @@ rise (roadmap F5, ten numbered steps).
   dependency slides move every node body to the notes.
 - **Step 2 done (2026-12-06):** every finding names its deck fields
   (`slides[3].bullets[1]`, with length); `npm run v2fit` prints them.
-- **Next day: step 3.** The field-length pass (`src/ai/fieldlength.js`)
-  reads `auditDeckFit` in place of `themeMatrix` and rewrites the fields
-  it names. Read how `looksCutAtCap` / `healCutField` / `rewriteSlide`
-  consume the matrix first.
+- **Steps 3 and 4 done (2026-12-22):** the field-length pass and the trim
+  read the V2 audit. The owner now wants this finished quickly, so more
+  than one step a session is fine.
+- **OpenRouter for model tests:** the owner offered a key for its free
+  models. The provider is in `config/models.yaml`; the key goes in `.env`
+  as `OPENROUTER_API_KEY`. Point the sandbox's `models.yaml` roles at
+  `provider: openrouter`; the committed roles stay local. Not run yet.
+- **Next: step 5,** measure every slide type in V2: which caps are too
+  small and which layouts too stingy (diagram bodies, matrix axis labels,
+  agendas, roadmaps). `out/r1/trimall.mjs x` lists what still overflows.
 - Scratch for this task lives in `out/r1/` (`stretched2.yaml`, a deck
   pushed past the caps; `v2look.mjs <deck> <theme> <slide…>` renders
   slides to PNG for looking).
