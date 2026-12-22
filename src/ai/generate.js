@@ -2,6 +2,7 @@ import { chatJSON, authorTransport } from "./ollama.js";
 import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
 import { imageSeat } from "./images.js";
+import { isDataSlide } from "./quality.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -95,10 +96,28 @@ export function briefAsks(brief) {
   if (parts.length < 2) {
     if (text.length > 300 || text.includes("\n")) return [];
     const asked = text.split(new RegExp(`[?;]\\s+|,?\\s+and\\s+(?=(?:${ASKING})\\b)|,\\s+(?=(?:${ASKING})\\b)`, "i"));
-    const [topic, rest] = text.split(/:\s+/);
-    parts = rest?.includes(",") ? rest.split(/,\s+(?:and\s+)?/).map((p) => `${topic}: ${p}`) : asked;
+    const rest = text.split(/:\s+/)[1];
+    // A list after a colon names its parts, however short: "causes" is one.
+    // Carrying the topic with each made "How cities cool: causes" read as the
+    // whole question, and the causes were never planned.
+    if (rest?.includes(",")) return tidyAsks(rest.split(/,\s+(?:and\s+)?/));
+    parts = asked;
   }
-  parts = parts.map((p) => p.trim().replace(/[?.;,]+$/, "").slice(0, 120)).filter((p) => p.split(/\s+/).length > 1);
+  return tidyAsks(parts.filter((p) => p.trim().split(/\s+/).length > 1));
+}
+
+// The letters are this prompt's bookkeeping. Left in a purpose, "part B of the
+// brief" is what the slide's writer puts on the slide.
+export function withoutLetters(purpose) {
+  const out = purpose
+    .replace(/[,\s]*(?:\b(?:as|question|framed|asked(?:\s+about)?|called for)\s+)*\b(?:in|from|for|of|by)\s+(?:the\s+brief[\u2019']s\s+)?part\s+[A-D]\b(?:\s+of\s+the\s+brief)?/gi, "")
+    .replace(/^(\s*(?:address|answer|cover)\w*)\s+part\s+[A-D]\b(?:\s+of\s+the\s+brief)?\s*[\u2014\u2013:-]*\s*/i, "")
+    .replace(/\s+([.,;])/g, "$1").trim();
+  return out && out !== purpose ? out[0].toUpperCase() + out.slice(1) : purpose;
+}
+
+function tidyAsks(list) {
+  const parts = list.map((p) => p.trim().replace(/[?.;,]+$/, "").slice(0, 120)).filter(Boolean);
   return parts.length > 1 ? parts.slice(0, MAX_ASKS) : [];
 }
 
@@ -113,28 +132,49 @@ export function thinAsks(slides, asks) {
   return asks.map((_, i) => i).filter((i) => slides.filter((s) => answersOne(s) && s.answers === i).length < owed);
 }
 
+/** A part of the brief that can name a section: "causes", not "why they matter". */
+const namesAPart = (ask) => ask.length <= 40 && !new RegExp(`^(?:${ASKING})\\b`, "i").test(ask);
+
 /**
  * An outline that answers every part of the brief. A brief that asks how
  * something works and which ones worked gets twenty slides on the first half
  * when the notes lean that way. What is still missing after a second asking
- * takes the place of a slide that answers nothing, or is added while there is
- * room.
+ * is added where the brief has it, in place of a slide that answers nothing
+ * when the outline is full. A part nothing answers at all opens its own
+ * section when `sections` may grow: causes do not belong under "Health impact".
  */
-export function coverAsks(slides, asks, contentCap) {
-  const out = [...slides];
+export function coverAsks(slides, asks, contentCap, sections = null) {
+  let out = [...slides];
+  let names = sections;
   for (const ask of thinAsks(out, asks)) {
+    if (out.filter((s) => !DIVIDER_TYPES.has(s.type)).length >= contentCap) {
+      const idle = out.findLastIndex((s) => answersOne(s) && !Number.isInteger(s.answers));
+      if (idle < 0) continue;
+      out.splice(idle, 1);
+    }
     const spec = { type: "cards", purpose: `Answer this part of the brief directly, with named examples from the research: ${asks[ask]}`.slice(0, 180), answers: ask };
-    const content = out.map((s, i) => ({ s, i })).filter(({ s }) => !DIVIDER_TYPES.has(s.type));
-    if (content.length < contentCap) {
-      const talk = content.filter(({ s }) => !FRONT_MATTER_TYPES.has(s.type));
-      const before = talk.filter(({ s }) => (s.answers ?? 0) <= ask).at(-1) ?? talk.at(-1);
-      out.splice(before ? before.i + 1 : out.length, 0, { ...spec, section: before?.s.section ?? 0 });
+    let earlier = out.findLastIndex((s) => answersOne(s) && s.answers <= ask);
+    while (earlier >= 0 && out[earlier + 1] && answersOne(out[earlier + 1]) && !Number.isInteger(out[earlier + 1].answers)) earlier++;
+    const later = out.findIndex((s) => answersOne(s) && s.answers > ask);
+    const unmet = !out.some((s) => answersOne(s) && s.answers === ask);
+    // A part nothing answered gets a second slide while there is room, or one
+    // slide stands for a quarter of what was asked.
+    const room = contentCap - out.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
+    const specs = [spec, ...(unmet && room >= 2 && contentCap >= 10 ? [{ type: "stacked-list", purpose: `Go one step further on the same part of the brief, with different examples or figures from the research: ${asks[ask]}`.slice(0, 180), answers: ask }] : [])];
+    if (names && unmet && namesAPart(asks[ask])) {
+      const at = later >= 0 ? out[later].section ?? 0 : names.length;
+      out = out.map((s) => ((s.section ?? 0) >= at && !["title", "agenda"].includes(s.type) ? { ...s, section: (s.section ?? 0) + 1 } : s));
+      names = [...names.slice(0, at), asks[ask][0].toUpperCase() + asks[ask].slice(1), ...names.slice(at)];
+      const next = out.findIndex((s) => s.type === "closing" || ((s.section ?? 0) > at && !["title", "agenda"].includes(s.type)));
+      out.splice(next < 0 ? out.length : next, 0, ...specs.map((s) => ({ ...s, section: at })));
+      out = out.map((s) => (s.type === "closing" ? { ...s, section: names.length - 1 } : s));
       continue;
     }
-    const idle = content.filter(({ s }) => answersOne(s) && !Number.isInteger(s.answers)).at(-1);
-    if (idle) out[idle.i] = { ...spec, section: idle.s.section ?? 0 };
+    const last = out.findLastIndex(answersOne);
+    const near = earlier >= 0 ? earlier : later >= 0 ? later : last;
+    out.splice(earlier < 0 && later >= 0 ? later : near + 1, 0, ...specs.map((s) => ({ ...s, section: out[near]?.section ?? 0 })));
   }
-  return out;
+  return { slides: out, sections: names };
 }
 
 const FACT_TYPES = ["cards", "stacked-list", "feature-grid"];
@@ -158,6 +198,78 @@ export function spareCharts(slides) {
 export function inRunningOrder(slides) {
   const place = (s) => (s.type === "title" ? 0 : FRONT_MATTER_TYPES.has(s.type) ? 1 : s.type === "closing" ? 3 : 2);
   return slides.map((s, i) => ({ s, i })).sort((a, b) => place(a.s) - place(b.s) || a.i - b.i).map(({ s }) => s);
+}
+
+/**
+ * One plain list in four, and never two running. A planner told to vary its
+ * types still answers most beats with `bullets`; the rest hold the same facts
+ * as cards, a stacked list or a grid.
+ */
+export function spareLists(slides) {
+  const most = Math.max(1, Math.floor(slides.filter((s) => !DIVIDER_TYPES.has(s.type)).length / 4));
+  const out = [];
+  let kept = 0;
+  let turn = 0;
+  for (const s of slides) {
+    if (s.type !== "bullets" || (kept < most && out.at(-1)?.type !== "bullets")) {
+      if (s.type === "bullets") kept++;
+      out.push(s);
+      continue;
+    }
+    if (FACT_TYPES[turn % FACT_TYPES.length] === out.at(-1)?.type) turn++;
+    out.push({ ...s, type: FACT_TYPES[turn++ % FACT_TYPES.length] });
+  }
+  return out;
+}
+
+const PLAIN_TYPES = new Set(["bullets", "cards", "stacked-list", "feature-grid", "illustrated-points"]);
+const MEASURES = /\b(?:measured|reduc\w+|lower\w*|cuts?|raises?|increas\w+|cost\w*|sav\w+|rates?|share|percent|temperatures?|efficien\w+|results?|most|risk)\b/i;
+
+/**
+ * Notes full of figures get a slide that shows them. A planner told so may
+ * still plan none; the beat most likely to have been measured becomes `stats`,
+ * two of them in a long deck, in different parts. The writer falls back to a
+ * list where the notes hold no figure for it.
+ */
+export function withFigures(slides, research) {
+  if (numericFactCount(research) < 5 || slides.some(isDataSlide)) return slides;
+  const beats = slides.map((s, i) => ({ s, i })).filter(({ s }) => PLAIN_TYPES.has(s.type) && s.purpose);
+  const fit = ({ s }) => (/\d/.test(s.purpose) ? 2 : 0) + (MEASURES.test(s.purpose) ? 1 : 0);
+  const chosen = new Map();
+  for (const b of [...beats].sort((a, c) => fit(c) - fit(a) || a.i - c.i)) {
+    if (chosen.size >= (beats.length >= 10 ? 2 : 1) || !fit(b)) break;
+    if (!chosen.has(b.s.section ?? 0)) chosen.set(b.s.section ?? 0, b.i);
+  }
+  const picked = new Set(chosen.values());
+  return slides.map((s, i) => (picked.has(i) ? { ...s, type: "stats", purpose: `${s.purpose} Show it in the figures the research gives.` } : s));
+}
+
+const OPENS_A_PART = /^(?:open|introduce|transition|move|start|begin|mark|divide|set the (?:stage|scene)|section|divider|signal)/i;
+
+/**
+ * Each section's slides together, in the order the sections are named. An
+ * outline can return to a part it has left; the listener cannot. A divider in
+ * the middle of its own part opens nothing: one that carries a claim becomes
+ * the slide that makes it, the rest go.
+ */
+export function inSectionOrder(slides) {
+  const fixed = (s) => s.type === "title" || s.type === "closing" || FRONT_MATTER_TYPES.has(s.type);
+  const body = slides.filter((s) => !fixed(s));
+  const last = body.at(-1)?.type === "takeaway" ? [body.pop()] : [];
+  const begun = new Set();
+  const grouped = body
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => (a.s.section ?? 0) - (b.s.section ?? 0) || a.i - b.i)
+    .map(({ s }) => {
+      const first = !begun.has(s.section ?? 0);
+      begun.add(s.section ?? 0);
+      if (first || !["section", "chapter"].includes(s.type)) return s;
+      return OPENS_A_PART.test(String(s.purpose ?? "")) ? null : { ...s, type: "cards" };
+    })
+    .filter(Boolean);
+  const from = slides.findIndex((s) => !fixed(s));
+  if (from < 0) return slides;
+  return [...slides.slice(0, from), ...grouped, ...last, ...slides.slice(from).filter(fixed)];
 }
 
 /** Sections the outline named and then gave no slide to, taken out. */
@@ -242,7 +354,8 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
       ? [
           "- Every lettered part under THE BRIEF ASKS gets its own slides and its fair share",
           "  of them. Set a slide's `answers` to the letter of the part it answers. Notes that",
-          "  lean to one part do not excuse skipping another.",
+          "  lean to one part do not excuse skipping another. A `purpose` is about the subject:",
+          "  it never mentions the brief, its parts or their letters.",
         ]
       : []),
     "- One divider opens a part: never a `section` and a `chapter` together.",
@@ -334,7 +447,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
       (plan.slides ?? [])
         .map(({ answers, ...s }) => {
           const ask = ASK_LETTERS.indexOf(answers);
-          return { ...s, type: types.includes(s.type) ? s.type : "bullets", ...(ask >= 0 && ask < asks.length ? { answers: ask } : {}) };
+          return { ...s, ...(typeof s.purpose === "string" ? { purpose: withoutLetters(s.purpose) } : {}), type: types.includes(s.type) ? s.type : "bullets", ...(ask >= 0 && ask < asks.length ? { answers: ask } : {}) };
         })
         .filter((s) => s.purpose),
     );
@@ -373,17 +486,21 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   }
   const opens = (s) => s?.type === "section" || s?.type === "chapter";
   slides = slides.filter((s, i) => !(opens(s) && opens(slides[i - 1])));
-  slides = inRunningOrder(slides);
+  slides = inSectionOrder(inRunningOrder(slides));
   slides = trimContentToBudget(slides, contentCap);
   slides = mintContentSlides(slides, plan.sections ?? [], contentCap, {
     members: presenters.length,
     slidesPerMember,
   });
-  if (asks.length) slides = coverAsks(slides, asks, contentCap);
+  if (asks.length) {
+    const covered = coverAsks(slides, asks, contentCap, fixedSections?.length ? null : plan.sections ?? []);
+    slides = covered.slides;
+    if (covered.sections) plan.sections = covered.sections;
+  }
   slides = spareCharts(slides).map(({ answers, ...s }) => s);
   if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
   slides = ensureStructuralSlides(slides, plan.sections ?? []);
-  slides = seatIllustratedBeats(slides);
+  slides = spareLists(seatIllustratedBeats(withFigures(slides, research)));
   if (fixedSections?.length) {
     // Approved parts are the contract: the model's own section labels are
     // replaced, out-of-range indexes clamped, and a part the model starved
