@@ -195,7 +195,9 @@ describe("v2-3f-5 adapter seam", () => {
     const r = await resolvePlateBackgrounds({ themeName: "warm-humanist", mode: "light", design, cacheDir: dir });
     assert.deepEqual(r, { hasPlate: false, assets: {} });
     assert.deepEqual(slideBackgrounds(r), {});
-    assert.equal(contrastBackground(r, "content", design), `#${design.palette.bg.hex}`);
+    for (const surface of ["content", "title", "section"]) {
+      assert.equal(contrastBackground(r, surface, design), `#${design.palette.bg.hex}`, `${surface}: the ground it is drawn on`);
+    }
   });
 
   it("plate themes resolve three hashed assets with sampled contrast", async () => {

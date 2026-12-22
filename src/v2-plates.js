@@ -163,9 +163,10 @@ export function slideBackgrounds(resolved) {
 }
 
 // Chrome contrast input for one surface: the sampled plate corner
-// when a plate resolved, else the declared flat ground. Keeps footer
-// legibility planning honest on dark plates without changing chrome
-// policy itself.
+// when a plate resolved, else the palette ground — the one a slide with no
+// plate is drawn on, whatever ground the theme declares for its dividers
+// (flatSceneBackground). Judging against the declared one put white page
+// numbers on pale divider slides.
 export function contrastBackground(resolved, surface, design) {
-  return resolved?.assets?.[surface]?.contrastBg ?? flatFallbackFor(design, surface);
+  return resolved?.assets?.[surface]?.contrastBg ?? `#${design.palette.bg.hex}`;
 }
