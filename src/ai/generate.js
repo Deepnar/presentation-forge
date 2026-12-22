@@ -3,6 +3,9 @@ import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
 import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
+import { AUTO_SLIDES, earnDividers, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
+import { subjectTerms } from "./research.js";
+import { distinctDividers, nearDuplicateHeadlines } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -311,7 +314,7 @@ export function planTypeMaxLength(types) {
   return types.reduce((n, t) => Math.max(n, t.length), 0);
 }
 
-export async function planDeck({ brief, briefing = "", theme, identity, research = "", maxSlides = 24, slidesPerMember = null, sections: fixedSections = null, owners = null, model, signal, chat = chatJSON }) {
+export async function planDeck({ brief, briefing = "", theme, identity, research = "", maxSlides = AUTO_SLIDES, slidesPerMember = null, sections: fixedSections = null, focuses = [], owners = null, model, signal, chat = chatJSON }) {
   const catalog = await slideCatalog();
   const schema = await deckSchema();
   const types = schema.definitions.slide.properties.type.enum;
@@ -319,18 +322,19 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   const voice = theme?.voice ?? {};
   const sectionCap = fixedSections?.length || targetSections(identity);
   const presenters = presentingNames(identity);
-  const contentCap = slidesPerMember && presenters.length
-    ? Math.min(maxSlides, presenters.length * slidesPerMember)
-    : maxSlides;
+  const { total: contentCap, exact } = talkLength({ maxSlides, slidesPerMember, people: presenters.length });
   const fullStrength = (await authorTransport({ model })) === "cloud";
   const teamNote = presenters.length
     ? `The team of ${presenters.length} presenting members (${presenters.join(", ")}) presents the deck together — one member per part, each member presenting only content slides, never the dividers.`
     : `Plan the deck as about ${sectionCap} major parts.`;
   const sizingNote = slidesPerMember && presenters.length
-    ? `- Size the talk to the team: about ${presenters.length * slidesPerMember} content slides, roughly ${slidesPerMember} per presenting member. The title, section dividers and closing slide are structural and do not count toward that number.`
-    : maxSlides < 24
+    ? `- Size the talk to the team: about ${contentCap} content slides, roughly ${slidesPerMember} per presenting member. The title, section dividers and closing slide are structural and do not count toward that number.`
+    : exact
       ? `- Plan about ${contentCap} content slides and never more; the title, section dividers and closing slide are extra and do not count toward that number.`
       : "";
+
+  const planned = (list) => list.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
+  const dueParts = (have, total) => partShares(have, { total, owners });
 
   const asks = briefAsks(brief);
   const system = [
@@ -402,6 +406,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
           "The talk's parts are FIXED — an approved split the writer must not change:",
           fixedSections.map((s, i) => `${i}. ${s}`).join("\n"),
           "Every slide's `section` is an index into exactly that list. Do not add, merge, split or rename parts.",
+          ...(exact ? [`Content slides for each part, dividers not counted: ${dueParts(new Array(fixedSections.length).fill(0), contentCap).map((n, i) => `${i}: ${n}`).join(", ")}.`] : []),
         ]
       : [`- Structure the talk as about ${sectionCap} major parts, each member taking one.`]),
     dataAffinityNote(research),
@@ -413,6 +418,14 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   const contentFloor = slidesPerMember && presenters.length
     ? Math.min(contentCap, presenters.length * slidesPerMember)
     : Math.min(contentCap, Math.max(presenters.length, sectionCap));
+
+  // What each fixed part is due, from what an outline gave it.
+  const wanted = (o) => (exact ? contentCap : Math.min(contentCap, Math.max(planned(o.slides), enough)));
+  const unevenBy = (o) => {
+    if (!fixedSections?.length) return 0;
+    const have = slidesPerPart(o.slides, fixedSections.length);
+    return dueParts(have, wanted(o)).reduce((n, due, i) => n + Math.max(0, due - have[i]), 0) / Math.max(1, wanted(o));
+  };
 
   const askOutline = async (faults = []) => {
     const res = await chat({
@@ -454,19 +467,20 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
     return { res, plan, slides };
   };
 
-  const planned = (list) => list.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
   const missedBy = (o) => (asks.length ? thinAsks(o.slides, asks).map((i) => asks[i]) : []);
   // A length the person chose is one to come near, not only to stay under.
-  const enough = maxSlides < 24 ? Math.ceil(contentCap * 0.6) : Math.max(Math.ceil(contentFloor * 0.6), Math.min(contentCap, 10));
+  const enough = exact ? Math.ceil(contentCap * 0.6) : Math.max(Math.ceil(contentFloor * 0.6), Math.min(contentCap, 10));
   const partsOf = (o) => new Set(o.slides.filter((s) => !DIVIDER_TYPES.has(s.type)).map((s) => s.section ?? 0)).size;
-  const worth = (o) => Math.min(1, planned(o.slides) / enough) + Math.min(1, partsOf(o) / 3) - missedBy(o).length / Math.max(1, asks.length);
+  const worth = (o) => Math.min(1, planned(o.slides) / enough) + Math.min(1, partsOf(o) / 3) - missedBy(o).length / Math.max(1, asks.length) - unevenBy(o);
 
   let outline = await askOutline();
   const missed = missedBy(outline);
   const short = planned(outline.slides) < enough;
-  if (missed.length || short) {
+  const uneven = unevenBy(outline) > 0.25;
+  if (missed.length || short || uneven) {
     const again = await askOutline([
       ...(short ? [`It had ${planned(outline.slides)} content slides. Plan about ${contentCap}, and no fewer than ${enough}, each making its own point.`] : []),
+      ...(uneven ? [`Its parts were uneven. Give them this many content slides, dividers not counted: ${dueParts(slidesPerPart(outline.slides, fixedSections.length), wanted(outline)).map((n, i) => `${i} (${fixedSections[i]}): ${n}`).join(", ")}.`] : []),
       ...missed.map((m) => `It all but skipped this part of the brief, which needs its own slides: ${m}`),
     ]).catch((err) => {
       if (signal?.aborted) throw err;
@@ -487,57 +501,29 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   const opens = (s) => s?.type === "section" || s?.type === "chapter";
   slides = slides.filter((s, i) => !(opens(s) && opens(slides[i - 1])));
   slides = inSectionOrder(inRunningOrder(slides));
-  slides = trimContentToBudget(slides, contentCap);
-  slides = mintContentSlides(slides, plan.sections ?? [], contentCap, {
-    members: presenters.length,
-    slidesPerMember,
-  });
+  const due = wanted(outline);
+  if (!fixedSections?.length) {
+    slides = trimContentToBudget(slides, contentCap);
+    slides = mintContentSlides(slides, plan.sections ?? [], contentCap, {
+      members: presenters.length,
+      slidesPerMember,
+    });
+  }
   if (asks.length) {
     const covered = coverAsks(slides, asks, contentCap, fixedSections?.length ? null : plan.sections ?? []);
     slides = covered.slides;
     if (covered.sections) plan.sections = covered.sections;
   }
+  if (fixedSections?.length) {
+    // Approved parts are the contract: the model's own labels go, a part it
+    // starved is filled, and one it overfilled gives way.
+    plan.sections = [...fixedSections];
+    slides = shareSlides(slides, { sections: plan.sections, focuses, shares: dueParts(slidesPerPart(slides, plan.sections.length), due) });
+  }
   slides = spareCharts(slides).map(({ answers, ...s }) => s);
   if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
-  slides = ensureStructuralSlides(slides, plan.sections ?? []);
+  slides = ensureStructuralSlides(slides, plan.sections ?? [], { dividers: !fixedSections?.length || earnDividers(planned(slides), fixedSections.length) });
   slides = spareLists(seatIllustratedBeats(withFigures(slides, research)));
-  if (fixedSections?.length) {
-    // Approved parts are the contract: the model's own section labels are
-    // replaced, out-of-range indexes clamped, and a part the model starved
-    // gets one minted slide rather than vanishing. This may overshoot the
-    // content budget by the starved count — a part with no slide is worse
-    // than a slightly long deck, and the grammar's outer bound still holds.
-    plan.sections = [...fixedSections];
-    const last = fixedSections.length - 1;
-    const clampSec = (s) => (Number.isInteger(s) ? Math.min(Math.max(s, 0), last) : 0);
-    const title = slides.find((s) => s.type === "title");
-    const closing = slides.find((s) => s.type === "closing");
-    const bySec = new Map();
-    for (const s of slides) {
-      if (DIVIDER_TYPES.has(s.type)) continue;
-      const sec = clampSec(s.section);
-      if (!bySec.has(sec)) bySec.set(sec, []);
-      bySec.get(sec).push({ ...s, section: sec });
-    }
-    const grouped = [];
-    for (let sec = 0; sec <= last; sec++) {
-      const have = bySec.get(sec) ?? [];
-      if (have.length) grouped.push(...have);
-      else {
-        grouped.push({
-          type: "bullets",
-          section: sec,
-          purpose: `Establish the "${fixedSections[sec]}" part: one concrete point from the research that this part alone must convey.`,
-        });
-      }
-    }
-    slides = [
-      ...(title ? [{ ...title, section: 0 }] : []),
-      ...grouped,
-      ...(closing ? [{ ...closing, section: last }] : []),
-    ];
-    slides = ensureStructuralSlides(normalisePlanSections(slides), plan.sections);
-  }
   plan.slides = slides;
   plan.title = tidyTitle(plan.title);
   if (owners?.length) plan.owners = [...owners];
@@ -610,7 +596,7 @@ export function normalisePlanSections(slides) {
   return out;
 }
 
-export function ensureStructuralSlides(slides, sections) {
+export function ensureStructuralSlides(slides, sections, { dividers = true } = {}) {
   const out = [...slides];
   if (!out.length) return out;
 
@@ -624,7 +610,7 @@ export function ensureStructuralSlides(slides, sections) {
   const used = new Set();
   for (const s of out) if (isContent(s)) used.add(s.section ?? 0);
 
-  for (const sec of [...used].sort((a, b) => a - b)) {
+  for (const sec of dividers ? [...used].sort((a, b) => a - b) : []) {
     const hasOpener = out.some(
       (s) => s.section === sec && DIVIDER_TYPES.has(s.type) && s.type !== "closing" && s.type !== "title",
     );

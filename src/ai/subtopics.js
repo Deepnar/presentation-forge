@@ -7,11 +7,13 @@ import { presentingNames } from "./team.js";
 // count at the call site, never to a constant.
 export const clampSubtopics = (n) => Math.max(1, Math.floor(Number(n) || 0) || 1);
 
-export function subtopicCountFor({ mode, subtopicCount, identity } = {}) {
+export function subtopicCountFor({ mode, subtopicCount, identity, maxSlides = null } = {}) {
   if (Number(subtopicCount) > 0) return clampSubtopics(subtopicCount);
-  if (mode === "solo") return 6;
-  const members = presentingNames(identity).length;
-  return clampSubtopics(members || 3);
+  const members = mode === "solo" ? 0 : presentingNames(identity).length;
+  if (members) return clampSubtopics(members);
+  // A short talk in many parts is all openings: two or three slides make one.
+  const room = Number(maxSlides) > 0 ? clampSubtopics(Math.round(maxSlides / 2.5)) : Infinity;
+  return Math.min(mode === "solo" ? 6 : 3, room);
 }
 
 const subtopicSchema = (maxParts) => ({
@@ -84,6 +86,7 @@ export async function planSubtopics({ brief, briefing = "", identity, count, mod
     "",
     "Rules:",
     "- Order the parts as a talk flows: open on the topic, then an INTRO part framing it for THIS audience, then the body in a sensible story arc, then a CLOSING part landing the takeaway.",
+    "- When the brief itself lists the topics, or says who takes which, those are the parts, in its order: add no intro or closing part of your own.",
     "- Titles are short — two to four words each.",
     "- `focus` states what that part must establish — ONE specific sentence under ~140 characters, with a concrete angle, never a restatement of the title.",
     "- If the briefing contains a Thesis/takeaway line, it is the talk's central claim — every part must serve it; the closing lands that sentence.",

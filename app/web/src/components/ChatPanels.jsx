@@ -1046,9 +1046,12 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
     owners[si] = name || null;
     onPlan({ ...plan, owners });
   };
-  const ownerNames = ((chat.briefing ?? {}).team?.members ?? [])
-    .map((m) => m.name?.trim())
-    .filter(Boolean);
+  // The plan may name presenters the briefing does not: "we are 11 people"
+  // gives eleven numbered ones to rename later.
+  const ownerNames = [...new Set([
+    ...((chat.briefing ?? {}).team?.members ?? []).map((m) => m.name?.trim()),
+    ...(plan.owners ?? []),
+  ].filter(Boolean))];
   const move = (i, dir) => onPlan((() => {
     const slides = [...plan.slides];
     const j = i + dir;
