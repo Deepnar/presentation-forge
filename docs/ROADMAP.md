@@ -788,10 +788,24 @@ order above, split into steps that each land complete:
    > never lent to a block that merely mentions it (a "CUDA" pill inside a
    > neighbour's body), and a field drawn only inside a longer one is not
    > counted. Ids and link ends are not text.
-3. [ ] **The field-length pass reads the V2 audit** in place of
-   `themeMatrix`. The legacy matrix stays only where a legacy render
-   still ships.
-4. [ ] **`trimDeckToFit` reads it too.**
+3. [x] **The field-length pass reads the V2 audit** (2026-12-22,
+   `3a95c9ae`) in place of the 34-theme `themeMatrix`, in the deck's own
+   theme and the covering set. `fitTargets` gives each named field a target
+   length from the compiler's message; the longest fields of an element pay
+   and short neighbours are left alone. Table cells, which no cap covers,
+   are rewritten too.
+4. [x] **`trimDeckToFit` reads it too** (2026-12-22, `63207812`). It cuts
+   only named fields, to whole sentences without an ellipsis; leaves
+   citations whole; and drops an item only when the deck's own theme
+   overflows, from the list that overflows, never from one linked by id.
+   Every cut is recorded with its text. Over the 18 decks: 4 items dropped,
+   0.1-0.6 s a deck.
+   > **Learned.** The legacy trim dropped the last item of the longest list
+   > whatever overflowed, so a long headline cost a bullet. Most of what the
+   > trim now leaves is short text in layouts that are too stingy (matrix
+   > axis labels, roadmap items of 30 characters, diagram labels): step 5's
+   > work, not the writer's. Text a layout moves to the notes is not
+   > rewritten, for the same reason.
 5. [ ] **Measure every slide type's caps in V2**: a tool that compiles each
    type at rising lengths in the covering themes, records where fit
    breaks, and renders the boundary cases to look at.
@@ -801,7 +815,10 @@ order above, split into steps that each land complete:
    fallback, so a model is never cut mid-word at a cap.
 8. [ ] **A taller header band** where a headline needs three lines, then
    the headline cap rises.
-9. [ ] **Before/after on a real local model** when the GPU is free:
+9. [ ] **Before/after on a real model.** `nvidia/nemotron-3.5-lightning:free`
+   on OpenRouter is the model local decks are judged on, so this no longer
+   has to wait for the GPU (it needs `OPENROUTER_API_KEY` in `.env`; the
+   client waits out its rate limits). Or on the local model when the GPU is free:
    the R1 topic, cut text and trimmed fields counted both times.
 10. [ ] Docs, TRAPS and the `> **Learned.**` block.
 

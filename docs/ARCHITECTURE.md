@@ -595,8 +595,10 @@ readable floor), the text a layout moved to the speaker notes (read after
 refuse the whole import. Each finding names the deck fields behind the element
 (`fields: [{ path, length }]`), traced by text because the converter merges and
 prefixes fields (`blockFields`). A deck clean on the legacy checks is often not clean
-here. Generation's own fit passes move onto it next (ROADMAP F5, "Generation
-measures fit with the V2 compiler").
+here. Generation's own passes read it: the
+field-length pass asks the model to rewrite the named fields to a target
+length, and `trimDeckToFit` cuts what is left without a model. A slide the
+editor would refuse is reported and the others are still measured.
 
 ## Deck vs report asymmetry
 

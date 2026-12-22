@@ -2227,3 +2227,11 @@ element drifts away from the pointer — a vertical text box "glitched" on an
 imported deck. Convert pointer deltas with `toLocal` before transforming, and
 measure frames, handles and snapping with `visualBox`, not the unturned box
 (`packages/editor/scene-arrange.js`).
+
+## A 429 is not always the provider's
+
+The account's own spending guard (`ByokBudgetError`) also carries status 429.
+A retry rule keyed on the status alone waited on it for minutes, so a run that
+should have stopped at once hung. Waiting is for a provider's reply only
+(`CloudHttpError`, `src/ai/ratelimit.js`). The same path must give back the
+tokens a refused call reserved, or waiting spends the person's budget.
