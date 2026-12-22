@@ -862,9 +862,14 @@ order above, split into steps that each land complete:
    | | before | after |
    |---|---|---|
    | slides lost to a placeholder | 4 of 17 | 0 |
-   | text cut mid-word or with an ellipsis | 4 | 0 |
-   | slide text, characters | 5,492 | 7,262 |
-   | time | 6½ min | 4 min |
+   | opens in the editor | no | yes |
+   | slides that do not fit | 0 | 0 |
+   | slide text, characters | 4,621 | 6,930 |
+   | text ending in an ellipsis | 2 | 4 |
+   | time | 6½ min | 5¾ min |
+
+   The four ellipses are on two slides whose field-length rewrite failed
+   twice (see the content faults below).
 
    Four more faults came out of the run and are fixed: a slide of a type
    with no valid placeholder vanished; a deck whose outline numbered more
@@ -897,6 +902,18 @@ nodes and `freeform` refuse the deck.
   scale or values are not in the research notes is refused with the reason,
   tried once more, and otherwise written as bullets. Of the 20 charts in
   `decks/` it passes 17.
+- **[ ] The field-length rewrite fails on some slides** ("field-length rewrite
+  failed — leaving to the trim"), which leaves the text cut at a word with an
+  ellipsis: three feature cards and a call to action in the last run. The
+  writer now straightens a reply's shape (`slideshape.js`); the rewrite does
+  not yet, and does not tell the model why its first try was refused.
+- **[ ] Progress bars of invented percentages** (60, 60, 100 with targets the
+  same). `chartRefusal` covers `chart` only; `progress-bars`, `sparklines`,
+  `scorecard` and `metric-comparison` state numbers the same way. It may
+  also be a little strict: a chart of 250, 300 and 405 Wh/kg fell back to
+  bullets over the 405.
+- **[ ] A section named from a long headline** ends in an ellipsis ("Five
+  Concrete EV Benefits Powered by…").
 - **Invented figures in text.** A card says 500 Wh/kg where the notes say
   over 400. The grounding pass reports such claims and changes nothing.
 - A matrix filled with its own axis names ("Low impact / low difficulty:
