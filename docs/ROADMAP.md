@@ -65,7 +65,14 @@ designed twice, and the old deck page is deleted, not restyled.
      separate" stops being true or said. A deck that cannot convert says why;
   4. F10, one AI connection;
   5. F6b, My themes;
-  6. F11, remove the legacy surfaces.
+  6. F11, remove the legacy surfaces;
+  7. **a project card's preview can fail once and stay failed.** Seen in CI
+     on 2026-12-22 (run 51128107975, "settled narrow dark cards"): the card
+     said "Preview unavailable" until someone presses Retry; the next run of
+     the same code passed. Cause not known: `cover-timeout` (15 s, counted
+     from when the card is queued) and a font that did not load look the same
+     on the card. Show the code in the test's failure first, then try a
+     passing fault once more by itself (`app/web/src/lib/projectCovers.js`).
 - *Front end, after it:*
   1. **one shape everywhere**: the rebuilt workspace is square-edged and
      every older screen is rounded cards and pills; one set of corners,
