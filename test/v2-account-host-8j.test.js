@@ -81,7 +81,7 @@ check('resolution runs inside the account, so per-account keys apply', async t =
 
 test('transportFor maps resolved roles to OpenAI-compatible transports and refuses the rest', () => {
   assert.deepEqual(transportFor({ backend: { type: 'ollama', host: 'http://localhost:11434/' }, model: 'm' }),
-    { id: 'local-ollama', family: 'openai-compatible', model: 'm', baseURL: 'http://localhost:11434/v1', apiKey: 'ollama', billedToOperator: false, local: true });
+    { id: 'local-ollama', family: 'openai-compatible', model: 'm', baseURL: 'http://localhost:11434/v1', apiKey: 'ollama', billedToOperator: false, local: true, reasoningOff: 'reasoning_effort' });
   assert.equal(transportFor({ backend: { type: 'openai-compatible', baseURL: 'https://x', apiKey: 'k', providerId: 'auto', billingOwner: 'operator' }, model: 'm' }).billedToOperator, true);
   assert.equal(transportFor({ backend: { type: 'openai-compatible', baseURL: 'https://x' }, model: 'm' }), null, 'no key, no transport');
   assert.equal(transportFor(null), null);

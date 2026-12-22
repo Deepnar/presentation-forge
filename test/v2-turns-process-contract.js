@@ -75,7 +75,10 @@ export function turnProcessContract(label,setup) {
     assert.equal((await worker(t,e,{action:'prepare',input,fault:moment})).code,91);
     const c=clockBackend(e.store);c.clock.offset=31000;const recovered=createTurnService(c.backend),state=await recovered.read(e.binding);
     const dispatched=moment!=='reserve-after';assert.equal(state.turns[0].state,dispatched?'needs-user-action':'submitted');
-    assert.equal(state.accounting.knownAttempts,['receipt-after','reserve-after-read'].includes(moment)?1:0);
+    assert.equal(state.accounting.knownAttempts,moment==='receipt-after'?1:0);
+    // The whole scope is in the message, so a read is not a tool on offer: the
+    // answer that asks for one is unusable, and its cost stays at the estimate.
+    if(moment==='reserve-after-read')assert.equal(state.accounting.unknownAttempts,1);
     assert.equal(state.accounting.reservedOutputTokens,moment==='reserve-after-read'?4096:2048);
     if(!dispatched) {
       // Claim with the recovered DB clock, then use its now-fresh lease. The
