@@ -3,7 +3,7 @@ import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
 import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
-import { AUTO_SLIDES, earnDividers, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
+import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
 import { distinctDividers, nearDuplicateHeadlines } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
@@ -103,7 +103,12 @@ export function briefAsks(brief) {
     // A list after a colon names its parts, however short: "causes" is one.
     // Carrying the topic with each made "How cities cool: causes" read as the
     // whole question, and the causes were never planned.
-    if (rest?.includes(",")) return tidyAsks(rest.split(/,\s+(?:and\s+)?/));
+    if (rest?.includes(",")) {
+      const named = rest.split(/,\s+(?:and\s+)?/), few = (p) => p.trim().split(/\s+/).length <= 4;
+      // "batteries, pumped hydro and hydrogen" names three things, not two.
+      const pair = /,\s+and\s/.test(rest) ? [] : named.at(-1).split(/\s+and\s+/);
+      return tidyAsks(pair.length === 2 && [...named.slice(0, -1), ...pair].every(few) ? [...named.slice(0, -1), ...pair] : named);
+    }
     parts = asked;
   }
   return tidyAsks(parts.filter((p) => p.trim().split(/\s+/).length > 1));
@@ -524,6 +529,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   }
   slides = spareCharts(slides).map(({ answers, ...s }) => s);
   if (!fixedSections?.length) ({ slides, sections: plan.sections } = withoutEmptySections(slides, plan.sections ?? []));
+  if (exact && !fixedSections?.length) slides = fillTo(slides, { sections: plan.sections ?? [], total: contentCap, subject: tidyTitle(plan.title) });
   slides = ensureStructuralSlides(slides, plan.sections ?? [], { dividers: !fixedSections?.length || earnDividers(planned(slides), fixedSections.length) });
   slides = spareLists(seatIllustratedBeats(withFigures(slides, research)));
   // What a purpose asserts, the writer repeats: a figure the notes do not give

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { askedShape, earnDividers, partShares, shareSlides, slidesPerPart, talkLength, withoutShape } from "../src/ai/share.js";
+import { askedShape, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength, withoutShape } from "../src/ai/share.js";
 import { DIVIDER_TYPES, assignPresenters, presentingNames } from "../src/ai/team.js";
 import { ownersFor, subtopicCountFor } from "../src/ai/subtopics.js";
 import { planDeck } from "../src/ai/generate.js";
@@ -19,6 +19,10 @@ test("a brief says in passing how many people there are and how long the talk is
     "A 10 slide ppt on tea, I am presenting alone": { maxSlides: 10, solo: true },
     "I am a single person and I want a 10-slide presentation on tea": { maxSlides: 10, solo: true },
     "Tea farming, team of four, 1 to 2 slides each": { people: 4, slidesPerMember: 1 },
+    "Tea farming in Assam. 3 people, 10 slides.": { people: 3, maxSlides: 10 },
+    "Tea farming in Assam, 10 slides, 3 people": { people: 3, maxSlides: 10 },
+    "Tea farming in Assam (4 students 12 slides)": { people: 4, maxSlides: 12 },
+    "Tea farming. Three people and 9 slides": { people: 3, maxSlides: 9 },
     "Tea farming in Assam presentation": {},
   };
   for (const [brief, shape] of Object.entries(cases)) assert.deepEqual(askedShape(brief), shape, brief);
@@ -28,6 +32,7 @@ test("people in the subject are not the people presenting", () => {
   for (const brief of ["How 12 people survived a crash", "A presentation on why one person in five sleeps badly", "Presentation on solo travel in India", "Slides on how 3 million people moved"]) {
     assert.deepEqual(askedShape(brief), {}, brief);
   }
+  assert.deepEqual(askedShape("A study of 12 students, presented in 10 slides"), { maxSlides: 10 });
 });
 
 test("a sentence that only sets the shape is not researched", () => {
@@ -127,4 +132,14 @@ test("every team and length comes out even, whatever the outline was", async () 
       assert.equal(spoken.filter((x, i) => x !== spoken[i - 1]).length, each.length, "each person speaks once");
     }
   }
+});
+
+test("a length somebody chose is reached, in the parts that have least", () => {
+  const slide = (section, type = "cards") => ({ type, section, purpose: "p" });
+  const plan = [slide(0, "title"), slide(0, "section"), slide(0), slide(0), slide(1, "section"), slide(1), slide(1, "closing")];
+  const out = fillTo(plan, { sections: ["One", "Two"], total: 6 });
+  assert.deepEqual(slidesPerPart(out, 2), [3, 3]);
+  assert.equal(out.at(-1).type, "closing");
+  assert.deepEqual(out.map((s) => s.section), [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+  assert.equal(fillTo(plan, { sections: ["One", "Two"], total: 3 }), plan);
 });
