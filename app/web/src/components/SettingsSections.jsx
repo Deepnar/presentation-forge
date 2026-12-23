@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
+import ThemeOptions from "./ThemeOptions.jsx";
 import { Button, Badge, Field, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
 import { presetsStore } from "../lib/presets.js";
 import { setModelMode } from "../lib/modelMode.js";
@@ -198,7 +199,7 @@ function PresetEditor({ preset, onSave, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { api.themes().then((r) => setThemes(r.themes ?? [])).catch(() => {}); }, []);
+  useEffect(() => { api.allThemes().then((r) => setThemes(r.themes ?? [])).catch(() => {}); }, []);
 
   const editMember = (i, patch) => setTeam((t) => ({ ...t, members: t.members.map((m, j) => (j === i ? { ...m, ...patch } : m)) }));
   const addMember = () => setTeam((t) => ({ ...t, members: [...t.members, { name: "", roll: "", presenting: true }] }));
@@ -313,9 +314,7 @@ function PresetEditor({ preset, onSave, onCancel }) {
             className={`${inputCls} appearance-none py-1.5 text-[12.5px]`}
           >
             <option value="">Default (warm-humanist)</option>
-            {themes.map((t) => (
-              <option key={t.name} value={t.name}>{t.label ?? t.name}</option>
-            ))}
+            <ThemeOptions themes={themes} value={theme} />
           </select>
         </label>
         <SettingSelect

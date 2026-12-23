@@ -1,4 +1,5 @@
 import YAML from "yaml";
+import { withLook } from "./projects/look.js";
 import { listThemeNames, listStyleNames, readThemeFile, readStyleFile } from "./theme-loader.js";
 
 export function hex(c) {
@@ -42,7 +43,7 @@ function deepMerge(a, b) {
   return b === undefined ? a : b;
 }
 
-export async function loadTheme(name, { mode = "light", style } = {}) {
+export async function loadTheme(name, { mode = "light", style, look = null } = {}) {
   let raw;
   try {
     raw = await readThemeFile(name);
@@ -50,13 +51,15 @@ export async function loadTheme(name, { mode = "light", style } = {}) {
     const available = await listThemes();
     throw new Error(`Unknown theme "${name}". Available: ${available.join(", ")}`);
   }
-  const t = YAML.parse(raw);
+  let t = YAML.parse(raw);
 
   if (style) {
     const s = await loadStyle(style);
     t.tokens = deepMerge(t.tokens ?? {}, s.tokens);
     t.voice = { ...(t.voice ?? {}), ...s.voice };
   }
+
+  t = withLook(t, look);
 
   if (!t?.tokens?.palette) throw new Error(`Theme "${name}" is missing tokens.palette`);
   if (!t?.tokens?.type) throw new Error(`Theme "${name}" is missing tokens.type`);

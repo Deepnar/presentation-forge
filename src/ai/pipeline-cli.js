@@ -7,6 +7,7 @@ import { runChatTurn } from "./chat.js";
 import { generateReport } from "./report.js";
 import { generateScript } from "./script.js";
 import { renderReport } from "../report.js";
+import { extractLook } from "../projects/pptx-look.js";
 import {
   createDeck,
   createReport,
@@ -27,7 +28,7 @@ function writeEditor(editor) {
 }
 
 const USAGE = `Usage:
-  node src/ai/pipeline.js new "<brief>" [--theme <name>] [--sources <url> ...]
+  node src/ai/pipeline.js new "<brief>" [--theme <name>] [--look <file.pptx>] [--sources <url> ...]
                         [--research] [--papers] [--upload <file.md|docx|pdf|txt>]
                         [--max-slides <n>] [--slides-per-member <n>]
                         [--mode team|solo] [--subtopic-count <n>]
@@ -47,6 +48,8 @@ const USAGE = `Usage:
   new       brief → outline, saved to decks/<slug>/plan.yaml
             --upload  upload-only mode: the given document becomes research/
                       notes.md and is the ONLY content source — no web search
+            --look    draw the deck in a PowerPoint's colours and fonts, over
+                      the theme
             --mode    team (parts split across presenting members) or solo
                       (one presenter, sized by parts + slides, never by members)
             --subtopic-count  split the talk into this many parts;
@@ -95,6 +98,7 @@ function parseArgs(argv) {
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--theme") opts.theme = argv[++i];
+    else if (a === "--look") opts.look = argv[++i];
     else if (a === "--max-slides") opts.maxSlides = Number(argv[++i]);
     else if (a === "--slides-per-member") opts.slidesPerMember = Number(argv[++i]);
     else if (a === "--mode") opts.mode = argv[++i];
@@ -142,6 +146,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       const upload = opts.upload ? await uploadFromFile(opts.upload) : null;
       const r = await createDeck({
         ...opts,
+        look: opts.look ? await extractLook(await readFile(opts.look), path.basename(opts.look)) : null,
         researchSource: upload ? "upload" : null,
         upload,
         onProgress: progress,

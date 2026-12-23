@@ -82,6 +82,22 @@ function parseFrame(frame) {
 
 export const api = {
   themes: () => call("/api/themes"),
+  myThemes: () => call("/api/my-themes", { cache: "no-store" }).then((r) => r.themes),
+  // Every theme this person can choose, their own first. Without an account,
+  // or if theirs cannot be read, the built-in ones are still there.
+  allThemes: async () => {
+    const [own, built] = await Promise.all([api.myThemes().catch(() => null), api.themes()]);
+    return { themes: [...(own ?? []), ...built.themes], ownKnown: own !== null };
+  },
+  saveMyTheme: ({ id, ...theme }) => call(`/api/my-themes${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: JSON.stringify(theme) }).then((r) => r.theme),
+  keepProjectLook: (projectId, name) => call("/api/my-themes", { method: "POST", body: JSON.stringify({ fromProject: projectId, name }) }).then((r) => r.theme),
+  deleteMyTheme: (id) => call(`/api/my-themes/${id}`, { method: "DELETE" }),
+  previewMyTheme: (theme, signal) => call("/api/my-themes/preview", { method: "POST", body: JSON.stringify(theme), signal }),
+  myThemeFromPptx: (file) => call("/api/my-themes/from-pptx", {
+    method: "POST", body: file,
+    headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name ?? "My theme.pptx"), ...authHeader() },
+  }).then((r) => r.theme),
+  fonts: () => call("/api/fonts"),
   landing: () =>
     fetch("/api/landing/manifest.json")
       .then((r) => (r.ok ? r.json() : null))

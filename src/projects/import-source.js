@@ -13,6 +13,7 @@ import { contrastBackground } from "../v2-plates.js";
 import { importError } from "./legacy-conversion.js";
 import { loadBrand } from "../chrome.js";
 import { prepareAsset, assetRef } from "./assets.js";
+import { DECK_LOOK, parseDeckLook } from "./look.js";
 
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 const MAX_ASSET_BYTES = 15 * 1024 * 1024;
@@ -170,6 +171,7 @@ export async function readImportSource({ slug, requestId, principal = null, loca
     deckText: await boundedText(path.join(dir, "deck.yaml")),
     planText: await boundedText(path.join(dir, "plan.yaml"), true),
     runText: await boundedText(path.join(dir, ".run.json"), true),
+    lookText: await boundedText(path.join(dir, DECK_LOOK), true),
   });
   const bytes = await read();
   let deck, plan;
@@ -199,6 +201,7 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   // The theme the user last chose for the deck (meta) wins over the one the
   // generator wrote, as it does when the deck page re-renders.
   const theme = meta.theme ?? deck?.theme ?? "warm-humanist";
-  const digest = createHash("sha256").update(JSON.stringify({ slug, deck: bytes.deckText, plan: bytes.planText, theme, style: deck?.style ?? null, mode, chrome: profile, identity: { academic: identity.academic, guide: identity.guide, team: identity.team, brand: identity.brand } })).digest("hex");
-  return { deck, owner, theme, style: deck?.style ?? null, mode, profile, digest, importRequest: { key: `${slug}:${requestId}`, digest }, unchanged, identity, readAsset: rel => readDeckAsset(dir, rel) };
+  const look = bytes.lookText === null ? null : parseDeckLook(bytes.lookText);
+  const digest = createHash("sha256").update(JSON.stringify({ slug, deck: bytes.deckText, plan: bytes.planText, theme, style: deck?.style ?? null, mode, chrome: profile, identity: { academic: identity.academic, guide: identity.guide, team: identity.team, brand: identity.brand }, ...(look ? { look } : {}) })).digest("hex");
+  return { deck, owner, theme, look, style: deck?.style ?? null, mode, profile, digest, importRequest: { key: `${slug}:${requestId}`, digest }, unchanged, identity, readAsset: rel => readDeckAsset(dir, rel) };
 }
