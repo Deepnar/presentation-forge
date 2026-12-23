@@ -150,7 +150,25 @@ designed twice, and the old deck page is deleted, not restyled.
   5. **making a deck**: where the minutes go between topic and editor, how
      many model calls a slide takes, and what can run side by side;
   6. a budget for each, checked in CI, so it stays fast.
-- *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2).
+- *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2). The older
+  sections of the roadmap were searched on 2026-12-23 for work that had
+  dropped out of sight. Still true, and to be done before the release:
+  1. **journeys nobody has run on a real model**: a deck from an uploaded
+     document, "this report is the truth, this PowerPoint is the look", a deck
+     made from a report, a report on its own, and generation inside the Docker
+     image. F7, F8 and F9 are ticked but owe these;
+  2. **an export opened in real Microsoft PowerPoint** and Google Slides. Only
+     LibreOffice has ever opened one. Needs somebody's PowerPoint;
+  3. **PostgreSQL in CI.** The hosted setup uses it by default and its tests
+     are skipped there, so nothing checks it on a change;
+  4. **links on the References slide**: its sources are plain text and cannot
+     be clicked ([below](#references-links));
+  5. **does each slide say something?** A slide can fit and look right and
+     still make no point ("Slides that look right but do not say anything");
+  6. **a report template from a second college**: only TCET's was ever tried;
+  7. small public pages: FAQ, accessibility statement, what's new;
+  8. the README's two clips and its editor picture, taken again;
+  9. a new version on GitHub: the only release is `v0.1.0`, the old product.
 
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
@@ -7786,6 +7804,8 @@ slide via the chat turn (`append one new slide, keep the rest`), while
 "+ Add slide" stays the no-AI blank path. Still open: behaviour validation
 against a live model turn (append lands, deck re-renders).
 
+<a id="references-links"></a>
+
 ### [ ] References slide carries clickable links
 
 *Priority: low-medium. Needs direction before schema work.*
@@ -9452,7 +9472,7 @@ unexplained beyond its observed wrong Delete action; controlled evidence is dist
 
 <a id="mixed-run-svg-parity"></a>
 
-- [ ] Render mixed-style paragraph runs faithfully in SVG before advertising
+- [x] (built since; `scene-svg.js` lays styled runs out one by one) Render mixed-style paragraph runs faithfully in SVG before advertising
   their visual parity in Assistant editing. V2-8A's headless fixture exposes an
   inherited difference: scene/native PPTX retain the second run's italic/size/
   colour, while `packages/editor/scene-svg.js:textSvg` joins paragraph wording
