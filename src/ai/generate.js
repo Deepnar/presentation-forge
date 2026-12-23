@@ -6,7 +6,7 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
-import { digestSlide, distinctDividers, headlineEchoes, nearDuplicateHeadlines, repeatedLines, sameSlide } from "./coherence.js";
+import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -556,6 +556,17 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   };
 }
 
+const COVER_CHARS = 140;
+
+/**
+ * What stands under the title. With no line of its own the cover printed its
+ * title twice; the question the talk answers says more, where it fits.
+ */
+export function coverLine(talk, title) {
+  const own = (line) => { const l = String(line ?? "").trim(); return l && l.length <= COVER_CHARS && jaccard(headWords(l), headWords(title)) < 0.8 ? l : null; };
+  return own(talk.subtitle) ?? own(talk.question) ?? own(talk.answer);
+}
+
 /**
  * The outline of a talk already thought through: one slide a point, in the
  * order the argument needs them, each shown the way its facts ask for.
@@ -580,7 +591,7 @@ export async function outlineFromTalk(talk, { total, exact = false, owners = nul
   ], sections, { dividers: earnDividers(count, sections.length) && slidesPerPart(slides, sections.length).every((n) => n > 1) });
   slides = slides.map((s) => (s.type === "section" && talk.parts[s.section]?.answers ? { ...s, purpose: talk.parts[s.section].answers } : s));
   return withinFrame({
-    title: subject, ...(talk.subtitle ? { subtitle: talk.subtitle } : {}), sections, slides,
+    title: subject, ...(coverLine(talk, subject) ? { subtitle: coverLine(talk, subject) } : {}), sections, slides,
     ...(owners?.length ? { owners: [...owners] } : {}),
     // What the talk argues, for the person approving the outline to read.
     argument: {
