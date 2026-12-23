@@ -47,13 +47,16 @@ add to it (2026-12-23).
 
 Items 1 to 3 and 7 are done. The next session:
 
-1. If the pull request for the branch `chat-to-assistant` is still open: read
-   its checks, then merge it. `v2-live-chrome-4f` failed once in CI because
-   Chrome closed in the middle of a test; the cause is not known. If it comes
-   back, have `tools/chrome-shot.mjs` report how Chrome exited.
-2. **F6b, My themes.**
-3. F11, which removes the routes nothing uses any more, the old chat turn
+1. **F6b, My themes.**
+2. F11, which removes the routes nothing uses any more, the old chat turn
    (`/api/decks/:slug/chat`, `forge chat`) among them.
+
+Work that had dropped out of sight is listed under *Release* in the same
+roadmap section (2026-12-23), to be done before the release.
+
+`v2-live-chrome-4f` failed once in CI because Chrome closed in the middle of a
+test; the cause is not known. If it comes back, have `tools/chrome-shot.mjs`
+report how Chrome exited.
 
 Any team and any length now comes out even (roadmap R1, *Any team, any
 length*). "10 slides" means ten topic slides; the title, section and ending
