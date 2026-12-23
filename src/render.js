@@ -11,6 +11,7 @@ import { loadDeck } from "./validate.js";
 import { layouts, content } from "./layouts.js";
 import { loadBrand, applyTitleChrome, applyContentChrome, CANVAS } from "./chrome.js";
 import { renderSlidePlate } from "./plate.js";
+import { readDeckLook } from "./projects/look.js";
 import { placeholderGateError } from "./placeholders.js";
 import { resetFloorEvents, drainFloorEvents } from "./fit.js";
 import { watchGeometry } from "./geometry.js";
@@ -64,9 +65,13 @@ export async function render({
   const dir = deckDir ?? (deckFile ? path.dirname(deckFile) : process.cwd());
   const deck = givenDeck ?? await loadDeck(deckFile);
   const identity = await loadIdentity(dir);
-  const theme = await loadTheme(themeName ?? deck.theme ?? "warm-humanist", {
+  // A deck's own look belongs to the theme it was made with; drawing it in
+  // another one is asking for that one.
+  const wanted = themeName ?? deck.theme ?? "warm-humanist";
+  const theme = await loadTheme(wanted, {
     mode,
     style: style ?? deck.style,
+    look: wanted === (deck.theme ?? wanted) ? await readDeckLook(dir) : null,
   });
   const brand = await loadBrand(identity);
 

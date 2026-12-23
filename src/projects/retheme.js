@@ -13,9 +13,27 @@ import { chromeFromRecipe } from "./import-source.js";
 import { storePlates } from "./import-generated.js";
 import { storedSlide } from "./slide-layouts.js";
 import { keepChoices, withPresenter } from "./slide-choices.js";
+import { isMyTheme, resolveTheme } from "../my-themes.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
+
+// The theme picker's choice. One of the person's saved themes brings its look;
+// a built-in theme chosen in place of one leaves that look behind, while a
+// look taken once from a PowerPoint stays over whichever theme is chosen.
+export async function chooseProjectTheme({ theme, ...rest }) {
+  const { doc } = await (await projectStore()).getProject({ owner: rest.owner, admin: rest.admin, id: rest.id });
+  if (!doc) throw refuse("not-found", "no such project");
+  const current = doc.theme?.look;
+  if (!isMyTheme(theme)) return changeProjectTheme({ ...rest, theme, look: current?.id ? null : undefined });
+  try {
+    return await changeProjectTheme({ ...rest, ...await resolveTheme(theme) });
+  } catch (err) {
+    // Deleted since: the project keeps its copy, so light or dark still works.
+    if (err.code !== "no-my-theme" || current?.id !== theme) throw err;
+    return changeProjectTheme({ ...rest, theme: doc.theme.name });
+  }
+}
 
 // `look`: undefined keeps the project's PowerPoint look (if any), null drops
 // it, an extracted look (src/projects/pptx-look.js) replaces it.
@@ -49,11 +67,11 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
     return keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev);
   });
   for (const asset of await storePlates(scenes)) await store.putProjectAsset({ owner, admin, id, asset });
-  const label = look ? `the look of ${look.source}` : look === null ? `${theme} without the PowerPoint look` : `${theme}${mode === "dark" ? " (dark)" : ""}`;
+  const label = look ? (look.id ? look.source : `the look of ${look.source}`) : look === null && !doc.theme?.look?.id ? `${theme} without the PowerPoint look` : `${theme}${mode === "dark" ? " (dark)" : ""}`;
   const saved = await store.saveProject({
     owner, admin, id, baseRevision, title: doc.title, scenes,
     theme: { name: theme, variant: mode, ...(nextLook ? { look: nextLook } : {}) }, origin: doc.origin,
-    provenance: { actor: "human", summary: look ? `Took ${label}` : `Changed the theme to ${label}`, saveOrigin: "manual" },
+    provenance: { actor: "human", summary: look && !look.id ? `Took ${label}` : `Changed the theme to ${label}`, saveOrigin: "manual" },
   });
   // An older look kept in the intent is retired once the theme record
   // holds the current one.

@@ -210,6 +210,7 @@ export async function apiDownloadProject(id, format, fetchFn = fetch) {
 export const apiListLayouts = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {}, fetchFn).then((b) => b.layouts);
 export const apiSaveLayout = (id, name, scene, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, scene }) }, fetchFn).then((b) => b.layout);
+export const apiUseLayout = (id, layoutId, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts/${encodeURIComponent(layoutId)}/use`, { method: "POST" }, fetchFn).then((b) => b.layout);
 export const apiRemoveLayout = (id, layoutId, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts/${encodeURIComponent(layoutId)}`, { method: "DELETE" }, fetchFn);
 
 // A PowerPoint file in, a new project out: { project, warnings }.

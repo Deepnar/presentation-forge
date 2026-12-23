@@ -102,7 +102,7 @@ export default function ChatView({
   }, [chat.id]);
 
   useEffect(() => {
-    api.themes().then((r) => setThemes(r.themes)).catch(() => {});
+    api.allThemes().then((r) => setThemes(r.themes)).catch(() => {});
     api.types().then((r) => setTypes(r.descriptions ?? {})).catch(() => {});
     presetsStore.refresh().then((list) => setPresets(list)).catch(() => {});
     return presetsStore.subscribe(setPresets);
@@ -164,7 +164,7 @@ export default function ChatView({
 
   const themeLabel = (name) => {
     if (!name) return "Default (warm-humanist)";
-    return themes.find((t) => t.name === name)?.label ?? name;
+    return themes.find((t) => t.name === name)?.label ?? (themes.length && name.startsWith("my:") ? "A theme you removed — pick another" : name);
   };
 
   const presetById = (id) => presets.find((p) => p.id === id) ?? null;

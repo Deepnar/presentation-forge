@@ -197,6 +197,12 @@ export function briefingAnsweredText(briefing, label = (t) => t) {
 let last = null;
 export function rememberBriefing(briefing) { last = briefing ?? null; }
 
+// A theme the person deleted is not offered to their next deck.
+export function forgetTheme(ref) {
+  if (last?.theme === ref) last = { ...last, theme: "" };
+  try { if (localStorage.getItem("forge.defaultTheme") === ref) localStorage.removeItem("forge.defaultTheme"); } catch { /* nothing kept */ }
+}
+
 export function initialBriefing(identity) {
   const blank = blankBriefing(identity);
   if (!last) return blank;

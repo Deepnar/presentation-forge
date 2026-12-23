@@ -34,7 +34,7 @@ if (!url) {
     await sqlite.putProjectAsset({ owner, id: doc.id, asset });
     const file = await extractFile(new TextEncoder().encode("Truth: 91 percent retention."), "truth.md");
     await sqlite.putProjectFile({ owner, id: doc.id, file: { ...file, role: "source-of-truth" } });
-    await sqlite.putProjectLayout({ owner, id: doc.id, layout: { id: "layout_1", name: "Mine", scene: blankSlide() } });
+    await sqlite.putProjectLayout({ owner, id: doc.id, layout: { id: "layout_1", name: "Mine", scene: { ...blankSlide(), background: { color: { hex: "FFFFFF" }, image: { src: `asset:${asset.hash}` } } } } });
     await sqlite.putProjectDocument({ owner, id: doc.id, document: { id: "doc_1", kind: "report", title: "R", body: { title: "R", content: { Abstract: { paragraphs: ["x"] } } }, basisRevision: doc.revision } });
     await sqlite.putProjectIntent({ owner, id: doc.id, intent: { deck: { id: "d", title: "T", slides: [] }, chrome: null, style: null } });
   });
@@ -56,7 +56,7 @@ if (!url) {
 
     const out = await copyProjectsToPostgres({ sqlitePath: process.env.FORGE_DB_PATH, url: target.href, apply: true });
     const rows = Object.fromEntries(out.tables.map((t) => [t.table, t.copied]));
-    for (const t of ["v2_projects", "v2_project_revisions", "v2_project_assets", "v2_project_files", "v2_project_layouts", "v2_project_documents", "v2_project_intents"]) assert.ok(rows[t] >= 1, `${t} copied`);
+    for (const t of ["v2_projects", "v2_project_revisions", "v2_project_assets", "v2_project_files", "v2_layouts", "v2_layout_assets", "v2_project_documents", "v2_project_intents"]) assert.ok(rows[t] >= 1, `${t} copied`);
 
     process.env.FORGE_PROJECTS_DATABASE_URL = target.href;
     const pgStore = await import("../src/projects/store-postgres.js");

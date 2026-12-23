@@ -21,7 +21,7 @@ import { chartFromText } from "../../../../packages/editor/chart-table.js";
 import { LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene } from "../../../../packages/editor/layout-templates.js";
 import { ensureDeckFonts } from "../fonts.js";
 import { createLiveDeckLoader } from "../lib/liveDeck.js";
-import { apiSetPresenters, apiDownloadProject, apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
+import { apiSetPresenters, apiDownloadProject, apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
 import { useNarrow } from "../lib/viewport.js";
 import SlideNotes from "./SlideNotes.jsx";
 import StageMenu from "./StageMenu.jsx";
@@ -1640,10 +1640,21 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const name = (title.trim().slice(0, 60) || `Layout ${savedLayouts.length + 1}`);
     try {
       await apiSaveLayout(id, name, layoutFromSlide(scene));
-      setLayoutNotice(`Saved “${name}” — add it from + Slide.`);
+      setLayoutNotice(`Saved “${name}” — add it from + Slide in any of your projects.`);
       setMenuFor(null);
       await loadLayouts();
     } catch (err) { setLayoutNotice(err.message); }
+  }
+
+  // The layout may come from another project: its pictures are brought into
+  // this one before a slide points at them.
+  async function addFromLayout(layout) {
+    setChooserOpen(false);
+    const id = projectRef.current?.id;
+    try {
+      const { scene } = await apiUseLayout(id, layout.id);
+      if (projectRef.current?.id === id) await adapterRef.current?.insertSavedLayout(scene);
+    } catch (err) { setLayoutNotice(err.message); loadLayouts(); }
   }
 
   async function openProject(id) {
@@ -2572,7 +2583,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                     {savedLayouts.map((l) => (
                       <div key={l.id} className="flex items-center gap-1.5">
                         <button type="button" data-saved-layout={l.id} title={`Add a slide like “${l.name}”`}
-                          onClick={async () => { setChooserOpen(false); await adapterRef.current?.insertSavedLayout(l.scene); }}
+                          onClick={() => addFromLayout(l)}
                           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">
                           <span aria-hidden="true" className="block w-14 flex-none overflow-hidden rounded border border-line bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: sceneToSvg(l.scene) }} />
                           <span className="truncate">{l.name}</span>
@@ -2996,7 +3007,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                   <div><span className="text-fg-faint">Objects </span>{slideProps.elements}{slideProps.hidden > 0 ? ` (${slideProps.hidden} hidden)` : ""}{slideProps.locked > 0 ? ` (${slideProps.locked} locked)` : ""}</div>
                   {!editOn && <div className="text-fg-faint">Read-only — press Edit in the toolbar to change this slide.</div>}
                   {editOn && project && !project.recoverable && (
-                    <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} />
+                    <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} onKeepLook={(name) => api.keepProjectLook(project.id, name)} />
                   )}
                   {editOn && project?.id && !project.recoverable && <SlidePresenter projectId={project.id} revision={project.revision} slideId={currentSlide.id} busy={presenterState.busy} error={presenterState.error} onChoose={choosePresenter} onShare={sharePresenters} />}
                   {editOn && project?.sourceDeck && !project.recoverable && <ProjectSource slug={project.sourceDeck} busy={themeState.busy} onRewritten={takeRewritten} />}

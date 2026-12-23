@@ -1,36 +1,46 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { Empty, Button } from "../components/ui.jsx";
+import MyThemes from "../components/MyThemes.jsx";
 import { SearchIcon, PanelLeft } from "../components/icons.jsx";
 
 export default function Themes({ leftOpen, onToggleLeft }) {
   const [themes, setThemes] = useState(null);
   const [query, setQuery] = useState("");
   const [defaultTheme, setDefaultTheme] = useState("warm-humanist");
+  const [ownKnown, setOwnKnown] = useState(false);
   const [toast, setToast] = useState(null);
   const [before, setBefore] = useState(null);
 
   useEffect(() => {
-    api.themes().then((r) => {
+    api.allThemes().then((r) => {
       setThemes(r.themes);
+      setOwnKnown(r.ownKnown);
       const saved = localStorage.getItem("forge.defaultTheme");
-      if (saved && r.themes.some((t) => t.name === saved)) setDefaultTheme(saved);
+      if (saved && (r.themes.some((t) => t.name === saved) || (!r.ownKnown && saved.startsWith("my:")))) setDefaultTheme(saved);
     }).catch(() => setThemes([]));
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("forge.defaultTheme", defaultTheme);
-  }, [defaultTheme]);
+    if (themes) localStorage.setItem("forge.defaultTheme", defaultTheme);
+  }, [themes, defaultTheme]);
+
+  const built = useMemo(() => themes?.filter((t) => !t.mine) ?? null, [themes]);
+  const own = useMemo(() => themes?.filter((t) => t.mine) ?? [], [themes]);
+  function ownChanged(next) {
+    setThemes([...next, ...built]);
+    if (defaultTheme.startsWith("my:") && !next.some((t) => t.name === defaultTheme)) setDefaultTheme("warm-humanist");
+  }
 
   const filtered = useMemo(() => {
-    if (!themes) return null;
+    if (!built) return null;
     const q = query.trim().toLowerCase();
-    if (!q) return themes;
-    return themes.filter((t) =>
+    if (!q) return built;
+    return built.filter((t) =>
       t.label?.toLowerCase().includes(q) ||
       t.name?.toLowerCase().includes(q) ||
       t.summary?.toLowerCase().includes(q));
-  }, [themes, query]);
+  }, [built, query]);
 
   function setDefault(name) {
     setBefore(defaultTheme);
@@ -73,6 +83,8 @@ export default function Themes({ leftOpen, onToggleLeft }) {
           </div>
         </header>
 
+      {ownKnown && <MyThemes own={own} built={built} defaultTheme={defaultTheme} onChanged={ownChanged} onDefault={setDefault} />}
+
       {themes === null && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="skeleton h-72 rounded-card" />)}
@@ -102,7 +114,7 @@ export default function Themes({ leftOpen, onToggleLeft }) {
         <div className="toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
           <div className="flex items-center gap-3 rounded-full border border-line-strong bg-panel py-1.5 pl-3.5 pr-1.5 shadow-[var(--shadow-float)]">
             <span className="text-[12px] text-fg-muted">
-              <span className="font-medium text-fg">{toast.name}</span> is now the default theme.
+              <span className="font-medium text-fg">{themes?.find((t) => t.name === toast.name)?.label ?? toast.name}</span> is now the default theme.
             </span>
             <Button size="sm" variant="outline" onClick={undo}>Undo</Button>
             <button

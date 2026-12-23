@@ -113,10 +113,10 @@ function flatFallbackFor(design, surface) {
 
 const PLATE_SURFACES = ["content", "title", "section"];
 
-export async function resolvePlateBackgrounds({ themeName, style, mode = "light", design, cacheDir } = {}) {
+export async function resolvePlateBackgrounds({ themeName, style, mode = "light", design, cacheDir, look = null } = {}) {
   if (!themeName) throw new Error("resolvePlateBackgrounds requires a themeName");
   if (!design) throw new Error("resolvePlateBackgrounds requires the normalized design (for panel geometry)");
-  const theme = await loadTheme(themeName, { mode, style });
+  const theme = await loadTheme(themeName, { mode, style, look });
   if (!theme.plate || theme.plate.enabled !== true) return { hasPlate: false, assets: {} };
   const box = contentBox(design);
   const renderOpts = { w: PLATE_W, h: PLATE_H, scale: PLATE_SCALE, ...(cacheDir ? { cacheDir } : {}) };

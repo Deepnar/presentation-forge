@@ -14,6 +14,7 @@ export const V2_TABLES = [
   "v2_projects", "v2_project_imports", "v2_project_revisions",
   "v2_project_source_catalog", "v2_project_sources", "v2_project_assets",
   "v2_project_intents", "v2_project_files", "v2_project_layouts", "v2_project_documents",
+  "v2_layouts", "v2_layout_assets",
   "v2_agent_runs", "v2_agent_receipts", "v2_agent_conversations",
   "v2_agent_turns", "v2_agent_proposals", "v2_agent_attempts",
 ];

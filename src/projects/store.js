@@ -30,9 +30,9 @@
 // routes); the store itself enforces owner scoping but not HTTP auth.
 import { assetSchema } from "./asset-schema.js";
 import { intentSchema } from "./intent-schema.js";
-import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
+import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, MOVE_PROJECT_LAYOUTS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
 import { seedSources, SEED_SOURCE_SQL, seedSourceBytes } from "./source-seed.js";
-import { ASSET_LIMITS } from "./assets.js";
+import { ASSET_LIMITS, sceneAssetHashes } from "./assets.js";
 import { getDb, closeDb } from "../db.js";
 import {
   buildProjectDocument,
@@ -85,10 +85,24 @@ function ensureSchema() {
   db.exec(assetSchema("sqlite"));
   db.exec(intentSchema("sqlite"));
   db.exec(fileSchema("sqlite"));
-  db.exec(layoutSchema());
+  db.exec(layoutSchema("sqlite"));
   db.exec(documentSchema());
   ensureHistorySchema(db);
+  moveProjectLayouts(db);
   return db;
+}
+
+// A savepoint, because a caller may be inside a transaction of its own.
+function moveProjectLayouts(db) {
+  if (!db.prepare("SELECT 1 FROM v2_project_layouts LIMIT 1").get()) return;
+  db.exec("SAVEPOINT move_layouts");
+  try {
+    for (const sql of MOVE_PROJECT_LAYOUTS) db.exec(sql);
+    db.exec("RELEASE move_layouts");
+  } catch (err) {
+    db.exec("ROLLBACK TO move_layouts; RELEASE move_layouts");
+    throw err;
+  }
 }
 
 function rowToDoc(row) {
@@ -251,7 +265,8 @@ export async function getAccessibleAsset({ owner = null, admin = false, hash }) 
   try {
     const db = ensureSchema();
     const rows = db.prepare("SELECT p.owner AS owner, a.mime AS mime, a.bytes AS bytes FROM v2_project_assets a JOIN v2_projects p ON p.id=a.project_id WHERE a.hash=?").all(hash);
-    const hit = rows.find(r => canAccessProject(r, { owner, admin }));
+    const hit = rows.find(r => canAccessProject(r, { owner, admin }))
+      ?? db.prepare("SELECT mime,bytes FROM v2_layout_assets WHERE hash=? AND owner=? LIMIT 1").get(hash, owner ?? "");
     return hit ? { mime: hit.mime, bytes: Buffer.from(hit.bytes) } : null;
   } catch (error) { throw storageFailure(error); }
 }
@@ -310,28 +325,65 @@ export async function readProjectFile({ owner = null, admin = false, id, fileId,
     return { file: { ...fileRow(r), text: r.text.slice(offset, offset + limit), offset, nextOffset: offset + limit < r.text.length ? offset + limit : null } };
   } catch (error) { throw storageFailure(error); }
 }
+// The caller's saved layouts, asked for from inside a project they can open.
+// Saving one takes copies of the pictures it shows out of that project, and
+// using one puts them into the project it is used in.
 export async function listProjectLayouts({ owner = null, admin = false, id }) {
   try {
     const db = ensureSchema();
     if (!ownedRow(db, id, owner, admin)) return { layouts: null };
-    return { layouts: db.prepare("SELECT id,name,scene,created_at FROM v2_project_layouts WHERE project_id=? ORDER BY created_at, id").all(id).map((r) => ({ id: r.id, name: r.name, scene: JSON.parse(r.scene), createdAt: r.created_at })) };
+    return { layouts: db.prepare("SELECT id,name,scene,created_at FROM v2_layouts WHERE owner=? ORDER BY created_at, id").all(owner ?? "").map((r) => ({ id: r.id, name: r.name, scene: JSON.parse(r.scene), createdAt: r.created_at })) };
   } catch (error) { throw storageFailure(error); }
 }
-export async function putProjectLayout({ owner = null, admin = false, id, layout }) {
+export function putProjectLayout(args) {
+  return serializeWrite(() => putProjectLayoutInner(args)).catch((error) => { throw error?.code === "layout-quota" ? error : storageFailure(error); });
+}
+async function putProjectLayoutInner({ owner = null, admin = false, id, layout }) {
+  const db = ensureSchema(), who = owner ?? "", now = new Date().toISOString();
+  if (!ownedRow(db, id, owner, admin)) return { stored: false };
+  db.exec("BEGIN IMMEDIATE");
   try {
-    const db = ensureSchema();
-    if (!ownedRow(db, id, owner, admin)) return { stored: false };
-    if (db.prepare("SELECT COUNT(*) AS n FROM v2_project_layouts WHERE project_id=?").get(id).n >= LAYOUT_LIMITS.perProject) throw Object.assign(new Error(`a project holds at most ${LAYOUT_LIMITS.perProject} saved layouts`), { code: "layout-quota" });
-    db.prepare("INSERT INTO v2_project_layouts (project_id,id,name,scene,created_at) VALUES (?,?,?,?,?)").run(id, layout.id, layout.name, JSON.stringify(layout.scene), new Date().toISOString());
-    return { stored: true };
-  } catch (error) { if (error?.code === "layout-quota") throw error; throw storageFailure(error); }
+    if (db.prepare("SELECT COUNT(*) AS n FROM v2_layouts WHERE owner=?").get(who).n >= LAYOUT_LIMITS.perAccount) throw layoutQuota(`you can keep at most ${LAYOUT_LIMITS.perAccount} saved layouts`);
+    db.prepare("INSERT INTO v2_layouts (owner,id,name,scene,created_at) VALUES (?,?,?,?,?)").run(who, layout.id, layout.name, JSON.stringify(layout.scene), now);
+    const copy = db.prepare("INSERT INTO v2_layout_assets (owner,layout_id,hash,mime,width,height,size,bytes,created_at) SELECT ?,?,hash,mime,width,height,size,bytes,? FROM v2_project_assets WHERE project_id=? AND hash=?");
+    for (const hash of sceneAssetHashes([layout.scene])) copy.run(who, layout.id, now, id, hash);
+    if (db.prepare("SELECT COALESCE(SUM(size),0) AS n FROM v2_layout_assets WHERE owner=?").get(who).n > LAYOUT_LIMITS.pictureBytes) throw layoutQuota("the pictures in your saved layouts take too much space; remove one first");
+    db.exec("COMMIT");
+  } catch (err) {
+    try { db.exec("ROLLBACK"); } catch { /* already rolled back */ }
+    throw err;
+  }
+  return { stored: true };
+}
+const layoutQuota = (message) => Object.assign(new Error(message), { code: "layout-quota" });
+export function useProjectLayout(args) {
+  return serializeWrite(() => useProjectLayoutInner(args)).catch((error) => { throw error?.code === "asset-quota" ? error : storageFailure(error); });
+}
+async function useProjectLayoutInner({ owner = null, admin = false, id, layoutId }) {
+  const db = ensureSchema(), who = owner ?? "";
+  const row = ownedRow(db, id, owner, admin) && db.prepare("SELECT id,name,scene FROM v2_layouts WHERE owner=? AND id=?").get(who, layoutId);
+  if (!row) return { layout: null };
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    insertAssets(db, id, db.prepare("SELECT hash,mime,width,height,size,bytes FROM v2_layout_assets WHERE owner=? AND layout_id=?").all(who, layoutId));
+    db.exec("COMMIT");
+  } catch (err) {
+    try { db.exec("ROLLBACK"); } catch { /* already rolled back */ }
+    throw err;
+  }
+  return { layout: { id: row.id, name: row.name, scene: JSON.parse(row.scene) } };
 }
 export async function deleteProjectLayout({ owner = null, admin = false, id, layoutId }) {
   try {
     const db = ensureSchema();
     if (!ownedRow(db, id, owner, admin)) return { removed: false };
-    return { removed: db.prepare("DELETE FROM v2_project_layouts WHERE project_id=? AND id=?").run(id, layoutId).changes === 1 };
+    return { removed: db.prepare("DELETE FROM v2_layouts WHERE owner=? AND id=?").run(owner ?? "", layoutId).changes === 1 };
   } catch (error) { throw storageFailure(error); }
+}
+// With the account: src/auth.js, deleteUserAccount.
+export async function deleteOwnerLayouts({ owner }) {
+  if (!owner) return;
+  try { ensureSchema().prepare("DELETE FROM v2_layouts WHERE owner=?").run(owner); } catch (error) { throw storageFailure(error); }
 }
 // A project's written documents — newest first, owner-checked like it.
 const docRow = (r, withBody) => ({ id: r.id, kind: r.kind, title: r.title, basisRevision: Number(r.basis_revision), createdAt: r.created_at, ...(withBody ? { body: JSON.parse(r.body) } : {}) });
