@@ -13,15 +13,19 @@ Work follows the **Finish line** at the top of
   `out/openrouter/r14-decks`; its report is in `r12-decks`. What is still weak
   in them is in the roadmap (R1, *Run 4*).
 - **One home.** A deck's address opens the editor and the old deck page is
-  gone (roadmap, *Internals*, 3). It is on the branch `one-home`, pull request
-  4, to be merged when its checks pass.
+  gone (roadmap, *Internals*, 3).
+- **Running out.** A deck stopped by a limit, spent credit or a refused key
+  says so, can be opened as it is, and is finished later from the same slide
+  (roadmap, *Internals*, 4). Checked against a made-up provider, not a real
+  one that ran out.
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
   like every other generated site; [the review](design/identity-review.md)
   agrees and proposes a direction, not yet approved. Until then build plain:
-  square slide edges, small radii, hairlines, no pills, no card shadows,
-  `variant="ink"`.
+  hairlines, no card shadows, `variant="ink"`. Corners are the soft ones of the
+  older screens (owner, 2026-12-23); the projects page and the editor still
+  have sharp ones and change with the front end.
 
 ## Next, in the owner's order
 
@@ -30,14 +34,16 @@ Work follows the **Finish line** at the top of
 speed, then the release*. Do not restyle screens
 until the internals are done.
 
+**Tell the owner when the front end is about to start**; they have changes to
+add to it (2026-12-23).
+
 Items 1 to 3 and 7 are done. The next session:
 
-1. If pull request 4 is still open: read its checks, then merge it.
-   `v2-live-chrome-4f` failed there once because Chrome closed in the middle
-   of a test. It passes here, also slowed down eight times; the cause is not
-   known. If it comes back, have `tools/chrome-shot.mjs` report how Chrome
-   exited.
-2. **F10, one AI connection**, on its own branch. The Assistant takes over
+1. If the pull request for the branch `limits` is still open: read its checks,
+   then merge it. `v2-live-chrome-4f` failed once in CI because Chrome closed
+   in the middle of a test. It passes here; the cause is not known. If it comes
+   back, have `tools/chrome-shot.mjs` report how Chrome exited.
+2. **The rest of F10, one AI connection**, on its own branch. The Assistant takes over
    chat edits there, which ends the last use of the old renderer's pictures.
 3. F6b, My themes; then F11, which removes the routes nothing uses any more.
 
