@@ -481,7 +481,7 @@ export function IdentitySection({ identity, onIdentityChanged }) {
         <p className="mt-0.5 text-[11px] leading-relaxed text-fg-faint">
           The long-term facts every deck starts from — institution and guide.
           Per-submission details (subject, year, semester, exam type, team) are
-          asked in the briefing, not stored here.
+          asked in the briefing, which starts from the names you gave last time.
         </p>
       </div>
 
