@@ -1,4 +1,4 @@
-import { chatJSON, authorTransport } from "./ollama.js";
+import { chatJSON } from "./ollama.js";
 import { deckSchema } from "./catalog.js";
 import { capOf, slideFieldMeta, walkStrings } from "./trim.js";
 import { validateDeck } from "../validate.js";

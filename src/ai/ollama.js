@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import YAML from "yaml";
 import { CONFIG } from "../paths.js";
-import { resolveSecret, resolveProviderKey, routingPreference, cloudProvider, autoProvider, isHosted } from "../cloud.js";
+import { resolveProviderKey, routingPreference, cloudProvider, autoProvider, isHosted } from "../cloud.js";
 import { currentUserId } from "../account.js";
 import { adapted, learnFrom } from "./adapt.js";
 import { recordModelUsage } from "../usage.js";
@@ -99,12 +99,6 @@ export function withOllamaHost(cfg, host = process.env.FORGE_OLLAMA_HOST) {
 async function config() {
   if (!_cfg) _cfg = YAML.parse(await readFile(path.join(CONFIG, "models.yaml"), "utf8"));
   return withOllamaHost(_cfg);
-}
-
-async function resolveEnv(value) {
-  const m = typeof value === "string" && value.match(/^env:(.+)$/);
-  if (!m) return value ?? "";
-  return resolveSecret(m[1]);
 }
 
 const providerKey = (providerId, ref) => resolveProviderKey(providerId, ref);
@@ -1051,14 +1045,4 @@ export function salvageJSON(text) {
     }
   }
   return { value: undefined, attempts };
-}
-
-export async function ollamaHealthy() {
-  try {
-    const cfg = await config();
-    const res = await fetch(`${cfg.host}/api/version`, { signal: AbortSignal.timeout(3000) });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }

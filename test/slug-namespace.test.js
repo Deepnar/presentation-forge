@@ -83,23 +83,6 @@ test("an owned mint never returns a directory that already exists", async () => 
   }
 });
 
-test("cloning an owned deck stays in the owner's namespace", async () => {
-  await clear();
-  const { cloneDeck } = await import("../src/ai/pipeline.js");
-
-  await mkdir(path.join(DECKS, "owned-deck"), { recursive: true });
-  await writeFile(path.join(DECKS, "owned-deck", "meta.yaml"), "slug: owned-deck\nowner: a@example.com\n");
-  await writeFile(path.join(DECKS, "owned-deck", "deck.yaml"), "slides: []\n");
-  const owned = await cloneDeck({ slug: "owned-deck" });
-  assert.match(owned.slug, /^owned-deck-copy-[a-z0-9]{4}$/);
-
-  // A CLI deck has no owner and keeps the readable name.
-  await mkdir(path.join(DECKS, "cli-deck"), { recursive: true });
-  await writeFile(path.join(DECKS, "cli-deck", "meta.yaml"), "slug: cli-deck\n");
-  await writeFile(path.join(DECKS, "cli-deck", "deck.yaml"), "slides: []\n");
-  assert.equal((await cloneDeck({ slug: "cli-deck" })).slug, "cli-deck-copy");
-});
-
 test("the token cannot escape the slug character set", async () => {
   await clear();
   const s = await uniqueSlug("Ünïcödé — Tïtlé!", "a@example.com");

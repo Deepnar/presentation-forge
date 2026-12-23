@@ -1,4 +1,4 @@
-import { chatJSON, authorTransport } from "./ollama.js";
+import { chatJSON } from "./ollama.js";
 import { runTurn } from "./turn.js";
 import { loadTheme } from "../theme.js";
 import { validateDeck } from "../validate.js";

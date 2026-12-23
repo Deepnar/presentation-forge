@@ -81,7 +81,6 @@ export async function writeSlideScript({
   const sectionsNote = plan?.sections?.length
     ? plan.sections.map((s, i) => `${i}=${s}`).join(", ")
     : "";
-  const headline = slide.headline ?? slide.quote ?? slide.title ?? slide.type;
 
   const nameOf = (s) => s && String(s.headline ?? s.quote ?? s.title ?? s.type ?? "").slice(0, 200);
   const before = nameOf(deck.slides?.[index - 1]);

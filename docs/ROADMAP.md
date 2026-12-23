@@ -34,8 +34,8 @@ Decisions taken with this list, so nobody re-litigates them:
   "on Vercel" done-whens are replaced by F9 below.
 - **The Assistant runs on whichever provider the account has** — Auto, a BYOK
   key or local Ollama — not only on an operator-enabled Auto host.
-- **The editor is where a deck lives.** The legacy deck page stays reachable
-  until F11 removes it, but every finished generation lands in the editor.
+- **The editor is where a deck lives.** Every finished generation lands there;
+  the legacy deck page and its server routes are gone (F11, 2026-12-23).
 - **Core before the front end** (owner, 2026-11-11). The pipeline, the
   project model and the editor's behaviour are finished before any visual
   redesign starts: F1g, F1h, F2, F3, F4 (with F4b), F7, F8 and F9 come first.
@@ -66,10 +66,7 @@ designed twice, and the old deck page is deleted, not restyled.
      written with. A deck that cannot convert says why, and a project follows
      its deck when the deck is rewritten (ARCHITECTURE).
      A chat message about a finished deck goes to the Assistant in the editor
-     since F10. *Left:* the server routes only the old
-     page used (`render`, `versions`, `clone`, `bundle`, `export`, `insert`,
-     `templates`, `styles`, `types/:theme/specimens`, deck `assets`) go with
-     F11, once the CLI and tests are checked for them;
+     since F10. The server routes only the old page used went with F11;
   4. F10, one AI connection. Its first part, **[x] running out of tokens
      partway** (2026-12-23), came from the owner's own use of the old version:
      a deck stopped before its last slides, looked stuck, said nothing, and
@@ -100,7 +97,7 @@ designed twice, and the old deck page is deleted, not restyled.
      (2026-12-23), and its third, **[x] the Assistant takes over chat
      edits** (2026-12-23), are described under F10 below;
   5. **[x] F6b, My themes** (2026-12-23), described under F10 below;
-  6. F11, remove the legacy surfaces;
+  6. **[x] F11, remove the legacy surfaces** (2026-12-23; item 12 below);
   7. **[x] three browser tests that failed now and then** (2026-12-23). Two
      were one real fault: the "Saved projects" window was centred, so it grew
      when its list arrived and its buttons moved 13 px a row; a click aimed at
@@ -109,6 +106,58 @@ designed twice, and the old deck page is deleted, not restyled.
      a passing fault is now tried once more by itself, and the card names its
      fault (`data-cover-code`) in the test's message if it comes back.
      `FORGE_CPU_THROTTLE=8` runs any browser test as slow as a CI runner.
+  8. **[ ] one talk, not a pile of slides** (owner, 2026-12-23: "not having
+     such level of uniformity and back to back topic connection and
+     coherence"). Read end to end, the owner's SKIC deck (*First Impressions &
+     Student Networking*, 22 slides, September) and the newest one (*solar*,
+     December) fail the same way:
+     - slides 1 to 8 of the SKIC deck make one point, that people judge before
+       a word is spoken; slides 12 and 14 carry the same sentence. The solar
+       deck says where pumped hydro can be built, and how long it takes, on
+       three slides running;
+     - 8 of the SKIC deck's 22 slides are dividers, most of them opening a
+       single slide and restating it;
+     - parts do not lead to each other: introductions turn into pitching with
+       no word of why; the solar deck compares its three answers before
+       explaining two of them, leaves hydrogen out, and never compares again;
+     - sources off the subject ("Topic Modelling Meets Deep Neural Networks"
+       under first impressions), and a vendor's sales line in the ending.
+
+     Why, in `src/ai/generate.js` and `coherence.js`: the writer sees the
+     *headlines* of earlier slides, not what they said, and nothing of what
+     comes next; a divider's whole instruction is "Open the part on X"; a
+     filler slide is told to make "a point its other slides do not make"
+     without being shown them; the review reads each slide's first three items
+     and asks about topic and framing, never whether one slide follows from the
+     last. To build:
+     1. **think the whole talk through once, and keep it** (owner, same day:
+        "it should get the whole context first"). Every call to the model
+        starts blank, and the outline passes on one line a slide, so what was
+        worked out from the research is lost before writing starts. After the
+        research, one call writes the argument: the question the talk answers,
+        what each part answers, how it leads to the next, what is said where
+        and the figure that proves it. It is saved with the deck, shown at the
+        outline step, and goes with every later call.
+        *Everything passes through it before anything is built* (owner, same
+        day): the topic, audience and takeaway, the number of slides, the
+        people and who takes which part, the research, and whatever the person
+        brought (documents, an existing report, a PowerPoint). The deck, the
+        report and the script are then all built from this one plan, so they
+        argue the same thing in the same order. Not a longer prompt on the
+        outline: its own step, with its own schema, checked before use;
+     2. the outline follows it: one point per slide, checked for repeats
+        *before* anything is written; comparisons come after what they compare;
+        the writer is given what the slides before said, and the point of the
+        next one, and opens from the one and hands over to the other. Where a
+        model can hold it, a whole part is written in one conversation;
+     3. dividers only where a part has enough under it, for every deck and not
+        only a team's fixed split, saying what the part answers;
+     4. the review reads whole slides in order and is asked for repeats,
+        breaks and order; the same for sources off the subject;
+     5. one treatment for one kind of slide through a deck, so variety comes
+        from the content and not from a rule against `bullets`;
+     6. measure it: a repeat-and-link score in `deckscore`, before and after,
+        on the SKIC and solar briefs with the same model, and read aloud.
 - *Front end, after it* (**tell the owner before starting it**: they have
   changes to add, 2026-12-23):
   1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):
@@ -150,7 +199,9 @@ designed twice, and the old deck page is deleted, not restyled.
   4. **the server**: slow requests, repeated database reads, previews and
      exports, several people at once;
   5. **making a deck**: where the minutes go between topic and editor, how
-     many model calls a slide takes, and what can run side by side;
+     many model calls a slide takes, and what can run side by side. Each
+     finished deck is also drawn through LibreOffice (6–10 s), and only the
+     first thumbnail and the critic use the result;
   6. a budget for each, checked in CI, so it stays fast.
 - *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2). The older
   sections of the roadmap were searched on 2026-12-23 for work that had
@@ -563,9 +614,40 @@ designed twice, and the old deck page is deleted, not restyled.
       > plain one, and the form does not offer that colour. A template's
       > logos and layouts are not taken, only its colours and fonts. A slide
       > added from a saved layout keeps the colours it was saved in.
-12. **[ ] F11 — Remove legacy surfaces** (§12 V2-13). Briefing wizard leftovers,
+12. **[x] F11 — Remove legacy surfaces** (§12 V2-13, 2026-12-23). Briefing wizard leftovers,
     the old form editor and deck page, duplicate routes and pipeline code, once
     F1–F10 cover them; old decks still open through the import path.
+    Gone: the old deck page's routes (render, versions, clone, bundle, export,
+    insert, convert, deck pictures, specimens, templates, styles, the HTTP
+    sweep, the old key routes), the old chat turn with `forge chat`, the
+    briefing walk's leftovers, `npm run gallery`, `packages/model/legacy.ts`
+    and unused exports. Still here on purpose: the legacy `deck.yaml` pipeline,
+    which generates every deck, and `runTurn`, which its coherence pass and
+    critic use.
+    > **Learned.** Two checks still measured the old renderer and were wrong
+    > about every deck: the deck score called a clean 16-slide deck 0% fitting
+    > (47/100, now 79), and the picture check refused pictures that fit.
+    > Scores from before 2026-12-23 cannot be compared with later ones.
+    > Reading what nothing calls also showed two faults: deleting an account
+    > left its saved formats, teammates' names included, on disk, and a saved
+    > format forgot its number of parts. Both are fixed.
+
+    **Every deck of the real install was then audited** (18 decks and one
+    project, owner's request, same day). Caused by the app and fixed:
+    finished decks refused for good over a checkpoint left behind, or offered
+    "write the rest" after a person removed a slide (`src/projects/finished.js`;
+    16 of 18 now open, the other two did stop after two slides); framework
+    slides in type below the floor in five decks, now a column of parts on each
+    side of the concept; a dot beside "1." and "✓" in lists; and the deck
+    score taking the app's own source lines for cut sentences. *Left:*
+    - words cut short in decks written before the caps were raised
+      ("Indirect Sty", "Cannot Re") are in their text and need rewriting there;
+    - a diagram of eight nodes, and a seven-part agenda in a wide typeface,
+      still move their descriptions to the notes, which the slide does not say;
+    - a chart whose series are longer than its categories is drawn without
+      naming the rest (`solid-state-batteries-for-electric-vehicles`, slide 10);
+    - a saved project keeps the drawing it was saved with, so none of these
+      layout fixes reach it until it is made again.
 13. **[ ] F12 — Plugins: ChatGPT, Claude, Gemini, local clients** (§12
     V2-11, widened 2026-11-14 by the owner). One remote MCP endpoint
     (`/mcp`) over the same tools serves every host: ChatGPT apps are MCP
@@ -1007,8 +1089,8 @@ feeds the theme page, every `app/gallery/<theme>.png` thumbnail (so the
 app's theme pickers too) and the sign-in panel, all written by
 `npm run landing:scenes` from V2 scenes. The ten painted themes render
 from it as well. The legacy `npm run gallery` no longer writes the
-thumbnails the app shows: running it would put the old deck back, so it
-needs retiring with F11. The original request, kept below:
+thumbnails the app shows: running it would have put the old deck back, so F11
+removed it. The original request, kept below:
 (owner, 2026-11-29). The
 theme page currently shows two different sample decks:
 - the landing's topic deck ("Green hydrogen"), compiled live;
@@ -1076,7 +1158,8 @@ then flag, rewrite or trim back, which is slower for nothing or loses text.
 So, in order:
 1. **Move generation's fit checks to the V2 compiler,** where decks live:
    fit diagnostics from `compileDeckDetailed`, read the way the editor
-   reads them. This belongs with F11.
+   reads them. **[x]** The writing passes moved on 2026-12-05 and 2026-12-22,
+   the deck score and the picture check with F11 (2026-12-23).
 2. **Then raise each cap to its V2 measurement,** in the deck schema and in
    the outline and planner schemas, re-measuring each field type by type.
 3. **Give the model's grammar headroom over each cap.** It writes into the

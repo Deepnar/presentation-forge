@@ -1,10 +1,10 @@
 
-import { hex, textStyle, applyTransform } from "../theme.js";
-import { fitScale, fitScaleAll, fitOneLine, lineCount, measure, floorOf } from "../fit.js";
-import { CANVAS, reservedTopRight } from "../chrome.js";
-import { chartSeries, ensureContrast } from "../chartpalette.js";
-import { frameBox, drawOpening, drawHeading, bulletOptions, listColumns, hasDropcap, sectionField, sectionStyle, titlePlacement } from "../composition.js";
-import { atDesign, atFloor, card, content, designed, eyebrow, fitAllAt, fitAt, fitLineAt, heading, lineAtFloor, linesBox, onInk, paint, widest } from "./helpers.js";
+import { hex, textStyle } from "../theme.js";
+import { fitScale, fitScaleAll, fitOneLine, lineCount, measure } from "../fit.js";
+import { CANVAS } from "../chrome.js";
+import { ensureContrast } from "../chartpalette.js";
+import { sectionField } from "../composition.js";
+import { card, eyebrow, fitLineAt, heading, lineAtFloor, linesBox, paint } from "./helpers.js";
 
 export const layouts = {
 chapter(slide, ctx) {

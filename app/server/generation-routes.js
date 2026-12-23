@@ -1,23 +1,13 @@
 
-import { access, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
-import YAML from "yaml";
-import { DECKS, ROOT } from "../../src/paths.js";
 import { deckSchema, typeDescriptions } from "../../src/ai/catalog.js";
-import { listThemes, loadTheme } from "../../src/theme.js";
-import { placeholderSlides } from "../../src/placeholders.js";
-import { render } from "../../src/render.js";
-import { preview } from "../../src/preview.js";
-import { createDeck, createDeckFromReport, createReport, finalizeDeck, generateFromPlan, generationStatus, resumeGeneration } from "../../src/ai/pipeline.js";
-import { loadThread, resetThread, runChatTurn } from "../../src/ai/chat.js";
+import { createDeck, createDeckFromReport, createReport, finalizeDeck, generateFromPlan, resumeGeneration } from "../../src/ai/pipeline.js";
 import { modelChoices } from "../../src/ai/ollama.js";
 import { isHosted } from "../../src/cloud.js";
-import { meterSummary, estimateTokens, meterTotal, newMeter, withMeter } from "../../src/usage.js";
+import { estimateTokens, meterTotal, newMeter, withMeter } from "../../src/usage.js";
 import { settleAuto } from "../../src/limits.js";
-import { donorStatus } from "../../src/report.js";
-import { bearerToken, userForToken, getUserId } from "../../src/auth.js";
+import { getUserId } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
-import { failure, fail, ok, wrap } from "./http.js";
+import { failure, ok, wrap } from "./http.js";
 
 const generationRuns = new Map();
 
@@ -41,84 +31,6 @@ app.get("/api/types", wrap(async (_req, res) => {
     types: schema.definitions.slide.properties.type.enum,
     descriptions,
   });
-}));
-
-app.get("/api/types/:theme/specimens", withRenderSlot(async (req, res) => {
-  const user = await userForToken(bearerToken(req.headers.authorization));
-  if (!user) return fail(res, 401, "log in to use the deck workspace");
-  const themeName = req.params.theme === "default" ? "warm-humanist" : req.params.theme;
-  if (!(await listThemes()).includes(themeName)) return fail(res, 404, `unknown theme "${themeName}"`);
-  const schema = await deckSchema();
-  const types = schema.definitions.slide.properties.type.enum;
-  const { specimenDeck } = await import("../../src/specimens.js");
-  const deck = await specimenDeck();
-  deck.theme = themeName;
-  deck.slides.forEach((s) => { delete s.presenter; });
-
-  const cacheDir = path.join(ROOT, "decks", ".specimen-cache", themeName);
-  const previewDir = path.join(cacheDir, "preview");
-  const expected = deck.slides.length;
-  let rendered = false;
-  try {
-    const existing = await readdir(path.join(previewDir, "thumbs"));
-    rendered = existing.length >= expected;
-  } catch { /* render below */ }
-  if (!rendered) {
-    const deckFile = path.join(cacheDir, "specimen.yaml");
-    await mkdir(cacheDir, { recursive: true });
-    await writeFile(deckFile, YAML.stringify(deck), "utf8");
-    const r = await render({ deckFile, themeName });
-    await preview(r.outFile, { outDir: previewDir, dpi: 60 });
-  }
-
-  ok(res, {
-    types,
-    previews: buildSpecimenUrls(themeName, types.length),
-  });
-}));
-
-app.get("/api/specimens/:theme", withRenderSlot(async (req, res) => {
-  const user = await userForToken(bearerToken(req.headers.authorization));
-  if (!user) return fail(res, 401, "log in to use the deck workspace");
-  const themeName = req.params.theme === "default" ? "warm-humanist" : req.params.theme;
-  if (!(await listThemes()).includes(themeName)) return fail(res, 404, `unknown theme "${themeName}"`);
-  const { specimenDeck } = await import("../../src/specimens.js");
-  const deck = await specimenDeck();
-  deck.theme = themeName;
-  deck.slides.forEach((s) => { delete s.presenter; });
-  const cacheDir = path.join(ROOT, "decks", ".specimen-cache", themeName);
-  const previewDir = path.join(cacheDir, "preview");
-  const expected = deck.slides.length;
-  try {
-    const existing = await readdir(path.join(previewDir, "thumbs"));
-    if (existing.length >= expected) {
-      return ok(res, { previews: buildSpecimenUrls(themeName, expected) });
-    }
-  } catch { /* need to render */ }
-
-  const deckFile = path.join(cacheDir, "specimen.yaml");
-  await mkdir(cacheDir, { recursive: true });
-  await writeFile(deckFile, YAML.stringify(deck), "utf8");
-  const r = await render({ deckFile, themeName });
-  await preview(r.outFile, { outDir: previewDir, dpi: 60 });
-
-  ok(res, { previews: buildSpecimenUrls(themeName, expected) });
-}));
-
-function buildSpecimenUrls(themeName, count) {
-  const base = `/api/specimens/${encodeURIComponent(themeName)}/`;
-  return Array.from({ length: count }, (_, i) => `${base}slide-${String(i + 1).padStart(2, "0")}.png`);
-}
-
-app.get("/api/specimens/:theme/:file", wrap(async (req, res) => {
-  const themeName = req.params.theme === "default" ? "warm-humanist" : req.params.theme;
-  const file = path.join(ROOT, "decks", ".specimen-cache", themeName, "preview", path.basename(req.params.file));
-  try {
-    await stat(file);
-    res.sendFile(file, { dotfiles: "allow" });
-  } catch {
-    res.status(404).end();
-  }
 }));
 
 app.post("/api/decks", (req, res) => {
@@ -162,72 +74,6 @@ app.get("/api/models", wrap(async (_req, res) => {
   const { models, default: def, cloud, auto, route } = await modelChoices();
   ok(res, { models, default: def, cloud, auto, route, hosted: isHosted() });
 }));
-
-app.get("/api/decks/:slug/chat", wrap(async (req, res) => {
-  const thread = await loadThread(path.join(DECKS, req.params.slug));
-  ok(res, thread);
-}));
-
-app.delete("/api/decks/:slug/chat", wrap(async (req, res) => {
-  await resetThread(path.join(DECKS, req.params.slug));
-  ok(res, {});
-}));
-
-app.post("/api/decks/:slug/chat", async (req, res) => {
-  const sse = startSSE(res);
-  const ctrl = new AbortController();
-  sse.done.catch(() => ctrl.abort());
-
-  const { instruction, model, slides, allowOverrun } = req.body ?? {};
-  if (!instruction?.trim()) {
-    sse.send("error", { error: "body must include an `instruction`" });
-    return sse.close();
-  }
-  const onlySlides = Array.isArray(slides)
-    ? slides.filter((n) => Number.isInteger(n) && n >= 0)
-    : null;
-  let reservation = null;
-  if (await isAutoRoute(model, req.user.email)) {
-    try { reservation = reserveAutoOrThrow(req.user.email, 0); } catch (e) {
-      sse.send("error", failure(e)); return sse.close();
-    }
-  }
-
-  (async () => {
-    const r = await withByokRun(
-      { userId: getUserId(req.user.email), provider: "cloud", kind: "edit", estimate: estimateTokens({ slides: onlySlides?.length || 4 }), allowOverrun: allowOverrun === true },
-      () => runChatTurn({
-        slug: req.params.slug,
-        instruction,
-        model,
-        onlySlides,
-        signal: ctrl.signal,
-        onToken: (text) => sse.send("token", { text }),
-        onProgress: (p) => sse.send("status", p),
-      }),
-    );
-    if (!r.ok) {
-      sse.send("error", { error: r.errors?.join("; ") });
-      return sse.close();
-    }
-    const base = `/api/decks/${req.params.slug}/preview`;
-    sse.send("result", {
-      changes: r.changes,
-      diff: r.diff,
-      stats: r.stats,
-      decisions: r.decisions,
-      summary: r.summary,
-      slides: (r.slides ?? []).map((f) => `${base}/${f}`),
-      thumbs: (r.thumbs ?? []).map((f) => `${base}/thumbs/${f}`),
-      problems: r.problems,
-    });
-    sse.close();
-  })().finally(() => settleRequest(req, reservation)).catch((err) => {
-    if (ctrl.signal.aborted) return;
-    sse.send("error", failure(err));
-    sse.close();
-  });
-});
 
 app.post("/api/reports", (req, res) => {
   const sse = startSSE(res);
@@ -360,11 +206,8 @@ function startDeckRun({ slug, kind, plan, theme, model, reservation = null, user
         ? () => resumeGeneration({ slug, theme, model, signal: ctrl.signal, onProgress: (p) => broadcast("status", p) })
         : () => generateFromPlan({ slug, plan, theme, model, signal: ctrl.signal, onProgress: (p) => broadcast("status", p) });
     const r = await job();
-    const base = `/api/decks/${slug}/preview`;
     run.result = {
       slug,
-      slides: (r.slides ?? []).map((f) => `${base}/${f}`),
-      thumbs: (r.thumbs ?? []).map((f) => `${base}/thumbs/${f}`),
       problems: r.problems,
       skipped: r.skipped,
       stats: r.stats,

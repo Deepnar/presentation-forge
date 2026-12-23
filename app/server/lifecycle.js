@@ -16,12 +16,9 @@ import { donorStatus } from "../../src/report.js";
 import { reportUnavailable } from "../../src/ai/pipeline.js";
 import { settingValue } from "../../src/runtime.js";
 import { localOwnerMode } from "./auth-routes.js";
-import { ok, wrap } from "./http.js";
+import { ok } from "./http.js";
 
 function registerPublicRoutes(app) {
-  app.get("/api/docs", wrap(async (_req, res) => {
-    res.type("text/plain").send(await readFile(path.join(ROOT, "README.md"), "utf8"));
-  }));
   app.get("/api/health", (_req, res) => ok(res));
   app.get("/api/policy", (_req, res) => {
     const days = Number(process.env.FORGE_SWEEP_DAYS || NaN);

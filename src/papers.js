@@ -1,5 +1,5 @@
 
-import { researchQuery, fetchPage } from "./search.js";
+import { fetchPage } from "./search.js";
 import { researchSummary } from "./ai/research.js";
 
 const ARXIV = "https://export.arxiv.org/api/query";

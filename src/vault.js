@@ -1,7 +1,6 @@
 import { randomBytes, createCipheriv, createDecipheriv, createHash } from "node:crypto";
 import { getDb } from "./db.js";
 import { isHosted } from "./cloud.js";
-import { AUTO_KEY_ENV, LEGACY_AUTO_KEY_ENV, isAutoProviderId } from "./autoid.js";
 
 const DEV_PEPPER = "dev-pepper-change-me-in-prod-32b-min-32chars!!";
 
@@ -89,14 +88,4 @@ export function loadGlobalKey(provider) {
   const row = db.prepare("SELECT iv, ciphertext, tag FROM global_keys WHERE provider=?").get(provider);
   if (!row) return null;
   try { return decryptSecret(row); } catch { return null; }
-}
-
-export function resolveGlobalKey(provider) {
-  if (isAutoProviderId(provider) || provider === "tcet" || provider === "auto") {
-    const env = process.env[AUTO_KEY_ENV] || process.env[LEGACY_AUTO_KEY_ENV];
-    if (env) return env;
-  }
-  const fromDb = loadGlobalKey(provider);
-  if (fromDb) return fromDb;
-  return null;
 }

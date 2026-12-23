@@ -147,7 +147,7 @@ neumorphism, aurora-mesh, soft glass, sunset, gradient mesh dark, isometric
 dark, retro CRT). It sat at 38 until four were culled as duplicates of a
 survivor rather than designs of their own — a theme earns its place by being a
 different design, and palette alone is not one. Theme cards are REAL renders — two surfaces
-side by side, a title and a body slide, produced by `npm run gallery` from the
+side by side, a title and a body slide, produced by `npm run landing:scenes` from the
 neutral specimen deck with institutional branding off, so the card shows the
 design and never an institution. That branding is why they were once switched
 off, leaving every card a flat block of the title colour: two themes with
@@ -156,7 +156,7 @@ separates these designs, was not shown at all. The images are committed —
 without them the picker falls back to a token synthesis that cannot show a
 plate background, and regenerating 34 themes needs LibreOffice and several
 minutes, which is the wrong thing to do on a container's first boot. The
-type-swap gallery's specimen slides are neutral the same way (`src/specimens.js`
+specimen slides are neutral the same way (`src/specimens.js`
 carries hand-written payloads rather than reaching into demo decks, which is
 what broke when those decks were pruned).
 
@@ -592,7 +592,10 @@ about to happen. If an axis value really is unwanted, delete the branch from
 but "how does this run compare to the last". Five model-free components —
 intact, fits, grounded, varied, whole — so the same brief on Auto and on local,
 or a deck before and after a prompt change, give numbers that can be set side
-by side. Each component is necessary and none is sufficient; a high score is
+by side. *Fits* asks the editor's compiler (`auditDeckFit`), as does the check
+that a found picture leaves room for a slide's words; until 2026-12-23 both
+asked the old renderer, so scores recorded before then are lower and not
+comparable. Each component is necessary and none is sufficient; a high score is
 not a good deck. It exists so a defect somebody already found cannot quietly
 come back.
 
@@ -964,10 +967,8 @@ again). The Assistant proposes, the person approves. If the project cannot be
 opened the message goes back into the box. The chat keeps a line saying where
 it went; it holds no pictures and no slide picker.
 
-The older turn that edits `deck.yaml` (`src/ai/chat.js`, `runTurn`) is what the
-CLI's `forge chat` and `/api/decks/:slug/chat` still use, until F11. The browser
-no longer calls it. `runChatTurn` requires `deck.yaml` to exist, because *turn =
-edit an existing deck* and *generate = build from empty* are different paths.
+`runTurn` (`src/ai/turn.js`), which edits `deck.yaml` by validated operations,
+is left only inside generation: the coherence pass and the critic use it.
 
 A leading `/` in the input is parsed before anything is sent
 (`lib/slash.js`): `/theme`, `/density`, `/slides`, `/papers`, `/report` and
@@ -996,36 +997,7 @@ sent as an explicit "The user answered: …" block alongside the research brief,
 and the planner is told to always produce a complete talk (title → intro →
 body → conclusion/closing) regardless of what the brief says.
 
-**Memory of the older turn — state over transcript.** Its thread is three tiers:
-
-| Tier | Holds | Lives in |
-|---|---|---|
-| State | current `deck.yaml` + theme voice + `meta.yaml` | the files themselves |
-| Recent | last 10 turns verbatim | `decks/<slug>/chat.jsonl` |
-| Durable | extracted standing preferences | `decks/<slug>/decisions.md` |
-
-`deck.yaml` is the memory: after a turn the result is in the file the model
-reads every turn, so the transcript only carries intent that has not yet been
-materialised. `chat.jsonl` is one JSON object per line: a `summary` record
-followed by user/assistant pairs. Beyond the 10-turn window, the oldest turns
-collapse into the rolling summary (a `utility`-role call) instead of being
-dropped, so a long session degrades gracefully. Durable preferences are
-extracted each turn by the `utility` role with a tiny bounded schema — a
-one-off request is never promoted — and promoted instructions leave the replay
-window because they already sit in `decisions.md`, which `runTurn` feeds as
-system context.
-
-The server's `/api/decks/:slug/chat` endpoint is SSE over a POST body, the same
-transport generation uses: `token` frames stream the model's working, `status`
-frames report reading/editing/rendering, and the `result` frame carries the
-applied changes, the diff, token stats and the re-rendered previews. A dropped
-socket aborts the turn via the shared `AbortController`, exactly like
-generation. The `forge chat <slug> "<instruction>"` CLI command is the same
-orchestrator headless.
-
-**Editing by hand happens in the editor**, on the project the deck became. A
-turn from the CLI rewrites `deck.yaml`; the project takes the new words in the
-next time it is opened (see *A project follows its deck*).
+**Editing by hand happens in the editor**, on the project the deck became.
 
 ### Admin — RBAC, analytics and hosted toggle
 
@@ -1044,8 +1016,8 @@ translate HTTP requests and register routes.
 and health endpoints. It receives deck metadata and directory-size readers from
 the composition root rather than reaching back into the entry point.
 
-`artifact-routes.js` owns deck files, render/preview, exports, research and
-reports. `generation-routes.js` owns specimens, chat, creation and resumable
+`artifact-routes.js` owns a deck's research, report, script, density rewrite
+and downloads. `generation-routes.js` owns creation and resumable
 generation, including the in-memory live-run registry. Shared SSE, render-queue
 and metering guards are injected by the composition root.
 
@@ -1449,7 +1421,7 @@ paths yet, `packages/` holds the first agent-native primitive:
   and agent edits, a `DesignSystem` read-only view over `themes/*.yaml`
   tokens, and a legacy bridge (six types map, the rest report `unmapped`
   rather than degrade). JSON Schema + ajv at the boundary; strict
-  TypeScript (`intent.ts`, `scene.ts`, `commands.ts`, `legacy.ts`,
+  TypeScript (`intent.ts`, `scene.ts`, `commands.ts`,
   `validate.ts`) imports compile-time types generated from the schemas
   (`intent.generated.ts`, `scene.generated.ts`, plus Slice B's
   `project`/`artifact`/`file`/`source` contracts), all checked in and
@@ -2059,6 +2031,11 @@ slide type, identity, images (as `asset:<sha256>` project assets), speaker
 notes and citations. Re-importing a regenerated deck updates the same project
 and carries the person's edits (`carryEdits`), detached slides untouched.
 
+**When a deck counts as finished** is one rule (`src/projects/finished.js`),
+read by the import and by `generationStatus`: `meta.yaml` says `ready`, and the
+deck is as long as it was when it was finished or ends the way its outline
+ends. A `.run.json` left beside a ready deck is ignored.
+
 **A project follows its deck.** Opening a deck that was rewritten since
 (`updateImportedProject`) saves one new revision of its project.
 `deck-pairs.js` matches old slides to new by content, then title, then order,
@@ -2239,12 +2216,10 @@ state machines in the route module and move independently reusable panels into
   unmounts the view without touching the run — re-entering adopts the live run
   (busy, live status, working Stop button) and errors are persisted onto the
   chat so a failure that lands while the user is away is shown on return.
-  **After the deck is ready the same thread becomes the deck editor**: the
+  **After the deck is ready the same thread leads to the editor**: the
   briefing cards collapse into a compact "Deck briefing" recap block (expandable
-  to the full Q&A record), the input stays live, and a message there runs a
-  real deck-edit turn through `/api/decks/:slug/chat` (`sendEditTurn`), with
-  the applied changes and the fresh slide thumbnails landing back in the thread
-  as a persistent turn log (`chat.turns`). A produced *report* chat keeps its
+  to the full Q&A record), the input stays live, and a message there goes to
+  the editor's Assistant (see *The chat, and what happens to a message*). A produced *report* chat keeps its
   readable record instead — input disabled with a hint.
 - **`DeckGate`** — a deck's address, `#/deck/<slug>`. A deck lives in the
   editor, so this finishes what the deck still needs and goes there, replacing
@@ -2283,20 +2258,6 @@ state machines in the route module and move independently reusable panels into
     link is derived from server state, not component state: the report GET
     probes whether `out/report.docx` exists, so re-opening the view shows
     Download immediately without a re-render.
-- **Deck detail actions.** The header's action row wires the Part-2 features:
-  a Dark/Light toggle that remembers `meta.yaml`'s `mode`, PDF and Markdown
-  export (`src/export.js`, reusing the LibreOffice converter for the PDF),
-  a `.zip` sharing bundle (`POST /api/decks/:slug/bundle`, jszip over the deck
-  folder), Clone (`cloneDeck` in the pipeline — content files copied to a fresh
-  slug, meta re-stamped), and a Versions popover over the timestamped backups
-  written into `decks/<slug>/backups/` on every save. A "+ Add slide" menu
-  inserts starter slides from `templates/*.yaml` (`GET /api/templates`) plus a
-  schema-valid blank of any type (`lib/blankSlides.js`, derived from the
-  editor descriptors; the editor opens at the new slide). A "Tell it what to
-  add…" input beside it appends one AI-written slide through the existing
-  chat turn. Item rows inside the editor reorder via up/down over the pure
-  `moveListItem` helper — semantic order only, no geometry. Ctrl+Z/Ctrl+Y
-  walk a 20-deep deck-state undo stack; Ctrl+S re-renders.
 - **The outline's generation storyboard (F15).** While a plan generates, one
   tile per planned slide appears in the review, the slide being written
   highlighted as the SSE status frames stream in. This is the light form of the
@@ -2447,9 +2408,8 @@ never silently logs anyone in. Private local-owner setup is intentionally
 different: `registerLocalOwner()` atomically creates the first verified admin
 under `BEGIN IMMEDIATE`, starts its session, and refuses every later setup
 attempt. `POST /api/auth/logout`
-and `GET /api/auth/me` back the header's account entry. `PUT/DELETE
-/api/cloud/key` return 401 without a session, and the Settings modal's Cloud
-section shows a login prompt until one exists. The AuthModal — reachable from
+and `GET /api/auth/me` back the header's account entry. The key
+routes return 401 without a session. The AuthModal — reachable from
 the landing's Log in / Sign up actions and from the shell — is the register/
 login surface (the full-screen LoginScreen was retired when the landing became
 the front door); both `config/users.json` and `config/sessions.json` are
@@ -2464,11 +2424,10 @@ local registration for legacy shared-machine use. Hosted mode follows
 from `FORGE_ADMIN_EMAIL` + `FORGE_ADMIN_PASSWORD` (idempotent — a restart never
 errors). The browser does not infer any of these states from SMTP availability.
 
-**Destructive and config-writing endpoints are gated.** `POST /api/sweep`
-(deletes decks, and therefore operator-only), `PUT /api/identity`, brand
+**Destructive and config-writing endpoints are gated.** `PUT /api/identity`, brand
 `POST`/`DELETE` and `PUT /api/cloud/routing` all require a session — an
-unauthenticated visitor can no longer wipe decks or deface the identity/brand.
-Heavy specimen renders are gated too, and the render endpoints run behind a
+unauthenticated visitor cannot deface the identity or brand.
+The render endpoints run behind a
 one-at-a-time mutex so a home box with a single CPU never stacks concurrent
 LibreOffice/Chrome jobs. Slugs are format-validated (`^[a-z0-9][a-z0-9_-]{0,99}$`)
 before the
@@ -2700,8 +2659,8 @@ volume. The monthly sweep (`src/sweep.js`) deletes decks older than
 from the server's own scheduler (env-gated — no env, no sweep), and emails the
 owner via `src/mail.js`, a dependency-free SMTP client. Light hardening for a
 public box: secure headers, a CORS allow-list (`FORGE_UI_ORIGIN`), rate-limited
-auth endpoints, and validated uploads (extension + size) for brand marks and
-deck images. `POST /api/sweep` and `npm run sweep` run the sweep manually.
+auth endpoints, and validated uploads (extension + size) for brand marks.
+`npm run sweep` runs the sweep by hand.
 
 ## The design system, and the landing page
 
@@ -2935,13 +2894,10 @@ is no second account to leak to and `decks/<topic>` is the name every sweep and
 | `decks/<slug>/plan.yaml` | yes | the approved outline |
 | `decks/<slug>/research/` | yes | the shared research pass (notes.md + sources.json) both artefacts draw from |
 | `decks/<slug>/out/` | no | rendered artefacts |
-| `decks/<slug>/assets/` | no | uploaded slide images (gitignored, referenced as `assets/<file>`) |
-| `decks/.specimen-cache/` | no | type-swap gallery renders, cached per theme |
+| `decks/<slug>/assets/` | no | pictures found for its slides (gitignored, referenced as `assets/<file>`) |
+| `decks/.specimen-cache/` | no | scratch renders of the checking tools |
 | `.plate-cache/` | no | headless-Chrome plate PNGs, keyed by content hash |
-| `decks/<slug>/chat.jsonl`, `decisions.md` | no | per-deck thread state |
-| `decks/<slug>/backups/` | no | timestamped deck.yaml snapshots — the version history (F14) |
 | `decks/<slug>/report.yaml` | yes | the report content (sibling of deck.yaml) |
-| `templates/` | yes | reusable partial slides the "+ Add slide" menu inserts |
 | `reference/` | no | the report donor `.docx`; gitignored because it carries third-party names, and `FORGE_REFERENCE_DIR` points it at the volume on a hosted box where an admin uploads it. `reference/users/<hash>/` holds an account's own template, which overrides it |
 
 ## Repository development continuity

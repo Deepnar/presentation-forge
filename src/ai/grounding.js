@@ -22,8 +22,6 @@ export function stems(text) {
   return new Set((String(text).toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.slice(0, 6).replace(/s$/, "")));
 }
 
-const NUMBER_RE = /^\d[\d,]*(?:\.\d+)?$/;
-const YEAR_RE = /^(?:19|20)\d{2}$/;
 
 function words(text) {
   return String(text).split(/\s+/).filter(Boolean);

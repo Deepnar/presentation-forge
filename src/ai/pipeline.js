@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile, readdir, access, copyFile, cp, rm } from "node:fs/promises";
+import { mkdir, readFile, writeFile, readdir, rm } from "node:fs/promises";
 import { importForEditor } from "../projects/import-generated.js";
+import { deckFinished } from "../projects/finished.js";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import YAML from "yaml";
@@ -7,16 +8,14 @@ import { DECKS } from "../paths.js";
 import { fetchPage } from "../search.js";
 import { excerptResearch, deepResearch, readResearchPages } from "./research.js";
 import { shareOfNotes } from "./retrieve.js";
-import { ingestUpload, readStagedUpload } from "./upload.js";
-import { planDeck, generateDeck, sweepDeck, convertSlide, insertSlide } from "./generate.js";
-import { generateScript } from "./script.js";
+import { readStagedUpload } from "./upload.js";
+import { planDeck, generateDeck, sweepDeck } from "./generate.js";
 import { trimDeckToFit } from "./trim.js";
 import { fieldLengthPass } from "./fieldlength.js";
 import { critiqueDeck } from "./critic.js";
 import { stopOf } from "./stops.js";
 import { coherencePass } from "./coherence.js";
 import { groundDeck } from "./grounding.js";
-import { runChatTurn } from "./chat.js";
 import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, withoutShape } from "./share.js";
@@ -38,7 +37,7 @@ import { analyzeQuality, qualityProblems } from "./quality.js";
 import { supplyDeckImages } from "./images.js";
 import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
-import { DECK_LOOK, writeDeckLook } from "../projects/look.js";
+import { writeDeckLook } from "../projects/look.js";
 
 export const RUN_FILE = ".run.json";
 
@@ -840,7 +839,7 @@ export async function finalizeDeck({
   meta.updatedAt = new Date().toISOString();
 
   try {
-    const scored = await scoreDeck(tr.grounded.deck, { research: researchText, deckDir: dir });
+    const scored = await scoreDeck(tr.grounded.deck, { research: researchText });
     meta.score = scored.score;
     meta.scoredAt = meta.updatedAt;
     await recordScore({
@@ -1000,7 +999,8 @@ export async function generationStatus(slug) {
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8"));
   } catch { /* no meta — treated as unfinalised below */ }
   const written = deck?.slides?.length ?? 0;
-  const total = run?.total ?? plan?.slides?.length ?? 0;
+  const finished = deckFinished({ meta, deck, plan });
+  const total = finished ? written : run?.total ?? plan?.slides?.length ?? 0;
   const complete = total > 0 && written >= total;
   const finalized = meta?.status === "ready";
   return {
@@ -1112,137 +1112,6 @@ export async function sweepDensity({
     trimmed: trimRes.trimmed,
     coherence: coherence ? { findings: coherence.findings.length, fixed: coherence.findings.length > 0 } : { findings: 0, fixed: false },
   };
-}
-
-export async function insertDeckSlide({
-  slug, index, type = null, purpose = null, model, onProgress, signal,
-}) {
-  const dir = path.join(DECKS, slug);
-  const deckFile = path.join(dir, "deck.yaml");
-  const planFile = path.join(dir, "plan.yaml");
-  const deck = YAML.parse(await readFile(deckFile, "utf8"));
-  const themeName = deck.theme ?? "warm-humanist";
-  const themeObj = await loadTheme(themeName);
-
-  let plan = null;
-  try { plan = YAML.parse(await readFile(planFile, "utf8")); } catch { /* deck without a stored plan */ }
-
-  let researchText = "";
-  try {
-    researchText = await readFile(path.join(dir, "research", "notes.md"), "utf8");
-  } catch { /* no research pass */ }
-
-  onProgress?.({ status: "writing", index: Number(index) + 1, total: (deck.slides?.length ?? 0) + 1 });
-  const r = await insertSlide({
-    deck,
-    plan,
-    after: Number(index),
-    theme: themeObj,
-    research: excerptResearch(researchText, await researchExcerptCap({ model })),
-    type,
-    purpose,
-    model,
-    signal,
-  });
-
-  const grounded = groundDeck(r.deck, researchText, { label: await groundNotesLabel(dir) });
-  await writeFile(deckFile, YAML.stringify(grounded.notes), "utf8");
-
-  if (plan?.slides?.length) {
-    const entry = { type: r.slide.type, purpose: r.spec.purpose };
-    if (r.spec.section != null) entry.section = r.spec.section;
-    plan.slides = [...plan.slides.slice(0, r.index), entry, ...plan.slides.slice(r.index)];
-    await writeFile(planFile, YAML.stringify(plan), "utf8");
-  }
-
-  onProgress?.({ status: "rendering" });
-  const rendered = await render({ deckFile, themeName });
-  const p = await preview(rendered.outFile, { dpi: 110 });
-  const base = `/api/decks/${slug}/preview`;
-
-  return {
-    slug,
-    index: r.index,
-    slide: r.slide,
-    slides: p.pages.map((f) => `${base}/${path.basename(f)}`),
-    thumbs: p.thumbs.map((f) => `${base}/thumbs/${path.basename(f)}`),
-    problems: [...(rendered.problems ?? []), ...grounded.problems],
-  };
-}
-
-export async function convertSlideType({
-  slug, index, type, model, onProgress, signal,
-}) {
-  const dir = path.join(DECKS, slug);
-  const deckFile = path.join(dir, "deck.yaml");
-  const deck = YAML.parse(await readFile(deckFile, "utf8"));
-  const themeName = deck.theme ?? "warm-humanist";
-  const themeObj = await loadTheme(themeName);
-
-  let researchText = "";
-  try {
-    researchText = await readFile(path.join(dir, "research", "notes.md"), "utf8");
-  } catch { /* no research pass */ }
-
-  onProgress?.({ status: "converting" });
-  const r = await convertSlide({
-    deck,
-    index: Number(index),
-    targetType: type,
-    theme: themeObj,
-    research: excerptResearch(researchText, await researchExcerptCap({ model })),
-    model,
-    signal,
-  });
-
-  if (!r.slide) {
-    throw new Error(`Could not convert slide ${index + 1} to "${type}" — kept the original.`);
-  }
-
-  const nextDeck = { ...deck, slides: deck.slides.map((s, i) => (i === Number(index) ? r.slide : s)) };
-  const grounded = groundDeck(nextDeck, researchText, { label: await groundNotesLabel(dir) });
-  await writeFile(deckFile, YAML.stringify(grounded.notes), "utf8");
-
-  onProgress?.({ status: "rendering" });
-  const rendered = await render({ deckFile, themeName });
-  const p = await preview(rendered.outFile, { dpi: 110 });
-  const base = `/api/decks/${slug}/preview`;
-
-  return {
-    slug,
-    index: Number(index),
-    slide: r.slide,
-    method: r.method,
-    slides: p.pages.map((f) => `${base}/${path.basename(f)}`),
-    thumbs: p.thumbs.map((f) => `${base}/thumbs/${path.basename(f)}`),
-    problems: [...(rendered.problems ?? []), ...grounded.problems],
-  };
-}
-export async function cloneDeck({ slug }) {
-  const src = path.join(DECKS, slug);
-  let source = {};
-  try {
-    source = YAML.parse(await readFile(path.join(src, "meta.yaml"), "utf8")) ?? {};
-  } catch { /* folder predates meta */ }
-  const dest = await uniqueSlug(`${slug}-copy`, source.owner ?? null);
-  const ddir = path.join(DECKS, dest);
-  await mkdir(ddir, { recursive: true });
-  for (const f of ["deck.yaml", "plan.yaml", "meta.yaml", "report.yaml", DECK_LOOK]) {
-    try {
-      await copyFile(path.join(src, f), path.join(ddir, f));
-    } catch { /* optional file */ }
-  }
-  try {
-    await cp(path.join(src, "research"), path.join(ddir, "research"), { recursive: true });
-  } catch { /* no research pass */ }
-  let meta = {};
-  try {
-    meta = YAML.parse(await readFile(path.join(ddir, "meta.yaml"), "utf8")) ?? {};
-  } catch { /* copy may predate meta */ }
-  meta.slug = dest;
-  meta.updatedAt = new Date().toISOString();
-  await writeFile(path.join(ddir, "meta.yaml"), YAML.stringify(meta), "utf8");
-  return { slug: dest };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

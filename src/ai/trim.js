@@ -4,19 +4,6 @@ import { validateDeck } from "../validate.js";
 import { auditDeckFit, auditThemes, fitTargets, setValueAt, valueAt } from "../v2-fit.js";
 import { REFERENCE_TYPES } from "./team.js";
 
-export function parseFloorProblems(problems) {
-  const re = /^slide (\d+) \(([^)]+)\): (.+?) would need [\d.]+pt — floor \d+pt/;
-  const map = new Map();
-  for (const p of problems ?? []) {
-    const m = String(p).match(re);
-    if (!m) continue;
-    const idx = Number(m[1]) - 1;
-    if (!map.has(idx)) map.set(idx, new Set());
-    map.get(idx).add(m[3]);
-  }
-  return map;
-}
-
 function resolveRef(ref, schema) {
   return ref.replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], schema) ?? {};
 }

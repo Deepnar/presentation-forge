@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { Button, Panel, Spinner, Badge, inputCls } from "../components/ui.jsx";
+import { Button, Panel, Spinner, Badge } from "../components/ui.jsx";
 import OpenInEditor from "../components/OpenInEditor.jsx";
 import { ChevronDown, DocIcon, LayersIcon, SparkleIcon } from "../components/icons.jsx";
 import { useModels, anonymizeModel } from "../lib/useModels.js";
 import { progressLabel } from "../lib/progress.js";
-import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, rememberBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
+import { PRESET_KEYS, questionsFor, initialBriefing, rememberBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
 import { runs } from "../lib/runs.js";
 import { withBudgetRetry } from "../lib/budget.js";
 import { handOver, takeHandover } from "../lib/assistantHandover.js";
@@ -50,7 +50,7 @@ export default function ChatView({
   const [job, setJob] = useState(null);
   const [draftPlan, setDraftPlan] = useState(null);
   const [presetSaveState, setPresetSaveState] = useState({ status: "idle" });
-  const { models, auto, mode: modelMode, cloudOn, hosted, ready: modelsReady, defaultModel } = useModels();
+  const { models, auto, mode: modelMode, cloudOn, hosted, ready: modelsReady } = useModels();
   const runsAt = modelMode === "cloud" || (hosted && !auto) ? "provider" : hosted || (auto && auto.kind !== "local") ? "shared" : "local";
   const needsKey = modelsReady && (modelMode === "auto" ? hosted && !auto?.keySet : !cloudOn);
 
@@ -580,7 +580,7 @@ export default function ChatView({
       }
       return false;
     }
-    const { command, arg, rest } = parsed;
+    const { command, arg } = parsed;
     const b = chat.briefing ?? {};
     const setBriefing = (patch) => {
       persist({ ...chat, briefing: { ...b, ...patch }, updatedAt: new Date().toISOString() });
@@ -667,7 +667,6 @@ export default function ChatView({
     }
   }
 
-  const effStep = effectiveBriefStep(chat.briefing ?? {}, chat.briefStep, questions);
   const answered = questions
     .map((q, idx) => ({ ...q, idx }))
     .filter((q) => isAnswered(chat.briefing ?? {}, q.key));
