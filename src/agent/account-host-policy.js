@@ -12,6 +12,7 @@ import { providerProfile, prepareExchange, normalizedExchange, providerFailure }
 import { createModelProvider } from './model-provider.js';
 import { lookupAccount, accountOf, reserve, settle, exchangeOptions } from './auto-host-policy.js';
 import { runAsAccount } from '../account.js';
+import { isHosted } from '../cloud.js';
 import { reserveByokCall, settleByokCall } from '../byok-budget.js';
 
 const fail = (code) => { throw Object.assign(new Error('Assistant provider refused.'), { code }); };
@@ -65,7 +66,10 @@ export function createAccountHostPolicy({ account = lookupAccount, resolve = res
       const profile = providerProfile({ id: config.id, family: config.family, model: config.model, capabilities: CAPABILITIES(config.local) });
       let transport;
       try {
-        transport = transportFactory({ ...profile, baseURL: config.baseURL, apiKey: config.apiKey, timeoutMs: config.local ? 120000 : 60000, reasoningOff: config.reasoningOff ?? null }, { fetch: request });
+        transport = transportFactory({ ...profile, baseURL: config.baseURL, apiKey: config.apiKey, timeoutMs: config.local ? 120000 : 60000, reasoningOff: config.reasoningOff ?? null,
+          // On somebody's own computer a service may answer on the home network,
+          // where plain http is usual. A shared server never sends a key that way.
+          allowHttp: !isHosted() }, { fetch: request });
       } catch { return fail('host-misconfigured'); }
       const exchange = transport.exchange.bind(transport);
       provider = Object.freeze({ profile, async exchange(context, options) {
