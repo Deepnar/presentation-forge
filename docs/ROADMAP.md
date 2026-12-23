@@ -273,6 +273,18 @@ designed twice, and the old deck page is deleted, not restyled.
        Core first: one call, words and documents in, brief fields and open
        questions out, tested without a screen. `thinkTalk` then takes the brief
        as it does now. All from the owner, 2026-12-23;
+       **Core built 2026-12-23** (ARCHITECTURE, *What was asked for, read
+       once*): `understand` reads the message and up to twelve files in one
+       call, `brief.js` holds the fields, the questions and the answers, and
+       the pipeline takes several files, files plus the web, and who covers
+       what. `npm run forge -- read "<anything>" --upload <file>` shows what
+       it makes of a message. **Tried only with a stand-in model**: read
+       messages and files of the owner's kind with a real one next (one call
+       each), above all for the questions it invents and whether its quotes
+       are exact. Left for the screen: the box, the card, the question cards,
+       and running a report and a script beside the deck when `makes` has
+       them. An assignment sheet under 40 words is refused at upload as too
+       little to write from; the box should let one in;
   4. settings, themes, sign-in and small faults across the site. Seen on the
      way: a project opens at 100 %, not fitted, so on a laptop the side panel
      covers the right of the slide; the way back from the editor to the chat

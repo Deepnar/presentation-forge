@@ -1202,7 +1202,45 @@ draws a placeholder for a null source — so a model that puts
 deck that fails at write time. Both the planner and the writer are told to avoid
 image-requiring types unless the brief names real files.
 
+## What was asked for, read once
+
+`src/ai/understand.js` turns whatever somebody wrote, and up to twelve files
+they attached, into a brief with one model call. `src/ai/brief.js` holds what a
+brief is: its fields and how each is checked, the questions still open, the
+answers folded in, and the arguments the pipeline takes. It asks no model and
+touches no disk, so the browser and the server run the same code.
+
+- **The model reads and is not believed.** Every line carries `from`: `said`
+  (in the message), `document`, `kept` (saved from last time) or `assumed`.
+  Code decides which, by finding the line's words in the message or the files.
+  Names, roll numbers, the guide and the course must stand there word for word;
+  names in a document count only from its opening pages, so a cited author is
+  not a presenter. A setting (slides, text amount, sources) needs the exact
+  words that asked for it, and a number must be the one in those words. What is
+  not found is left out, never shown as known.
+- **At most three questions**, the most telling first: what to make, who
+  presents, the model's own (two at most, two to four choices, always room for
+  another answer), how many slides. Only a missing topic must be answered.
+  They are asked once; a line set by the person (`set`) survives a second
+  reading.
+- **Without the model** (its answer unusable, the service silent) the message is
+  read by rule and the brief is marked `unread`. A refused key or a reached
+  limit is raised instead: the deck would meet it too.
+- **The person's own words go along** in the briefing, up to 4,000 characters,
+  since fields lose how something was put.
+- **Who covers what.** Everybody named a subject: those subjects are the parts
+  and nothing is split by the model (`partsByPerson`). Only some did: each gets
+  the part nearest to theirs (`ownersAsked`).
+
+`POST /api/briefing/understand` streams it and creates nothing;
+`forge read "<anything>" --upload <file>` prints it.
+
 ## Upload-only research — the user's file is the source of truth
+
+Since 2026-12-23 `upload` may be a list, each file its own source, and
+`researchSource: "both"` adds the web to them; a search that fails or finds
+nothing leaves the files standing and says so (`files_only`). On the command
+line that is `--upload` with `--research`.
 
 The briefing's research question is a three-way choice — Web search (default) |
 My uploaded file (no search) | No research — and the upload path is a new

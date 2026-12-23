@@ -4,6 +4,8 @@ export function progressLabel(p) {
       return p.query
         ? `Researching: ${String(p.query).replace(/^[↳⤷]+ ?/, "").replace(/^gap ?/, "")}…`
         : "Researching sources…";
+    case "files_only": return "The web search brought nothing back, so only your files are used.";
+    case "understanding": return p.documents ? "Reading your message and files…" : "Reading your message…";
     case "judging": return "Checking which sources are about your topic…";
     case "judged": return `Kept ${p.kept} sources, set ${p.aside} aside as off the topic.`;
     case "thinking": return "Thinking the whole talk through…";

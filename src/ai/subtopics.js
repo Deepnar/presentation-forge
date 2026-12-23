@@ -1,5 +1,6 @@
 import { chatJSON } from "./ollama.js";
 import { presentingNames } from "./team.js";
+import { headWords } from "./coherence.js";
 
 // Part counts have no ceiling: the split follows the presenting team (or an
 // explicit count) however large. Only the floor is fixed — a talk has at
@@ -69,6 +70,36 @@ export function ownersFor(subtopics, members) {
     if (m < names.length - 1 && run >= target) { m++; run = 0; }
     out.push(names[m]);
     run++;
+  }
+  return out;
+}
+
+const wholeWords = (text, max) => (text.length <= max ? text : text.slice(0, max + 1).replace(/\s+\S*$/, ""));
+
+/**
+ * Parts and their owners when people said who takes what. Everybody with a
+ * subject: the subjects are the parts. Only some: each of those is given the
+ * part nearest to theirs, and the others take what is left.
+ */
+export function partsByPerson(covers, names) {
+  const said = new Map((Array.isArray(covers) ? covers : []).map((c) => [c.name, String(c.covers ?? "").trim()]).filter(([, c]) => c));
+  if (names.length < 2 || !names.every((n) => said.has(n))) return null;
+  const parts = names.map((n) => ({ title: wholeWords(said.get(n), 40), focus: wholeWords(said.get(n), 160) }));
+  // Two people on one subject have one part between them, not two alike.
+  return new Set(parts.map((p) => p.title.toLowerCase())).size === parts.length ? parts : null;
+}
+
+export function ownersAsked(subtopics, owners, covers) {
+  const out = [...(owners ?? [])];
+  const settled = new Set();
+  for (const { name, covers: subject } of Array.isArray(covers) ? covers : []) {
+    const from = out.indexOf(name), own = headWords(subject);
+    if (from < 0 || out.lastIndexOf(name) !== from || !own.size) continue;
+    const near = subtopics.map((s, i) => { const has = headWords(`${s.title} ${s.focus}`); return { i, score: settled.has(i) ? 0 : [...own].filter((w) => has.has(w)).length / own.size }; })
+      .sort((a, b) => b.score - a.score || a.i - b.i)[0];
+    if (!near || near.score < 0.34) continue;
+    [out[from], out[near.i]] = [out[near.i], out[from]];
+    settled.add(near.i);
   }
   return out;
 }
