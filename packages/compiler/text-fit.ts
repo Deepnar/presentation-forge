@@ -610,4 +610,4 @@ export function refitTextEl(
 
 // A list item that carries its own marker ("1. ", "✓ ", "○ ") takes no dot
 // beside it.
-export const ownsMarker = (text: string): boolean => /^(?:\d{1,2}[.)]|[\u2713\u2714\u2717\u2718\u25CB\u2610\u2611])\s/.test(text);
+export const ownsMarker = (text: string): boolean => /^(?:\d{1,2}[.)]|\[\d{1,2}\]|[\u2713\u2714\u2717\u2718\u25CB\u2610\u2611])\s/.test(text);

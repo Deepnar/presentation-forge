@@ -385,6 +385,31 @@ function withoutNote(notes) {
   return left || undefined;
 }
 
+const FRAME = /^\[image\]\s*/i;
+
+/** What an unfilled frame asks for, or null for a slide with none. */
+export const frameAsks = (slide) => (FRAME.test(slide?.image ?? "") ? slide.image.replace(FRAME, "") : null);
+
+/**
+ * A picture asked for and not found becomes an empty frame where it would
+ * stand, saying what belongs in it, so the person can put it there. A slide
+ * with no room for one keeps the request in its notes.
+ */
+export async function frameUnfilled(deck) {
+  let changed = false;
+  const slides = [];
+  for (const slide of deck.slides) {
+    const asked = imageNote(slide);
+    const seat = asked && await imageSeat(slide.type);
+    if (!seat || slide[seat]) { slides.push(slide); continue; }
+    const { notes, ...rest } = slide;
+    const left = withoutNote(notes);
+    slides.push({ ...rest, ...(left ? { notes: left } : {}), [seat]: `[image] ${/^put /i.test(asked) ? asked : `Put a picture here: ${asked}`}` });
+    changed = true;
+  }
+  return changed ? { ...deck, slides } : deck;
+}
+
 // Per slide, how much of its text the editor's layouts cannot seat, or move
 // to the notes to make room, over the covering themes. A slide the editor
 // cannot take at all is the most crowded of any.

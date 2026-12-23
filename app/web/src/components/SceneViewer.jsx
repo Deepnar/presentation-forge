@@ -1105,13 +1105,16 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   }
   // One path for the picker, a paste and a drop: upload to the project,
   // then place — at `center` (scene inches) when it was dropped.
-  async function insertImageFile(file, center = null) {
+  // An empty frame that is selected, or that it was dropped on, takes it.
+  async function insertImageFile(file, center = null, frame = null) {
     const id = projectRef.current?.id;
     if (!file || !id || !/^image\//.test(file.type ?? "")) return;
+    const into = frame ?? (center ? null : adapterRef.current?.emptyFrame() ?? null);
     setImageBusy(true);
     try {
       const asset = await apiUploadAsset(id, file);
-      await adapterRef.current?.addImageElement({ src: asset.src, width: asset.width, height: asset.height, alt: (file.name ?? "picture").replace(/\.[^.]+$/, ""), ...(center ? { center } : {}) });
+      if (into) await adapterRef.current?.setPicture(into, { src: asset.src, alt: (file.name ?? "picture").replace(/\.[^.]+$/, "") });
+      else await adapterRef.current?.addImageElement({ src: asset.src, width: asset.width, height: asset.height, alt: (file.name ?? "picture").replace(/\.[^.]+$/, ""), ...(center ? { center } : {}) });
     } catch (err) {
       setEditStatus((s) => ({ ...s, error: `picture not added: ${err.message}` }));
     } finally {
@@ -1250,6 +1253,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
         onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
+        onPictureWanted: () => imageInputRef.current?.click(),
         onSync: (scenes) => {
           setTextState((t) => (t.overflow ? { ...t, overflow: null } : t));
           setEditedScenes(scenes);
@@ -1508,6 +1512,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
       onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
+        onPictureWanted: () => imageInputRef.current?.click(),
       onSync: (scenes) => {
         setTextState((t) => (t.overflow ? { ...t, overflow: null } : t));
         setEditedScenes(scenes);
@@ -2856,7 +2861,9 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
             e.preventDefault();
             const rect = mountRef.current?.querySelector("svg")?.getBoundingClientRect();
             const center = rect && rect.width > 0 ? { x: ((e.clientX - rect.left) / rect.width) * 13.333, y: ((e.clientY - rect.top) / rect.height) * 7.5 } : null;
-            for (const f of files) insertImageFile(f, center);
+            const over = e.target.closest?.("[data-empty-frame]")?.getAttribute("data-el");
+            const frame = over ? adapterRef.current?.emptyFrame(over) ?? null : null;
+            files.forEach((f, i) => insertImageFile(f, center, i === 0 ? frame : null));
           }}
           data-scroll-container
           style={{ flex: 1, overflow: "auto", display: "flex", alignItems: "flex-start", justifyContent: "flex-start", padding: 24 }}
