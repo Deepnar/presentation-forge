@@ -3,7 +3,8 @@ import path from "node:path";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { ingestUpload, requireSource } from "./upload.js";
-import { openQuestions } from "./brief.js";
+import { documentPictures } from "./document-pictures.js";
+import { openQuestions } from "../../packages/brief/brief.js";
 import { themeChoices, understand } from "./understand.js";
 import { generateReport } from "./report.js";
 import { generateScript } from "./script.js";
@@ -137,7 +138,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   const uploadFromFile = async (p) => {
     const buf = await readFile(p);
     const { text, name, ext, words } = requireSource(await ingestUpload(buf, { name: path.basename(p) }));
-    return { name, text, ext, words };
+    return { name, text, ext, words, pictures: await documentPictures(buf, ext) };
   };
 
   try {

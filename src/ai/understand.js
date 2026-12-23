@@ -6,7 +6,7 @@ import { endsRun } from "./stops.js";
 import { readStagedUpload } from "./upload.js";
 import { listThemes, loadTheme } from "../theme.js";
 import { listMyThemes, myThemeRef } from "../my-themes.js";
-import { FIELDS, MAKES, withDefaults } from "./brief.js";
+import { FIELDS, MAKES, withDefaults } from "../../packages/brief/brief.js";
 
 // A person says what they need in their own way and attaches what they have.
 // One call reads all of it and fills in the brief, so that only what is

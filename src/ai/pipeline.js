@@ -8,7 +8,8 @@ import { DECKS } from "../paths.js";
 import { fetchPage } from "../search.js";
 import { excerptResearch, deepResearch, pagesForClaims, pagesOnTopic, readResearchPages } from "./research.js";
 import { shareOfNotes } from "./retrieve.js";
-import { readStagedUpload } from "./upload.js";
+import { readStagedPictures, readStagedUpload } from "./upload.js";
+import { writePictures } from "./document-pictures.js";
 import { briefAsks, planDeck, generateDeck, outlineFromTalk, sweepDeck } from "./generate.js";
 import { keepTalk, readTalk, talkDigest, thinkTalk } from "./talk.js";
 import { trimDeckToFit } from "./trim.js";
@@ -129,6 +130,7 @@ async function gather({ dir, topic, briefing = "", src, subtopics = null, source
     const pages = [...own, ...(web?.pages ?? [])];
     const text = [src.text, web?.text].filter(Boolean).join("\n\n");
     await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? [])], pages });
+    await writePictures(path.join(dir, "research"), src.files.flatMap((f) => f.pictures.map((p) => ({ ...p, from: f.name }))));
     return { text, pages, document: src.text };
   }
   if (src.mode !== "web") return { text: "", pages: [], document: null };
@@ -327,15 +329,16 @@ async function uploadedFiles(upload) {
   const files = [];
   for (const u of [upload].flat()) {
     if (!u || typeof u !== "object") continue;
-    let { text, name } = u;
+    let { text, name, pictures = [] } = u;
     if (u.token) {
       const staged = await readStagedUpload(u.token);
       if (!staged) throw new Error(`${u.name ? `"${String(u.name).slice(0, 120)}"` : "the uploaded file"} is missing — re-upload it from the briefing before planning`);
       text = staged.text;
       name = staged.name || name;
+      pictures = await readStagedPictures(u.token);
     }
     text = typeof text === "string" ? text.trim() : "";
-    if (text) files.push({ name: name || "upload", text, words: countWords(text) });
+    if (text) files.push({ name: name || "upload", text, words: countWords(text), pictures: (Array.isArray(pictures) ? pictures : []).filter((p) => Buffer.isBuffer(p?.bytes)) });
   }
   if (!files.length) throw new Error("no uploaded file content — re-upload the document in the briefing");
   return files;

@@ -68,8 +68,9 @@ the branch `one-start`: ARCHITECTURE, *What was asked for, read once*. No screen
 uses it yet and **no real model has read a message with it**; all AI testing was
 put off to 2026-12-24 by the owner.
 
-The internals are then done, but for 8b (pictures lifted out of an uploaded
-document) and 8c (what the drawn deck still shows). **The front end is next, and does not start before the owner has
+Pictures are lifted out of an uploaded document and offered in the frame that
+asks for them (8b, same branch). The internals are then done, but for 8c (what
+the drawn deck still shows). **The front end is next, and does not start before the owner has
 been asked for their changes.**
 
 The very last addition, after the release work, is a light and a dark version

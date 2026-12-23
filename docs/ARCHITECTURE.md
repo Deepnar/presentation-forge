@@ -1205,7 +1205,7 @@ image-requiring types unless the brief names real files.
 ## What was asked for, read once
 
 `src/ai/understand.js` turns whatever somebody wrote, and up to twelve files
-they attached, into a brief with one model call. `src/ai/brief.js` holds what a
+they attached, into a brief with one model call. `packages/brief/brief.js` holds what a
 brief is: its fields and how each is checked, the questions still open, the
 answers folded in, and the arguments the pipeline takes. It asks no model and
 touches no disk, so the browser and the server run the same code.
@@ -1234,6 +1234,27 @@ touches no disk, so the browser and the server run the same code.
 
 `POST /api/briefing/understand` streams it and creates nothing;
 `forge read "<anything>" --upload <file>` prints it.
+
+## Pictures from the person's document
+
+`src/ai/document-pictures.js` finds the captioned pictures of an uploaded
+`.docx` or `.pdf`. How a caption is recognised is `packages/brief/captions.js`,
+the same for the plan, the pages and the editor.
+
+- **Word**: the picture nearest above its caption (below it when the caption
+  comes first), with the crop Word applies. A figure of several pictures, or one
+  drawn in Word, is taken from the document's PDF instead.
+- **PDF**: Poppler lays out the pages that have a caption and two that do not.
+  What nearly every page repeats (watermark, letterhead) is set aside; the rest
+  above a caption is cut out of the drawn page, so it looks as it does there. A
+  figure made only of lines is taken when something other than words is in the
+  gap above the caption.
+- It runs after the upload has answered, one document at a time, waits beside
+  the staged file and is copied to `research/figures/` when a deck is made.
+  A failure only means nothing is offered.
+
+An empty frame reading "Put Figure 3.1 from your document here" opens with that
+picture shown and **Use this picture**; nothing is put on a slide unasked.
 
 ## Upload-only research — the user's file is the source of truth
 

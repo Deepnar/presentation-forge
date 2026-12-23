@@ -207,7 +207,7 @@ designed twice, and the old deck page is deleted, not restyled.
      >   ignored the first and invents the last.
      >
      > Not done: pictures are not lifted out of an uploaded Word file or PDF,
-     > the frame only names them (8b); step 2's whole part in one
+     > the frame only names them (8b, built since); step 2's whole part in one
      > conversation was not needed.
   8c. **[ ] what the drawn deck still shows** (the first-impressions deck as a
      `.pptx`, looked at on 2026-12-23): the title slide prints its title again
@@ -218,10 +218,19 @@ designed twice, and the old deck page is deleted, not restyled.
      rewrites were checked: make this one again when free calls allow (count
      100) and read it. The owner's word on this deck, same day: better than
      before and fine, not amazing, still flawed.
-  8b. **[ ] fill the frame from the document itself.** The frame knows the
-     figure's number and caption; a `.docx` holds the picture beside that
-     caption, and a PDF can be cropped. Offer it in the frame, for the person
-     to accept.
+  8b. **[x] fill the frame from the document itself** (2026-12-23). The
+     captioned pictures of an uploaded Word file or PDF are kept with the deck;
+     opening an empty frame that names one shows it, to use or to replace
+     (ARCHITECTURE, *Pictures from the person's document*). Tried on two real
+     college reports, all six figures right, and in the editor.
+     > **Learned.** Every page of a college PDF can carry a watermark, and
+     > laying the page out unpacks it each time: 13 seconds for nine pages.
+     > Only pages with a caption are opened now, after the upload has answered.
+     > Trying it by hand found that three server calls in the editor had never
+     > worked: `api` there is the viewer. "Save as my theme" and bringing
+     > rewritten slides into an open project failed on the click; a test now
+     > keeps the two apart. Two Word files uploaded at once also shared one
+     > folder and could swap texts; each has its own now.
 - *Front end, after it* (**tell the owner before starting it**: they have
   changes to add, 2026-12-23):
   1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):

@@ -54,8 +54,9 @@ providers:
 const express = (await import("express")).default;
 const YAML = (await import("yaml")).default;
 const auth = await import("../src/auth.js");
-const { stageUpload } = await import("../src/ai/upload.js");
-const { pipelineArgs, withAnswers } = await import("../src/ai/brief.js");
+const { stageUpload, uploadStageDir } = await import("../src/ai/upload.js");
+const { listPictures, writePictures } = await import("../src/ai/document-pictures.js");
+const { pipelineArgs, withAnswers } = await import("../packages/brief/brief.js");
 const { registerGenerationRoutes } = await import("../app/server/generation-routes.js");
 
 await auth.register({ name: "A", email: "a@example.test", password: "test-password-123" });
@@ -119,6 +120,8 @@ test("the web is added to a person's files, and finding nothing there takes noth
   };
   t.after(() => { globalThis.fetch = real; });
   const upload = await stageUpload({ name: "own.txt", text: "The tide wall holds four metres of water. ".repeat(20), ext: "txt", words: 160 });
+  // As finding pictures in the upload leaves them.
+  await writePictures(path.join(uploadStageDir(), `${upload.token}.d`), [{ name: "Figure 1", caption: "The wall", ext: "png", bytes: Buffer.from("png"), width: 2, height: 1 }]);
   const { error } = await post("/api/decks", { brief: "The tide wall in our town", researchSource: "both", research: true, upload: [upload], maxSlides: 4, model: "stand-in" });
   assert.match(error.error, /no outline/, "the stand-in writes none; the failed search did not end the run");
   assert.ok(tried.length > 0, "it did look");
@@ -126,4 +129,6 @@ test("the web is added to a person's files, and finding nothing there takes noth
   const pages = JSON.parse(await readFile(path.join(process.env.FORGE_DECKS_DIR, slug, "research", "pages.json"), "utf8"));
   assert.deepEqual(pages.map((p) => p.title), ["own.txt"]);
   assert.match(await readFile(path.join(process.env.FORGE_DECKS_DIR, slug, "research", "notes.md"), "utf8"), /holds four metres/);
+  const [figure] = await listPictures(path.join(process.env.FORGE_DECKS_DIR, slug, "research"));
+  assert.deepEqual([figure.name, figure.from], ["Figure 1", "own.txt"], "the deck keeps its document's pictures");
 });

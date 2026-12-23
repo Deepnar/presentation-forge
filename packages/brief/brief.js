@@ -1,6 +1,6 @@
 // What is known about a piece of work before it starts: what to make, about
 // what, for whom, how long, who presents. Filled from what a person wrote and
-// attached (understand.js), corrected and completed by them, then turned into
+// attached (src/ai/understand.js), corrected and completed by them, then turned into
 // what the pipeline takes. Nothing here asks a model or touches a disk, so the
 // screen and the server run the same code.
 
