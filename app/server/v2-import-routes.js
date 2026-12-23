@@ -11,16 +11,16 @@ export function registerV2ImportRoutes(app) {
     if (!principal) return fail(res, 401, "log in to import a source deck");
     if (!principal.verified && verificationRequired()) return fail(res, 403, "confirm your email before importing");
     const body = req.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["requestId", "mode"].includes(key))) {
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["requestId", "mode", "again"].includes(key)) || (body.again !== undefined && typeof body.again !== "boolean")) {
       return fail(res, 400, "body must contain requestId and optionally mode");
     }
     try {
-      ok(res, await importGeneratedProject({ slug: req.params.slug, requestId: body.requestId, mode: body.mode, principal }));
+      ok(res, await importGeneratedProject({ slug: req.params.slug, requestId: body.requestId, mode: body.mode, again: body.again, principal }));
     } catch (error) {
       const status = {
         unauthorized: 401, "email-unverified": 403, "not-found": 404, "bad-import-request": 400,
         "source-incomplete": 409, "source-changed": 409, "import-source-changed": 409,
-        "import-target-deleted": 410, "invalid-source": 422, "unsupported-content": 422,
+        "import-target-deleted": 410, "import-busy": 409, "invalid-source": 422, "unsupported-content": 422,
         "bad-theme": 422, "bad-style": 422, "bad-mode": 422, "bad-intent": 422, "invalid-document": 422,
         "storage-unavailable": 503, "store-misconfigured": 503,
       }[error.code] ?? 500;
