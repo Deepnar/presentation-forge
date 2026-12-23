@@ -153,6 +153,7 @@ async function removeOwnedWork(email) {
   const store = await projectStore();
   const { projects } = await store.listProjects({ owner: email });
   for (const p of projects) await store.deleteProject({ owner: email, id: p.id });
+  await store.deleteOwnerLayouts({ owner: email });
   const { DECKS } = await import("./paths.js");
   const YAML = (await import("yaml")).default;
   let entries = [];
