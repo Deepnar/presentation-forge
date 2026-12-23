@@ -1,4 +1,5 @@
 import { deckSchema } from "./catalog.js";
+import { stems } from "./grounding.js";
 
 // A model with no grammar to hold it gets a slide's words right and its shape
 // slightly wrong: a bullet wrapped as { "bullet": "..." }, a seventh item where
@@ -37,7 +38,7 @@ export async function straighten(slide, type) {
     return value;
   };
   slide = lifted(slide, properties, deref);
-  return Object.fromEntries(Object.entries(slide).filter(([, v]) => v !== null).map(([k, v]) => [k, fix(v, properties[k])]));
+  return Object.fromEntries(Object.entries(slide).filter(([k, v]) => v !== null && !(ECHOED.has(k) && !properties[k])).map(([k, v]) => [k, fix(v, properties[k])]));
 }
 
 // `left_body` written inside `left`, or `body` there, where the slide keeps
@@ -59,8 +60,34 @@ function lifted(slide, properties, deref) {
   return out;
 }
 
+/** The line under a headline goes when the slide's own text says all of it again. */
+export function withoutEcho(slide) {
+  const line = slide.standfirst;
+  if (typeof line !== "string") return slide;
+  const own = [slide.body, ...(slide.bullets ?? []), ...(slide.points ?? [])].filter((t) => typeof t === "string").join(" ");
+  const said = [...stems(line)], there = stems(own);
+  if (said.length < 6 || said.filter((w) => there.has(w)).length < said.length * 0.9) return slide;
+  const { standfirst: _said, ...rest } = slide;
+  return rest;
+}
+
+/**
+ * The first slide carries the talk's own title. Asked for a headline that
+ * makes a claim, a model opened a talk on all of India's renewables with
+ * "India's Solar Surge".
+ */
+export function titled(deck) {
+  const [first, ...rest] = deck.slides;
+  const title = stems(deck.title ?? "");
+  if (first?.type !== "title" || title.size < 3) return deck;
+  const headline = stems(first.headline ?? "");
+  if ([...title].filter((w) => headline.has(w)).length * 2 >= title.size) return deck;
+  const { standfirst: _claim, ...kept } = first;
+  return { ...deck, slides: [{ ...kept, headline: deck.title, ...(deck.subtitle ? { standfirst: deck.subtitle } : {}) }, ...rest] };
+}
+
 // Words of the schema itself, copied into the answer beside what it asked for.
-const ECHOED = new Set(["aim", "maxLength", "minLength"]);
+const ECHOED = new Set(["aim", "maxLength", "minLength", "patch"]);
 
 // A list marker or a stray separator the model typed itself.
 const tidy = (text) => text.replace(/^\s*(?:[-*\u2022:]\s+)+/, "").trim();

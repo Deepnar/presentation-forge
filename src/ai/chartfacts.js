@@ -113,25 +113,44 @@ function placesIn(research) {
   return placed;
 }
 
+// What a figure measures, where the words around it say: "8.5% from November"
+// vouched for "8.5 GW" of batteries. Null when they do not, as in a table.
+const KINDS = [
+  [/^(?:%|\uff05|per ?cent\b|pct\b)/i, "share"], [/^[kMGT]?Wh\b/, "energy"], [/^[kMGT]Wp?\b/, "power"],
+  [/^(?:km|kilomet(?:re|er)s?)\b(?!\s?\/|\s?per|\u00b2)/i, "length"], [/^(?:kg|tonnes?|tons?)\b/i, "mass"],
+  [/^(?:ms|min(?:ute)?s?|hours?|hrs?)\b/i, "time"], [/^(?:\u00b0|degrees?\b)/i, "temperature"],
+];
+function kindAt(text, i) {
+  const said = text.slice(i, i + 60).replace(/^\d[\d,]*(?:\.\d+)?\+?/, "").replace(/^\s?(?:[-\u2013\u2014~]|to|and|or)\s?\d[\d,]*(?:\.\d+)?/, "").replace(/^[\s*_\u00a0\u202f-]+/, "");
+  const kind = KINDS.find(([re]) => re.test(said))?.[1];
+  if (kind) return kind;
+  return /(?:[$\u20ac\u00a3\u20b9]|\bRs\.?|\bUSD|\bINR)\s?$/.test(text.slice(Math.max(0, i - 5), i)) ? "money" : null;
+}
+
 /**
  * Whether the notes give the figure for what the sentence is about. Long
  * notes hold every small number somewhere: "15% more deaths" was vouched for
  * by a 0.15 in a regression. Something the sentence names, other than the
  * deck's own subject, has to stand near it there.
  */
-function givenFor(n, digits, sentence, research, subject, thousands = false) {
+function givenFor(n, digits, sentence, research, subject, thousands = false, kind = null) {
   const common = new Set([...MEASURED, ...stems(subject)]);
   const about = [...stems(sentence)].filter((w) => !common.has(w));
-  if (!about.length) return true;
   const { text, at, words } = placesIn(research);
+  const other = (i) => { const there = kind && kindAt(text, i); return there && there !== kind; };
+  if (!about.length && !kind) return true;
   for (const [k, places] of at) {
     if (!sameAs(k, thousands).some((v) => v === n || Number(v.toFixed(digits)) === n)) continue;
     for (const i of places) {
+      if (other(i)) continue;
+      if (!about.length) return true;
       if (!words.has(i)) words.set(i, stems(text.slice(Math.max(0, i - NEAR), i + NEAR)));
       if (about.some((w) => words.get(i).has(w))) return true;
       // Deep in a table the words are at its head, long before the row. Only a
       // figure exact enough not to be there by chance may look that far.
-      const exact = digits > 0 || n >= 1000;
+      // It has to be that figure, not one that rounds to it: a state's
+      // 8,500.54 MW of wind vouched for 8.5 GW of batteries.
+      const exact = (digits > 0 || n >= 1000) && sameAs(k, thousands).includes(n);
       if (exact && (text.slice(Math.max(0, i - 60), i + 60).match(NUMBER)?.length ?? 0) >= 8) {
         const head = stems(text.slice(Math.max(0, i - 2000), i));
         if (about.some((w) => head.has(w))) return true;
@@ -139,6 +158,12 @@ function givenFor(n, digits, sentence, research, subject, thousands = false) {
     }
   }
   return false;
+}
+
+const SENTENCE_END = /[.!?]["\u201d\u2019)\]]?\s+(?=["\u201c\u2018([]?[A-Z0-9])/g;
+function sentenceAt(text, i) {
+  const ends = [...text.matchAll(SENTENCE_END)].map((m) => m.index + m[0].length);
+  return text.slice(ends.filter((e) => e <= i).at(-1) ?? 0, ends.find((e) => e > i) ?? text.length);
 }
 
 /** Figures a slide's words state that the notes do not give for it, as written. */
@@ -149,8 +174,10 @@ export function unsourcedInText(slide, research, subject = "") {
   const shares = sharesIn(research);
   const degrees = degreesIn(research);
   const out = [];
-  for (const [text, sentence] of strings(slide)) {
+  for (const [text, around] of strings(slide)) {
     for (const m of text.matchAll(STATED)) {
+      // Its own sentence: the one before, about wind, vouched for batteries.
+      const sentence = around === text ? sentenceAt(text, m.index) : around;
       const raw = m[0].replace(/^[^\d]+/, "").replace(/,/g, "");
       const n = Number(raw);
       const digits = raw.split(".")[1]?.length ?? 0;
@@ -165,7 +192,8 @@ export function unsourcedInText(slide, research, subject = "") {
       // All and half are how people speak, not measurements.
       if (n <= 1 || (share && (n === 100 || n === 50))) continue;
       const thousands = THOUSANDS.test(rest);
-      if (!isKnown(n, digits, share ? shares : known, thousands) || !givenFor(n, digits, sentence, research, subject, thousands)) out.push(share ? `${m[0]}%` : m[0]);
+      const kind = kindAt(text, m.index + m[0].search(/\d/));
+      if (!isKnown(n, digits, share ? shares : known, thousands) || !givenFor(n, digits, sentence, research, subject, thousands, kind)) out.push(share ? `${m[0]}%` : m[0]);
     }
   }
   return [...new Set(out)];

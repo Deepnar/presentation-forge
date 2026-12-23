@@ -111,7 +111,7 @@ function escapeRegExp(s) {
 }
 
 function normalize(s) {
-  return String(s).toLowerCase().replace(/[\s,'’]+/g, " ").trim();
+  return String(s).toLowerCase().replace(/(\d),(?=\d{2,3}(?!\d))/g, "$1").replace(/[\s,'’]+/g, " ").trim();
 }
 
 export function claimGrounded(claim, researchText) {
@@ -140,6 +140,8 @@ function strongField(text) {
   });
 }
 
+const withoutMark = (notes) => String(notes ?? "").split("\n").filter((l) => !l.startsWith("[grounding]")).join("\n").trim();
+
 export function groundDeck(deck, researchText, { label = "research/notes.md" } = {}) {
   if (!researchText?.trim()) return { findings: [], problems: [], notes: deck };
 
@@ -154,6 +156,12 @@ export function groundDeck(deck, researchText, { label = "research/notes.md" } =
   });
 
   const notes = structuredClone(deck);
+  // Every pass checks the deck again: what the last one said is all that holds.
+  for (const slide of notes.slides ?? []) {
+    if (typeof slide?.notes !== "string" || !slide.notes.includes("[grounding]")) continue;
+    slide.notes = withoutMark(slide.notes);
+    if (!slide.notes) delete slide.notes;
+  }
   const problems = [];
   for (const f of findings) {
     const slide = notes.slides[f.slide];

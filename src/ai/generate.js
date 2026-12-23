@@ -10,7 +10,7 @@ import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, dens
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
 import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.js";
-import { straighten } from "./slideshape.js";
+import { straighten, titled, withoutEcho } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
 
@@ -802,7 +802,8 @@ async function appendedSlide(ops, spec) {
   const op = (ops ?? []).find((o) => o?.op === "append_slide" && o.slide) ?? (ops ?? []).find((o) => o?.slide && typeof o.slide === "object");
   if (!op) return [];
   const slide = await straighten({ ...op.slide, type: spec.type }, spec.type);
-  return [{ op: "append_slide", slide: (await cutToCaps(slide)).slide }];
+  const capped = await cutToCaps(slide);
+  return [{ op: "append_slide", slide: capped.slide, cuts: capped.cuts }];
 }
 
 /** A line brought under its cap where it can stop: after a clause, or failing that a word. */
@@ -896,6 +897,9 @@ export async function generateDeck({
   if (!baseDeck && !frame.ok) return { ok: false, errors: frame.errors, plan, deck: null };
 
   let skipped = [];
+  // What a text said before it was cut to its cap, for the pass that rewrites
+  // it: from the cut alone it could only guess the rest.
+  const uncut = {};
 
   // What the person wrote themselves counts as given.
   const sources = String(research ?? "").trim() ? [research, brief, briefing].filter((x) => typeof x === "string").join("\n") : "";
@@ -917,6 +921,7 @@ export async function generateDeck({
       const attempt = async (refused, as = spec) => {
         const ops = await writeSlide({ spec: as, plan, deck, theme, research, model, signal, chat, refused });
         const a = applyOps(deck, ops.filter((o) => o.op === "append_slide"));
+        a.cuts = ops.flatMap((o) => o.cuts ?? []);
         const grew = a.ok && a.deck.slides.length > before;
         if (!grew) return { a, ok: false, errors: a.ok ? ["no usable slide written"] : a.errors };
         const v = await validateDeck(a.deck);
@@ -969,13 +974,14 @@ export async function generateDeck({
       continue;
     }
     deck = res.a.deck;
+    for (const c of res.a.cuts) if (/\u2026$/.test(c.after)) uncut[c.after] = c.before;
     if (res.figures.length) {
       const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources, subject)] };
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
     }
     const written = deck.slides[deck.slides.length - 1];
     if (written && spec.section != null) written.section = spec.section;
-    onSlide?.(deck, i + 1, plan.slides.length);
+    await onSlide?.(deck, i + 1, plan.slides.length, uncut);
   }
 
   const { ok, errors } = await validateDeck(deck);
@@ -1013,9 +1019,11 @@ export async function generateDeck({
   );
 
   deck = distinctDividers(nameSections(deck));
+  const plainer = titled({ ...deck, slides: deck.slides.map(withoutEcho) });
+  if (!ok || (await validateDeck(plainer)).ok) deck = plainer;
   assignPresenters(deck, identity, slidesPerMember, plan.owners ?? null);
 
-  return { ok, deck, plan, skipped, errors, stats, problems: placeholderProblems };
+  return { ok, deck, plan, skipped, errors, stats, uncut, problems: placeholderProblems };
 }
 
 export async function sweepDeck({

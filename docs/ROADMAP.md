@@ -66,18 +66,14 @@ designed twice, and the old deck page is deleted, not restyled.
   4. F10, one AI connection;
   5. F6b, My themes;
   6. F11, remove the legacy surfaces;
-  7. **a project card's preview can fail once and stay failed.** Seen in CI
-     on 2026-12-22 (run 51128107975, "settled narrow dark cards"): the card
-     said "Preview unavailable" until someone presses Retry; the next run of
-     the same code passed. Cause not known: `cover-timeout` (15 s, counted
-     from when the card is queued) and a font that did not load look the same
-     on the card. Show the code in the test's failure first, then try a
-     passing fault once more by itself (`app/web/src/lib/projectCovers.js`).
-     Two other browser tests failed once that day and passed on other runs:
-     the export dialog (waits lengthened) and "standalone uncited creation"
-     in `test/v2-project-copy-chrome-8j.test.js` (run 51128443876), where the
-     notice after a copy never came. Read all three as one question: a slow
-     runner, or something that is really lost when the page is slow.
+  7. **[x] three browser tests that failed now and then** (2026-12-23). Two
+     were one real fault: the "Saved projects" window was centred, so it grew
+     when its list arrived and its buttons moved 13 px a row; a click aimed at
+     "Save current deck" landed beside it. It hangs from the top now. The
+     third, a project card saying "Preview unavailable", was never reproduced:
+     a passing fault is now tried once more by itself, and the card names its
+     fault (`data-cover-code`) in the test's message if it comes back.
+     `FORGE_CPU_THROTTLE=8` runs any browser test as slow as a CI runner.
 - *Front end, after it:*
   1. **one shape everywhere**: the rebuilt workspace is square-edged and
      every older screen is rounded cards and pills; one set of corners,
@@ -581,6 +577,15 @@ designed twice, and the old deck page is deleted, not restyled.
         - an outline that has to be filled up to its length gets slides with
           general purposes ("give a real example for this part"); they are
           written from the notes, but a specific outline is better;
+        - **Done 2026-12-23**, from the 11-person deck written whole on
+          Nemotron 3.5 Lightning (one slide each, 14 slides): a figure too long
+          for its box is written shorter or gives its unit to the label, never
+          cut ("₹90,0…"); a text cut to its cap is rewritten from what
+          it said before; the first slide carries the talk's title; a line said
+          twice is said once; a figure is vouched for only by one of its own
+          kind and for its own sentence (8.5% and a state's 8,500 MW had vouched
+          for 8.5 GW of batteries), and is checked once more after the last
+          pass; the note about an unverified figure is kept once, in words;
         - a slide can still name things its notes never do (a slide on
           microkernels in a deck about this project, from a filler purpose
           that has since been reworded). Counting a slide's words that the

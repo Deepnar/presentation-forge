@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateDeck, nameSections } from "../src/ai/generate.js";
 import { convertGeneratedDeck } from "../src/projects/legacy-conversion.js";
-import { cutToCaps } from "../src/ai/trim.js";
-import { straighten } from "../src/ai/slideshape.js";
+import { cutToCaps, shortFigure } from "../src/ai/trim.js";
+import { fieldLengthPass } from "../src/ai/fieldlength.js";
+import { straighten, titled, withoutEcho } from "../src/ai/slideshape.js";
 import { catalogForType, deckSchema } from "../src/ai/catalog.js";
 import { validateDeck } from "../src/validate.js";
 import { v2CapFit } from "../src/v2-capfit.js";
@@ -49,6 +50,29 @@ test("text with no sentence to stop at is cut at a word inside its cap", async (
   assert.ok(slide.bars[0].label.length <= cap && slide.bars[0].label.endsWith("\u2026"));
   assert.ok(label.startsWith(slide.bars[0].label.slice(0, -1)) && /\s/.test(label[slide.bars[0].label.length - 1]), "at a word");
   assert.deepEqual(cuts.map((c) => c.path), ["bars[0].label"]);
+});
+
+test("a figure too long for its box is written shorter, never cut", async () => {
+  const label = { label: "Green hydrogen investment", labelCap: 40 };
+  const said = (v) => shortFigure(v, 6, label);
+  assert.deepEqual(said("~US$1.4 billion"), { value: "~$1.4B" });
+  assert.deepEqual(said("\u20b990,000 crore"), { value: "90,000", label: "Green hydrogen investment (\u20b9 crore)" });
+  assert.deepEqual(said("over 100 million"), { value: "100M+" });
+  // One figure in two numbers, or a number too long by itself, has no short form.
+  for (const v of ["1.2 to 1.5 million", "1,20,000 households", "190-215 billion"]) assert.equal(said(v), null, v);
+  const { slide } = await cutToCaps({ type: "data-cards", headline: "Money", cards: [{ value: "\u20b990,000 crore", label: "Hydrogen", body: "By 2030" }, { value: "1,20,000 households", label: "Reached", body: "So far" }] });
+  assert.deepEqual(slide.cards.map((c) => c.value), ["90,000", "1,20,000 households"]);
+  assert.equal(slide.cards[0].label, "Hydrogen (\u20b9 crore)");
+});
+
+test("a text cut to its cap is rewritten from what it said before", async () => {
+  const whole = "India recorded its highest yearly wind addition since records began because eleven states sped up their land permits";
+  let asked = "";
+  const generated = await generateDeck({ brief: "", plan: { ...plan, slides: [plan.slides[0], { type: "cards", purpose: "Wind", section: 0 }] }, chat: async ({ schema }) => schema.properties.ops.items.properties.slide.properties.type.enum[0] === "title" ? reply(title) : reply({ type: "cards", headline: "Wind", cards: [{ title: "Record", body: `${whole} and grid links` .repeat(2) }, { title: "Rank", body: "Fourth in the world" }] }) });
+  const [cut] = Object.keys(generated.uncut);
+  assert.match(cut, /\u2026$/);
+  await fieldLengthPass({ deck: generated.deck, uncut: generated.uncut, audit: async () => ({ findings: [], problems: [] }), chat: async ({ messages }) => { asked = messages[1].content; return { data: { texts: [{ n: 1, text: "Eleven states sped up land permits, a record year" }] } }; } });
+  assert.ok(asked.includes("eleven states sped up their land permits and grid links"), asked);
 });
 
 test("the model is told the length to aim for, apart from the most a layout holds", async () => {
@@ -103,4 +127,14 @@ test("small mistakes of shape are read the one way they can be meant", async () 
   assert.deepEqual((await straighten({ type: "bullets", bullets: [vague] }, "bullets")).bullets, [vague], "three texts have no single reading");
   const cards = await straighten({ type: "cards", cards: [{ title: "A", body: { text: "B" } }] }, "cards");
   assert.deepEqual(cards.cards, [{ title: "A", body: "B" }]);
+});
+
+test("the first slide carries the talk's title, and a line said twice is said once", () => {
+  const deck = { title: "Renewable energy in India: solar, wind and hydro", subtitle: "A group presentation", slides: [{ type: "title", headline: "India's Solar Surge: 175 GW", standfirst: "Solar passed 175 GW." }, { type: "bullets", headline: "Next" }] };
+  assert.deepEqual(titled(deck).slides[0], { type: "title", headline: deck.title, standfirst: deck.subtitle });
+  const near = { ...deck, slides: [{ type: "title", headline: "Renewable energy in India, by wind and solar" }] };
+  assert.equal(titled(near), near);
+  const line = "India's renewable journey is accelerating while storage enables the shift to evening";
+  assert.equal(withoutEcho({ type: "closing", headline: "Thanks", standfirst: line, body: `${line}. Questions?` }).standfirst, undefined);
+  assert.equal(withoutEcho({ type: "bullets", headline: "H", standfirst: line, bullets: ["Hydro holds steady"] }).standfirst, line);
 });

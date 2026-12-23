@@ -176,3 +176,21 @@ test("a temperature has to be in the notes, in the notes' own scale", async () =
   assert.deepEqual(said("Waste heat adds 1\u20132\u00b0C."), ["2\u00b0C"]);
   for (const ok of ["Nights are 2\u20135\u00b0F warmer.", "Rooms are 4\u00b0C cooler.", "It reached 46\u00b0C.", "Up to 5\u00b0 warmer."]) assert.deepEqual(said(ok), [], ok);
 });
+
+test("a figure is vouched for only by one of its own kind", () => {
+  const notes = "Wind generation is up 8.5% from November 2025. Battery storage tenders now use debt at 8.5\u20139.75%. Solar reached 38 GW and stores 12.5 GWh in batteries.";
+  const said = (body) => unsourcedInText({ type: "takeaway", headline: "x", body }, notes, "renewable energy India");
+  assert.deepEqual(said("Battery storage reached 8.5 GW by mid-2026."), ["8.5"]);
+  assert.deepEqual(said("Batteries store 12.5 GW of solar."), ["12.5"], "power is not energy");
+  assert.deepEqual(said("Batteries store 12.5 GWh of solar."), []);
+  assert.deepEqual(said("Batteries store 12,500 MWh of solar."), []);
+  assert.deepEqual(said("Wind generation rose 8.5%."), []);
+});
+
+test("a rounded figure from a table, or the sentence before, does not vouch for another", () => {
+  const rows = "Gujarat 15,197.19 27.56% Tamil Nadu 12,102.76 21.95% Karnataka 8,500.54 15.42% Maharashtra 5,873.01 10.65% Rajasthan 5,229.15 9.49%";
+  const notes = `Installed wind capacity by state, total capacity (MW), share. ${rows}`;
+  const slide = { type: "takeaway", headline: "x", body: "Wind capacity keeps growing across every state. Battery storage reached 8.5 GW by mid-2026." };
+  assert.deepEqual(unsourcedInText(slide, notes, "renewable energy India"), ["8.5"]);
+  assert.deepEqual(unsourcedInText({ ...slide, body: "Karnataka holds 8.5 GW of wind capacity." }, notes, "renewable energy India"), []);
+});

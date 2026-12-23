@@ -587,7 +587,7 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
     keys(source, rule.fields, path);
     if (source.notes !== undefined) {
       if (typeof source.notes !== "string" || source.notes.length > 20000) refuse(`${path}.notes`, "speaker notes must be text of at most 20000 characters");
-      else if (source.notes.trim()) slide.speakerNotes = source.notes;
+      else if (source.notes.trim()) slide.speakerNotes = source.notes.replace(/^\[grounding\] unverified \u2014 not found in [^:]*: (.*)$/gm, "Check before presenting, the research does not give: $1.");
     }
     // A cite with a URL becomes a retained source. One with only a title is
     // still a reference the presenter can name, so it joins the speaker notes;

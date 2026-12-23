@@ -239,3 +239,12 @@ test("groundDeck leaves a source-map slide alone — provenance is not a claim",
   assert.ok(!findings.some((f) => f.slide === 1));
   assert.equal(notes.slides[1].notes, undefined);
 });
+
+test("a deck checked again keeps one line, and loses it once the figure is gone", () => {
+  const notes = "The scheme needs 10,000 MWh of storage.";
+  const deck = { title: "T", slides: [{ type: "stats", headline: "h", notes: "Say it slowly", stats: [{ value: "900 MW", label: "wrong" }, { value: "10000", label: "MWh" }] }] };
+  const twice = groundDeck(groundDeck(deck, notes).notes, notes).notes.slides[0];
+  assert.equal(twice.notes.split("[grounding]").length, 2);
+  assert.ok(!twice.notes.includes("10000"), "10,000 is 10000");
+  assert.equal(groundDeck({ ...deck, slides: [{ ...twice, stats: [deck.slides[0].stats[1]] }] }, notes).notes.slides[0].notes, "Say it slowly");
+});
