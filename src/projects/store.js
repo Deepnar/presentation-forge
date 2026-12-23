@@ -424,6 +424,20 @@ export async function relinkImport({ owner = null, importRequest, projectId }) {
   } catch (error) { throw storageFailure(error); }
 }
 
+// The receipt of a deck whose project was deleted: found, and with `really`
+// taken away, so the deck can be opened as a new project.
+export async function dropDeletedImport({ owner = null, importRequest, really = false }) {
+  const request = validateImportRequest(importRequest, owner);
+  if (!request) throw Object.assign(new Error("import identity required"), { code: "invalid-document" });
+  try {
+    const db = ensureSchema();
+    const deleted = Boolean(db.prepare("SELECT 1 FROM v2_project_imports i WHERE request_key=? AND NOT EXISTS (SELECT 1 FROM v2_projects p WHERE p.id=i.project_id)").get(request.key));
+    if (!deleted || !really) return { deleted, dropped: false };
+    db.prepare("DELETE FROM v2_project_imports WHERE request_key=? AND NOT EXISTS (SELECT 1 FROM v2_projects p WHERE p.id=v2_project_imports.project_id)").run(request.key);
+    return { deleted, dropped: true };
+  } catch (error) { throw storageFailure(error); }
+}
+
 export async function getProject({ owner = null, id, admin = false }) {
   if (!validProjectId(id)) {
     const err = new Error(`invalid project id ${id}`);

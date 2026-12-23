@@ -44,6 +44,10 @@
       "type": "string", "minLength": 1, "maxLength": 32,
       "description": "Which stored rewrite of this slide's content it was compiled from. Absent: the slide's original content."
     },
+    "presenter": {
+      "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S",
+      "description": "Who presents this slide, named in its footer in place of the deck's own. Absent: the deck's."
+    },
     "layoutChoice": {
       "type": "object",
       "additionalProperties": false,

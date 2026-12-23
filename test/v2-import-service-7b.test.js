@@ -88,12 +88,15 @@ test("deleted imports cannot silently resurrect on retry", async () => {
   const args = await source(); const { project } = await importGeneratedProject(args);
   await store.deleteProject({ owner: principal.email, id: project.id });
   await assert.rejects(importGeneratedProject(args), { code: "import-target-deleted" });
+  const again = await importGeneratedProject({ ...args, again: true });
+  assert.notEqual(again.project.id, project.id, "asked for, the deck opens as a new project");
+  assert.equal((await importGeneratedProject(args)).project.id, again.project.id);
 });
 
 test("theme, style and explicit dark appearance reach the shared compiler and retry fingerprint", async () => {
   const args = await source({ deck: { ...sourceDeck, style: "airy" } });
   const light = await importGeneratedProject(args);
-  await assert.rejects(importGeneratedProject({ ...args, mode: "dark" }), { code: "import-source-changed" });
+  assert.deepEqual((await importGeneratedProject({ ...args, mode: "dark" })).project.theme, light.project.theme, "a project keeps its own appearance");
   const dark = await importGeneratedProject({ ...args, requestId: "request-two", mode: "dark" });
   assert.deepEqual(dark.project.theme, { name: "warm-humanist", variant: "dark" });
   assert.notEqual(dark.project.scenes[1].background.fill, light.project.scenes[1].background.fill);
@@ -273,7 +276,31 @@ test("a slide the regeneration dropped stays when the person touched it, and goe
   assert.deepEqual(project.scenes.map(s => s.id), [original.project.scenes[0].id, original.project.scenes[2].id], "the chart slide went; the one with their notes stayed");
 });
 
-test("a different theme or appearance still refuses instead of re-theming the project", async () => {
-  const args = await source(); await importGeneratedProject(args);
-  await assert.rejects(importGeneratedProject({ ...args, mode: "dark" }), { code: "import-source-changed" });
+test("a rewritten deck keeps the project's theme, whatever the deck's own became", async () => {
+  const { changeProjectTheme } = await import("../src/projects/retheme.js");
+  const args = await source(); const { project } = await importGeneratedProject(args);
+  const themed = await changeProjectTheme({ owner: principal.email, id: project.id, theme: "art-deco", mode: "dark", baseRevision: 0 });
+  await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify({ ...sourceDeck, theme: "warm-humanist", slides: [...sourceDeck.slides, { type: "bullets", headline: "Added later", bullets: ["One", "Two", "Three", "Four"] }] }));
+  const { project: next } = await importGeneratedProject(args);
+  assert.deepEqual(next.theme, themed.doc.theme);
+  assert.equal(next.scenes[3].background.fill, next.scenes[1].background.fill, "the new slide wears it too");
+});
+
+test("a slide added in front, a slide deleted and an order of their own all survive a rewrite", async () => {
+  const extra = (headline) => ({ type: "bullets", headline, bullets: ["One", "Two", "Three", "Four"] });
+  const deck = { ...sourceDeck, slides: [...sourceDeck.slides, extra("Fourth"), extra("Fifth")] };
+  const args = await source({ deck }); const { project } = await importGeneratedProject(args);
+  const [title, chart, table, fourth, fifth] = project.scenes;
+  table.notes = "Mine"; table.notesEdited = true;
+  await store.saveProject({ owner: principal.email, id: project.id, baseRevision: 0, title: project.title, scenes: [title, table, chart, fifth], theme: project.theme, origin: project.origin });
+  const rewritten = { ...deck, slides: [deck.slides[0], extra("Put in front"), ...deck.slides.slice(1)] };
+  await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify(rewritten));
+  const { project: next } = await importGeneratedProject(args);
+  assert.deepEqual(next.scenes.map((s) => s.id), [title.id, "legacy-s7", table.id, chart.id, fifth.id]);
+  assert.ok(!next.scenes.some((s) => s.id === fourth.id), "deleted stays deleted");
+  assert.equal(next.scenes[2].notes, "Mine");
+  assert.equal(next.scenes[2].elements.filter((e) => e.kind === "table").length, 1, "their notes stayed on the table, not on its neighbour");
+  // And again: what was deleted is still known to be.
+  await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify({ ...rewritten, slides: [...rewritten.slides, extra("Last")] }));
+  assert.deepEqual((await importGeneratedProject(args)).project.scenes.map((s) => s.id), [title.id, "legacy-s7", table.id, chart.id, fifth.id, "legacy-s8"]);
 });

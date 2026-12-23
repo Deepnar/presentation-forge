@@ -14,6 +14,11 @@ import { mintProjectId } from "../../packages/projects/document.js";
 import { webSourceId } from "../../packages/model/source-identity.ts";
 import { observed } from "./citation-observations.js";
 import { CITATION_LIMITS } from "../../packages/model/citations.ts";
+import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
+import { createSourceRegistry, SOURCE_LIMITS } from "./sources.js";
+import { storedSlide } from "./slide-layouts.js";
+import { keepChoices, withPresenter } from "./slide-choices.js";
+import { pairSlides, withSlideId, mergedOrder } from "./deck-pairs.js";
 
 // A cite's URL as the source registry accepts it: http(s), no credentials,
 // no fragment. Anything else cannot be a retained web source.
@@ -29,7 +34,9 @@ function citeUrl(raw) {
 // The deck's claim citations become the project's retained sources and
 // slide-level citations, anchored to the compiled slide content so a later
 // edit to that slide reads as "changed" rather than silently still current.
-async function citeSources(projectId, cites, scenes) {
+const citationId = (projectId, slideId, sourceId) => "cit_" + createHash("sha256").update(`${projectId}\n${slideId}\n${sourceId}`).digest("hex").slice(0, 32);
+
+async function citeSources(projectId, cites, scenes, generation = 0) {
   const sources = new Map(), citations = new Map();
   for (const cite of cites) {
     const url = citeUrl(cite.url);
@@ -57,9 +64,9 @@ async function citeSources(projectId, cites, scenes) {
   const { digests } = await observed(scenes, rows.map(r => ({ kind: "slide", slideId: r.slideId })));
   for (const [i, row] of rows.entries()) {
     const scene = scenes.find(sc => sc.id === row.slideId);
-    const id = "cit_" + createHash("sha256").update(`${projectId}\n${row.slideId}\n${row.sourceId}`).digest("hex").slice(0, 32);
+    const id = citationId(projectId, row.slideId, row.sourceId);
     (scene.citations ??= []).push({ version: 1, id, target: { kind: "slide", slideId: row.slideId },
-      source: { projectId, id: row.sourceId, generation: 0 }, anchor: { kind: "content-sha256-v1", digest: digests[i] } });
+      source: { projectId, id: row.sourceId, generation }, anchor: { kind: "content-sha256-v1", digest: digests[i] } });
   }
   return [...sources.values()];
 }
@@ -142,29 +149,8 @@ function assertContent(intent, scenes) {
   if (details.length) throw importError("unsupported-content", "compiled scene does not preserve source content", details);
 }
 
-export async function importGeneratedProject(args) {
-  const start = performance.now();
-  const source = await readImportSource(args);
-  const store = await projectStore();
-  // A deck regenerated since its project was made updates that project,
-  // keeping what the person did there, instead of refusing as changed.
-  let replay = null, updating = null;
-  try {
-    replay = await store.lookupImportedProject({ owner: source.owner, importRequest: source.importRequest });
-  } catch (error) {
-    if (error.code !== "import-source-changed" || !error.projectId) throw error;
-    updating = error.projectId;
-  }
-  if (replay) return { project: replay.doc, reused: true, sourceDigest: source.digest, timings: { totalMs: performance.now() - start }, diagnostics: [] };
-  const { intent, dropped, cites } = await convertGeneratedDeck(source.deck, { identity: source.identity });
-  const brand = await importBrand(source.identity, readFile);
-  const assets = [...await resolveImages(intent, source), ...brand.assets];
-  const compileStart = performance.now();
-  const chrome = chromeRecipe(source.profile, source.deck, source.identity, brand);
-  // A regenerated deck updating a project is drawn in that project's
-  // PowerPoint look, if it took one, like every other recompile of it.
-  const look = updating ? await projectLook(store, source.owner, updating) : null;
-  const compiled = await compileSceneDeck({ intent, theme: source.theme, style: source.style, mode: source.mode, look, chromeForDeck: chromeFromRecipe(chrome) });
+// Refuses a compile that lost content or that native export cannot carry.
+async function acceptCompiled(intent, compiled, compileStart) {
   assertContent(intent, compiled.scenes);
   const analysis = await analyzeDeck(intent, compiled.design, compiled.chrome);
   // Fit findings restate the compiler's fit diagnostics, which become
@@ -177,9 +163,38 @@ export async function importGeneratedProject(args) {
   // those slides reported for the owner to trim. Broken structure and
   // anything native export cannot carry still refuse.
   if (blocked.length || preflight.length) throw importError("unsupported-content", "source cannot export safely with accepted compiler primitives", [...blocked, ...preflight].map(f => ({ path: f.slideId ?? "scene", reason: f.message ?? f.reason ?? f.code ?? f.kind })));
-  const compileMs = performance.now() - compileStart;
+  return { analysis, compileMs: performance.now() - compileStart };
+}
+
+export async function importGeneratedProject(args) {
+  const start = performance.now();
+  const source = await readImportSource(args);
+  const store = await projectStore();
+  // A deck regenerated since its project was made updates that project,
+  // keeping what the person did there, instead of refusing as changed.
+  let replay = null, updating = null;
+  try {
+    replay = await store.lookupImportedProject({ owner: source.owner, importRequest: source.importRequest });
+  } catch (error) {
+    if (error.code === "import-source-changed" && error.projectId) updating = error.projectId;
+    else if (error.code !== "import-target-deleted") throw error;
+  }
+  // A deleted project comes back only when it is asked for, never on a retry.
+  if (!replay && !(updating && (await store.getProject({ owner: source.owner, id: updating })).doc)) {
+    const receipt = await store.dropDeletedImport({ owner: source.owner, importRequest: source.importRequest, really: args.again === true });
+    if (receipt.deleted && !receipt.dropped) throw importError("import-target-deleted", "the imported project was deleted; use an explicit new import request");
+    updating = null;
+  }
+  if (replay) return { project: replay.doc, reused: true, sourceDigest: source.digest, timings: { totalMs: performance.now() - start }, diagnostics: [] };
+  const { intent, dropped, cites } = await convertGeneratedDeck(source.deck, { identity: source.identity });
+  const brand = await importBrand(source.identity, readFile);
+  const assets = [...await resolveImages(intent, source), ...brand.assets];
+  const compileStart = performance.now();
+  const chrome = chromeRecipe(source.profile, source.deck, source.identity, brand);
+  if (updating) return updateImportedProject({ store, source, intent, chrome, cites, assets, projectId: updating, dropped, start });
+  const compiled = await compileSceneDeck({ intent, theme: source.theme, style: source.style, mode: source.mode, chromeForDeck: chromeFromRecipe(chrome) });
+  const { analysis, compileMs } = await acceptCompiled(intent, compiled, compileStart);
   assets.push(...await storePlates(compiled.scenes));
-  if (updating) return updateImportedProject({ store, source, compiled, chrome, assets, projectId: updating, analysis, dropped, start, compileMs, look });
   const projectId = mintProjectId();
   const sources = cites.length ? await citeSources(projectId, cites, compiled.scenes) : null;
   await source.unchanged();
@@ -208,49 +223,91 @@ async function projectLook(store, owner, id) {
 // or notes they wrote. Kept when a regeneration no longer has it.
 const touched = (scene) => scene.layoutState !== "managed" || scene.notesEdited === true || scene.elements.some((e) => e.provenance === "human");
 
-// Carry a person's work onto a regenerated deck. Each slide the new deck
-// still has is recompiled with their edits carried across (carryEdits —
-// the same rules as any recompile); a detached slide is theirs outright and
-// kept as it is; a slide the new deck dropped stays if they touched it, in
-// its old place; new slides arrive as compiled. Saved as one new revision,
-// so History can take it back, and the import request is pointed at the
-// new deck so the next open replays instead of updating again.
-// Not yet: claim citations a regenerated deck adds are not added as
-// project sources; the slides it keeps keep their existing citations.
-async function updateImportedProject({ store, source, compiled, chrome, assets, projectId, analysis, dropped, start, compileMs, look = null }) {
-  const { doc: current } = await store.getProject({ owner: source.owner, id: projectId });
-  if (!current) throw importError("import-target-deleted", "the imported project was deleted; use an explicit new import request");
-  // A different theme or appearance is not a regenerated deck: re-theming a
-  // project stays an explicit act, not a side effect of opening it again.
-  if (current.theme?.name !== source.theme || current.theme?.variant !== source.mode) {
-    throw Object.assign(importError("import-source-changed", "source changed; use an explicit new import request"), { projectId });
-  }
+// Carry a person's work onto a rewritten deck. The project stays theirs: its
+// theme, its slides' order, what they deleted, who presents what. A slide the
+// deck still has is recompiled with their edits carried across (carryEdits,
+// the same rules as any recompile), and one the deck did not change keeps the
+// wording the Assistant gave it; a detached slide is theirs outright; a slide
+// the new deck dropped stays if they touched it, in its old place. Saved as one
+// new revision, so History can take it back, and the import request is pointed
+// at the new deck so the next open replays instead of updating again.
+async function updateImportedProject({ store, source, intent, chrome, cites, assets, projectId, dropped, start }) {
+  const who = { owner: source.owner, id: projectId };
+  const { doc: current } = await store.getProject(who);
+  const { intent: stored } = await store.getProjectIntent(who);
+  const before = stored?.deck?.slides ?? [];
+  const pairs = pairSlides(before, intent.slides);
+  const deck = { ...intent, slides: intent.slides.map((slide, i) => withSlideId(slide, pairs[i].id)) };
+  const at = new Map(pairs.map((p, i) => [p.id, i]));
   const prevById = new Map(current.scenes.map((s) => [s.id, s]));
-  const scenes = compiled.scenes.map((fresh) => {
-    const prev = prevById.get(fresh.id);
+  const order = mergedOrder({ before: before.map((s) => s.id), after: pairs.map((p) => p.id), current: current.scenes.map((s) => s.id) });
+  if (!order.length) throw importError("unsupported-content", "none of the deck's slides is left in this project");
+  const kept = order.map((id) => {
+    const i = at.get(id), prev = prevById.get(id), same = pairs[i].same;
+    const rewrite = same && prev?.contentVersion ? storedSlide(stored, id, prev.contentVersion)?.slide : null;
+    return { id, prev, same, slide: withLayoutChoice(rewrite ?? deck.slides[i], prev?.layoutChoice), chrome: withPresenter(chrome.slides[i], prev?.presenter) };
+  });
+  const look = await projectLook(store, source.owner, projectId);
+  const theme = current.theme?.name ? current.theme : { name: source.theme, variant: source.mode };
+  const drawn = { ...deck, slides: kept.map((k) => k.slide) };
+  const compileStart = performance.now();
+  const compiled = await compileSceneDeck({ intent: drawn, theme: theme.name, style: source.style, mode: theme.variant === "dark" ? "dark" : "light", look, chromeForDeck: chromeFromRecipe({ ...chrome, slides: kept.map((k) => k.chrome) }) });
+  const { analysis, compileMs } = await acceptCompiled(drawn, compiled, compileStart);
+  assets.push(...await storePlates(compiled.scenes));
+
+  // The references of the slides that changed, anchored to their new wording.
+  // Those of an unchanged slide are carried with it, and so is every one a
+  // person attached.
+  const registry = createSourceRegistry(store);
+  const inspected = await registry.inspect(who);
+  const place = new Map(order.map((id, i) => [id, i]));
+  const news = cites.flatMap((c) => {
+    const { id, same } = pairs[c.slide];
+    return !same && place.has(id) ? [{ ...c, slide: place.get(id) }] : [];
+  });
+  const sources = news.length && inspected.ok ? await citeSources(projectId, news, compiled.scenes, inspected.catalog.generation) : [];
+  const own = (citation, slideId) => citation.id === citationId(projectId, slideId, citation.source.id);
+
+  const scenes = compiled.scenes.map((fresh, i) => {
+    const { prev, same } = kept[i];
     if (!prev) return fresh;
     if (prev.layoutState === "detached") return prev;
-    return carryEdits(fresh, structuredClone(prev), compiled.design, fresh.id, []);
+    const cited = fresh.citations ?? [];
+    const out = keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, fresh.id, []), prev);
+    if (same) return out;
+    delete out.contentVersion;
+    const citations = [...(prev.citations ?? []).filter((c) => !own(c, fresh.id)), ...cited];
+    if (citations.length) out.citations = citations;
+    else delete out.citations;
+    return out;
   });
-  const freshIds = new Set(compiled.scenes.map((s) => s.id));
+  const placed = new Set(order);
   current.scenes.forEach((prev, i) => {
-    if (freshIds.has(prev.id) || !touched(prev)) return;
-    const before = current.scenes.slice(0, i).reverse().find((s) => scenes.some((m) => m.id === s.id));
-    scenes.splice(before ? scenes.findIndex((m) => m.id === before.id) + 1 : 0, 0, prev);
+    if (placed.has(prev.id) || !touched(prev)) return;
+    const previous = current.scenes.slice(0, i).reverse().find((s) => scenes.some((m) => m.id === s.id));
+    scenes.splice(previous ? scenes.findIndex((m) => m.id === previous.id) + 1 : 0, 0, prev);
   });
-  for (const asset of assets) await store.putProjectAsset({ owner: source.owner, id: projectId, asset });
+  for (const asset of assets) await store.putProjectAsset({ ...who, asset });
+  for (let i = 0, revision = inspected.catalog?.revision; i < sources.length; i += SOURCE_LIMITS.batch) {
+    const out = await registry.register(who, { projectRevision: current.revision, generation: inspected.catalog.generation, revision, sources: sources.slice(i, i + SOURCE_LIMITS.batch) });
+    if (!out.ok) throw importError("import-busy", out.message);
+    revision = out.catalog.revision;
+  }
   await source.unchanged();
   const persistStart = performance.now();
   const saved = await store.saveProject({
-    owner: source.owner, id: projectId, baseRevision: current.revision, title: current.title, scenes,
+    ...who, baseRevision: current.revision, title: current.title, scenes,
     // The intent is rewritten below, so a look kept there moves onto the
     // theme record rather than being lost.
-    theme: look && !current.theme?.look ? { ...current.theme, look } : current.theme, origin: current.origin,
+    theme: look && !theme.look ? { ...theme, look } : theme, origin: current.origin,
     provenance: { actor: "agent", summary: "Updated from the regenerated deck, keeping your edits" },
   });
   if (saved.status === "stale") throw importError("import-busy", "the project changed while it was being updated; try again");
   await store.relinkImport({ owner: source.owner, importRequest: source.importRequest, projectId });
-  await store.putProjectIntent({ owner: source.owner, id: projectId, intent: { deck: compiled.intent, chrome, style: source.style ?? null } });
+  // Every slide of the deck, the deleted ones too, so the next rewrite still
+  // knows which were deleted; and what the Assistant wrote stays its own.
+  const { look: _moved, ...rest } = stored ?? {};
+  await store.putProjectIntent({ ...who, intent: { ...rest, deck, chrome, style: source.style ?? null } });
   const fitWarnings = compiled.fitDiagnostics.map(f => ({ slideId: f.slideId, elementId: f.elementId, message: f.message }));
   return { project: saved.doc, reused: false, updated: true, sourceDigest: source.digest, diagnostics: analysis.findings, dropped, fitWarnings, timings: { compileMs, persistMs: performance.now() - persistStart, totalMs: performance.now() - start } };
 }

@@ -65,6 +65,7 @@ export function chromeRecipe(profile, source, identity, brand = {}) {
     profile: structuredClone(profile ?? {}),
     banner: brand.banner ?? null, selectedCrest: brand.selectedCrest ?? null, primaryCrestRatio: brand.primaryCrestRatio ?? null,
     fallback,
+    people: (identity.team?.members ?? []).map((m) => String(m?.name ?? "").trim()).filter(Boolean),
     slides: source.slides.map((slide) => ({
       surface: slide.type === "title" ? "title" : "content",
       suppressPresenter: DIVIDER_TYPES.has(slide.type) || REFERENCE_TYPES.has(slide.type),
