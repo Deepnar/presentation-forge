@@ -1,16 +1,18 @@
 import { providerProfile, prepareExchange, parseProviderExchange, providerFailure } from '../../packages/agent/provider.ts';
 import { setImmediate as yieldEventLoop } from 'node:timers/promises';
+import { adapted, learnFrom } from '../ai/adapt.js';
 
 // Credentials live only in this operator-owned transport closure, outside context and trace.
 export function createModelProvider(config, { fetch: request = globalThis.fetch } = {}) {
-  let profile, endpoint, apiKey, timeoutMs, maxResponseBytes, tokenParameter, reasoningOff;
+  let profile, endpoint, base, apiKey, timeoutMs, maxResponseBytes, tokenParameter, reasoningOff;
   try {
     const { family, id, model, capabilities } = config;
     profile = providerProfile({ family, id, model, capabilities });
-    const base = new URL(config.baseURL);
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
-    if (base.username || base.password || base.search || base.hash || !['https:', 'http:'].includes(base.protocol) || base.protocol === 'http:' && !local) throw new Error();
-    endpoint = base.href.replace(/\/$/, '') + (family === 'anthropic' ? '/messages' : '/chat/completions');
+    const url = new URL(config.baseURL);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.username || url.password || url.search || url.hash || !['https:', 'http:'].includes(url.protocol) || url.protocol === 'http:' && !local && config.allowHttp !== true) throw new Error();
+    base = config.baseURL.replace(/\/+$/, '');
+    endpoint = url.href.replace(/\/$/, '') + (family === 'anthropic' ? '/messages' : '/chat/completions');
     apiKey = config.apiKey;
     if (typeof apiKey !== 'string' || !apiKey.trim() || apiKey.length > 4096 || /[\x00-\x20\x7f]/u.test(apiKey)) throw new Error();
     timeoutMs = config.timeoutMs ?? 30000;
@@ -63,12 +65,20 @@ export function createModelProvider(config, { fetch: request = globalThis.fetch 
           // person's time, before the tool call starts.
           if (reasoningOff === 'reasoning') body.reasoning = { enabled: false };
           if (reasoningOff === 'reasoning_effort') body.reasoning_effort = 'none';
-          const response = await request(endpoint, {
+          const asked = `${base}|${profile.model}`;
+          const send = (sent) => request(endpoint, {
             method: 'POST', redirect: 'error', signal: controller.signal,
             headers: { 'Content-Type': 'application/json', ...(profile.family === 'anthropic'
               ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
-              : { Authorization: `Bearer ${apiKey}` }) }, body: JSON.stringify(body),
+              : { Authorization: `Bearer ${apiKey}` }) }, body: JSON.stringify(sent),
           });
+          let sent = adapted(asked, body), response = await send(sent);
+          for (let tries = 0; tries < 6 && (response.status === 400 || response.status === 422); tries++) {
+            const text = (await response.text()).slice(0, 4000);
+            if (interrupted()) return providerFailure(code);
+            if (!learnFrom(asked, { status: response.status, text, body: sent })) return providerFailure('provider-unavailable');
+            sent = adapted(asked, body); response = await send(sent);
+          }
           if (interrupted()) { void response.body?.cancel().catch(() => {}); return providerFailure(code); }
           if (!response.ok) {
             await response.body?.cancel();
