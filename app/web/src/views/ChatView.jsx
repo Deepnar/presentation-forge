@@ -7,7 +7,7 @@ import OpenInEditor from "../components/OpenInEditor.jsx";
 import { ChevronDown, DocIcon, LayersIcon, PanelRightOpen, SparkleIcon } from "../components/icons.jsx";
 import { useModels, anonymizeModel } from "../lib/useModels.js";
 import { progressLabel } from "../lib/progress.js";
-import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
+import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, rememberBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
 import { runs } from "../lib/runs.js";
 import { withBudgetRetry } from "../lib/budget.js";
 import { deckContext } from "../lib/deckContext.js";
@@ -30,6 +30,12 @@ function phaseOf(chat, effStep, questions) {
 }
 
 
+const RUNS_AT = {
+  local: { badge: "on this machine", title: "Runs on a model on this machine", line: "Every model call stays on this machine." },
+  provider: { badge: "your AI provider", title: "Your topic is sent to the AI provider your key belongs to", line: "Every model call goes to your AI provider, on your key." },
+  shared: { badge: "shared model", title: "Runs on a shared model over the network", line: "Every model call goes to the shared model over the network." },
+};
+
 export default function ChatView({
   chat, identity, onChatChanged, onOpenDeck, onOpenReport, onDeckChanged,
   leftOpen, onToggleLeft, onOpenSettings, unverified = false, accountKey, onOpenProject,
@@ -46,6 +52,7 @@ export default function ChatView({
   const [draftPlan, setDraftPlan] = useState(null);
   const [presetSaveState, setPresetSaveState] = useState({ status: "idle" });
   const { models, auto, mode: modelMode, cloudOn, hosted, defaultModel } = useModels();
+  const runsAt = modelMode === "cloud" ? "provider" : hosted || (auto && auto.kind !== "local") ? "shared" : "local";
   const needsKey = modelMode === "auto" ? !auto?.keySet : !cloudOn;
 
   async function switchMode() {
@@ -101,7 +108,13 @@ export default function ChatView({
     if (run.finished) { runs.end(chat.id); return; }
     setBusy(true);
     setStatus(run.status);
-    const onPatch = (patch) => { setBusy(true); if (patch.status != null) setStatus(patch.status); };
+    // The run belongs to the view that started it, which may be long gone:
+    // this one has to notice the end by itself.
+    const onPatch = (patch) => {
+      setBusy(!patch.finished);
+      if (patch.finished) { setStatus(""); if (patch.error) setError(patch.error); }
+      else if (patch.status != null) setStatus(patch.status);
+    };
     runs.subscribe(chat.id, onPatch);
     return () => runs.unsubscribe(chat.id, onPatch);
   }, [chat.id]);
@@ -168,18 +181,22 @@ export default function ChatView({
   }, [selected]);
 
   // Follow the thread only when the reader is already near the bottom.
-  // The old version scrolled on every chat change, so a keystroke in a form
-  // field at the top (each one syncs into the briefing) yanked the viewport
-  // to the bottom mid-typing.
+  // A choice in the briefing is not a new message: following every change of
+  // the chat pulled the page down while somebody was picking options.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
     if (nearBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [chat, status, busy, themes.length]);
+  }, [chat.id, chat.topic, chat.turns?.length, chat.plan, chat.produced, status, busy, error]);
 
   const questions = questionsFor(chat.kind);
   const phase = phaseOf(chat, effectiveBriefStep(chat.briefing ?? {}, chat.briefStep, questions), questions);
+
+  // The answers unfold above the button that starts the work.
+  useEffect(() => {
+    if (phase === "summary") scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [chat.id, phase]);
 
   const themeLabel = (name) => {
     if (!name) return "Default (warm-humanist)";
@@ -281,6 +298,7 @@ export default function ChatView({
 
   function planDeck() {
     const b = chat.briefing ?? {};
+    keepAnswers(b);
     let brief = chat.topic;
     const notes = [];
     if (b.thesis?.trim()) notes.push(`Thesis / takeaway that must land on the final slides: ${b.thesis.trim()}. Every slide must serve this claim and the conclusion must land it.`);
@@ -345,13 +363,7 @@ export default function ChatView({
       return j.promise;
     };
     withBudgetRetry(attempt)
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(chat.id, { finished: true }); });
+      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
 
   function approve() {
@@ -403,13 +415,7 @@ export default function ChatView({
       return j.promise;
     };
     withBudgetRetry(attempt)
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(chat.id, { finished: true }); });
+      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
 
   function sendReportTopic(text) {
@@ -430,6 +436,7 @@ export default function ChatView({
     setError("");
     setStatus("Queued…");
     const b = c.briefing ?? {};
+    keepAnswers(b);
     let brief = c.topic;
     const notes = [];
     if (b.thesis?.trim()) notes.push(`Thesis: ${b.thesis.trim()}. The report must prove and close on this claim.`);
@@ -472,13 +479,24 @@ export default function ChatView({
       return j.promise;
     };
     withBudgetRetry(attempt)
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(c.id, { finished: true }); });
+      .then(() => settled(c.id), (err) => settled(c.id, err));
+  }
+
+  function keepAnswers(briefing) {
+    rememberBriefing(briefing);
+    api.saveBriefing(briefing).catch(() => { /* filled in again next time is all it costs */ });
+  }
+
+  function settled(id, err = null) {
+    const cancelled = err?.name === "AbortError";
+    const msg = !err ? "" : cancelled ? "Cancelled." : err.message;
+    if (err) {
+      setError(msg);
+      setStatus("");
+      persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
+    }
+    setBusy(false);
+    runs.finish(id, { error: msg, cancelled });
   }
 
   function stop() { runs.get(chat.id)?.abort?.() ?? job?.abort(); }
@@ -515,13 +533,7 @@ export default function ChatView({
       return j.promise;
     };
     withBudgetRetry(attempt)
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(chat.id, { finished: true }); });
+      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
 
   function finalizeRun() {
@@ -556,13 +568,7 @@ export default function ChatView({
       return j.promise;
     };
     withBudgetRetry(attempt)
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(chat.id, { finished: true }); });
+      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
 
   function stopRun() {
@@ -607,48 +613,46 @@ export default function ChatView({
       updatedAt: new Date().toISOString(),
     });
     runs.begin(chat.id, { abort: () => {}, status: "Editing…" });
-    const j = api.chatDeck(
-      chat.deckSlug,
-      {
-        instruction,
-        model: model || undefined,
-        slides: [...selected].sort((a, b) => a - b),
-      },
-      {
-        status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-        result: (r) => {
-          const stamp = Date.now();
-          const thumbs = (r.thumbs ?? []).map((s) => `${s}?t=${stamp}`);
-          const asstMsg = {
-            role: "assistant",
-            text: turnSummary(r),
-            changes: r.changes ?? [],
-            problems: r.problems ?? [],
-            thumbs,
-            at: new Date().toISOString(),
-          };
-          const base = chatRef.current;
-          persist({
-            ...base,
-            turns: [...(base.turns ?? []), asstMsg],
-            deckThumbs: thumbs,
-            error: undefined,
-            updatedAt: new Date().toISOString(),
-          });
-          onDeckChanged?.();
+    const attempt = (allowOverrun) => {
+      const j = api.chatDeck(
+        chat.deckSlug,
+        {
+          allowOverrun,
+          instruction,
+          model: model || undefined,
+          slides: [...selected].sort((a, b) => a - b),
         },
-      },
-    );
-    runs.update(chat.id, { abort: j.abort });
-    setJob(j);
-    j.promise
-      .catch((err) => {
-        const msg = err.name === "AbortError" ? "Cancelled." : err.message;
-        setError(msg);
-        setStatus("");
-        persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-      })
-      .finally(() => { setBusy(false); runs.update(chat.id, { finished: true }); });
+        {
+          status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
+          result: (r) => {
+            const stamp = Date.now();
+            const thumbs = (r.thumbs ?? []).map((s) => `${s}?t=${stamp}`);
+            const asstMsg = {
+              role: "assistant",
+              text: turnSummary(r),
+              changes: r.changes ?? [],
+              problems: r.problems ?? [],
+              thumbs,
+              at: new Date().toISOString(),
+            };
+            const base = chatRef.current;
+            persist({
+              ...base,
+              turns: [...(base.turns ?? []), asstMsg],
+              deckThumbs: thumbs,
+              error: undefined,
+              updatedAt: new Date().toISOString(),
+            });
+            onDeckChanged?.();
+          },
+        },
+      );
+      runs.update(chat.id, { abort: j.abort });
+      setJob(j);
+      return j.promise;
+    };
+    withBudgetRetry(attempt)
+      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
 
   function punchSelected() {
@@ -657,7 +661,8 @@ export default function ChatView({
     const names = idxs.length === 1 ? `slide ${idxs[0] + 1}` : `slides ${idxs.map((i) => i + 1).join(", ")}`;
     setPunching(true);
     setError("");
-    api.chatDeck(chat.deckSlug, {
+    withBudgetRetry((allowOverrun) => api.chatDeck(chat.deckSlug, {
+      allowOverrun,
       instruction:
         `Make ${names} punchier — tighten their wording and sharpen the claims. ` +
         `Keep each slide's type and structure; edit only ${names}.`,
@@ -665,7 +670,7 @@ export default function ChatView({
     }, {
       status: (p) => setStatus(progressLabel(p)),
       result: () => onDeckChanged?.(),
-    }).promise
+    }).promise)
       .catch((err) => setError(err.message))
       .finally(() => setPunching(false));
   }
@@ -679,9 +684,9 @@ export default function ChatView({
       for (const i of idxs) {
         const cur = deckData?.slides?.[i]?.type;
         if (cur === targetType) continue;
-        await api.convertSlide(chat.deckSlug, i, { type: targetType }, {
+        await withBudgetRetry((allowOverrun) => api.convertSlide(chat.deckSlug, i, { type: targetType, allowOverrun }, {
           status: (p) => setStatus(progressLabel(p)),
-        }).promise;
+        }).promise);
       }
     })()
       .then(() => { onDeckChanged?.(); setSelected(new Set()); })
@@ -959,10 +964,11 @@ export default function ChatView({
         {/* "hosted" and "local" are words about the deployment. What a reader
             wants to know is where their topic is being sent. */}
         <Badge
-          className={hosted ? "bg-amber/10 text-amber" : "bg-success/10 text-success"}
-          title={hosted ? "Runs on a shared model over the network" : "Runs on a model on this machine"}
+          className={runsAt === "local" ? "bg-success/10 text-success" : "bg-amber/10 text-amber"}
+          title={RUNS_AT[runsAt].title}
+          data-runs-at={runsAt}
         >
-          {hosted ? "shared model" : "on this machine"}
+          {RUNS_AT[runsAt].badge}
         </Badge>
       </header>
       {/* ONE prompt for one decision. There were three: this banner, a
@@ -1228,8 +1234,7 @@ export default function ChatView({
                 : "A report is researched and written from your topic — depth defaults to brief."
               : phase === "briefing" ? "Set what matters in the form above — everything else has a default."
                 : phase === "editing" ? "Select slides on the right, then type — the AI knows exactly which you mean."
-                  : hosted ? "The app does the bulk; you do the final touches — every model call goes to the shared model over the network."
-                    : "The app does the bulk; you do the final touches — every model call stays on this machine."}
+                  : `The app does the bulk; you do the final touches. ${RUNS_AT[runsAt].line}`}
           </div>
         </div>
       </footer>

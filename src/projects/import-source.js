@@ -142,7 +142,7 @@ async function readDeckAsset(dir, rel) {
   } finally { await handle?.close(); }
 }
 
-export async function readImportSource({ slug, requestId, principal = null, localOperator = false, mode = "light" }) {
+export async function readImportSource({ slug, requestId, principal = null, localOperator = false, mode = "light", partial = false }) {
   if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9_-]{0,99}$/.test(slug)) throw importError("not-found", "no such source deck");
   if (typeof requestId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/.test(requestId)) throw importError("bad-import-request", "requestId must contain 8..64 letters, numbers, underscores or hyphens");
   if (!["light", "dark"].includes(mode)) throw importError("bad-import-request", "mode must be light or dark");
@@ -182,7 +182,10 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   // Source ownership and target ownership are independent. Even an administrator
   // must not turn somebody else's or an ownerless legacy deck into their project.
   if (bytes.metaText !== authorizedMetaText) throw importError("source-changed", "source ownership changed during import");
-  if (meta.status !== "ready" || bytes.runText !== null || (plan !== null && (!Array.isArray(plan.slides) || !plan.slides.length || (deck?.slides?.length ?? 0) < (Number.isInteger(meta.finalSlides) ? meta.finalSlides : plan.slides.length)))) {
+  // A deck that stopped partway opens only when that is what was asked for;
+  // the slides written later arrive through the next import.
+  const asWritten = partial === true && deck?.slides?.length > 0;
+  if (!asWritten && (meta.status !== "ready" || bytes.runText !== null || (plan !== null && (!Array.isArray(plan.slides) || !plan.slides.length || (deck?.slides?.length ?? 0) < (Number.isInteger(meta.finalSlides) ? meta.finalSlides : plan.slides.length))))) {
     throw importError("source-incomplete", "source generation is not complete and finalized");
   }
   const effectiveIdentity = async () => deepMerge(await loadIdentity(null, { owner }), meta);

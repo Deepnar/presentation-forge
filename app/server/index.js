@@ -422,7 +422,9 @@ app.get("/api/decks/:slug/project", wrap(async (req, res) => {
 
 app.get("/api/decks/:slug", wrap(async (req, res) => {
   const dir = path.join(DECKS, req.params.slug);
-  const deck = YAML.parse(await readFile(path.join(dir, "deck.yaml"), "utf8"));
+  const onDisk = await generationStatus(req.params.slug);
+  // Stopped before its first slide, a deck has an outline and no file yet.
+  const deck = onDisk.partial && !onDisk.written ? null : YAML.parse(await readFile(path.join(dir, "deck.yaml"), "utf8"));
   let meta = {};
   try {
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8")) ?? {};
@@ -443,12 +445,11 @@ app.get("/api/decks/:slug", wrap(async (req, res) => {
     const outStat = await stat(path.join(dir, "out", "deck.pptx"));
     dirty = deckStat.mtimeMs > outStat.mtimeMs;
   } catch { /* no render yet — render needed */ }
-  const onDisk = await generationStatus(req.params.slug);
   const live = generationRunInfo(req.params.slug);
   const imageCredits = (await readCredits(dir)).map((c) => ({ ...c, citable: isCitable(c) }));
 
   ok(res, {
-    deck, meta, slides, thumbs, placeholders: placeholderSlides(deck), dirty, imageCredits,
+    deck, meta, slides, thumbs, placeholders: deck ? placeholderSlides(deck) : [], dirty, imageCredits,
     run: {
       ...onDisk,
       ...live,

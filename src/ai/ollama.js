@@ -1,3 +1,4 @@
+import { ModelStopError, refusalStop } from "./stops.js";
 import { cleanStrings } from "../text-clean.js";
 import { CloudHttpError, rateLimitWait, waitFor } from "./ratelimit.js";
 import { readFile } from "node:fs/promises";
@@ -541,6 +542,8 @@ async function chatOnce({
       // The account's own spending guard: asking again cannot change it, and
       // its name is what the caller shows and offers to go past.
       if (err.name === "ByokBudgetError") throw err;
+      const refused = refusalStop(err);
+      if (refused) throw refused;
 
       const wait = rateLimitWait(err, rateWaits);
       if (wait != null) {
@@ -569,7 +572,10 @@ async function chatOnce({
       if (attempt < maxRetries) await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
     }
   }
-  throw new Error(`Model request failed after ${maxRetries + 1} attempts: ${lastErr.message}`);
+  const why = `Model request failed after ${maxRetries + 1} attempts: ${lastErr.message}`;
+  // A 4xx is about this request; anything else is the service not answering.
+  if (!(lastErr.status >= 400 && lastErr.status < 500)) throw Object.assign(new ModelStopError("unreachable", why, lastErr), { message: why });
+  throw new Error(why);
 }
 
 // How long a streamed answer may say nothing. A free host can take a request

@@ -303,8 +303,17 @@ inside `withByokRun`: one reservation for the segment's whole estimate, taken
 upfront so an unaffordable run fails fast with numbers before burning
 anything, then per-call actuals accumulate into the run (`currentByokRun`, an
 `AsyncLocalStorage` like the account and the meter) and settle once at the
-end. Over the cap with no explicit `allowOverrun`, the UI offers continue-on-
-your-own-key rather than a dead deck. Local stays unmetered; Auto keeps hard
+end. Over the cap with no explicit `allowOverrun`, the UI asks (`LimitDialog`):
+raise the limit from a list, or go past it once. Every event records what it
+was for (`byok_events.kind`), which the account panel adds up.
+
+**A reason to stop is not a bad slide.** `src/ai/stops.js` names the errors
+that will meet every later call too: `limit`, `credit`, `allowance`, `key`, and
+`unreachable`. The writing loop stops on them (on the second unanswered call in
+a row for the last) and keeps the reason in `.run.json`, so the deck is resumed
+from that slide. Such a deck can also be opened as it is (`partial: true` on
+the import) and finished from the editor: the later import places the new
+slides around whatever the person added. Local stays unmetered; Auto keeps hard
 caps — that is operator money, and nothing here touches `src/limits.js`.
 
 Prompts are per-transport too: `authorTransport()` tells prompt-builders which
@@ -2347,7 +2356,8 @@ automatic length-cap doubling and permits at most one transport retry. The key
 save endpoint requires a cost-responsibility acknowledgement and records its
 timestamp in `user_prefs.byok_terms_accepted_at`. Profile shows the rolling
 usage, remaining budget and a typical-deck estimate, and lets the key owner set
-the ceiling. This is not monetary accounting: provider price, cache discount,
+the ceiling. The Assistant's calls on the account's own key count here too
+(`account-host-policy.js`). This is not monetary accounting: provider price, cache discount,
 tax, currency and invoice remain external, so the UI and Terms direct the user
 to set a hard billing cap with the provider.
 
