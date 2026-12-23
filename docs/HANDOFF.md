@@ -63,6 +63,11 @@ and `g2-decks` (a made-up project report). **No deck was made with a real model
 after that last fix**; make the first-impressions one again and read it. A report and a script were **not** made with a real
 model on the new plan, only in tests.
 
+**The chat that reads first** (roadmap, *Front end*, item 3) has its core, on
+the branch `one-start`: ARCHITECTURE, *What was asked for, read once*. No screen
+uses it yet and **no real model has read a message with it**; all AI testing was
+put off to 2026-12-24 by the owner.
+
 The internals are then done, but for 8b (pictures lifted out of an uploaded
 document) and 8c (what the drawn deck still shows). **The front end is next, and does not start before the owner has
 been asked for their changes.**

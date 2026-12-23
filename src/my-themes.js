@@ -17,6 +17,7 @@ const DEFAULT_BASE = "warm-humanist";
 const PREFIX = "my:";
 const refuse = (code, message) => Object.assign(new Error(message), { code });
 
+export const myThemeRef = (id) => `${PREFIX}${id}`;
 export const isMyTheme = (ref) => typeof ref === "string" && ref.startsWith(PREFIX);
 
 // What a person picks, against what a PowerPoint calls the same colour.

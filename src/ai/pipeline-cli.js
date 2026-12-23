@@ -3,6 +3,8 @@ import path from "node:path";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { ingestUpload, requireSource } from "./upload.js";
+import { openQuestions } from "./brief.js";
+import { themeChoices, understand } from "./understand.js";
 import { generateReport } from "./report.js";
 import { generateScript } from "./script.js";
 import { renderReport } from "../report.js";
@@ -27,8 +29,9 @@ function writeEditor(editor) {
 }
 
 const USAGE = `Usage:
+  node src/ai/pipeline.js read "<anything>" [--upload <file> ...] [--model <id>]
   node src/ai/pipeline.js new "<brief>" [--theme <name>] [--look <file.pptx>] [--sources <url> ...]
-                        [--research] [--papers] [--upload <file.md|docx|pdf|txt>]
+                        [--research] [--papers] [--upload <file.md|docx|pdf|txt> ...]
                         [--max-slides <n>] [--slides-per-member <n>]
                         [--mode team|solo] [--subtopic-count <n>]
                         [--density sparse|balanced|dense] [--model <id>]
@@ -43,9 +46,12 @@ const USAGE = `Usage:
   node src/ai/pipeline.js deck-from-report <slug> [--theme <name>] [--model <id>]
   node src/ai/pipeline.js script <slug> [--slide <n>] [--model <id>]
 
+  read      everything said and attached, read once: prints the brief it makes
+            and what is still worth asking. Creates nothing.
   new       brief → outline, saved to decks/<slug>/plan.yaml
-            --upload  upload-only mode: the given document becomes research/
-                      notes.md and is the ONLY content source — no web search
+            --upload  the given documents (repeat for several) become research/
+                      notes.md and are the ONLY content source — no web search,
+                      unless --research is given too
             --look    draw the deck in a PowerPoint's colours and fonts, over
                       the theme
             --mode    team (parts split across presenting members) or solo
@@ -89,7 +95,7 @@ Examples:
 
 function parseArgs(argv) {
   const cmd = argv[0];
-  const opts = { _: [], sources: [], render: true };
+  const opts = { _: [], sources: [], uploads: [], render: true };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--theme") opts.theme = argv[++i];
@@ -105,7 +111,7 @@ function parseArgs(argv) {
     else if (a === "--sources") {
       while (argv[i + 1] && !argv[i + 1].startsWith("--")) opts.sources.push(argv[++i]);
     }
-    else if (a === "--upload") opts.upload = argv[++i];
+    else if (a === "--upload") opts.uploads.push(argv[++i]);
     else if (a === "--research") opts.research = true;
     else if (a === "--images") opts.imageSupply = "auto";
     else if (a === "--papers") opts.papers = true;
@@ -135,12 +141,16 @@ export async function runCli(argv = process.argv.slice(2)) {
   };
 
   try {
-    if (cmd === "new") {
-      const upload = opts.upload ? await uploadFromFile(opts.upload) : null;
+    if (cmd === "read") {
+      if (!opts.brief && !opts.uploads.length) { console.error(USAGE); process.exit(2); }
+      const u = await understand({ words: opts.brief ?? "", documents: await Promise.all(opts.uploads.map(uploadFromFile)), themes: await themeChoices(), model: opts.model });
+      process.stdout.write(YAML.stringify({ brief: u.fields, documents: u.documents, questions: openQuestions(u) }));
+    } else if (cmd === "new") {
+      const upload = opts.uploads.length ? await Promise.all(opts.uploads.map(uploadFromFile)) : null;
       const r = await createDeck({
         ...opts,
         look: opts.look ? await extractLook(await readFile(opts.look), path.basename(opts.look)) : null,
-        researchSource: upload ? "upload" : null,
+        researchSource: upload ? (opts.research ? "both" : "upload") : null,
         upload,
         onProgress: progress,
       });
@@ -225,10 +235,10 @@ export async function runCli(argv = process.argv.slice(2)) {
       for (const p of r.problems) process.stderr.write(`  ! ${p}\n`);
     } else if (cmd === "report-new") {
       if (!opts.brief) { console.error(USAGE); process.exit(2); }
-      const upload = opts.upload ? await uploadFromFile(opts.upload) : null;
+      const upload = opts.uploads.length ? await Promise.all(opts.uploads.map(uploadFromFile)) : null;
       const r = await createReport({
         brief: opts.brief, sources: opts.sources, research: true,
-        researchSource: upload ? "upload" : null, upload,
+        researchSource: upload ? (opts.research ? "both" : "upload") : null, upload,
         depth: opts.depth ?? "full", model: opts.model, onProgress: progress,
       });
       process.stdout.write(`report decks/${r.slug}/out/report.docx — ${r.sections.join(" → ")} (standalone)\n`);

@@ -129,6 +129,7 @@ export const api = {
       return body;
     });
   },
+  understand: (payload, handlers) => stream("/api/briefing/understand", payload, handlers),
   createDeck: (payload, handlers) => stream("/api/decks", payload, handlers),
   generate: (slug, payload, handlers) =>
     stream(`/api/decks/${slug}/generate`, payload, handlers),
