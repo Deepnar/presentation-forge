@@ -20,7 +20,7 @@ import { estimateTokens, meterSummary } from "../../src/usage.js";
 import { validateDeck } from "../../src/validate.js";
 import { getUserId } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
-import { fail, ok, wrap } from "./http.js";
+import { failure, fail, ok, wrap } from "./http.js";
 
 export function sniffImage(buf, ext) {
   if (ext === "png") return buf.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
@@ -199,11 +199,14 @@ app.post("/api/decks/:slug/sweep", (req, res) => {
     if (await isAutoRoute(model, req.user.email)) {
       reservation = reserveAutoOrThrow(req.user.email, 0, estimateTokens({ slides: 12 }));
     }
-    const r = await sweepDensity({
-      slug: req.params.slug, density, theme, model,
-      signal: ctrl.signal,
-      onProgress: (p) => sse.send("status", p),
-    });
+    const r = await withByokRun(
+      { userId: getUserId(req.user.email), provider: "cloud", kind: "edit", estimate: estimateTokens({ slides: 12 }), allowOverrun: req.body?.allowOverrun === true },
+      () => sweepDensity({
+        slug: req.params.slug, density, theme, model,
+        signal: ctrl.signal,
+        onProgress: (p) => sse.send("status", p),
+      }),
+    );
     sse.send("result", {
       slug: r.slug,
       density: r.density,
@@ -215,7 +218,7 @@ app.post("/api/decks/:slug/sweep", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -234,13 +237,16 @@ app.post("/api/decks/:slug/script", (req, res) => {
         index != null ? estimateTokens({}) : estimateTokens({ slides: 12 }),
       );
     }
-    const r = await generateScript({
-      slug: req.params.slug,
-      index: index != null ? Number(index) : null,
-      model,
-      signal: ctrl.signal,
-      onProgress: (p) => sse.send("status", p),
-    });
+    const r = await withByokRun(
+      { userId: getUserId(req.user.email), provider: "cloud", kind: "script", estimate: index != null ? estimateTokens({}) : estimateTokens({ slides: 12 }), allowOverrun: req.body?.allowOverrun === true },
+      () => generateScript({
+        slug: req.params.slug,
+        index: index != null ? Number(index) : null,
+        model,
+        signal: ctrl.signal,
+        onProgress: (p) => sse.send("status", p),
+      }),
+    );
     sse.send("result", {
       slides: r.slides,
       regenerated: r.regenerated,
@@ -250,7 +256,7 @@ app.post("/api/decks/:slug/script", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -338,20 +344,23 @@ app.post("/api/decks/:slug/slides/:index/insert", (req, res) => {
     if (await isAutoRoute(model, req.user.email)) {
       reservation = reserveAutoOrThrow(req.user.email, 1, estimateTokens({ slides: 1 }));
     }
-    const r = await insertDeckSlide({
-      slug: req.params.slug,
-      index: Number(req.params.index),
-      type: type ?? null,
-      purpose: purpose ?? null,
-      model,
-      signal: ctrl.signal,
-      onProgress: (p) => sse.send("status", p),
-    });
+    const r = await withByokRun(
+      { userId: getUserId(req.user.email), provider: "cloud", kind: "edit", estimate: estimateTokens({ slides: 1 }), allowOverrun: req.body?.allowOverrun === true },
+      () => insertDeckSlide({
+        slug: req.params.slug,
+        index: Number(req.params.index),
+        type: type ?? null,
+        purpose: purpose ?? null,
+        model,
+        signal: ctrl.signal,
+        onProgress: (p) => sse.send("status", p),
+      }),
+    );
     sse.send("result", r);
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message, limits: err.limits });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -372,14 +381,17 @@ app.post("/api/decks/:slug/slides/:index/convert", (req, res) => {
     if (await isAutoRoute(model, req.user.email)) {
       reservation = reserveAutoOrThrow(req.user.email, 0, estimateTokens({}));
     }
-    const r = await convertSlideType({
-      slug: req.params.slug,
-      index: Number(req.params.index),
-      type,
-      model,
-      signal: ctrl.signal,
-      onProgress: (p) => sse.send("status", p),
-    });
+    const r = await withByokRun(
+      { userId: getUserId(req.user.email), provider: "cloud", kind: "edit", estimate: estimateTokens({}), allowOverrun: req.body?.allowOverrun === true },
+      () => convertSlideType({
+        slug: req.params.slug,
+        index: Number(req.params.index),
+        type,
+        model,
+        signal: ctrl.signal,
+        onProgress: (p) => sse.send("status", p),
+      }),
+    );
     sse.send("result", {
       slug: r.slug,
       index: r.index,
@@ -392,7 +404,7 @@ app.post("/api/decks/:slug/slides/:index/convert", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -606,6 +618,7 @@ app.post("/api/decks/:slug/report/generate", (req, res) => {
       {
         userId: getUserId(req.user.email),
         provider: "cloud",
+        kind: "report",
         estimate: estimateTokens({ slides: 8, depth: depth ?? "full" }),
         allowOverrun: allowOverrun === true,
       },
@@ -621,7 +634,7 @@ app.post("/api/decks/:slug/report/generate", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });

@@ -71,7 +71,34 @@ designed twice, and the old deck page is deleted, not restyled.
      page used (`render`, `versions`, `clone`, `bundle`, `export`, `insert`,
      `templates`, `styles`, `types/:theme/specimens`, deck `assets`) go with
      F11, once the CLI and tests are checked for them;
-  4. F10, one AI connection;
+  4. F10, one AI connection. Its first part, **[x] running out of tokens
+     partway** (2026-12-23), came from the owner's own use of the old version:
+     a deck stopped before its last slides, looked stuck, said nothing, and
+     raising the limit did not help. All of it was still in the code:
+     - a provider out of credit refused every remaining slide, each became an
+       empty placeholder, and the deck counted as written. Writing now stops
+       at that slide and keeps the reason with the deck; *Write the rest*
+       goes on from there;
+     - a stopped deck opens in the editor as it is, takes slides of the
+       person's own, and gets the rest written around them later. A blank
+       slide they had added was dropped by that step before;
+     - refused by the daily limit, a run never ended: it stayed "Queued…" and
+       every later try joined it, whatever the limit was by then;
+     - coming back to a chat whose run then ended left it busy for good;
+     - the limit is picked from a list that says how many decks each is worth,
+       in the account and in the window that asks when it is reached;
+     - work that finishes or stops while the person is elsewhere says so in a
+       corner of the app;
+     - usage is shown by what it was for, and the Assistant's calls on a
+       person's own key, never counted before, now are;
+     - names, guide, course and slide preferences come back in the next
+       briefing (`src/briefing-defaults.js`); they were never kept;
+     - choosing an option in the briefing no longer scrolls the chat down, and
+       the button that starts the work is in view when the questions end;
+     - the chat said "on this machine" while a cloud provider was in use. It
+       now names where the topic is sent.
+     *Left:* one screen to connect a provider, tested presets, the dead Auto
+     route, and the Assistant taking over chat edits (F10 below);
   5. F6b, My themes;
   6. F11, remove the legacy surfaces;
   7. **[x] three browser tests that failed now and then** (2026-12-23). Two
@@ -82,14 +109,25 @@ designed twice, and the old deck page is deleted, not restyled.
      a passing fault is now tried once more by itself, and the card names its
      fault (`data-cover-code`) in the test's message if it comes back.
      `FORGE_CPU_THROTTLE=8` runs any browser test as slow as a CI runner.
-- *Front end, after it:*
-  1. **one shape everywhere**: the rebuilt workspace is square-edged and
-     every older screen is rounded cards and pills; one set of corners,
-     buttons, fields and menus for all of them;
+- *Front end, after it* (**tell the owner before starting it**: they have
+  changes to add, 2026-12-23):
+  1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):
+     the projects page and the editor are the two sharp-edged screens; they
+     take the rounded corners of all the others, with one set of buttons,
+     fields and menus. This replaces "square slide edges, small radii" in
+     earlier notes;
   2. the editor, completely (F5): an icon toolbar, fewer words, side panels
      a newcomer understands, easier adding and re-laying out of slides;
   3. chat and creation: the briefing, the outline, watching a deck being
-     made; theme names there are cut to "B…";
+     made; theme names there are cut to "B…". The options themselves need a
+     better look and feel, not only the list of them (owner, 2026-12-23).
+     Also from the owner, 2026-12-23:
+     - the chat bar is redrawn to look much more modern than it does now: the
+       box, its buttons, the model choice and the send button together;
+     - the model selector shows **every model the person's API key can use**,
+       not the few written in `config/models.yaml`. With hundreds on some
+       providers it needs a search, the ones that suit Forge first, and free
+       ones marked. The list itself is fetched from the provider in F10;
   4. settings, themes, sign-in and small faults across the site;
   5. the new identity, last.
 - *Speed, after the front end* (owner, 2026-12-22), since what is drawn
@@ -408,6 +446,25 @@ designed twice, and the old deck page is deleted, not restyled.
     choice. Payments, plans and credits are not built; the provided model
     will take a long time to settle and stays a "coming" card until the
     owner decides otherwise ([PRODUCTION.md §0.1](PRODUCTION.md)).
+    - **Do first: a key goes only to its own provider** (found 2026-12-23).
+      Nobody is asked whose key it is. `resolveUserSecret` answers for any
+      provider, and `cloudProvider` takes the first one in `models.yaml` that
+      lists models, so an OpenRouter key is tried at OpenAI, then used at
+      OpenCode, which refuses it. Two companies see a key that is not theirs
+      and the person is told their key is wrong. The preset chosen when the
+      key is saved has to decide the address, the models and nothing else.
+    - **All of a key's models** (owner, 2026-12-23): `providerModels` returns
+      the list in `models.yaml` when there is one and never asks the provider.
+      Ask it, keep the answer for a while, and use our list only to say which
+      are tested. The selector that shows them is front-end work.
+    - **Any provider's key works** (owner, 2026-12-23), not only the ones in
+      `config/models.yaml`. The big ones are picked by name, and a key whose
+      first letters give its provider away picks it by itself; any other
+      service is connected by its web address, as long as it speaks the
+      OpenAI format, which nearly all do. Its models are fetched and one short
+      test call is made before the key is saved, so a wrong pair is refused
+      with the reason. On the hosted site a typed address must be public
+      `https`, never one inside the server's own network.
     - **[ ] F6b — My themes** (gap found 2026-12-22, when the owner asked
       what a person can bring of their own). Data, files, a report template,
       brand marks and a PowerPoint as a project are all built. A theme is

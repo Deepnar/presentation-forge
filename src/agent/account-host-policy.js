@@ -5,13 +5,14 @@
 // Same session contract as the Auto host policy: authorize() re-checks the
 // account on every step, provider() hands the worker one transport. Calls
 // billed to the operator (the Auto gateway) reserve and settle against the
-// account's Auto allowance as before; BYOK and local calls cost the operator
-// nothing and are not metered here.
+// account's Auto allowance as before; calls on the account's own key count
+// towards its own daily limit, and a local model's are not metered.
 import { parsePickupBinding } from '../../packages/agent/turn-pickup.ts';
 import { providerProfile, prepareExchange, normalizedExchange, providerFailure } from '../../packages/agent/provider.ts';
 import { createModelProvider } from './model-provider.js';
 import { lookupAccount, accountOf, reserve, settle, exchangeOptions } from './auto-host-policy.js';
 import { runAsAccount } from '../account.js';
+import { reserveByokCall, settleByokCall } from '../byok-budget.js';
 
 const fail = (code) => { throw Object.assign(new Error('Assistant provider refused.'), { code }); };
 const FAILURES = ['invalid-request', 'unsupported-capability', 'context-too-large', 'invalid-response', 'truncated', 'unauthorized', 'rate-limited', 'provider-unavailable', 'timeout', 'cancelled', 'response-too-large'];
@@ -76,13 +77,17 @@ export function createAccountHostPolicy({ account = lookupAccount, resolve = res
         } catch { return providerFailure('invalid-request'); }
         if (parsed.signal?.aborted) return providerFailure('cancelled');
         if (closed) return providerFailure('rate-limited');
-        let reservation = null, estimate = 0;
+        let reservation = null, estimate = 0, own = null;
         try {
           await authorize();
           if (config.billedToOperator) {
             estimate = Math.max(1, Buffer.byteLength(JSON.stringify(prepared.wire), 'utf8') + prepared.outputTokens);
             reservation = reserveCall(owner, estimate);
             if (!reservation || reservation.allowed !== true) return providerFailure('rate-limited');
+          } else if (!config.local) {
+            estimate = Math.max(1, Math.ceil(Buffer.byteLength(JSON.stringify(prepared.wire), 'utf8') / 4) + prepared.outputTokens);
+            try { own = reserveByokCall({ userId: owner.id, provider: config.id, tokens: estimate, kind: 'assistant' }); }
+            catch (err) { if (err?.name === 'ByokBudgetError') return providerFailure('rate-limited'); throw err; }
           }
         } catch { closed = true; return providerFailure('provider-unavailable'); }
         let result;
@@ -91,6 +96,7 @@ export function createAccountHostPolicy({ account = lookupAccount, resolve = res
         if (parsed.signal?.aborted) return providerFailure('cancelled');
         const normalized = normalizedExchange(profile, prepared.context, result, prepared.outputTokens);
         if (!normalized) return providerFailure(result?.ok === false && FAILURES.includes(result.code) ? result.code : 'invalid-response');
+        if (own && normalized.usage !== null) settleByokCall(own.eventId, normalized.usage.inputTokens + normalized.usage.outputTokens);
         if (reservation && normalized.usage !== null) {
           const actual = normalized.usage.inputTokens + normalized.usage.outputTokens;
           if (actual > estimate) closed = true;

@@ -17,7 +17,7 @@ import { settleAuto } from "../../src/limits.js";
 import { donorStatus } from "../../src/report.js";
 import { bearerToken, userForToken, getUserId } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
-import { fail, ok, wrap } from "./http.js";
+import { failure, fail, ok, wrap } from "./http.js";
 
 const generationRuns = new Map();
 
@@ -139,6 +139,7 @@ app.post("/api/decks", (req, res) => {
       {
         userId: getUserId(req.user.email),
         provider: "cloud",
+        kind: "research",
         estimate: estimateTokens({ slides: 2, research: Boolean(research) }) + parts * estimateTokens({ slides: 1 }),
         allowOverrun: allowOverrun === true,
       },
@@ -153,7 +154,7 @@ app.post("/api/decks", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -177,7 +178,7 @@ app.post("/api/decks/:slug/chat", async (req, res) => {
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { instruction, model, slides } = req.body ?? {};
+  const { instruction, model, slides, allowOverrun } = req.body ?? {};
   if (!instruction?.trim()) {
     sse.send("error", { error: "body must include an `instruction`" });
     return sse.close();
@@ -188,20 +189,23 @@ app.post("/api/decks/:slug/chat", async (req, res) => {
   let reservation = null;
   if (await isAutoRoute(model, req.user.email)) {
     try { reservation = reserveAutoOrThrow(req.user.email, 0); } catch (e) {
-      sse.send("error", { error: e.message, limits: e.limits }); return sse.close();
+      sse.send("error", failure(e)); return sse.close();
     }
   }
 
   (async () => {
-    const r = await runChatTurn({
-      slug: req.params.slug,
-      instruction,
-      model,
-      onlySlides,
-      signal: ctrl.signal,
-      onToken: (text) => sse.send("token", { text }),
-      onProgress: (p) => sse.send("status", p),
-    });
+    const r = await withByokRun(
+      { userId: getUserId(req.user.email), provider: "cloud", kind: "edit", estimate: estimateTokens({ slides: onlySlides?.length || 4 }), allowOverrun: allowOverrun === true },
+      () => runChatTurn({
+        slug: req.params.slug,
+        instruction,
+        model,
+        onlySlides,
+        signal: ctrl.signal,
+        onToken: (text) => sse.send("token", { text }),
+        onProgress: (p) => sse.send("status", p),
+      }),
+    );
     if (!r.ok) {
       sse.send("error", { error: r.errors?.join("; ") });
       return sse.close();
@@ -220,7 +224,7 @@ app.post("/api/decks/:slug/chat", async (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -248,6 +252,7 @@ app.post("/api/reports", (req, res) => {
       {
         userId: getUserId(req.user.email),
         provider: "cloud",
+        kind: "report",
         estimate: estimateTokens({ slides: 8, research: true, depth: depth ?? "full" }),
         allowOverrun: allowOverrun === true,
       },
@@ -269,7 +274,7 @@ app.post("/api/reports", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -289,6 +294,7 @@ app.post("/api/decks/:slug/report/deck", (req, res) => {
       {
         userId: getUserId(req.user.email),
         provider: "cloud",
+        kind: "research",
         estimate: estimateTokens({ slides: 2 }),
         allowOverrun: allowOverrun === true,
       },
@@ -302,7 +308,7 @@ app.post("/api/decks/:slug/report/deck", (req, res) => {
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
-    sse.send("error", { error: err.message });
+    sse.send("error", failure(err));
     sse.close();
   });
 });
@@ -325,6 +331,7 @@ function startDeckRun({ slug, kind, plan, theme, model, reservation = null, user
     subscribers: new Set(),
     finished: false,
     error: null,
+    failure: null,
     result: null,
   };
   generationRuns.set(slug, run);
@@ -336,14 +343,17 @@ function startDeckRun({ slug, kind, plan, theme, model, reservation = null, user
   const meter = newMeter();
   run.meter = meter;
 
-  withMeter(meter, () => withByokRun(
+  // The reservation is part of the run: refused, the run is over and says so,
+  // or every later try would join one that never started.
+  withMeter(meter, async () => withByokRun(
     {
       userId: userEmail ? getUserId(userEmail) : null,
       provider: "cloud",
+      kind: "slides",
       estimate: deckRunEstimate(kind, plan),
       allowOverrun,
     },
-    () => (async () => {
+    async () => {
     const job = kind === "finalize"
       ? () => finalizeDeck({ slug, theme, model, signal: ctrl.signal, onProgress: (p) => broadcast("status", p) })
       : kind === "resume"
@@ -365,14 +375,15 @@ function startDeckRun({ slug, kind, plan, theme, model, reservation = null, user
     };
     run.finished = true;
     broadcast("result", run.result);
-  })().catch((err) => {
+  })).catch((err) => {
     if (ctrl.signal.aborted) {
       run.error = "Stopped — the deck's progress is preserved; resume from where it left off.";
     } else {
       run.error = err.message;
     }
     run.finished = true;
-    broadcast("error", { error: run.error });
+    run.failure = { ...failure(err), error: run.error };
+    broadcast("error", run.failure);
   }).finally(() => {
     if (reservation?.eventId) {
       try {
@@ -383,8 +394,8 @@ function startDeckRun({ slug, kind, plan, theme, model, reservation = null, user
     run.subscribers.clear();
     setTimeout(() => {
       if (generationRuns.get(slug) === run) generationRuns.delete(slug);
-    }, 5 * 60 * 1000);
-  })));
+    }, 5 * 60 * 1000).unref();
+  });
 
   return run;
 }
@@ -395,7 +406,7 @@ function attachToRun(res, run) {
   run.subscribers.add(sub);
   sse.done.catch(() => run.subscribers.delete(sub));
   if (run.finished) {
-    if (run.error) sse.send("error", { error: run.error });
+    if (run.error) sse.send("error", run.failure);
     else sse.send("result", run.result);
     sse.close();
   } else if (run.statusData) {
@@ -424,7 +435,7 @@ app.post("/api/decks/:slug/generate", async (req, res) => {
       reservation = reserveAutoOrThrow(req.user.email, slides, estimateTokens({ slides }));
     } catch (e) {
       const sse = startSSE(res);
-      sse.send("error", { error: e.message, limits: e.limits });
+      sse.send("error", failure(e));
       return sse.close();
     }
   }
@@ -454,7 +465,7 @@ app.post("/api/decks/:slug/generate/resume", async (req, res) => {
       reservation = reserveAutoOrThrow(req.user.email, 0, estimateTokens({ slides: 8 }));
     } catch (e) {
       const sse = startSSE(res);
-      sse.send("error", { error: e.message, limits: e.limits });
+      sse.send("error", failure(e));
       return sse.close();
     }
   }
@@ -475,7 +486,7 @@ app.post("/api/decks/:slug/finalize", async (req, res) => {
       reservation = reserveAutoOrThrow(req.user.email, 0, estimateTokens({ slides: 6 }));
     } catch (e) {
       const sse = startSSE(res);
-      sse.send("error", { error: e.message, limits: e.limits });
+      sse.send("error", failure(e));
       return sse.close();
     }
   }

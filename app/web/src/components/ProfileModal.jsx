@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
 import { Button, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
+import { TokenLimit } from "./TokenLimit.jsx";
 import { setModelMode } from "../lib/modelMode.js";
+
+const KINDS = { research: "Research and outlines", slides: "Writing slides", report: "Reports", script: "Speaker scripts", assistant: "The Assistant", edit: "Edits in chat" };
 
 const APPEARANCES = [
   {
@@ -43,7 +46,6 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
   const [cloud, setCloud] = useState(null);
   const [keyStorageReady, setKeyStorageReady] = useState(true);
   const [byokBudget, setByokBudgetState] = useState(null);
-  const [budgetDraft, setBudgetDraft] = useState("");
   const [usage, setUsage] = useState(null);
   const [limits, setLimits] = useState(null);
   const [vaultHasKey, setVaultHasKey] = useState(false);
@@ -59,7 +61,6 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
       setCloud(r.cloud ?? null);
       setKeyStorageReady(r.keyStorageReady !== false);
       setByokBudgetState(r.budget ?? null);
-      if (r.budget?.limit) setBudgetDraft(String(r.budget.limit));
     }).catch(() => {});
     api.autoStatus().then((r) => { setAuto(r.auto ?? null); setLimits(r.limits ?? null); }).catch(() => {});
     api.autoUsage().then((r) => { setUsage(r.usage); setLimits(r.limits); }).catch(() => {});
@@ -94,13 +95,13 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
     setBusy(true); setState({ status: "busy", message: "Testing Auto…" });
     try { const r = await api.autoTest(); setState(r.ok ? { status: "saved", message: r.detail } : { status: "error", message: r.detail }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
   }
-  async function saveBudget() {
+  async function saveBudget(limit) {
+    if (!(limit >= 10_000 && limit <= 5_000_000)) return;
     setBusy(true); setState({ status: "busy", message: "" });
     try {
-      const r = await api.cloudBudget(Number(budgetDraft));
+      const r = await api.cloudBudget(limit);
       setByokBudgetState(r.budget);
-      setBudgetDraft(String(r.budget.limit));
-      setState({ status: "saved", message: "BYOK safety budget saved" });
+      setState({ status: "saved", message: "Daily limit saved" });
     } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
   }
   async function setRoute(route) {
@@ -259,15 +260,17 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
               </div>
               {byokBudget && (
                 <div className="mt-5 rounded-xl bg-sunken p-4">
-                  <label className="block">
-                    <span className="text-[15px] font-medium text-fg">Daily safety limit</span>
-                    <span className="mt-0.5 block text-[14px] leading-relaxed text-fg-muted">Forge stops sending requests on your key once this many tokens are used in 24 hours.</span>
-                    <div className="mt-3 flex gap-2">
-                      <input type="number" min="10000" max="5000000" step="10000" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} className={`${inputCls} min-w-0 flex-1 tabular-nums`} />
-                      <Button variant="outline" onClick={saveBudget} disabled={busy || !budgetDraft}>Save limit</Button>
-                    </div>
-                  </label>
-                  <div className="mt-3">{meter("Used in the last 24 hours", byokBudget.tokens, byokBudget.tokens + byokBudget.remaining)}</div>
+                  <div className="text-[15px] font-medium text-fg">Daily limit</div>
+                  <p className="mb-3 mt-0.5 text-[14px] leading-relaxed text-fg-muted">Forge asks before it goes past this in 24 hours. It protects you from a surprise on your provider's bill.</p>
+                  <div className="mb-4" data-budget-used>
+                    {meter("Used in the last 24 hours", byokBudget.tokens, byokBudget.limit)}
+                    {byokBudget.byKind?.length > 0 && (
+                      <ul className="mt-2 grid gap-1 text-[14px]">
+                        {byokBudget.byKind.map((k) => <li key={k.kind} className="flex justify-between gap-3 text-fg-muted"><span>{KINDS[k.kind] ?? "Other"}</span><span className="tabular-nums">{k.tokens.toLocaleString()}</span></li>)}
+                      </ul>
+                    )}
+                  </div>
+                  <TokenLimit name="account-limit" value={byokBudget.limit} onChange={saveBudget} perDeck={byokBudget.typicalDeckEstimate} disabled={busy} />
                   <p className="mt-3 text-[14px] leading-relaxed text-fg-muted">
                     A typical researched deck of about 22 slides takes around {byokBudget.typicalDeckEstimate.toLocaleString()} tokens; your provider and topic change the real total. Keep a spending limit with your provider too: their records decide what you pay.
                   </p>

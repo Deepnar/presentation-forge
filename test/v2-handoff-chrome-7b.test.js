@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
 import { Pool } from "pg";
@@ -289,6 +289,70 @@ test("a deck that stopped partway says how far it got and offers to write the re
     await wait(page, "document.querySelector('[data-deck-continue]')");
     assert.match(await page.evaluate("document.querySelector('[data-deck-gate]').textContent"), /3 of 5 slides are written/);
     assert.equal(await page.evaluate("window.__handoffRequests.length"), 0, "nothing half-written is opened");
+  } finally { await page.close(); }
+});
+
+test("a deck stopped by the daily limit is continued by picking a higher one", async () => {
+  const { slug, folder } = await fixture.source({ meta: { status: "writing" } });
+  const plan = { title: "Imported results", sections: ["One"], slides: Array.from({ length: 5 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Point ${i}.` })) };
+  await writeFile(path.join(folder, "plan.yaml"), YAML.stringify(plan));
+  await writeFile(path.join(folder, ".run.json"), JSON.stringify({ total: 5, written: 3, plan, stop: { code: "credit", message: "Your AI provider says the credit is used up." } }));
+  const budget = (dailyTokens) => fixture.request("/api/cloud/budget", { token: fixture.token, method: "PUT", body: JSON.stringify({ dailyTokens }) });
+  await budget(10_000);
+  const page = await openSource(slug, { deckPage: true });
+  try {
+    await wait(page, "document.querySelector('[data-deck-stop=credit]')");
+    await page.evaluate("document.querySelector('[data-deck-continue]').click()");
+    await wait(page, "document.querySelector('[data-limit-dialog]')");
+    await page.screenshot(path.join(EVIDENCE, "limit-dialog.png"));
+    assert.equal(await page.evaluate("document.querySelector('[data-limit-dialog] input:checked').closest('[data-limit]').dataset.limit"), "250000", "the smallest that is enough");
+    await page.evaluate("document.querySelector('[data-limit=own] input').click()");
+    await wait(page, "document.querySelector('[data-limit-own]')");
+    await page.evaluate("(() => { const i = document.querySelector('[data-limit-own]'); i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '1500000'); i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); })()");
+    await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Continue').click()");
+    await wait(page, "!document.querySelector('[data-limit-dialog]')");
+    const { budget: now } = await fixture.request("/api/cloud", { token: fixture.token }).then((r) => r.json());
+    assert.equal(now.limit, 1_500_000);
+    // No model answers here; what matters is that a new run began and ended.
+    await wait(page, "document.querySelector('[data-deck-gate] [role=alert]') && document.querySelector('[data-deck-continue]')", 60000);
+  } finally { await page.close(); await budget(500_000); }
+});
+
+test("a half-written deck can be opened, added to and finished later around the person's own slide", async () => {
+  const { slug, folder } = await fixture.source({ meta: { status: "writing" } });
+  const plan = { title: "Imported results", sections: ["One"], slides: Array.from({ length: 5 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Point ${i}.` })) };
+  await writeFile(path.join(folder, "plan.yaml"), YAML.stringify(plan));
+  await writeFile(path.join(folder, ".run.json"), JSON.stringify({ total: 5, written: 3, plan, stop: { code: "credit", message: "The credit is used up." } }));
+  const page = await openSource(slug, { deckPage: true });
+  try {
+    await click(page, "[data-deck-open-part]"); await ready(page);
+    const id = await page.evaluate(`${PROJECT}.id`);
+    const scenes = () => fixture.request(`/api/v2/projects/${id}`, { token: fixture.token }).then((r) => r.json()).then((r) => r.project.scenes);
+    const written = (await scenes()).map((s) => s.id);
+    assert.equal(written.length, 3);
+    await wait(page, "document.querySelector('[data-source-partial]')");
+    assert.match(await page.evaluate("document.querySelector('[data-source-partial]').textContent"), /3 of 5 slides are written/);
+    await page.screenshot(path.join(EVIDENCE, "half-deck-in-editor.png"));
+
+    await click(page, "[data-new-slide]"); await click(page, "[data-new-slide-blank]");
+    let now;
+    for (let i = 0; i < 60 && (now = await scenes()).length !== 4; i++) await new Promise((r) => setTimeout(r, 250));
+    const mine = now.find((s) => !written.includes(s.id));
+    assert.ok(mine, "their own slide is saved");
+
+    // The rest is written: the deck gains its last two slides and is ready.
+    const deck = YAML.parse(await readFile(path.join(folder, "deck.yaml"), "utf8"));
+    deck.slides.push(...["Fourth finding", "Fifth finding"].map((headline) => ({ type: "bullets", headline, bullets: [`${headline} in one line.`, "A second reason.", "A third reason."] })));
+    await writeFile(path.join(folder, "deck.yaml"), YAML.stringify(deck));
+    const meta = YAML.parse(await readFile(path.join(folder, "meta.yaml"), "utf8"));
+    await writeFile(path.join(folder, "meta.yaml"), YAML.stringify({ ...meta, status: "ready" }));
+    await rm(path.join(folder, ".run.json"));
+    const again = await fixture.create(slug, { requestId: EDITOR_IMPORT_REQUEST_ID }).then((r) => r.json());
+    assert.equal(again.project?.id, id, "the same presentation");
+    const after = (await scenes()).map((s) => s.id);
+    assert.equal(after.length, 6);
+    assert.ok(after.includes(mine.id), "their own slide stays");
+    assert.deepEqual(after.filter((x) => written.includes(x)), written);
   } finally { await page.close(); }
 });
 

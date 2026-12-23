@@ -113,7 +113,7 @@ test("a failed provider attempt keeps its reserve and the next call is refused",
 
   await assert.rejects(
     asOwner(() => chat({ role: "author", model: "paid-model", messages: [{ role: "user", content: "spend once" }] })),
-    /BYOK safety budget reached/,
+    /daily limit is reached/,
   );
   assert.equal(calls, 1, "the second transport attempt must be refused before fetch");
   assert.ok(byokUsage(userId).tokens >= BYOK_OUTPUT_CAP);

@@ -76,6 +76,7 @@ function ensureSchema(d) {
       routing TEXT,
       byok_daily_tokens INTEGER,
       byok_terms_accepted_at TEXT,
+      briefing TEXT,
       updated_at TEXT NOT NULL
     );
 
@@ -95,6 +96,7 @@ function ensureSchema(d) {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       provider TEXT NOT NULL,
       tokens INTEGER NOT NULL,
+      kind TEXT,
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_byok_events_user_time ON byok_events(user_id, created_at);
@@ -116,7 +118,21 @@ function ensureSchema(d) {
   addLifetimeTokensColumn(d);
   addByokBudgetColumn(d);
   addByokAcceptanceColumn(d);
+  addByokKindColumn(d);
+  addBriefingColumn(d);
   renameAutoProviderRows(d);
+}
+
+function addBriefingColumn(d) {
+  try {
+    d.exec("ALTER TABLE user_prefs ADD COLUMN briefing TEXT");
+  } catch { /* column already present on a current database */ }
+}
+
+function addByokKindColumn(d) {
+  try {
+    d.exec("ALTER TABLE byok_events ADD COLUMN kind TEXT");
+  } catch { /* column already present on a current database */ }
 }
 
 function addByokBudgetColumn(d) {

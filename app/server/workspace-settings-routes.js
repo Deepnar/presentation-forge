@@ -12,6 +12,8 @@ import { REFERENCE } from "../../src/paths.js";
 import { deletePreset, listPresets, savePreset, updatePreset } from "../../src/presets.js";
 import { normalizeBrand } from "../../tools/prep-brand.mjs";
 import { requireAdminUser, requireAuth } from "./auth-routes.js";
+import { getUserId } from "../../src/auth.js";
+import { briefingDefaults, saveBriefingDefaults } from "../../src/briefing-defaults.js";
 import { fail, ok, wrap } from "./http.js";
 
 const BRAND_ASSETS = ["crest", "banner", "watermark"];
@@ -92,7 +94,12 @@ export function registerWorkspaceSettingsRoutes(app, { sniffImage }) {
     if (!user) return;
     const base = await loadBaseIdentity();
     const own = await loadUserIdentity(user.email);
-    ok(res, { identity: deepMerge(base, own), overrides: own });
+    ok(res, { identity: deepMerge(base, own), overrides: own, briefing: briefingDefaults(getUserId(user.email)) });
+  }));
+  app.put("/api/briefing", wrap(async (req, res) => {
+    const user = await requireAuth(req, res);
+    if (!user) return;
+    ok(res, { briefing: saveBriefingDefaults(getUserId(user.email), req.body?.briefing) });
   }));
   app.put("/api/identity", wrap(async (req, res) => {
     const user = await requireAuth(req, res);

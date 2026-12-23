@@ -35,7 +35,7 @@ const REASONS = {
   'host-disabled': 'The Assistant is turned off on this server.',
   'provider-unavailable': "The AI service didn't answer. Try again in a moment.",
   timeout: 'The AI took too long. Try again, or ask about less at once.',
-  'rate-limited': 'This account has used its AI allowance for now.',
+  'rate-limited': 'You have reached your AI limit for today. Raise the daily limit in your account, or try again later.',
   unauthorized: 'The AI key was refused. Check it in Settings.',
   'context-too-large': 'That is too much to send at once. Select fewer slides or objects.',
   'invalid-response': "The AI's answer couldn't be used. Try asking another way.",
