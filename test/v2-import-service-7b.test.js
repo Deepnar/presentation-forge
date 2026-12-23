@@ -115,15 +115,25 @@ test("source and target owner checks prevent cross-owner and silent ownerless cl
   assert.equal((await store.getProject({ owner: principal.email, id: result.project.id })).doc, null);
 });
 
-test("incomplete, checkpointed and shorter-than-plan sources refuse before writing", async () => {
+test("incomplete and shorter-than-plan sources refuse before writing", async () => {
   const before = (await store.listProjects({ owner: principal.email })).projects.length;
   const args = await source({ meta: { status: "writing" } });
   await assert.rejects(importGeneratedProject(args), { code: "source-incomplete" });
-  const run = await source(); await writeFile(path.join(run.dir, ".run.json"), "{}");
+  const run = await source({ meta: { status: "writing" } }); await writeFile(path.join(run.dir, ".run.json"), "{}");
   await assert.rejects(importGeneratedProject(run), { code: "source-incomplete" });
   const partial = await source(); await writeFile(path.join(partial.dir, "plan.yaml"), YAML.stringify({ slides: Array.from({ length: 4 }, () => ({ type: "title" })) }));
   await assert.rejects(importGeneratedProject(partial), { code: "source-incomplete" });
   assert.equal((await store.listProjects({ owner: principal.email })).projects.length, before);
+});
+
+test("a finished deck opens though its run left a checkpoint, or a person removed a slide", async () => {
+  // Both were refused for good: nothing ever cleared the checkpoint, and the
+  // deck page offered to write "the rest" of a deck that had its ending.
+  const left = await source(); await writeFile(path.join(left.dir, ".run.json"), JSON.stringify({ status: "writing", total: 99 }));
+  assert.equal((await importGeneratedProject(left)).project.scenes.length, sourceDeck.slides.length);
+  const cut = await source();
+  await writeFile(path.join(cut.dir, "plan.yaml"), YAML.stringify({ slides: ["title", "chart", "quote", "table"].map(type => ({ type })) }));
+  assert.equal((await importGeneratedProject(cut)).project.scenes.length, sourceDeck.slides.length);
 });
 
 test("unrepresentable content refuses atomically", async () => {
