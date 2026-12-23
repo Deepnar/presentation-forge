@@ -2330,3 +2330,18 @@ out from under the pointer, by half of what was added. On a fast machine nobody
 sees it, on a slow one the click lands beside the button and nothing happens.
 Hang such a window from the top, or keep its size from the start. Two browser
 tests failed now and then over one of these.
+
+## A page that sells something writes the deck about its seller
+
+A search for how a thing works finds the people who sell it. Read first, one
+battery maker's page turned a report on three ways of storing energy into a
+report on that maker, and ended a deck with "Contact" and a company's name.
+Every sentence was in the notes, so no check of facts could see it. The
+companies read from are known by their sites (`src/ai/publishers.js`); what the
+brief does not name may be a source, never the subject.
+
+## Asked to fix a repetition, a model repeats
+
+Told that slide 9 repeats slide 8, a model wrote slide 8 out again as slide 9.
+A pass that rewrites slides has to compare what comes back with every other
+slide, not only with the one it replaces (`sameSlide`, `src/ai/coherence.js`).

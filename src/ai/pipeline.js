@@ -20,7 +20,7 @@ import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, withoutShape } from "./share.js";
 import { researchSubtopic, subjectTerms } from "./research.js";
-import { unsourcedInText, withoutUnsourced } from "./chartfacts.js";
+import { unsourcedInText, withoutInvitations, withoutUnsourced } from "./chartfacts.js";
 import { validateDeck } from "../validate.js";
 import { buildReferencesSlide, citeDeckSources, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
@@ -720,7 +720,10 @@ export async function finalizeDeck({
   {
     const given = researchText.trim() ? `${researchText}\n${meta.brief ?? ""}\n${typeof meta.briefing === "string" ? meta.briefing : ""}` : "";
     const subject = `${subjectTerms(meta.brief ?? "").join(" ")} ${plan.title ?? ""}`;
-    const slides = tr.grounded.deck.slides.map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s));
+    const asked = [meta.brief, typeof meta.briefing === "string" ? meta.briefing : "", plan.title, JSON.stringify(identity ?? {})].join("\n");
+    const slides = tr.grounded.deck.slides
+      .map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s))
+      .map((s) => withoutInvitations(s, asked));
     const held = { ...tr.grounded.deck, slides };
     if (slides.some((s, i) => s !== tr.grounded.deck.slides[i]) && (await validateDeck(held)).ok) {
       const g = groundOnce(held);

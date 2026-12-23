@@ -593,7 +593,16 @@ designed twice, and the old deck page is deleted, not restyled.
         - it no longer says "the research notes indicate that".
         Written again, the report covers all three evenly (34 mentions of
         pumped, 30 of hydrogen, 56 of batteries; 29 of the seller before).
-        The deck itself was not written again on the fixed code.
+        The deck, planned again, has ten topic slides split 4, 3 and 3 over
+        the three ways. Reading it found two more faults, both fixed: the
+        review of repeated slides copied one slide over another, so a rewrite
+        that says another slide again is refused (`sameSlide`); and the
+        closing sent its audience to a battery seller (`withoutInvitations`).
+        Written once more, both are gone. *Still weak in it:* only the
+        battery slides cite a page, no slide shows data although the notes
+        hold 344 figures (both planned charts were refused for figures the
+        notes lack, and became bullets), and five list titles end in "…"
+        because the model could not say them in 24 characters.
       - **Content, still open:**
         - decks imported before this keep the invented sources they came with
           (the bridges project does); generate or import again to replace them.
