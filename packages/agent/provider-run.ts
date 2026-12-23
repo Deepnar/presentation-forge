@@ -1,6 +1,6 @@
 import { cloneJson, type Json } from '../tools/json.ts';
 import { createDocument } from '../tools/executor.ts';
-import { createToolSession, validatedToolRequest, type ToolResult } from '../tools/session.ts';
+import { createToolSession, sceneTitle, validatedToolRequest, type ToolResult } from '../tools/session.ts';
 import type { ToolRequest } from '../tools/request.generated.ts';
 import { composeInstructions } from './context.ts';
 import { providerProfile, providerFailure, normalizedExchange, prepareExchange, type ModelProvider, type ProviderExchange, type ProviderCode, type ReadRound, type ExchangeOptions } from './provider.ts';
@@ -94,6 +94,18 @@ type Loop = { limits: ConversationRequest['limits']; history: ReadRound[]; ids: 
 const newTrace = (): ConversationTrace => ({ exchanges: 0, toolCalls: 0, reservedOutputTokens: 0,
   reportedInputTokens: 0, reportedOutputTokens: 0, steps: [] });
 
+const UNREADABLE = 'Your last answer could not be read. Send the tool call again with valid arguments: edits and slides are JSON arrays, never quoted text.';
+const REFUSED = 'Your last edits were refused. Send them again: change each text run at most once, use the exact slideId, elementId, paragraphIndex and runIndex from the message, and keep the rows and columns of a table.';
+const MISREAD = 'Your last read was refused. Read a file only by an id that list_files gave you, or go on without it.';
+const REPAIRABLE = new Set(['invalid-edit', 'unknown-element', 'not-editable', 'locked']);
+
+// The person knows a slide by its place, so an id in an answer becomes one.
+export function withPositions(text: string, scenes: { id: string }[]) {
+  const at = new Map(scenes.map((s, i) => [s.id, `slide ${i + 1}`]));
+  const ids = [...at.keys()].filter(id => /[-_]/.test(id)).sort((a, b) => b.length - a.length).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return ids.length ? text.replace(new RegExp(`(?<![\\w-])(?:${ids.join('|')})(?![\\w-])`, 'g'), id => at.get(id)!) : text;
+}
+
 // Preparation is ephemeral. Only an explicit queue action persists the canonical
 // semantic plan; no request text, provider response or new transcript is stored.
 export type ProviderRunHost = {
@@ -110,13 +122,6 @@ export type ProviderRunHost = {
   compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
 };
 
-// A slide's title as the plan names it: its heading, else its first text.
-function slideTitle(scene: { elements?: { id: string; kind: string; paragraphs?: { runs: { text: string }[] }[] }[] }): string {
-  const texts = (scene.elements ?? []).filter(e => e.kind === 'text');
-  const el = texts.find(e => e.id.endsWith(':title:heading')) ?? texts[0];
-  const text = (el?.paragraphs ?? []).map(p => p.runs.map(r => r.text).join('')).join(' ').trim();
-  return text.slice(0, 120) || 'Untitled slide';
-}
 // Only the trusted host factory supplies this bridge; model/request JSON cannot
 // carry persistence callbacks or convert copied proposal DTOs into capabilities.
 export function createProviderRunner(backend: RuntimeBackend, provider: ModelProvider, host?: ProviderRunHost) {
@@ -159,11 +164,12 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
         } : undefined;
         const session = createToolSession({ document, projectId: trusted.id, ownerId: identity,
           actorId: identity, agentId: request.requestId, ...request.scope, ...(files ? { files } : {}),
-          ...(loop ? { limits: { maxCalls: request.reads.length + loop.limits.maxToolCalls + 1 } } : {}) });
-        const context = await composeInstructions({ session, request: request.request, reads: request.reads,
-          maxChars: request.contextChars, conversation: Boolean(loop) });
+          ...(loop ? { limits: { maxCalls: request.reads.length + loop.limits.maxToolCalls + 6 } } : {}) });
+        const composed = await composeInstructions({ session, request: request.request, reads: request.reads,
+          maxChars: loop ? Math.min(request.contextChars, profile.capabilities.contextChars) : request.contextChars, conversation: Boolean(loop) });
         if (signal?.aborted) return fail('cancelled');
-        if (!context.ok) return fail(context.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');
+        if (!composed.ok) return fail(composed.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');
+        let context = composed;
         let retried = false;
         for (;;) {
           const networkWindow = await snapshot(trusted, request, signal);
@@ -219,13 +225,14 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
           // The injectable provider is a host dependency, but every returned request
           // still crosses canonical validation before it can reach a durable plan.
           let response: ProviderExchange;
-          // One more try after an answer that could not be read: a model that
-          // garbles a tool call once usually writes it properly the next time.
+          // One more try after an answer that could not be read or an edit that
+          // was refused, with the reason: without it a model repeats itself.
           // It spends the same exchange and output allowance as any other step.
-          const again = async () => {
+          const again = async (reason: string, settled = false) => {
             if (!loop || retried || loop.trace.exchanges >= loop.limits.maxExchanges || loop.trace.reservedOutputTokens >= loop.limits.maxOutputTokensTotal) return false;
             retried = true;
-            if (attemptId !== undefined) await host!.receipt(attemptId, null);
+            context = { ...context, messages: context.messages.map(m => m.role === 'system' ? { ...m, content: `${m.content} ${reason}` } : m) };
+            if (!settled && attemptId !== undefined) await host!.receipt(attemptId, null);
             return true;
           };
           try {
@@ -235,11 +242,11 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
               const code = (data as unknown as { code: ProviderCode }).code;
               if (Object.hasOwn(messages, code) && ['cancelled', 'deadline', 'timeout', 'provider-error'].includes(code)) return fail(code as Code);
               if (!['invalid-request','unsupported-capability','context-too-large','invalid-response','truncated','unauthorized','rate-limited','provider-unavailable','timeout','cancelled','response-too-large'].includes(code)) return fail('invalid-response');
-              if (code === 'invalid-response' && await again()) continue;
+              if (code === 'invalid-response' && await again(UNREADABLE)) continue;
               return { ...fail('provider-error'), providerCode: code, message: providerFailure(code).message };
             }
             const data = normalizedExchange(profile, context, copied, outputTokens);
-            if (!data) { if (await again()) continue; return fail('invalid-response'); }
+            if (!data) { if (await again(UNREADABLE)) continue; return fail('invalid-response'); }
             response = data;
           } catch { return fail('invalid-response'); }
           if (loop) {
@@ -252,7 +259,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
             response.calls.forEach(c => loop.ids.add(c.id)); loop.trace.toolCalls += response.calls.length;
             if (step) { step.outcome = response.outcome; step.toolNames = response.calls.map(c => c.request.tool); }
           }
-          const { providerId, family, model, text, usage } = response;
+          const { providerId, family, model, usage } = response, text = withPositions(response.text, initial.scenes);
           const summary = { providerId, family, model, text, usage };
           const edits = response.calls.filter(c => c.request.tool === 'edit_content');
           const adds = response.calls.filter(c => c.request.tool === 'add_slide' || c.request.tool === 'rewrite_slide' || c.request.tool === 'change_layout');
@@ -266,7 +273,10 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
               if (!batch || batch.tool !== 'edit_content') return fail('invalid-response');
               const preflight = await session.execute(batch, crypto.randomUUID());
               if (signal?.aborted) return fail('cancelled');
-              if (!preflight.ok) return fail('tool-refused');
+              if (!preflight.ok) {
+                if (REPAIRABLE.has(preflight.code) && batch.args.edits.every(e => request.scope.readableSlides.includes(e.slideId)) && await again(REFUSED, true)) continue;
+                return fail('tool-refused');
+              }
               steps.push(batch);
             }
             // Each added slide is compiled here, by the trusted host, into a
@@ -295,7 +305,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
                   const step = validatedToolRequest({ tool: 'replace_slide', args: { baseRevision: context.revision, slideId: args.slideId, scene } }, 65536);
                   if (!step) return fail('result-too-large');
                   steps.push(step);
-                  slides.push({ position: at + 1, title: slideTitle(initial.scenes[at] as never), replaces: true });
+                  slides.push({ position: at + 1, title: sceneTitle(initial.scenes[at] as never), replaces: true });
                   continue;
                 }
                 if (call.request.tool === 'rewrite_slide') {
@@ -355,14 +365,20 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
             return proposal;
           }
           const results: ToolResult[] = [];
+          let repeat = false;
           for (const call of response.calls) {
             await snapshot(trusted, request, signal);
             if (signal?.aborted) return fail('cancelled');
             const result = await session.execute(call.request);
             if (signal?.aborted) return fail('cancelled');
-            if (!result.ok) return fail('tool-refused');
+            if (!result.ok) {
+              // A slide outside the grant ends the turn; a mistyped file id does not.
+              if (call.request.tool === 'read_file' && await again(MISREAD, true)) { results.length = 0; repeat = true; break; }
+              return fail('tool-refused');
+            }
             results.push(result);
           }
+          if (repeat) continue;
           const output = { ok: true as const, outcome: response.outcome === 'tool-calls' ? 'read-results' as const : response.outcome,
             projectRevision: request.projectRevision, summary, results };
           if (JSON.stringify(output).length > 65536) return fail('result-too-large');

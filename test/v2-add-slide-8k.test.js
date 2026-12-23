@@ -209,3 +209,30 @@ check('a figure the deck and the request never mention is pointed out before the
   const deck = [{ elements: [{ paragraphs: [{ runs: [{ text: 'cuts downtime by 40.3%' }] }], x: 1994 }] }];
   assert.deepEqual(unsourcedFigures(plan, deck, 'Use 77'), ['1994', '55'], 'geometry is not a source');
 });
+
+// What a real model got wrong over a whole deck (Nemotron 3.5, 2026-12-23).
+const toolCall = (name, args, id) => { const body = rawCall(args, id); body.choices[0].message.tool_calls[0].function = { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) }; return body; };
+check('a refused edit is asked for again with the reason, then ends the turn', async t => {
+  const good = { baseRevision: 0, edits: [{ kind: 'text', slideId: 's1', elementId: 'text', paragraphIndex: 0, runIndex: 0, text: 'Shorter ' }] };
+  const lost = { ...good, edits: [{ ...good.edits[0], paragraphIndex: 40 }] };
+  const e = await sending(t, [toolCall('edit_content', lost, 'c1'), toolCall('edit_content', good, 'c2')]); await e.submit();
+  assert.equal((await work(e)).results[0].turnState, 'awaiting-decision');
+  assert.equal(e.seen[0].body.messages[0].content.includes('refused'), false); assert.match(e.seen[1].body.messages[0].content, /last edits were refused/);
+  const twice = await sending(t, [toolCall('edit_content', lost, 'c1'), toolCall('edit_content', lost, 'c2')]); await twice.submit(); await work(twice);
+  const [turn] = (await twice.service.read(twice.binding)).turns; assert.deepEqual([turn.state, turn.code, twice.seen.length], ['refused', 'tool-refused', 2]);
+  const outside = await sending(t, [toolCall('edit_content', { ...good, edits: [{ ...good.edits[0], slideId: 's2', elementId: 'other' }] }, 'c1')]); await outside.submit(); await work(outside);
+  assert.equal(outside.seen.length, 1, 'an edit outside the grant is not asked for again');
+});
+check('edits sent as text are read whole or not at all', async t => {
+  const edits = JSON.stringify([{ kind: 'text', slideId: 's1', elementId: 'text', paragraphIndex: 0, runIndex: 0, text: 'Shorter ' }]);
+  const e = await sending(t, [toolCall('edit_content', { baseRevision: 0, edits }, 'c1')]); await e.submit();
+  assert.equal((await work(e)).results[0].turnState, 'awaiting-decision'); assert.equal(e.seen.length, 1);
+  const cut = await sending(t, [toolCall('edit_content', { baseRevision: 0, edits: edits + ', {"kind": "text"}]' }, 'c1'), toolCall('edit_content', { baseRevision: 0, edits }, 'c2')]); await cut.submit(); await work(cut);
+  assert.equal(cut.seen.length, 2); assert.match(cut.seen[1].body.messages[0].content, /never quoted text/);
+});
+check('a slide in an answer is called by its place, not by its id', async () => {
+  const { withPositions } = await import('../packages/agent/provider-run.ts');
+  const scenes = [{ id: 'legacy-s12' }, { id: 'legacy-s1' }, { id: 'a-26a77fd83bf0' }, { id: 's2' }];
+  assert.equal(withPositions('See **legacy-s1**, legacy-s12 and (a-26a77fd83bf0).', scenes), 'See **slide 2**, slide 1 and (slide 3).');
+  assert.equal(withPositions('The s2 cell, legacy-s123 and my-legacy-s1 stay.', scenes), 'The s2 cell, legacy-s123 and my-legacy-s1 stay.');
+});
