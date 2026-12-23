@@ -2322,3 +2322,11 @@ focus for each part ("battery costs fell 80%") was written into the research
 notes as that part's heading. Every later check then found the figure "in the
 notes". Anything a model writes stays out of the text its claims are checked
 against (`runSubtopicResearch`, `src/ai/pipeline.js`).
+
+## A dialog centred on the screen moves when its content arrives
+
+Centred, a window that fills after it opens grows both ways: its buttons slide
+out from under the pointer, by half of what was added. On a fast machine nobody
+sees it, on a slow one the click lands beside the button and nothing happens.
+Hang such a window from the top, or keep its size from the start. Two browser
+tests failed now and then over one of these.

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui.jsx';
 
+const RETRY_AFTER_MS = 1000;
+const LASTING = new Set(['cover-stale', 'cover-fonts-unsupported', 'cover-unsupported', 'cover-too-large', 'invalid-cover-revision']);
+
 export default function ProjectCover({ project, loader, onOpen, onRefresh, disabled = false }) {
   const node = useRef(null);
   const [near, setNear] = useState(false), [attempt, setAttempt] = useState(0);
@@ -10,16 +13,27 @@ export default function ProjectCover({ project, loader, onOpen, onRefresh, disab
     const observer = new IntersectionObserver(entries => setNear(entries.some(entry => entry.isIntersecting)), { rootMargin: '200px' });
     observer.observe(node.current); return () => observer.disconnect();
   }, []);
+  // A request or a font that failed once is asked for once more before the card
+  // says so: most such faults pass, and nobody should have to press a button.
+  const retried = useRef(null);
   useEffect(() => {
     if (!globalThis.IntersectionObserver) { setState({ status: 'error', code: 'cover-unsupported' }); return; }
     setState({ status: 'idle' });
-    if (near) return loader.subscribe(project, setState);
+    if (!near) return;
+    const saved = `${project.id}:${project.revision}`;
+    let timer;
+    const leave = loader.subscribe(project, next => {
+      if (next.status !== 'error' || LASTING.has(next.code) || retried.current === saved) { setState(next); return; }
+      retried.current = saved;
+      timer = setTimeout(() => setAttempt(n => n + 1), RETRY_AFTER_MS);
+    });
+    return () => { clearTimeout(timer); leave(); };
   }, [near, loader, project.id, project.revision, attempt]);
   const loading = near && (state.status === 'loading' || state.status === 'idle');
   const unavailable = state.status === 'error' || state.status === 'expired';
   const status = state.status === 'ready' ? 'First slide preview' : unavailable ? 'Preview unavailable' : loading ? 'Loading preview' : 'First slide preview loads when visible';
   return (
-    <div ref={node} className="relative" data-project-cover={project.id} data-cover-state={state.status} data-cover-revision={project.revision}>
+    <div ref={node} className="relative" data-project-cover={project.id} data-cover-state={state.status} data-cover-code={state.code} data-cover-revision={project.revision}>
       <button type="button" disabled={disabled} aria-label={`Open ${project.title}`} aria-describedby={`cover-status-${project.id}`} aria-busy={loading}
         onClick={() => onOpen(project.id)} data-project-cover-open={project.id}
         className="slide-frame relative block aspect-video w-full overflow-hidden focus-visible:outline-2 disabled:cursor-default">

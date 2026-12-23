@@ -92,6 +92,14 @@ check('ordinary navigation cancellation invalidates adoption and changed account
   await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(f.otherToken)});window.__releaseCopy()`);await new Promise(r=>setTimeout(r,250));
   assert.equal(await binding(page),project.id);assert.equal(await page.evaluate('location.hash'),lastRoute);assert.equal(await page.evaluate("localStorage.getItem('forge.v2.lastProject')"),last);assert.equal(await page.evaluate("document.querySelector('[data-copy-notice]').dataset.copyNotice"),'Copying…');
 });
+check('the Projects window stays where it is when its list arrives',async t=>{
+  const {page}=await setup(t,{standalone:true,cited:false});
+  await page.evaluate(`(()=>{const raw=fetch.bind(window);window.fetch=async(url,options={})=>{const result=await raw(url,options);
+    if((options.method??'GET')==='GET'&&String(url)==='/api/v2/projects'){window.__listHeld=true;await new Promise(r=>window.__releaseList=r);}return result;};})()`);
+  const place=()=>page.evaluate("(()=>{const r=document.querySelector('[data-project-save-current]').getBoundingClientRect();return [r.x,r.y]})()");
+  await button(page,'Projects');await wait(page,"window.__listHeld&&document.querySelector('[data-project-save-current]')");const before=await place();
+  await page.evaluate('window.__releaseList()');await wait(page,"document.querySelector('[data-project-row]')");assert.deepEqual(await place(),before);
+});
 check('standalone uncited creation installs a fresh document and updates its query identity',async t=>{
   const {page,project}=await setup(t,{standalone:true,cited:false});
   await editText(page,'Saved before restore');await click(page,'[aria-label="Save project"]');
