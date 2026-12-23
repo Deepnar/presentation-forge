@@ -193,7 +193,27 @@ export function briefingAnsweredText(briefing, label = (t) => t) {
   return `The user answered:\n${lines.join("\n")}`;
 }
 
+// The account's own last answers, so names are typed once.
+let last = null;
+export function rememberBriefing(briefing) { last = briefing ?? null; }
+
 export function initialBriefing(identity) {
+  const blank = blankBriefing(identity);
+  if (!last) return blank;
+  const said = (own, was) => Object.fromEntries(Object.keys(own).map((k) => [k, was?.[k] || own[k]]));
+  return {
+    ...blank,
+    team: { label: last.team?.label ?? "", members: (last.team?.members ?? []).map((m) => ({ ...m })) },
+    guide: said(blank.guide, last.guide),
+    academic: said(blank.academic, last.academic),
+    theme: blank.theme || last.theme || "",
+    mode: last.mode ?? blank.mode,
+    density: last.density ?? blank.density,
+    branding: last.branding ?? blank.branding,
+  };
+}
+
+function blankBriefing(identity) {
   const id = identity ?? {};
   const guide = id.guide ?? {};
   return {
