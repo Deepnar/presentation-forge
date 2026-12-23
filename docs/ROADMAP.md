@@ -216,7 +216,8 @@ designed twice, and the old deck page is deleted, not restyled.
      bullets); a "before/after" was used for two things that are not before
      and after. No deck has been made with a model since the last review's
      rewrites were checked: make this one again when free calls allow (count
-     100) and read it.
+     100) and read it. The owner's word on this deck, same day: better than
+     before and fine, not amazing, still flawed.
   8b. **[ ] fill the frame from the document itself.** The frame knows the
      figure's number and caption; a `.docx` holds the picture beside that
      caption, and a PDF can be cropped. Offer it in the frame, for the person
