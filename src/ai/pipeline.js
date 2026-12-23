@@ -37,6 +37,8 @@ import { presentReportSections } from "../../packages/model/report.ts";
 import { analyzeQuality, qualityProblems } from "./quality.js";
 import { supplyDeckImages } from "./images.js";
 import { creditsSlide } from "../credits.js";
+import { resolveTheme, takeDeckTheme } from "../my-themes.js";
+import { DECK_LOOK, writeDeckLook } from "../projects/look.js";
 
 export const RUN_FILE = ".run.json";
 
@@ -247,9 +249,13 @@ export async function createDeck({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
   slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null,
-  model, identity, owner, onProgress, signal,
+  model, identity, owner, onProgress, signal, look = null,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
+  // One of the person's saved themes is found before any work is paid for.
+  const chosen = await resolveTheme(theme);
+  if (look) chosen.look = look;
+  theme = chosen.theme ?? (chosen.look ? "warm-humanist" : null);
 
   // What the brief says about people and length counts wherever the settings
   // leave it open; "we are 11" outranks a saved team of four.
@@ -266,6 +272,8 @@ export async function createDeck({
   const slug = await uniqueSlug(topic, owner);
   const dir = path.join(DECKS, slug);
   await mkdir(dir, { recursive: true });
+
+  if (chosen.look) await writeDeckLook(dir, { ...chosen.look, base: theme });
 
   const snapshot = identity && typeof identity === "object"
     ? {
@@ -465,7 +473,8 @@ export async function createDeckFromReport({
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8")) ?? {};
   } catch { /* no meta yet */ }
 
-  const themeName = resolveDeckTheme({ explicit: theme, meta });
+  const themeName = resolveDeckTheme({ explicit: await takeDeckTheme(theme, dir), meta });
+  meta.theme = themeName;
   const themeObj = await loadTheme(themeName);
 
   const brief = reportBrief(report);
@@ -519,6 +528,7 @@ export async function writeDeckContent({
   try {
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8")) ?? {};
   } catch { /* planned deck written before meta existed — carry on */ }
+  theme = await takeDeckTheme(theme, dir);
 
   const identityObj = identity ?? (await loadIdentity(dir));
 
@@ -548,6 +558,8 @@ export async function writeDeckContent({
 
   const themeName = resolveDeckTheme({ explicit: theme, deck: baseDeck, meta });
   const themeObj = await loadTheme(themeName);
+  // A theme changed after the outline is the one the project opens in.
+  if (theme) meta.theme = themeName;
 
   await writeFile(path.join(dir, "plan.yaml"), YAML.stringify(plan), "utf8");
 
@@ -637,6 +649,7 @@ export async function finalizeDeck({
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8")) ?? {};
   } catch { /* optional */ }
 
+  theme = await takeDeckTheme(theme, dir);
   const deck = YAML.parse(await readFile(deckFile, "utf8"));
   let plan = {};
   try {
@@ -644,6 +657,7 @@ export async function finalizeDeck({
   } catch { /* optional */ }
   const themeName = resolveDeckTheme({ explicit: theme, deck, meta });
   deck.theme = themeName;
+  if (theme) meta.theme = themeName;
 
   let researchText = "";
   try {
@@ -1008,7 +1022,8 @@ export async function sweepDensity({
   const deckFile = path.join(dir, "deck.yaml");
   const deck = YAML.parse(await readFile(deckFile, "utf8"));
 
-  const themeName = theme ?? deck.theme ?? "warm-humanist";
+  const themeName = await takeDeckTheme(theme, dir) ?? deck.theme ?? "warm-humanist";
+  if (theme) deck.theme = themeName;
   const themeObj = await loadTheme(themeName);
   let researchText = "";
   try {
@@ -1212,7 +1227,7 @@ export async function cloneDeck({ slug }) {
   const dest = await uniqueSlug(`${slug}-copy`, source.owner ?? null);
   const ddir = path.join(DECKS, dest);
   await mkdir(ddir, { recursive: true });
-  for (const f of ["deck.yaml", "plan.yaml", "meta.yaml", "report.yaml"]) {
+  for (const f of ["deck.yaml", "plan.yaml", "meta.yaml", "report.yaml", DECK_LOOK]) {
     try {
       await copyFile(path.join(src, f), path.join(ddir, f));
     } catch { /* optional file */ }

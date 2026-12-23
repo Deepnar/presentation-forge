@@ -14,6 +14,7 @@ import { preview, reportPreview } from "../../src/preview.js";
 import { renderReport, validateReport, donorStatus, donorDirForDeck } from "../../src/report.js";
 import { loadIdentity } from "../../src/ai/identity.js";
 import { runAsAccount } from "../../src/account.js";
+import { registerMyThemeRoutes } from "./my-themes-routes.js";
 import { isAutoProviderId } from "../../src/autoid.js";
 import { newMeter, withMeter, meterTotal, meterSummary, estimateTokens } from "../../src/usage.js";
 import { deckSchema, typeDescriptions } from "../../src/ai/catalog.js";
@@ -505,6 +506,8 @@ registerArtifactRoutes(app, { withRenderSlot, startSSE, isAutoRoute, reserveAuto
 registerGenerationRoutes(app, { withRenderSlot, startSSE, isAutoRoute, reserveAutoOrThrow, settleRequest });
 
 registerWorkspaceSettingsRoutes(app, { sniffImage });
+
+registerMyThemeRoutes(app);
 
 registerAuthRoutes(app);
 

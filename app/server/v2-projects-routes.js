@@ -96,6 +96,8 @@ async function projectWriter(req) {
   return user ? { owner: user.email, admin: isAdmin(user) } : { denied: true };
 }
 
+const publicLook = (look) => (look ? { source: look.source, scheme: look.scheme, fonts: look.fonts, notes: look.notes, ...(look.id ? { id: look.id, updatedAt: look.updatedAt } : {}) } : null);
+
 export function registerV2ProjectRoutes(app) {
   // A PowerPoint file in, a new editable project out (F8). Bearer only; the
   // name rides in X-File-Name so the body stays the raw file.
@@ -196,7 +198,8 @@ export function registerV2ProjectRoutes(app) {
     } catch (err) { fileError(res, err); }
   }));
 
-  // Slide layouts a person saved in the project (F4c).
+  // The slide layouts a person saved: their account's, offered in every
+  // project of theirs (F4c, F6b).
   app.get("/api/v2/projects/:id/layouts", wrap(async (req, res) => {
     if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
     if (!validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
@@ -227,6 +230,22 @@ export function registerV2ProjectRoutes(app) {
       res.status(201).json({ ok: true, layout });
     } catch (err) {
       if (err?.code === "layout-quota") return res.status(413).json({ ok: false, error: err.message, code: err.code });
+      mapStoreError(res, err);
+    }
+  }));
+  // About to add a slide from a saved layout: its pictures come into this
+  // project first, so the slide never points at one it does not hold.
+  app.post("/api/v2/projects/:id/layouts/:layoutId/use", wrap(async (req, res) => {
+    if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
+    if (!validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
+    const who = await projectWriter(req);
+    if (who.denied) return fail(res, 401, "log in to use saved projects");
+    try {
+      const out = await (await projectStore()).useProjectLayout({ owner: who.owner, admin: who.admin, id: req.params.id, layoutId: String(req.params.layoutId) });
+      if (!out.layout) return fail(res, 404, "this layout no longer exists");
+      ok(res, { layout: out.layout });
+    } catch (err) {
+      if (err?.code === "asset-quota") return res.status(413).json({ ok: false, error: err.message, code: err.code });
       mapStoreError(res, err);
     }
   }));
@@ -436,7 +455,7 @@ export function registerV2ProjectRoutes(app) {
     const { doc } = await store.getProject({ owner: who.owner, admin: who.admin, id: req.params.id });
     if (!doc) return fail(res, 404, "no such project");
     const look = doc.theme?.look ?? (await store.getProjectIntent({ owner: who.owner, admin: who.admin, id: req.params.id })).intent?.look ?? null;
-    ok(res, { look: look ? { source: look.source, scheme: look.scheme, fonts: look.fonts, notes: look.notes } : null });
+    ok(res, { look: publicLook(look) });
   }));
   app.post("/api/v2/projects/:id/look",
     express.raw({ type: () => true, limit: 41 * 1024 * 1024 }),
@@ -458,7 +477,7 @@ export function registerV2ProjectRoutes(app) {
         const { changeProjectTheme } = await import("../../src/projects/retheme.js");
         const out = await changeProjectTheme({ owner: who.owner, admin: who.admin, id: req.params.id, theme: doc.theme?.name ?? "warm-humanist", mode: doc.theme?.variant === "dark" ? "dark" : "light", baseRevision, look });
         if (out.status === "stale") return res.status(409).json({ ok: false, error: "the project changed — try again", code: "stale-revision", expectedRevision: out.expected, actualRevision: out.actual });
-        ok(res, { project: out.doc, look: { source: look.source, scheme: look.scheme, fonts: look.fonts, notes: look.notes } });
+        ok(res, { project: out.doc, look: publicLook(look) });
       } catch (err) {
         if (["file-unreadable", "file-unsupported", "no-theme", "no-look"].includes(err?.code)) return res.status(422).json({ ok: false, error: err.message, code: err.code });
         if (err?.code === "no-intent") return res.status(409).json({ ok: false, error: err.message, code: "no-intent" });
@@ -499,15 +518,15 @@ export function registerV2ProjectRoutes(app) {
       return res.status(422).json({ ok: false, error: "baseRevision must be a non-negative integer", code: "invalid-document" });
     }
     try {
-      const { changeProjectTheme } = await import("../../src/projects/retheme.js");
-      const out = await changeProjectTheme({ owner: who.owner, admin: who.admin, id: req.params.id, theme, mode, baseRevision });
+      const { chooseProjectTheme } = await import("../../src/projects/retheme.js");
+      const out = await chooseProjectTheme({ owner: who.owner, admin: who.admin, id: req.params.id, theme, mode, baseRevision });
       if (out.status === "stale") {
         return res.status(409).json({ ok: false, error: `stale project revision: based on ${out.actual}, stored is ${out.expected}`, code: "stale-revision", expectedRevision: out.expected, actualRevision: out.actual });
       }
       ok(res, { project: out.doc, ...(out.status === "noop" ? { noop: true } : {}) });
     } catch (err) {
       if (err?.code === "no-intent") return res.status(409).json({ ok: false, error: err.message, code: "no-intent" });
-      if (err?.code === "bad-theme" || err?.code === "bad-mode" || err?.code === "bad-style") return res.status(422).json({ ok: false, error: err.message, code: err.code });
+      if (err?.code === "no-my-theme" || err?.code === "bad-theme" || err?.code === "bad-mode" || err?.code === "bad-style") return res.status(422).json({ ok: false, error: err.message, code: err.code });
       mapStoreError(res, err);
     }
   }));
