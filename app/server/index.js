@@ -4,31 +4,17 @@ import cors from "cors";
 import { readFile, writeFile, readdir, mkdir, stat, access, rm } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
-import { ROOT, DECKS, THEMES, CONFIG, BRAND } from "../../src/paths.js";
-import { readCredits, isCitable } from "../../src/credits.js";
-import { loadTheme, listThemes, loadStyle, listStyles } from "../../src/theme.js";
+import { ROOT, DECKS, THEMES } from "../../src/paths.js";
+import { loadTheme, listThemes } from "../../src/theme.js";
 import { validateDeck } from "../../src/validate.js";
-import { render } from "../../src/render.js";
-import { placeholderSlides } from "../../src/placeholders.js";
-import { preview, reportPreview } from "../../src/preview.js";
-import { renderReport, validateReport, donorStatus, donorDirForDeck } from "../../src/report.js";
-import { loadIdentity } from "../../src/ai/identity.js";
 import { runAsAccount } from "../../src/account.js";
 import { registerMyThemeRoutes } from "./my-themes-routes.js";
 import { isAutoProviderId } from "../../src/autoid.js";
-import { newMeter, withMeter, meterTotal, meterSummary, estimateTokens } from "../../src/usage.js";
-import { deckSchema, typeDescriptions } from "../../src/ai/catalog.js";
-import { createDeck, generateFromPlan, resumeGeneration, finalizeDeck, createReport, createDeckFromReport, sweepDensity, convertSlideType, insertDeckSlide, generationStatus, reportUnavailable } from "../../src/ai/pipeline.js";
-import { generateScript } from "../../src/ai/script.js";
-import { ingestUpload, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT } from "../../src/ai/upload.js";
-import { generateReport } from "../../src/ai/report.js";
-import { researchSummary } from "../../src/ai/research.js";
-import { deckFigures } from "../../src/ai/grounding.js";
-import { runChatTurn, loadThread, resetThread } from "../../src/ai/chat.js";
-import { modelChoices } from "../../src/ai/ollama.js";
-import { routingPreference, autoProvider, isHosted } from "../../src/cloud.js";
-import { userForToken, bearerToken, isAdmin, canAccessDeck, getUserId, verificationRequired, verifiedRequestOnly } from "../../src/auth.js";
-import { reserveAuto, settleAuto, limitConfig } from "../../src/limits.js";
+import { newMeter, withMeter, meterTotal, estimateTokens } from "../../src/usage.js";
+import { generationStatus } from "../../src/ai/pipeline.js";
+import { routingPreference, autoProvider } from "../../src/cloud.js";
+import { canAccessDeck, getUserId, verificationRequired, verifiedRequestOnly } from "../../src/auth.js";
+import { reserveAuto, settleAuto } from "../../src/limits.js";
 import { registerAuthRoutes, resolveUser } from "./auth-routes.js";
 import { registerV2ScenesRoutes } from "./v2-scenes-routes.js";
 import { registerV2ImportRoutes } from "./v2-import-routes.js";
@@ -167,7 +153,7 @@ const withRenderSlot = (fn) => async (req, res) => {
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,99}$/;
 
-const MEDIA_PATH = /^\/([^/]+)\/(preview|download|assets)\//;
+const MEDIA_PATH = /^\/([^/]+)\/(preview|download)\//;
 
 const deckWorkspace = async (req, res, next) => {
   const media = req.path.match(MEDIA_PATH);
@@ -307,27 +293,6 @@ app.get("/api/landing/:file", wrap(async (req, res) => {
   }
 }));
 
-app.get("/api/styles", wrap(async (_req, res) => {
-  const styles = await Promise.all((await listStyles()).map(async (name) => {
-    const s = await loadStyle(name);
-    return { name: s.name, label: s.label };
-  }));
-  ok(res, { styles });
-}));
-
-app.get("/api/templates", wrap(async (_req, res) => {
-  const { readdir, readFile } = await import("node:fs/promises");
-  const dir = path.join(ROOT, "templates");
-  let files = [];
-  try {
-    files = (await readdir(dir)).filter((f) => f.endsWith(".yaml"));
-  } catch { /* no templates dir */ }
-  const templates = await Promise.all(files.map(async (f) => ({
-    name: f.replace(/\.yaml$/, ""),
-    slide: YAML.parse(await readFile(path.join(dir, f), "utf8")),
-  })));
-  ok(res, { templates });
-}));
 async function dirSize(dir) {
   let total = 0;
   let entries = [];
@@ -430,27 +395,10 @@ app.get("/api/decks/:slug", wrap(async (req, res) => {
   try {
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8")) ?? {};
   } catch { /* optional */ }
-  const base = `/api/decks/${req.params.slug}/preview`;
-  let slides = [];
-  let thumbs = [];
-  try {
-    const names = (await readdir(path.join(dir, "out", "preview")))
-      .filter((f) => /^slide-\d+\.png$/.test(f))
-      .sort();
-    slides = names.map((f) => `${base}/${f}`);
-    thumbs = names.map((f) => `${base}/thumbs/${f}`);
-  } catch { /* not rendered yet */ }
-  let dirty = true;
-  try {
-    const deckStat = await stat(path.join(dir, "deck.yaml"));
-    const outStat = await stat(path.join(dir, "out", "deck.pptx"));
-    dirty = deckStat.mtimeMs > outStat.mtimeMs;
-  } catch { /* no render yet — render needed */ }
   const live = generationRunInfo(req.params.slug);
-  const imageCredits = (await readCredits(dir)).map((c) => ({ ...c, citable: isCitable(c) }));
 
   ok(res, {
-    deck, meta, slides, thumbs, placeholders: deck ? placeholderSlides(deck) : [], dirty, imageCredits,
+    deck, meta,
     run: {
       ...onDisk,
       ...live,
@@ -470,14 +418,6 @@ app.put("/api/decks/:slug", wrap(async (req, res) => {
   const dir = path.join(DECKS, req.params.slug);
   await mkdir(dir, { recursive: true });
   const deckFile = path.join(dir, "deck.yaml");
-  try {
-    const cur = await readFile(deckFile, "utf8");
-    const vdir = path.join(dir, "backups");
-    await mkdir(vdir, { recursive: true });
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    await writeFile(path.join(vdir, `deck.${stamp}.yaml`), cur, "utf8");
-  } catch { /* no deck.yaml yet */ }
-
   await writeFile(deckFile, YAML.stringify(deck), "utf8");
   if (meta) await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
   ok(res, {});
@@ -486,17 +426,6 @@ app.put("/api/decks/:slug", wrap(async (req, res) => {
 app.delete("/api/decks/:slug", wrap(async (req, res) => {
   await rm(path.join(DECKS, req.params.slug), { recursive: true, force: true });
   ok(res, {});
-}));
-
-app.post("/api/sweep", wrap(async (req, res) => {
-  const user = await userForToken(bearerToken(req.headers.authorization));
-  if (!user) return fail(res, 401, "log in to run the sweep");
-  if (!isAdmin(user)) return fail(res, 403, "the sweep is an operator tool");
-  const { sweep } = await import("../../src/sweep.js");
-  const dryRun = req.body?.dryRun !== false;
-  const olderThanDays = Number(req.body?.olderThanDays || NaN);
-  const r = await sweep({ dryRun, ...(Number.isFinite(olderThanDays) && olderThanDays > 0 ? { olderThanDays } : {}) });
-  ok(res, r);
 }));
 
 registerAdminRoutes(app, { deckMeta, dirSize });

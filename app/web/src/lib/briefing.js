@@ -88,23 +88,6 @@ export function optionalAnswered(kind, briefing = {}, baseline = null) {
 
 export const PRESET_KEYS = ["team", "maxSlides", "slidesPerMember", "subtopicCount", "density", "theme", "branding"];
 
-export const PRESET_KEYS_LEGACY = ["team", "maxSlides", "slidesPerMember", "density", "theme", "branding"];
-
-export function briefingFromPreset(preset, identity) {
-  const b = initialBriefing(identity);
-  const p = preset ?? {};
-  return {
-    ...b,
-    team: p.team ?? b.team,
-    maxSlides: p.maxSlides ?? b.maxSlides,
-    theme: p.theme ?? b.theme,
-    density: p.density ?? b.density,
-    branding: p.branding ?? b.branding,
-    slidesPerMember: p.slidesPerMember ?? b.slidesPerMember,
-    subtopicCount: p.subtopicCount ?? b.subtopicCount,
-  };
-}
-
 export function applyPresetToBriefing(briefing, preset) {
   const p = preset ?? {};
   return {
@@ -125,10 +108,6 @@ export function effectiveBriefStep(briefing, step, questions = BRIEFING_QUESTION
   let i = step;
   while (i < questions.length && PRESET_KEYS.includes(questions[i].key) && !unskip.has(questions[i].key)) i++;
   return i;
-}
-
-export function nextBriefStep(briefing, step, questions = BRIEFING_QUESTIONS) {
-  return Math.min(effectiveBriefStep(briefing, step, questions) + 1, questions.length);
 }
 
 export function presetPayload(briefing) {
@@ -300,91 +279,6 @@ export function echoAnswer(briefing, key, opts = {}) {
       return "no research";
     }
     default: return "";
-  }
-}
-
-export function applyFreeText(briefing, key, text) {
-  const t = String(text ?? "").trim();
-  if (!t) return null;
-  const b = briefing ?? {};
-  switch (key) {
-    case "preset":
-      if (/^(none|fresh|new|no)/i.test(t)) return { briefing: { ...b, presetId: null }, echo: "Fresh briefing" };
-      return { briefing: { ...b, presetId: t }, echo: `Preset: ${t}` };
-    case "title":
-      return { briefing: { ...b, title: t }, echo: t };
-    case "thesis":
-      return { briefing: { ...b, thesis: t }, echo: `Thesis: ${t}` };
-    case "team": {
-      const name = t.replace(/^add\s+/i, "").trim();
-      if (!name) return null;
-      return {
-        briefing: {
-          ...b,
-          team: { ...(b.team ?? {}), members: [...((b.team?.members) ?? []), { name, roll: "", presenting: true }] },
-        },
-        echo: `Added ${name}`,
-      };
-    }
-    case "guide": {
-      const [name, ...rest] = t.split(",").map((s) => s.trim());
-      if (!name) return null;
-      return {
-        briefing: { ...b, guide: { ...(b.guide ?? {}), name, designation: rest.join(",").trim() || b.guide?.designation } },
-        echo: `Guide: ${name}`,
-      };
-    }
-    case "academic":
-      return { briefing: { ...b, academic: { ...(b.academic ?? {}), subject: t } }, echo: `Subject: ${t}` };
-    case "audience":
-      return { briefing: { ...b, audience: t }, echo: `For: ${t}` };
-    case "emphasis":
-      return { briefing: { ...b, emphasis: t }, echo: `Emphasis: ${t}` };
-    case "evidence":
-      return { briefing: { ...b, evidence: t }, echo: `Evidence: ${t}` };
-    case "maxSlides": {
-      const n = /^\d+$/.test(t) ? Number(t) : /auto/i.test(t) ? 0 : NaN;
-      if (Number.isNaN(n)) return null;
-      return { briefing: { ...b, maxSlides: n }, echo: n ? `${n} content slides` : "auto" };
-    }
-    case "slidesPerMember": {
-      const n = /^\d+$/.test(t) ? Number(t) : /auto/i.test(t) ? null : NaN;
-      if (Number.isNaN(n)) return null;
-      return { briefing: { ...b, slidesPerMember: n }, echo: n ? `${n} each` : "auto — split evenly" };
-    }
-    case "mode": {
-      const m = /solo|deep|alone|single/i.test(t) ? "solo" : /team|group|together/i.test(t) ? "team" : null;
-      if (!m) return null;
-      return { briefing: { ...b, mode: m }, echo: m === "solo" ? "solo deep dive" : "team deck" };
-    }
-    case "subtopicCount": {
-      const n = /^\d+$/.test(t) ? Number(t) : /auto/i.test(t) ? 0 : NaN;
-      if (Number.isNaN(n)) return null;
-      return { briefing: { ...b, subtopicCount: n }, echo: n ? `${n} parts` : "auto — team-sized" };
-    }
-    case "density": {
-      const m = /sparse|balanced|dense/i.exec(t);
-      if (!m) return null;
-      return { briefing: { ...b, density: m[0].toLowerCase() }, echo: m[0].toLowerCase() };
-    }
-    case "depth": {
-      const m = /full|brief/i.exec(t);
-      if (!m) return null;
-      return { briefing: { ...b, depth: m[0].toLowerCase() }, echo: m[0].toLowerCase() };
-    }
-    case "branding": {
-      const m = /none|minimal|full/i.exec(t);
-      if (!m) return null;
-      const v = m[0].toLowerCase();
-      return { briefing: { ...b, branding: v }, echo: v === "none" ? "no branding" : `${v} branding` };
-    }
-    case "research": {
-      if (/upload|my file|file/i.test(t)) return { briefing: { ...b, researchSource: "upload", research: false }, echo: "my uploaded file" };
-      if (/^(on|yes|y)/i.test(t)) return { briefing: { ...b, researchSource: "web", research: true }, echo: "web search" };
-      if (/^(off|no|n|skip)/i.test(t)) return { briefing: { ...b, researchSource: "none", research: false }, echo: "no research" };
-      return null;
-    }
-    default: return null;
   }
 }
 

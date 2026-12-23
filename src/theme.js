@@ -8,12 +8,6 @@ export function hex(c) {
   return s.length === 8 ? s.slice(0, 6) : s; // drop alpha channel if present
 }
 
-export function alphaPct(c) {
-  const s = String(c ?? "").replace(/^#/, "");
-  if (s.length !== 8) return undefined;
-  return Math.round((1 - parseInt(s.slice(6, 8), 16) / 255) * 100);
-}
-
 export async function listThemes() {
   return listThemeNames();
 }

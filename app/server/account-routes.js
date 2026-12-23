@@ -1,9 +1,12 @@
 
 import { bearerToken, getUserId, userForToken } from "../../src/auth.js";
 import {
-  autoStatus, clearApiKey, cloudKeyName, cloudStatus,
-  routingPreference, setApiKey, setRoutingPreference,
-  testAutoConnection, testCloudConnection, isHosted,
+  autoStatus,
+  cloudStatus,
+  routingPreference,
+  setRoutingPreference,
+  testAutoConnection,
+  isHosted,
 } from "../../src/cloud.js";
 import { chooseModel, connect, connectionStatus, disconnect } from "../../src/connection.js";
 import { PROVIDERS } from "../../src/ai-providers.js";
@@ -14,7 +17,7 @@ import {
   getUsage, lifetimeTokens, limitConfig, planFor, PLANS,
 } from "../../src/limits.js";
 import { estimateTokens } from "../../src/usage.js";
-import { requireAdminUser, requireAuth, resolveUser } from "./auth-routes.js";
+import { requireAuth, resolveUser } from "./auth-routes.js";
 import { fail, ok, wrap } from "./http.js";
 
 const budgetStatus = (userId) => ({
@@ -40,31 +43,6 @@ export function registerAccountRoutes(app) {
     if (!userId) return fail(res, 404, "no such user");
     setByokBudget(userId, req.body?.dailyTokens);
     ok(res, { budget: budgetStatus(userId) });
-  }));
-
-  app.put("/api/cloud/key", wrap(async (req, res) => {
-    if (!(await requireAdminUser(req, res,
-      "the shared provider key is an operator setting — connect your own key in your account"))) return;
-    const { key } = req.body ?? {};
-    if (typeof key !== "string" || key.trim().length < 12 || /\s/.test(key)) {
-      return fail(res, 400, "key must be at least 12 characters with no spaces");
-    }
-    const name = await cloudKeyName();
-    if (!name) return fail(res, 400, "no cloud provider configured in config/models.yaml");
-    await setApiKey(name, key);
-    ok(res);
-  }));
-
-  app.delete("/api/cloud/key", wrap(async (req, res) => {
-    if (!(await requireAdminUser(req, res, "the shared provider key is an operator setting"))) return;
-    const name = await cloudKeyName();
-    if (name) await clearApiKey(name);
-    ok(res);
-  }));
-
-  app.post("/api/cloud/test", wrap(async (req, res) => {
-    if (!(await requireAuth(req, res, "log in to test a provider"))) return;
-    ok(res, await testCloudConnection());
   }));
 
   app.put("/api/cloud/routing", wrap(async (req, res) => {

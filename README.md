@@ -294,7 +294,6 @@ src/              pipeline, projects, research, validation, previews, metering
 themes/           34 design languages
 styles/           reusable token overrides layered over a theme
 schema/           the content contracts for decks and reports
-templates/        starting content templates
 config/           models, identity, accounts, keys
 brand/            institutional marks, per operator and per account
 app/gallery/      committed theme specimens — the images above

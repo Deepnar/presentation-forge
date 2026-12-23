@@ -112,10 +112,6 @@ export function deleteChat(email, id) {
   return chats;
 }
 
-export function touchChat(email, chat) {
-  return saveChat(email, { ...chat, updatedAt: new Date().toISOString() });
-}
-
 export function findEmptyChat(chats, kind = "deck") {
   return (chats ?? []).find((c) => c.kind === kind && !c.topic && !c.produced) ?? null;
 }

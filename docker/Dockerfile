@@ -77,7 +77,6 @@ COPY schema ./schema
 COPY themes ./themes
 COPY styles ./styles
 COPY config ./config
-COPY templates ./templates
 COPY tools ./tools
 COPY README.md ./README.md
 

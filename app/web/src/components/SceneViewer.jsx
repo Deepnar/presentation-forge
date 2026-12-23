@@ -32,7 +32,6 @@ import ProjectFiles from "./ProjectFiles.jsx";
 import ProjectSource from "./ProjectSource.jsx";
 import SlidePresenter from "./SlidePresenter.jsx";
 import ActionMenu from "./ActionMenu.jsx";
-import { api } from "../api.js";
 import { EDITOR_IMPORT_REQUEST_ID } from "../lib/editorHandoff.js";
 import ProjectReport, { ProjectScript } from "./ProjectReport.jsx";
 

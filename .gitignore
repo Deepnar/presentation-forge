@@ -8,7 +8,7 @@ app/web/dist/
 # plate background), and regenerating 38 themes needs LibreOffice and a few
 # minutes, which is the wrong thing to do on a container's first boot. They
 # render with branding off, so they carry no institutional marks — only the
-# committed themes. Regenerate with `npm run gallery`.
+# committed themes. Regenerate with `npm run landing:scenes`.
 !app/gallery/
 # The themesheet contact sheets are a development aid, not a product asset.
 app/gallery/themesheet*.png

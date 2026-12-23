@@ -9,10 +9,6 @@ import { currentUserId } from "./account.js";
 import { AUTO_PROVIDER, AUTO_PROVIDER_IDS, AUTO_KEY_ENV, LEGACY_AUTO_KEY_ENV, isAutoProviderId, pickAutoProvider } from "./autoid.js";
 import { estimateByokActual, estimateByokReservation, reserveByokCall, settleByokCall } from "./byok-budget.js";
 
-function getVault() {
-  try { return import("./vault.js"); } catch { return null; }
-}
-
 const LOCAL_FILE = path.join(CONFIG, "local.yaml");
 const MODELS_FILE = path.join(CONFIG, "models.yaml");
 
@@ -90,45 +86,9 @@ export async function providerModels(p, providerId = null) {
   }
 }
 
-export async function setApiKey(name, key) {
-  const cfg = await readYaml(LOCAL_FILE);
-  const next = { ...cfg, api_keys: { ...(cfg.api_keys ?? {}), [name]: key } };
-  await writeFile(LOCAL_FILE, YAML.stringify(next), "utf8");
-  if (name === "FORGE_TCET_API_KEY") {
-    try {
-      const { saveGlobalKey } = await import("./vault.js");
-      saveGlobalKey(AUTO_PROVIDER, key);
-    } catch {}
-  }
-}
-
-export async function clearApiKey(name) {
-  const cfg = await readYaml(LOCAL_FILE);
-  const keys = { ...(cfg.api_keys ?? {}) };
-  delete keys[name];
-  await writeFile(LOCAL_FILE, YAML.stringify({ ...cfg, api_keys: keys }), "utf8");
-  if (name === "FORGE_TCET_API_KEY") {
-    try {
-      const db = getDb();
-      for (const p of AUTO_PROVIDER_IDS) db.prepare("DELETE FROM global_keys WHERE provider=?").run(p);
-    } catch {}
-  }
-}
-
 export async function setUserApiKey(userId, provider, key) {
   const { saveUserKey } = await import("./vault.js");
   saveUserKey(userId, provider, key);
-}
-export async function clearUserApiKey(userId) {
-  const { clearUserKey } = await import("./vault.js");
-  clearUserKey(userId);
-}
-export async function getUserApiKey(userId) {
-  try {
-    const { loadUserKey } = await import("./vault.js");
-    const k = loadUserKey(userId);
-    return k?.apiKey ?? "";
-  } catch { return ""; }
 }
 
 const ROUTES = ["auto", "cloud", "local"];
@@ -285,7 +245,6 @@ export async function cloudKeyName() {
 }
 
 export async function cloudStatus(userId = null) {
-  const ap = await autoProvider();
   const p = await cloudProvider();
   const name = p?.own ? null : await cloudKeyName();
   if (!p || (!p.own && !name)) {
