@@ -19,7 +19,7 @@ async function wait(page, expression, timeout = 30000) {
     try { if (await page.evaluate(`Boolean(${expression})`)) return; } catch { /* route replacement */ }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  throw new Error(`timed out: ${expression}; ${await page.evaluate('document.body.innerText.slice(-1400)').catch(() => 'closed context')}`);
+  throw new Error(`timed out: ${expression}; ${await page.evaluate("[...document.querySelectorAll('[data-cover-code]')].map(n=>n.dataset.coverCode).join()+document.body.innerText.slice(-1400)").catch(() => 'closed context')}`);
 }
 async function click(page, selector) {
   // Most actions on a project are in its menu; reach them as a person does.
@@ -43,7 +43,7 @@ async function make({ scenes, title = 'Cover presentation' } = {}) {
   const response = await fixture.request('/api/v2/projects', { token: fixture.token, method: 'POST', body: JSON.stringify({ title, scenes }) });
   assert.equal(response.status, 200); return (await response.json()).project;
 }
-const trace = `window.__coverCalls=[];window.__coverActive=0;window.__coverMax=0;window.__coverBytes=[];window.__coverRelease=[];window.__holdCovers=false;window.__failCover=false;window.__neverCover=false;const realFetch=window.fetch;window.fetch=async function(url,options){if(!String(url).includes('/cover?revision='))return realFetch.apply(this,arguments);window.__coverCalls.push(String(url));window.__coverActive++;window.__coverMax=Math.max(window.__coverMax,window.__coverActive);try{if(window.__failCover){window.__failCover=false;throw new TypeError('injected preview network failure')}if(window.__holdCovers||window.__neverCover){await new Promise((resolve,reject)=>{const stop=()=>reject(new DOMException('Aborted','AbortError'));options.signal.addEventListener('abort',stop,{once:true});window.__coverRelease.push(()=>{options.signal.removeEventListener('abort',stop);resolve()})})}const response=await realFetch.apply(this,arguments);window.__coverBytes.push(new TextEncoder().encode(await response.clone().text()).byteLength);return response}finally{window.__coverActive--}};window.__releaseAllCovers=()=>{window.__holdCovers=false;window.__neverCover=false;window.__coverRelease.splice(0).forEach(release=>release())};window.__coverPolicy=[];addEventListener('securitypolicyviolation',e=>window.__coverPolicy.push(e.violatedDirective));`;
+const trace = `window.__coverCalls=[];window.__coverActive=0;window.__coverMax=0;window.__coverBytes=[];window.__coverRelease=[];window.__holdCovers=false;window.__failCover=false;window.__neverCover=false;const realFetch=window.fetch;window.fetch=async function(url,options){if(!String(url).includes('/cover?revision='))return realFetch.apply(this,arguments);window.__coverCalls.push(String(url));window.__coverActive++;window.__coverMax=Math.max(window.__coverMax,window.__coverActive);try{if(window.__failCover>0){window.__failCover--;throw new TypeError('injected preview network failure')}if(window.__holdCovers||window.__neverCover){await new Promise((resolve,reject)=>{const stop=()=>reject(new DOMException('Aborted','AbortError'));options.signal.addEventListener('abort',stop,{once:true});window.__coverRelease.push(()=>{options.signal.removeEventListener('abort',stop);resolve()})})}const response=await realFetch.apply(this,arguments);window.__coverBytes.push(new TextEncoder().encode(await response.clone().text()).byteLength);return response}finally{window.__coverActive--}};window.__releaseAllCovers=()=>{window.__holdCovers=false;window.__neverCover=false;window.__coverRelease.splice(0).forEach(release=>release())};window.__coverPolicy=[];addEventListener('securitypolicyviolation',e=>window.__coverPolicy.push(e.violatedDirective));`;
 async function open({ mode = 'light', inject = '', base = fixture.base } = {}) {
   const page = await openViewer(`${base}/scenes.html?deck=mech-warm-humanist-plain`);
   try {
@@ -155,20 +155,27 @@ test('near-viewport work stays bounded and loading never shifts the cards', asyn
     await data('many-projects', { projects: 30, before, after, maxActive: await page.evaluate('window.__coverMax'), requests: await page.evaluate('window.__coverCalls.length') });
   } finally { await page.close(); }
 });
+test('a preview that fails once comes back without anyone pressing Retry', async () => {
+  const p = await make(), page = await open({ inject: "window.__failCover=1;window.__coverErrors=0;new MutationObserver(()=>{if(document.querySelector('[data-cover-state=error]'))window.__coverErrors++}).observe(document,{subtree:true,childList:true,attributes:true});" });
+  try {
+    await ready(page, p); assert.equal(await page.evaluate('window.__coverCalls.length'), 2); assert.equal(await page.evaluate('window.__coverErrors'), 0);
+  } finally { await page.close(); }
+});
 test('network and transient shipped-font failures have stable local recovery', async () => {
   const p = await make();
   for (const kind of ['network', 'font']) {
-    const inject = kind === 'network' ? 'window.__failCover=true;' : "const fontLoad=document.fonts.load.bind(document.fonts);window.__failFont=true;document.fonts.load=function(){if(window.__failFont){window.__failFont=false;return Promise.reject(new Error('injected temporary font failure'))}return fontLoad(...arguments)};";
+    const inject = kind === 'network' ? 'window.__failCover=2;' : "const fontLoad=document.fonts.load.bind(document.fonts);window.__failFont=true;document.fonts.load=function(){if(window.__failFont){return Promise.reject(new Error('injected temporary font failure'))}return fontLoad(...arguments)};";
     const page = await open({ inject });
     try {
-      await wait(page, `document.querySelector('${selector(p)}')?.dataset.coverState==='error'`); const before = await bounds(page, p); await capture(page, `covers-${kind}-failure`);
+      await wait(page, `document.querySelector('${selector(p)}')?.dataset.coverState==='error'`); const before = await bounds(page, p); await capture(page, `covers-${kind}-failure`); await page.evaluate('window.__failFont=false');
       await click(page, `${selector(p)} button:not([data-project-cover-open])`); await ready(page, p); const after = await bounds(page, p);
       for (let i = 0; i < 4; i++) assert.ok(Math.abs(before[i] - after[i]) < .2);
-      assert.equal(await page.evaluate('window.__coverCalls.length'), 2); await data(`retry-${kind}`, { before, after });
+      assert.equal(await page.evaluate('window.__coverCalls.length'), 3); await data(`retry-${kind}`, { before, after });
     } finally { await page.close(); }
   }
 });
-async function fontOutage({ family, weight, stem, failures, captureName }) {
+async function fontOutage({ family, weight, stem, captureName }) {
+  let down = true;
   const original = await make(), scene = structuredClone(original.scenes[0]);
   for (const el of scene.elements) for (const para of el.paragraphs ?? []) for (const run of para.runs) { run.family = family; run.weight = weight; }
   const p = await make({ scenes: [scene], title: 'Font transport recovery' });
@@ -177,7 +184,7 @@ async function fontOutage({ family, weight, stem, failures, captureName }) {
     let fontRequest;
     if (req.url.includes(stem) && /\.woff2?$/.test(req.url)) {
       fontRequest = { url: req.url }; requests.push(fontRequest);
-      if (requests.length <= failures) { fontRequest.status = 503; res.writeHead(503, { 'Cache-Control': 'no-store' }); res.end('temporary fixture font outage'); return; }
+      if (down) { fontRequest.status = 503; res.writeHead(503, { 'Cache-Control': 'no-store' }); res.end('temporary fixture font outage'); return; }
     }
     const upstream = httpRequest(new URL(req.url, fixture.base), { method: req.method, headers: { ...req.headers, host: new URL(fixture.base).host } }, response => { if (fontRequest) fontRequest.status = response.statusCode; res.writeHead(response.statusCode, response.headers); response.pipe(res); });
     upstream.on('error', error => { res.writeHead(502); res.end(error.message); }); req.pipe(upstream);
@@ -190,7 +197,7 @@ async function fontOutage({ family, weight, stem, failures, captureName }) {
     await page.onNewDocument(`${trace}localStorage.setItem('forge.token',${JSON.stringify(fixture.token)});localStorage.setItem('forge.leftNav','0');`);
     await page.evaluate(`location.href=${JSON.stringify(`${base}/#/projects`)}`);
     await wait(page, `document.querySelector('${selector(p)}')?.dataset.coverState==='error'`);
-    assert.equal(requests.length, failures, 'the actual font sources failed');
+    const failures = requests.length; assert.ok(failures >= 2, 'the actual font sources failed, and again on the second try'); down = false;
     const before = await bounds(page, p); await capture(page, `${captureName}-failure`);
     await click(page, `${selector(p)} button:not([data-project-cover-open])`);
     await ready(page, p); const after = await bounds(page, p);
@@ -201,8 +208,8 @@ async function fontOutage({ family, weight, stem, failures, captureName }) {
     assert.equal(await page.evaluate(`Array.from(document.fonts).filter(face=>face.family.includes(${JSON.stringify(family)})&&face.status==='error').length`), 0);
   } finally { await page?.close(); await new Promise(resolve => proxy.close(resolve)); }
 }
-test('actual shipped font HTTP failure recovers on retry', () => fontOutage({ family: 'Merriweather', weight: 700, stem: 'merriweather-latin-700-normal', failures: 1, captureName: 'covers-font-http' }));
-test('static font source outage recovers on retry', () => fontOutage({ family: 'IBM Plex Mono', weight: 400, stem: 'ibm-plex-mono-latin-400-normal', failures: 2, captureName: 'covers-font-static' }));
+test('actual shipped font HTTP failure recovers on retry', () => fontOutage({ family: 'Merriweather', weight: 700, stem: 'merriweather-latin-700-normal', captureName: 'covers-font-http' }));
+test('static font source outage recovers on retry', () => fontOutage({ family: 'IBM Plex Mono', weight: 400, stem: 'ibm-plex-mono-latin-400-normal', captureName: 'covers-font-static' }));
 test('refresh rejects old revision work and deletion cannot resurrect a card', async () => {
   const p = await make(), page = await open({ inject: 'window.__holdCovers=true;' });
   try {
@@ -245,7 +252,7 @@ test('departure cancels preview work and timeout leaves Open usable', async () =
     const page = await open({ inject: 'window.__holdCovers=true;' });
     try {
       await wait(page, 'window.__coverCalls.length===1');
-      if (kind === 'timeout') { await wait(page, `document.querySelector('${selector(p)}')?.dataset.coverState==='error'`, 20000); await capture(page, 'covers-timeout'); }
+      if (kind === 'timeout') { await wait(page, `document.querySelector('${selector(p)}')?.dataset.coverState==='error'`, 40000); await capture(page, 'covers-timeout'); }
       await click(page, `[data-project-open="${p.id}"]`); await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState==='saved'");
       await wait(page, 'window.__coverActive===0'); await page.evaluate('window.__releaseAllCovers()');
       assert.equal(await page.evaluate("document.querySelectorAll('[data-project-cover]').length"), 0);

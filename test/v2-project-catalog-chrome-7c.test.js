@@ -16,7 +16,7 @@ async function wait(page, expression, timeout = 30000) {
     try { if (await page.evaluate(`Boolean(${expression})`)) return; } catch { /* route replacement */ }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  throw new Error(`timed out: ${expression}; ${await page.evaluate('document.body.innerText.slice(-1400)').catch(() => 'closed context')}`);
+  throw new Error(`timed out: ${expression}; ${await page.evaluate("[...document.querySelectorAll('[data-cover-code]')].map(n=>n.dataset.coverCode).join()+document.body.innerText.slice(-1400)").catch(() => 'closed context')}`);
 }
 async function click(page, selector) {
   // Most actions on a project are in its menu; reach them as a person does.

@@ -3012,10 +3012,11 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           onClose={() => setGalleryOpen(false)}
         />
       )}
+      {/* Hung from the top: centred, it moved under the pointer when its list arrived. */}
       {!embedded && projectsOpen && (
         <div
           data-projects-panel
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3"
+          className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-3 pt-[7vh]"
           onClick={(e) => { if (e.target === e.currentTarget) setProjectsOpen(false); }}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setProjectsOpen(false); } }}
         >

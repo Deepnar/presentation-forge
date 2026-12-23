@@ -101,6 +101,10 @@ async function gatedPage(url, w, h, timeoutMs) {
     // Headless desktop focus can disappear independently of page input and
     // spuriously commit inline drafts during keyboard tests.
     await send(ws, id++, "Emulation.setFocusEmulationEnabled", { enabled: true });
+    // FORGE_CPU_THROTTLE=6 makes the page as slow as a CI runner, where races
+    // show that a fast machine hides.
+    const slow = Number(process.env.FORGE_CPU_THROTTLE);
+    if (slow > 1) await send(ws, id++, "Emulation.setCPUThrottlingRate", { rate: slow });
     await send(ws, id++, "Page.navigate", { url });
     const t0 = Date.now();
     for (;;) {
