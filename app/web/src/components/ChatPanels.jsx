@@ -958,13 +958,6 @@ export function DeckBriefing({ chat, answered, echoAnswer, themeLabel, presetLab
   );
 }
 
-export function turnSummary(r) {
-  const parts = [];
-  if (r.changes?.length) parts.push(r.changes.slice(0, 5).join("; "));
-  if (r.problems?.length) parts.push(r.problems.slice(0, 3).join("; "));
-  return parts.join("  ") || "Applied.";
-}
-
 export function DeckRunCard({ run, onResume, onFinalize, onStop, onOpen }) {
   if (!run || (!run.active && !run.resumable && !run.needsFinalize)) return null;
   let title;
@@ -1234,37 +1227,5 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
         </Button>
       </div>
     </Panel>
-  );
-}
-
-export function TypePickModal({ types, onPick, onClose }) {
-  return (
-    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-sunken/80 p-6 backdrop-blur-sm">
-      <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-4 shadow-[var(--shadow-float)]">
-        <div className="mb-1 flex items-center justify-between">
-          <div className="text-[13px] font-semibold text-fg">Swap the selected slides' type</div>
-          <button onClick={onClose} className="rounded-lg px-2 py-1 text-fg-faint transition hover:bg-hover hover:text-fg" aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <p className="mb-3 text-[11.5px] leading-relaxed text-fg-faint">
-          Compatible types remap instantly; the rest get a scoped rewrite grounded in the research.
-        </p>
-        <div className="space-y-1">
-          {Object.entries(types).map(([t, m]) => (
-            <button
-              key={t}
-              onClick={() => onPick(t)}
-              className="block w-full rounded-lg border border-line bg-sunken px-3 py-2 text-left transition hover:border-accent/60 hover:bg-hover"
-            >
-              <span className="block text-[12.5px] font-medium text-fg">{m.label ?? t}</span>
-              {m.description && (
-                <span className="block truncate text-[11px] text-fg-faint">{m.description}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }

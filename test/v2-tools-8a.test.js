@@ -18,10 +18,11 @@ import JSZip from 'jszip';
 const validates = new Ajv({strict:false}).compile(JSON.parse(await readFile(new URL('../packages/tools/result.schema.json',import.meta.url),'utf8')));
 const check = result => {assert.ok(validates(result),JSON.stringify(validates.errors));return result};
 
-test('project index pages expose only allowed slides and no content/style',async()=>{
+test('project index pages expose the titles of allowed slides only, and nothing else they hold',async()=>{
  const {tools}=await rig();const r=check(await tools.execute({tool:'get_project',args:{limit:1}}));
  assert.equal(r.ok,true);assert.equal(r.data.total,1);assert.equal(r.data.slides[0].slideId,'s1');
- for(const secret of ['Unrelated private slide','Measured','112233','owner','Inter'])assert.equal(JSON.stringify(r).includes(secret),false);
+ assert.match(r.data.slides[0].title,/^Measured/);
+ for(const secret of ['Unrelated private slide','112233','owner','Inter'])assert.equal(JSON.stringify(r).includes(secret),false);
 });
 test('slide and selection projections preserve exact content without renderer or authority fields',async()=>{
  const {tools}=await rig();for(const request of [{tool:'get_slide',args:{slideId:'s1'}},{tool:'get_selected_elements',args:{}}]){

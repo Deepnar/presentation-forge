@@ -954,30 +954,25 @@ numeric-fact threshold, and the schema requires `series[].values` and
 `categories` to be non-empty — so an empty chart fails validation and the
 render gate refuses it.
 
-## The chat panel — a turn over a per-deck thread
+## The chat, and what happens to a message
 
-The chat panel is the conversational surface of the same generation pipeline,
-not a second one. `src/ai/chat.js` orchestrates one turn exactly as the vision
-critic does — the instruction is human-typed instead of vision-derived — and
-both call `runTurn` (`src/ai/turn.js`). The look-ahead seam is enforced in code:
-`runChatTurn` requires `deck.yaml` to exist, because *turn = edit an existing
-deck* and *generate = build from empty* are deliberately different paths.
+**A finished deck is changed in one place, by the editor's Assistant.** A
+message typed in the chat of a finished deck opens its project
+(`useEditorHandoff`) and is handed over in memory
+(`app/web/src/lib/assistantHandover.js`, taken once, so a reload never sends it
+again). The Assistant proposes, the person approves. If the project cannot be
+opened the message goes back into the box. The chat keeps a line saying where
+it went; it holds no pictures and no slide picker.
 
-**The input bar knows WHICH slides you mean.** Once a deck is ready a ~40% side
-panel sits beside the thread (the chat shifts left) showing every rendered
-slide scrollable (`SlideSelectPanel.jsx`). Selecting one or many and typing
-builds the turn context from the selection — each chosen slide's 1-based index,
-type, headline and content excerpt — so "add more content to THIS slide" can no
-longer drift. The deck view's lightbox writes the focused slide into a
-module-level `deckContext` store, so opening slide 4 there and returning to the
-chat makes "make THIS punchier" resolve to that slide. The panel also carries
-per-slide actions (punch-up, type swap) over the selected set, through the same
-endpoints the deck view's toolbar uses. A leading `/` in the input is parsed
-before the turn runs (`lib/slash.js`): `/theme`, `/density`, `/slides`, `/papers`,
-`/report` and `/help` map to direct actions with an inline confirmation, and an
-unknown command gets a helpful reply instead of being forwarded as a prompt.
-The composer is an auto-growing textarea (44px up to a ~152px cap, then
-scrolls).
+The older turn that edits `deck.yaml` (`src/ai/chat.js`, `runTurn`) is what the
+CLI's `forge chat` and `/api/decks/:slug/chat` still use, until F11. The browser
+no longer calls it. `runChatTurn` requires `deck.yaml` to exist, because *turn =
+edit an existing deck* and *generate = build from empty* are different paths.
+
+A leading `/` in the input is parsed before anything is sent
+(`lib/slash.js`): `/theme`, `/density`, `/slides`, `/papers`, `/report` and
+`/help` map to direct actions with an inline confirmation, and an unknown
+command gets a helpful reply instead of being forwarded as a prompt.
 
 **The briefing is two forms, not fifteen cards.** Every question in
 `app/web/src/lib/briefing.js` carries a `tier`. `required` — theme, length,
@@ -1001,7 +996,7 @@ sent as an explicit "The user answered: …" block alongside the research brief,
 and the planner is told to always produce a complete talk (title → intro →
 body → conclusion/closing) regardless of what the brief says.
 
-**Memory model — state over transcript.** The thread is three tiers:
+**Memory of the older turn — state over transcript.** Its thread is three tiers:
 
 | Tier | Holds | Lives in |
 |---|---|---|
@@ -1029,7 +1024,7 @@ generation. The `forge chat <slug> "<instruction>"` CLI command is the same
 orchestrator headless.
 
 **Editing by hand happens in the editor**, on the project the deck became. A
-chat turn still rewrites `deck.yaml`; the project takes the new words in the
+turn from the CLI rewrites `deck.yaml`; the project takes the new words in the
 next time it is opened (see *A project follows its deck*).
 
 ### Admin — RBAC, analytics and hosted toggle
@@ -2098,12 +2093,24 @@ that was rejected or undone is never compiled again. From it:
   `change_layout` — are compiled by the trusted host (`slide-compile.js`) into
   `insert_slide` / `replace_slide` plan steps, applied only on approval.
 
+**What the Assistant is given.** The scope is the open slide, the selection,
+the slides a message names ("slides 3 to 5", `messageScope` in
+`v2assistant.js`) or the whole presentation (up to 80 slides, 256 editable
+objects). The browser asks for the slides to go *with* the request
+(`composeInstructions`): a deck that fits is sent whole, without its drawn
+shapes, and the read tools are then not offered; of a longer one the message
+names the slides left out, which can still be read. Paragraphs and runs carry
+their index and slides their position, because a model that counts them gets
+them wrong. An answer that cannot be read, or an edit refused for a wrong
+target, is asked for once more **with the reason**; a request for anything
+outside the scope ends the turn. Slide ids in an answer are shown as "slide 4".
+
 **The Assistant runs on the account's provider (F2)** through
 `src/agent/account-host-policy.js`; up to ten tools reach the model
 (`packages/agent/provider.ts`). The model is resolved before a request is
 accepted, so one that nothing can serve is refused with the reason. Tool
-arguments sent as JSON text are read as what they hold, and an unreadable
-answer is asked for once more; the schema still decides. A proposal lists its
+arguments sent as JSON text are read as what they hold (an edit list only when
+all of it is valid, so no edit is dropped unseen); the schema still decides. A proposal lists its
 figures that are in neither the deck nor the request (`unsourcedFigures`), for
 the person to check.
 

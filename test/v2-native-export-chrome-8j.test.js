@@ -12,6 +12,8 @@ const check=(name,fn)=>test('Native export Chrome: '+name,{timeout:90000},fn);
 async function wait(page,condition,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await page.evaluate(`Boolean(${condition})`).catch(()=>false))return;await new Promise(r=>setTimeout(r,30));}throw Error('Browser condition '+condition+'; '+await page.evaluate('document.body.innerText.slice(-1600)'));}
 async function click(page,selector){
   // Most actions on a project are in its menu; reach them as a person does.
+  // The card may still be loading, and only then says which menu it is.
+  await wait(page, `document.querySelector(${JSON.stringify(selector)})`);
   const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
   if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
     await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);
@@ -71,7 +73,10 @@ check('standalone nested Projects confirmation keeps parent Escape behavior and 
 check('editor held restore and copy cannot export until canonical adoption finishes',async t=>{
   const {page,project,dir}=await setup(t,{cited:false,plain:true,standalone:true});
   await editText(page,'Saved next revision');await click(page,'[aria-label="Save project"]');await wait(page,"document.querySelector('[data-save-state]').dataset.saveState==='saved'");
-  await click(page,'[aria-label="Version history"]');await click(page,'[data-history-select="0"]');await hold(page,'/restore','POST');await click(page,'[data-history-restore="0"]');await wait(page,'window.__heldExport');await click(page,'[aria-label="Close version history"]');await click(page,'[data-topbar-export]');assert.equal(await count(page),0);await page.evaluate('window.__releaseExport()');await wait(page,"JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===2");
+  await click(page,'[aria-label="Version history"]');await click(page,'[data-history-select="0"]');await hold(page,'/restore','POST');await click(page,'[data-history-restore="0"]');await wait(page,'window.__heldExport');await click(page,'[aria-label="Close version history"]');await click(page,'[data-topbar-export]');assert.equal(await count(page),0);await hold(page,'/revisions');await page.evaluate('window.__releaseExport()');await wait(page,"JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===2");
+  // The slide is back before the restore has finished; a copy is not offered in between.
+  await wait(page,'window.__heldExport');await button(page,'Projects');await wait(page,"document.querySelector('[data-project-save-current]')");assert.equal(await page.evaluate("document.querySelector('[data-project-save-current]').disabled"),true);
+  await page.evaluate('window.__releaseExport()');await wait(page,"!document.querySelector('[data-project-copy-notice]')");await click(page,'[aria-label="Close projects"]');
   await button(page,'Projects');await hold(page,'/api/v2/projects','POST');await click(page,'[data-project-save-current]');await wait(page,'window.__heldExport');await click(page,'[aria-label="Close projects"]');await click(page,'[data-topbar-export]');assert.equal(await count(page),0);await page.evaluate('window.__releaseExport()');await wait(page,`JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id!==${JSON.stringify(project.id)}`);await wait(page,"document.querySelector('[data-save-state]').dataset.saveState==='saved'");await click(page,'[data-topbar-export]');await download(dir);
 });
 

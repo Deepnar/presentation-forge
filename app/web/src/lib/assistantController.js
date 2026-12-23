@@ -33,7 +33,7 @@ export function createAssistantController({ api, bridge, onChange, now = () => p
     if (pollStart === null) pollStart = now();
     const elapsed = now() - pollStart;
     if (elapsed >= 130000 || readFailures >= 3) { publish({ notice: 'Observation paused. Refresh saved status or retry processing explicitly.' }); return; }
-    pollTimer = timer(() => { pollTimer = null; void refresh(); }, elapsed < 20000 ? 2000 : 5000);
+    pollTimer = timer(() => { pollTimer = null; void refresh(); }, elapsed < 5000 ? 600 : elapsed < 20000 ? 2000 : 5000);
   }
   function page(value) { if (!validPage(value)) throw assistantFailure('invalid-response'); return value; }
   async function syncSaved(turn, requested = false) {

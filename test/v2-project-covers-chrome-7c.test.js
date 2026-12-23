@@ -23,6 +23,8 @@ async function wait(page, expression, timeout = 30000) {
 }
 async function click(page, selector) {
   // Most actions on a project are in its menu; reach them as a person does.
+  // The card may still be loading, and only then says which menu it is.
+  await wait(page, `document.querySelector(${JSON.stringify(selector)})`);
   const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
   if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
     await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);

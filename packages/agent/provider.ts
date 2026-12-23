@@ -174,13 +174,23 @@ function withoutBlanks(value: unknown): unknown {
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== '').map(([k, v]) => [k, withoutBlanks(v)]));
 }
+const COUNTS = new Set(['offset', 'limit', 'baseRevision']);
 function readNestedText(args: unknown): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   return Object.fromEntries(Object.entries(args).map(([key, value]) => {
     if (typeof value !== 'string') return [key, withoutBlanks(value)];
+    if (COUNTS.has(key) && /^\d{1,9}$/.test(value)) return [key, Number(value)];
     if (!/^\s*[[{]/.test(value)) return [key, value];
     try { return [key, withoutBlanks(completeValue(value))]; } catch { return [key, value]; }
   }));
+}
+
+// Edits sent as text are read only when all of the text is valid: repairing it
+// could drop some of them, and the person would approve half a change.
+function wholeEdits(args: unknown): unknown {
+  const edits = (args as { edits?: unknown } | null)?.edits;
+  if (typeof edits !== 'string') return args;
+  try { return { ...(args as object), edits: JSON.parse(edits) }; } catch { return args; }
 }
 
 // Wire data can propose semantic arguments only. The command engine remains final authority.
@@ -256,7 +266,7 @@ export function parseProviderExchange(profile: ProviderProfile, prepared: Prepar
     const normalized = calls.map(c => {
       if (typeof c.name !== 'string' || !allowed.has(c.name)) throw new Error();
       const request = validatedToolRequest({ tool: c.name, args: c.args }) 
-        ?? (c.name === 'edit_content' ? null : validatedToolRequest({ tool: c.name, args: readNestedText(c.args) }));
+        ?? validatedToolRequest({ tool: c.name, args: c.name === 'edit_content' ? wholeEdits(c.args) : readNestedText(c.args) });
       if (!request) throw new Error();
       if (request.tool === 'edit_content' && request.args.baseRevision !== prepared.context.revision) throw new Error();
       return { id: c.id as string, request };

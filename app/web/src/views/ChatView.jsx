@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Button, Panel, Spinner, Badge, inputCls } from "../components/ui.jsx";
-import SlideSelectPanel from "../components/SlideSelectPanel.jsx";
-import Lightbox from "../components/Lightbox.jsx";
 import OpenInEditor from "../components/OpenInEditor.jsx";
-import { ChevronDown, DocIcon, LayersIcon, PanelRightOpen, SparkleIcon } from "../components/icons.jsx";
+import { ChevronDown, DocIcon, LayersIcon, SparkleIcon } from "../components/icons.jsx";
 import { useModels, anonymizeModel } from "../lib/useModels.js";
 import { progressLabel } from "../lib/progress.js";
 import { BRIEFING_QUESTIONS, REPORT_QUESTIONS, PRESET_KEYS, questionsFor, initialBriefing, rememberBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, tierQuestions, optionalAnswered, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
 import { runs } from "../lib/runs.js";
 import { withBudgetRetry } from "../lib/budget.js";
-import { deckContext } from "../lib/deckContext.js";
+import { handOver, takeHandover } from "../lib/assistantHandover.js";
+import { useEditorHandoff } from "../lib/useEditorHandoff.js";
 import { presetsStore } from "../lib/presets.js";
 import { parseSlashCommand, SLASH_HELP, looksLikeSlash } from "../lib/slash.js";
 import { setModelMode } from "../lib/modelMode.js";
-import { AutoGrowTextarea, Welcome, Bubble, DENSITIES, RequiredForm, OptionalForm, DeckBriefing, DeckRunCard, OutlineCard, PresetSave, SummaryLine, turnSummary, TypePickModal } from "../components/ChatPanels.jsx";
+import { AutoGrowTextarea, Welcome, Bubble, DENSITIES, RequiredForm, OptionalForm, DeckBriefing, DeckRunCard, OutlineCard, PresetSave, SummaryLine } from "../components/ChatPanels.jsx";
 
 function phaseOf(chat, effStep, questions) {
   const briefingOpen = briefTier(chat.kind, chat.briefStep) !== "done";
@@ -65,18 +64,10 @@ export default function ChatView({
     }
   }
   const [model, setModel] = useState(chat.model ?? "");
-  const [deckData, setDeckData] = useState(null); // { slides:[{type,headline}], thumbs:[] }
+  const [deckData, setDeckData] = useState(null); // { slug, mode }
   const [deckLoadError, setDeckLoadError] = useState(false);
   const [deckReload, setDeckReload] = useState(0);
-  const [selected, setSelected] = useState(() => new Set(chat.selectedSlides ?? []));
-  const [openIndex, setOpenIndex] = useState(null); // enlarged slide in the panel
-  const [punching, setPunching] = useState(false);
-  const [swapping, setSwapping] = useState(false);
-  const [swapOpen, setSwapOpen] = useState(false); // the type-picker modal
   const [deckRun, setDeckRun] = useState(null);
-  const [panelOpen, setPanelOpen] = useState(() => {
-    try { return localStorage.getItem("forge.panelOpen") !== "0"; } catch { return true; }
-  });
   const autoAttachedRef = useRef(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
@@ -90,15 +81,6 @@ export default function ChatView({
     if (!location.hash.startsWith("#/chat")) return;
     onOpenProject?.(id);
   }
-
-  useEffect(() => {
-    try { localStorage.setItem("forge.panelOpen", panelOpen ? "1" : "0"); } catch {}
-  }, [panelOpen]);
-  useEffect(() => {
-    const onToggle = () => setPanelOpen((v) => !v);
-    window.addEventListener("forge:togglePanel", onToggle);
-    return () => window.removeEventListener("forge:togglePanel", onToggle);
-  }, []);
 
   useEffect(() => { chatRef.current = chat; }, [chat]);
 
@@ -155,30 +137,12 @@ export default function ChatView({
     api.deck(chat.deckSlug)
       .then((r) => {
         if (!live) return;
-        const stamp = Date.now();
-        setDeckData({
-          slug: chat.deckSlug,
-          slides: r.deck?.slides ?? [],
-          plates: (r.slides ?? []).map((s) => `${s}?t=${stamp}`),
-          thumbs: (r.thumbs ?? []).map((s) => `${s}?t=${stamp}`),
-          mode: r.meta?.mode,
-        });
-        const f = deckContext.focusedSlide(chat.deckSlug);
-        if (f != null && selected.size === 0) setOpenIndex(f.index);
+        setDeckData({ slug: chat.deckSlug, mode: r.meta?.mode });
       })
       .catch(() => { if (live) setDeckLoadError(true); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.produced, chat.deckSlug, chat.turns?.length, deckReload]);
-
-  useEffect(() => {
-    const saved = chatRef.current.selectedSlides ?? [];
-    const same = saved.length === selected.size && saved.every((i) => selected.has(i));
-    if (chatRef.current.produced && chatRef.current.deckSlug && !same) {
-      persist({ ...chatRef.current, selectedSlides: [...selected] });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
 
   // Follow the thread only when the reader is already near the bottom.
   // A choice in the briefing is not a new message: following every change of
@@ -350,7 +314,6 @@ export default function ChatView({
                 owners: d.plan.owners ?? [],
               },
               deckSlug: d.slug,
-              deckThumbs: [],
               model: model || undefined,
               error: undefined,
               updatedAt: new Date().toISOString(),
@@ -400,7 +363,6 @@ export default function ChatView({
               plan: { title: plan.title, subtitle: plan.subtitle, sections: plan.sections, slides: clean, owners: plan.owners ?? [] },
               produced: true,
               deckSlug: r.slug ?? chat.deckSlug,
-              deckThumbs: (r.thumbs ?? []).slice(0, 8),
               error: undefined,
               updatedAt: new Date().toISOString(),
               ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
@@ -518,7 +480,6 @@ export default function ChatView({
             ...chatRef.current,
             produced: true,
             deckSlug: r.slug ?? chat.deckSlug,
-            deckThumbs: (r.thumbs ?? []).slice(0, 8),
             error: undefined,
             updatedAt: new Date().toISOString(),
             ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
@@ -553,7 +514,6 @@ export default function ChatView({
             ...chatRef.current,
             produced: true,
             deckSlug: r.slug ?? chat.deckSlug,
-            deckThumbs: (r.thumbs ?? []).slice(0, 8),
             error: undefined,
             updatedAt: new Date().toISOString(),
             ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
@@ -576,123 +536,30 @@ export default function ChatView({
     api.stopGenerate(chat.deckSlug).catch(() => {});
   }
 
-  function selectionContext() {
-    const slideText = (s) => {
-      if (!s) return "";
-      const parts = [s.type];
-      if (s.headline) parts.push(`"${s.headline}"`);
-      const body = s.bullets?.length
-        ? s.bullets.slice(0, 2).join(" | ")
-        : s.body?.slice?.(0, 2).join(" | ") || s.cards?.map?.((c) => c.label ?? c.title).slice(0, 2).join(", ") || "";
-      if (body) parts.push(`content: ${body}`);
-      return parts.join(" — ");
-    };
-    const chosen = [...selected].sort((a, b) => a - b);
-    if (chosen.length > 0) {
-      const lines = chosen.map((i) => `  Slide ${i + 1} (index ${i}): ${slideText(deckData?.slides?.[i])}`);
-      return `The user selected these slides — the request below applies to EXACTLY these, not to any other slide:\n${lines.join("\n")}`;
-    }
-    const idx = openIndex ?? deckContext.focusedSlide(chat.deckSlug)?.index ?? null;
-    if (idx != null && deckData?.slides?.[idx]) {
-      return `The user is referring to the slide currently shown — Slide ${idx + 1} (index ${idx}): ${slideText(deckData.slides[idx])}`;
-    }
-    return "";
-  }
-
-  function sendEditTurn(text) {
+  // A finished deck is changed in one place, by the editor's Assistant, which
+  // shows what it wants to do and waits for a yes. A message typed here goes
+  // there with the person.
+  const asking = useRef(null);
+  function sendToAssistant(text) {
     if (!chat.deckSlug) return;
-    setBusy(true);
-    setError("");
-    setStatus("Editing…");
-    const ctx = selectionContext();
-    const instruction = ctx ? `${ctx}\n\n${text}` : text;
-    const userMsg = { role: "user", text, at: new Date().toISOString() };
-    persist({
-      ...chat,
-      turns: [...(chat.turns ?? []), userMsg],
-      updatedAt: new Date().toISOString(),
+    asking.current = text;
+    Promise.resolve(handoff.open()).then((opened) => {
+      // It stays in the box when the editor could not be opened.
+      if (!opened) { asking.current = null; setInput((now) => now || text); }
     });
-    runs.begin(chat.id, { abort: () => {}, status: "Editing…" });
-    const attempt = (allowOverrun) => {
-      const j = api.chatDeck(
-        chat.deckSlug,
-        {
-          allowOverrun,
-          instruction,
-          model: model || undefined,
-          slides: [...selected].sort((a, b) => a - b),
-        },
-        {
-          status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-          result: (r) => {
-            const stamp = Date.now();
-            const thumbs = (r.thumbs ?? []).map((s) => `${s}?t=${stamp}`);
-            const asstMsg = {
-              role: "assistant",
-              text: turnSummary(r),
-              changes: r.changes ?? [],
-              problems: r.problems ?? [],
-              thumbs,
-              at: new Date().toISOString(),
-            };
-            const base = chatRef.current;
-            persist({
-              ...base,
-              turns: [...(base.turns ?? []), asstMsg],
-              deckThumbs: thumbs,
-              error: undefined,
-              updatedAt: new Date().toISOString(),
-            });
-            onDeckChanged?.();
-          },
-        },
-      );
-      runs.update(chat.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(chat.id), (err) => settled(chat.id, err));
   }
-
-  function punchSelected() {
-    if (selected.size === 0 || busy || punching) return;
-    const idxs = [...selected].sort((a, b) => a - b);
-    const names = idxs.length === 1 ? `slide ${idxs[0] + 1}` : `slides ${idxs.map((i) => i + 1).join(", ")}`;
-    setPunching(true);
-    setError("");
-    withBudgetRetry((allowOverrun) => api.chatDeck(chat.deckSlug, {
-      allowOverrun,
-      instruction:
-        `Make ${names} punchier — tighten their wording and sharpen the claims. ` +
-        `Keep each slide's type and structure; edit only ${names}.`,
-      model: model || undefined,
-    }, {
-      status: (p) => setStatus(progressLabel(p)),
-      result: () => onDeckChanged?.(),
-    }).promise)
-      .catch((err) => setError(err.message))
-      .finally(() => setPunching(false));
-  }
-
-  function swapSelected(targetType) {
-    if (selected.size === 0 || busy || swapping) return;
-    const idxs = [...selected].sort((a, b) => a - b);
-    setSwapping(true);
-    setError("");
-    (async () => {
-      for (const i of idxs) {
-        const cur = deckData?.slides?.[i]?.type;
-        if (cur === targetType) continue;
-        await withBudgetRetry((allowOverrun) => api.convertSlide(chat.deckSlug, i, { type: targetType, allowOverrun }, {
-          status: (p) => setStatus(progressLabel(p)),
-        }).promise);
-      }
-    })()
-      .then(() => { onDeckChanged?.(); setSelected(new Set()); })
-      .catch((err) => setError(err.message))
-      .finally(() => setSwapping(false));
-  }
+  const handoff = useEditorHandoff({ slug: chat.deckSlug, mode: deckData?.mode, accountKey, onOpenProject: (id) => {
+    const text = asking.current;
+    asking.current = null;
+    if (!text) return onOpenProject(id);
+    handOver(id, text);
+    return Promise.resolve(onOpenProject(id)).then((opened) => {
+      if (opened === false) { takeHandover(id); return false; }
+      const at = new Date().toISOString(), now = chatRef.current;
+      persist({ ...now, turns: [...(now.turns ?? []), { role: "user", text, at }, { role: "assistant", text: "Sent to the Assistant in the editor. It shows you the change before anything is altered.", at }], updatedAt: at });
+      return opened;
+    });
+  } });
 
   function switchKind(kind) {
     if (chat.topic || kind === chat.kind) return;
@@ -782,7 +649,7 @@ export default function ChatView({
     if (phase === "editing") {
       setInput("");
       setFreeHint("");
-      sendEditTurn(text);
+      sendToAssistant(text);
       return;
     }
     if (phase === "greeting") {
@@ -814,16 +681,16 @@ export default function ChatView({
       : phase === "briefing"
         ? "Anything else worth saying about the topic?"
         : phase === "editing"
-          ? "Edit the deck — try \u201cmake slide 2 punchier\u201d…"
+          ? "Ask for a change — “make slide 2 punchier”…"
           : phase === "record"
             ? "The report is ready — this thread is its record."
             : busy
               ? "Working…"
               : "Review the card above…";
   const inputDisabled = unverified || busy || phase === "summary" || phase === "outline" || phase === "record";
-  const showPanel = phase === "editing" && deckData && deckData.slides.length > 0;
-  const showPanelVisible = showPanel && panelOpen;
-  const showPanelCollapsed = showPanel && !panelOpen;
+
+
+
 
   const composerBar = (
     <div className="surface-well rounded-[var(--radius-lg)] border border-line bg-prompt">
@@ -934,7 +801,7 @@ export default function ChatView({
   const editableAction = phase === "editing" && chat.deckSlug ? (
     <>
       {deckLoadError && <p role="alert" className="mb-2 text-sm text-fg">Deck details could not be loaded. <button className="underline" onClick={() => setDeckReload(n => n + 1)}>Retry loading deck</button></p>}
-      <OpenInEditor key={chat.deckSlug} slug={chat.deckSlug} mode={deckData?.mode} accountKey={accountKey} onOpenProject={onOpenProject} disabled={busy || unverified || deckData?.slug !== chat.deckSlug} disabledReason={unverified ? "Confirm your email before opening the editor." : busy ? "Wait for the current deck changes to finish." : "Waiting for deck details."} />
+      <OpenInEditor slug={chat.deckSlug} handoff={handoff} disabled={busy || unverified || deckData?.slug !== chat.deckSlug} disabledReason={unverified ? "Confirm your email before opening the editor." : busy ? "Wait for the current deck changes to finish." : "Waiting for deck details."} />
     </>
   ) : null;
 
@@ -1057,13 +924,6 @@ export default function ChatView({
             ) : (
               <Bubble key={i} role="assistant">
                 <div className="text-[15px] leading-relaxed text-fg">{t.text}</div>
-                {t.thumbs?.length > 0 && (
-                  <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                    {t.thumbs.map((src, j) => (
-                      <img key={src} src={src} alt={`Slide ${j + 1}`} className="h-14 w-auto shrink-0 rounded border border-line" />
-                    ))}
-                  </div>
-                )}
                 {t.problems?.length > 0 && (
                   <div className="mt-2 text-[12px] leading-relaxed text-amber">{t.problems.slice(0, 3).join(" · ")}</div>
                 )}
@@ -1196,15 +1056,8 @@ export default function ChatView({
               </div>
               {phase === "editing" && (
                 <div className="mt-1 text-[11.5px] leading-relaxed text-fg-faint">
-                  This thread keeps working — type below to edit the deck, and its
-                  slides update here after every turn.
-                </div>
-              )}
-              {chat.deckThumbs?.length > 0 && (
-                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
-                  {chat.deckThumbs.map((src, i) => (
-                    <img key={src} src={src} alt={`Slide ${i + 1}`} className="h-14 w-auto shrink-0 rounded border border-line" />
-                  ))}
+                  To change something, say so below. The Assistant opens the deck in
+                  the editor and shows you the change first.
                 </div>
               )}
               <div className="mt-4">
@@ -1230,66 +1083,13 @@ export default function ChatView({
                 ? "The report is ready — this thread is its record. Open it to read the document."
                 : "A report is researched and written from your topic — depth defaults to brief."
               : phase === "briefing" ? "Set what matters in the form above — everything else has a default."
-                : phase === "editing" ? "Select slides on the right, then type — the AI knows exactly which you mean."
+                : phase === "editing" ? "Name slides by number, or say “every slide”. Nothing changes until you approve it."
                   : `The app does the bulk; you do the final touches. ${RUNS_AT[runsAt].line}`}
           </div>
         </div>
       </footer>
           </div>
-
-          {showPanelVisible && (
-            <div className="w-[40%] max-w-[30rem] shrink-0">
-              <SlideSelectPanel
-                slides={deckData.slides}
-                thumbs={deckData.thumbs}
-                types={types}
-                selected={selected}
-                onToggle={(i) => setSelected((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; })}
-                onClear={() => setSelected(new Set())}
-                openSlide={(i) => setOpenIndex(i)}
-                openIndex={openIndex}
-                busy={busy}
-                onPunch={punchSelected}
-                punching={punching}
-                onSwap={() => setSwapOpen(true)}
-                swapping={swapping}
-              />
-            </div>
-          )}
-          {showPanelCollapsed && (
-            <div className="flex w-10 shrink-0 flex-col items-center border-l border-line bg-base py-3">
-              <button
-                onClick={() => setPanelOpen(true)}
-                title="Expand slides"
-                aria-label="Expand slides"
-                className="grid h-8 w-8 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg"
-              >
-                <PanelRightOpen className="h-4 w-4" />
-              </button>
-              <div className="mt-2 text-[10px] font-medium uppercase tracking-wider text-fg-faint" style={{ writingMode: "vertical-rl" }}>
-                {deckData.slides.length}
-              </div>
-            </div>
-          )}
         </div>
-      )}
-
-      {showPanel && openIndex != null && deckData.slides[openIndex] && (
-        <Lightbox
-          slides={deckData.plates}
-          thumbs={deckData.thumbs}
-          index={openIndex}
-          onIndex={(i) => { setOpenIndex(i); deckContext.focusSlide(chat.deckSlug, i); }}
-          onClose={() => setOpenIndex(null)}
-        />
-      )}
-
-      {showPanel && swapOpen && (
-        <TypePickModal
-          types={types}
-          onPick={(t) => { setSwapOpen(false); swapSelected(t); }}
-          onClose={() => setSwapOpen(false)}
-        />
       )}
     </div>
   );

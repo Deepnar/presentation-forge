@@ -13,15 +13,14 @@ export function normalizeChat(raw) {
   c.plan = c.plan ?? null;
   c.deckSlug = c.deckSlug ?? null;
   c.turns = Array.isArray(c.turns) ? c.turns : [];
-  c.selectedSlides = Array.isArray(c.selectedSlides) ? c.selectedSlides : [];
   c.produced = Boolean(c.produced);
   if (typeof c.error === "string" && c.error.trim()) c.error = c.error;
   else delete c.error;
   if (typeof c.model === "string" && c.model.trim()) c.model = c.model;
   else delete c.model;
   if (typeof c.editorProjectId !== "string" || !c.editorProjectId) delete c.editorProjectId;
-  if (Array.isArray(c.deckThumbs)) c.deckThumbs = c.deckThumbs;
-  else if (c.deckThumbs != null) delete c.deckThumbs;
+  // Kept by older chats for pictures and choices the editor has now.
+  delete c.deckThumbs; delete c.selectedSlides;
 
   const b = c.briefing && typeof c.briefing === "object" ? { ...c.briefing } : {};
   b.title = typeof b.title === "string" ? b.title : "";

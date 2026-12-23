@@ -1,6 +1,7 @@
 import AssistantPanel from "./AssistantPanel.jsx";
 import { ConfirmModal } from "./ui.jsx";
-import { assistantFailure, assistantScope } from "../lib/v2assistant.js";
+import { takeHandover } from "../lib/assistantHandover.js";
+import { assistantFailure, assistantScope, messageScope } from "../lib/v2assistant.js";
 import { projectSessionKey } from "../lib/v2project.js";
 import ProjectExportButton from "./ProjectExportButton.jsx";
 import SavedSources from "./SavedSources.jsx";
@@ -1692,8 +1693,13 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const value = viewerRef.current?.api.snapshot();
     return { slideId: value?.slideId, selectedIds: [...(value?.selectedIds ?? [])] };
   }
-  function assistantPreview(mode) {
-    try { const value = assistantIntent(); return assistantScope(docRef.current?.snapshot().scenes ?? [], value.slideId, value.selectedIds, mode); }
+  function assistantPreview(mode, text = "") {
+    try {
+      const value = assistantIntent(), scenes = docRef.current?.snapshot().scenes ?? [];
+      const about = messageScope(text, mode, value.slideId, scenes.map(s => s.id));
+      return { ...assistantScope(scenes, value.slideId, value.selectedIds, about.scopeMode, about.slideIds), ...about,
+        positions: about.slideIds.map(id => scenes.findIndex(s => s.id === id) + 1).sort((a, b) => a - b) };
+    }
     catch (error) { return { error: error.code ?? "invalid-scope" }; }
   }
   async function settleAssistant(options) {
@@ -1712,7 +1718,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     if (options.proposalRevision !== undefined && options.proposalRevision !== projectRef.current.revision) throw assistantFailure("stale-project");
     const value = { revision: projectRef.current.revision };
     if (options.slideId) return { ...value, slideId: options.slideId, scopeMode: options.scopeMode,
-      scope: assistantScope(doc.snapshot().scenes, options.slideId, options.selectedIds, options.scopeMode) };
+      scope: assistantScope(doc.snapshot().scenes, options.slideId, options.selectedIds, options.scopeMode, options.slideIds) };
     return value;
   }
   const assistantSyncPendingRef=useRef(0);
@@ -1953,6 +1959,13 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     document.addEventListener('focusin', focus); document.addEventListener('keydown', key, true);
     return () => { document.removeEventListener('focusin', focus); document.removeEventListener('keydown', key, true); if (previous?.isConnected) previous.focus(); };
   }, [narrow, rightOpen]);
+  const [handover, setHandover] = useState(null);
+  const handoverFor = embedded ? project?.id : null;
+  useEffect(() => {
+    const request = handoverFor ? takeHandover(handoverFor) : null;
+    if (request) { setHandover(request); chooseRightTab("assistant"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoverFor]);
   function chooseRightTab(tab) { setRightTab(tab); setRightOpen(true); if (narrow) setLeftCollapsed(true); }
   function rightTabKey(event) {
     const tab = event.key === 'Home' ? 'inspector' : event.key === 'End' ? 'assistant' : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? rightTab === 'assistant' ? 'inspector' : 'assistant' : null;
@@ -2894,7 +2907,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         </div>
         <div id="right-panel-assistant" role="tabpanel" aria-labelledby="right-tab-assistant" hidden={rightTab !== "assistant"} style={{ display: rightTab === "assistant" ? "flex" : "none" }} className="min-h-0 flex-1 flex-col overflow-hidden p-3">
           {embedded && project && !project.recoverable ? (
-            <AssistantPanel projectId={project.id} active={rightOpen && rightTab === "assistant"} writable={editOn} blockReason={gridPending ? "pending-data" : titleDraft !== null || titleRequestRef.current ? "pending-title" : null}
+            <AssistantPanel projectId={project.id} active={rightOpen && rightTab === "assistant"} handover={handover} writable={editOn} blockReason={gridPending ? "pending-data" : titleDraft !== null || titleRequestRef.current ? "pending-title" : null}
               intent={assistantIntent} preview={assistantPreview} bridge={assistantBridge} register={registerAssistant}
               onInspector={() => chooseRightTab("inspector")} onHistory={() => openHistory(projectRef.current)} />
           ) : (
@@ -3065,8 +3078,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
               <button type="button" aria-label="Close projects" onClick={() => setProjectsOpen(false)} className={`${shellBtn} ml-auto`}>✕</button>
             </div>
             <div className="flex flex-wrap gap-2 border-b border-line px-3 py-2">
-              <button type="button" data-project-save-current disabled={!editOn || copyBusy} title={editOn ? "Save the current deck as a new project" : "Enter edit mode first"} onClick={saveAsNewProject} className={`${shellBtn} disabled:opacity-40`}>Save current deck as project</button>
-              {(copyBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-[12px] text-fg-muted">{copyBusy ? 'Copying…' : copyNotice}</span>}
+              <button type="button" data-project-save-current disabled={!editOn || copyBusy || restoreBusy} title={editOn ? "Save the current deck as a new project" : "Enter edit mode first"} onClick={saveAsNewProject} className={`${shellBtn} disabled:opacity-40`}>Save current deck as project</button>
+              {(copyBusy || restoreBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-[12px] text-fg-muted">{copyBusy ? 'Copying…' : restoreBusy ? 'Wait for version restoration to finish before copying.' : copyNotice}</span>}
               {project && !project.recoverable && (
                 <ProjectExportButton data-project-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-[12px] text-accent transition hover:bg-hover">Export {project.title} (.pptx)</ProjectExportButton>
               )}

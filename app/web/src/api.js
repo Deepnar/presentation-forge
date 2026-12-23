@@ -105,8 +105,6 @@ export const api = {
   saveIdentity: (identity) =>
     call("/api/identity", { method: "PUT", body: JSON.stringify({ identity }) }),
   types: () => call("/api/types"),
-  convertSlide: (slug, index, payload, handlers) =>
-    stream(`/api/decks/${slug}/slides/${index}/convert`, payload, handlers),
   stageBriefingUpload: (file) => {
     const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
     return fetch("/api/briefing/upload", {
@@ -129,10 +127,6 @@ export const api = {
   stopGenerate: (slug) =>
     call(`/api/decks/${slug}/generate/stop`, { method: "POST", body: JSON.stringify({}) }),
   models: () => call("/api/models"),
-  chatThread: (slug) => call(`/api/decks/${slug}/chat`),
-  clearChat: (slug) => call(`/api/decks/${slug}/chat`, { method: "DELETE" }),
-  chatDeck: (slug, payload, handlers) =>
-    stream(`/api/decks/${slug}/chat`, payload, handlers),
   policy: () => call("/api/policy"),
   docs: () =>
     fetch("/api/docs").then((r) =>
