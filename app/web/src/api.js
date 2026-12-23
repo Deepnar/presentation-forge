@@ -98,10 +98,6 @@ export const api = {
     headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name ?? "My theme.pptx"), ...authHeader() },
   }).then((r) => r.theme),
   fonts: () => call("/api/fonts"),
-  landing: () =>
-    fetch("/api/landing/manifest.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null),
   decks: ({ signal } = {}) => call("/api/decks", { signal, cache: "no-store" }),
   deck: (slug) => call(`/api/decks/${slug}`),
   saveDeck: (slug, deck, meta) =>
@@ -144,9 +140,6 @@ export const api = {
     call(`/api/decks/${slug}/generate/stop`, { method: "POST", body: JSON.stringify({}) }),
   models: () => call("/api/models"),
   policy: () => call("/api/policy"),
-  docs: () =>
-    fetch("/api/docs").then((r) =>
-      r.ok ? r.text() : Promise.reject(new Error("docs unavailable"))),
   report: (slug) => call(`/api/decks/${slug}/report`),
   research: (slug) => call(`/api/decks/${slug}/research`),
   saveResearch: (slug, { notes, sources }) =>
@@ -165,8 +158,6 @@ export const api = {
   planDeckFromReport: (slug, payload, handlers) =>
     stream(`/api/decks/${slug}/report/deck`, payload, handlers),
   cloud: () => call("/api/cloud"),
-  cloudSaveKey: (key) => call("/api/cloud/key", { method: "PUT", body: JSON.stringify({ key }) }),
-  cloudClearKey: () => call("/api/cloud/key", { method: "DELETE" }),
   cloudBudget: (dailyTokens) => call("/api/cloud/budget", { method: "PUT", body: JSON.stringify({ dailyTokens }) }),
   cloudRoute: (route) => call("/api/cloud/routing", { method: "PUT", body: JSON.stringify({ route }) }),
   autoStatus: () => call("/api/auto/status"),
@@ -248,7 +239,6 @@ export const api = {
   adminDeleteUser: (email) => call(`/api/admin/users/${encodeURIComponent(email)}`, { method: "DELETE" }),
   adminDecks: () => call("/api/admin/decks"),
   adminHosted: () => call("/api/admin/hosted"),
-  adminDonor: () => call("/api/admin/donor"),
   adminDonorUpload: (file) =>
     fetch("/api/admin/donor", {
       method: "POST",

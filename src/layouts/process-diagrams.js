@@ -1,10 +1,7 @@
 
 import { hex, textStyle, applyTransform } from "../theme.js";
 import { fitScale, fitScaleAll, fitOneLine, lineCount, measure, floorOf } from "../fit.js";
-import { CANVAS, reservedTopRight } from "../chrome.js";
-import { chartSeries, ensureContrast } from "../chartpalette.js";
-import { frameBox, drawOpening, drawHeading, bulletOptions, listColumns, hasDropcap, sectionField, sectionStyle, titlePlacement } from "../composition.js";
-import { atDesign, atFloor, card, content, designed, eyebrow, fitAllAt, fitAt, fitLineAt, heading, lineAtFloor, linesBox, onInk, paint, widest } from "./helpers.js";
+import { atFloor, card, designed, eyebrow, fitAllAt, fitAt, fitLineAt, heading, lineAtFloor, linesBox, widest } from "./helpers.js";
 
 export const layouts = {
 "before-after"(slide, ctx) {

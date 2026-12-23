@@ -1,11 +1,11 @@
 import { analyzeQuality } from "./ai/quality.js";
 import { groundDeck } from "./ai/grounding.js";
 import { placeholderSlides } from "./placeholders.js";
-import { themeMatrix } from "./themematrix.js";
+import { auditDeckFit } from "./v2-fit.js";
 
 const WEIGHTS = {
   intact: 0.30,      // nothing is a placeholder, nothing structural is missing
-  fits: 0.25,        // the text seats in every theme it could be switched to
+  fits: 0.25,        // the text seats in the editor, in the covering themes
   grounded: 0.20,    // figures on slides trace to the research
   varied: 0.15,      // the deck is not eight of the same slide
   whole: 0.10,       // no field was cut mid-sentence by the grammar
@@ -16,8 +16,13 @@ const LABEL_FIELDS = new Set([
   "cta", "eyebrow", "caption", "tag", "unit", "quote", "author", "role", "term",
 ]);
 
+// Lines the app writes itself: where a source was used, and its own flags.
+const APP_TYPES = new Set(["references", "bibliography"]);
+const APP_LINE = /^\[grounding\].*$/gm;
+
 function proseFields(slide) {
   const out = [];
+  if (APP_TYPES.has(slide?.type)) return out;
   const walk = (node, key) => {
     if (typeof node === "string") {
       if (!LABEL_FIELDS.has(key)) out.push(node);
@@ -39,13 +44,13 @@ function proseFields(slide) {
 }
 
 function looksTruncated(text) {
-  const t = String(text ?? "").trim();
+  const t = String(text ?? "").replace(APP_LINE, "").trim();
   if (t.length < 60) return false;                       // labels are short
   if (/[.!?…:;)"'’”]$/.test(t)) return false;  // ended deliberately
   return /\s/.test(t);
 }
 
-export async function scoreDeck(deck, { research = "", deckDir = null } = {}) {
+export async function scoreDeck(deck, { research = "" } = {}) {
   const slides = deck?.slides ?? [];
   const components = {};
   const findings = [];
@@ -62,12 +67,17 @@ export async function scoreDeck(deck, { research = "", deckDir = null } = {}) {
 
   let fitFailures = 0;
   try {
-    const sweep = await themeMatrix({ deck, deckDir });
-    fitFailures = sweep.total;
-    components.fits = Math.max(0, 1 - fitFailures / Math.max(1, slides.length));
-    if (fitFailures) findings.push(`${fitFailures} text element(s) below the readable floor across the 34 themes`);
+    const audit = await auditDeckFit(deck);
+    const crowded = audit.slides.filter((s) => s.findings.some((f) => f.kind !== "chart-fallback-table"));
+    // An unwritten slide is a matter for `intact`, not for fit.
+    const unwritten = new Set(placeholderSlides(deck).map((p) => p.index));
+    const refused = audit.skipped.filter((s) => !unwritten.has(s.index) && !crowded.some((c) => c.index === s.index));
+    fitFailures = crowded.length + refused.length;
+    components.fits = 1 - fitFailures / Math.max(1, slides.length);
+    if (crowded.length) findings.push(`text does not fit on slide${crowded.length > 1 ? "s" : ""} ${crowded.map((s) => s.index + 1).join(", ")} in at least one theme`);
+    for (const s of refused) findings.push(`the editor cannot take slide ${s.index + 1}: ${s.reason}`);
   } catch {
-    components.fits = null; // cannot render here; do not invent a number
+    components.fits = null; // the editor cannot take the deck; do not invent a number
   }
 
   if (research.trim()) {

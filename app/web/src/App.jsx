@@ -138,7 +138,6 @@ function AppContent() {
   const isAdminUser = Boolean(user && user.role === "admin");
 
   const isTourView = view === "home" || ["privacy","terms","contact","docs","tour-themes","usage"].includes(view);
-  const isChatView = view === "chat";
   useEffect(() => {
     if (view !== "home") return;
     const header = document.querySelector("header");
@@ -373,7 +372,6 @@ function AppContent() {
     navigate(defaultProjectPage(entry), { slug });
   };
   const openReport = (slug) => navigate("report", { slug });
-  const openResearch = (slug) => navigate("research", { slug });
 
   function handleDeleteChat(id) {
     if (!user) return;

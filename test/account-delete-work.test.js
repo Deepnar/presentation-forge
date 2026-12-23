@@ -17,6 +17,7 @@ process.env.FORGE_HOSTED = "0";
 const auth = await import("../src/auth.js");
 const { importGeneratedProject } = await import("../src/projects/import-generated.js");
 const store = await import("../src/projects/store.js");
+const { listPresets, savePreset } = await import("../src/presets.js");
 const { closeDb } = await import("../src/db.js");
 after(async () => { closeDb(); await rm(scratch, { recursive: true, force: true }); });
 
@@ -43,12 +44,16 @@ test("an account's projects and decks go with it; nobody else's do", async () =>
   const local = await store.createProject({ owner: null, title: "Local", scenes: theirs.project.scenes });
   assert.equal((await store.listProjects({ owner: gone })).projects.length, 1);
 
+  for (const email of [gone, stays]) await savePreset(email, { name: "Our format", team: { members: [{ name: "A teammate" }] } });
+
   await auth.deleteUserAccount(gone);
 
   assert.deepEqual((await store.listProjects({ owner: gone })).projects, [], "the account's projects are gone");
   assert.equal((await store.getProject({ admin: true, id: mine.project.id })).doc, null, "the row itself is gone, not only hidden");
   await assert.rejects(() => access(goneDeck), "its deck folder is gone");
 
+  assert.deepEqual(await listPresets(gone), [], "its saved formats, teammates' names included, are gone");
+  assert.equal((await listPresets(stays)).length, 1);
   assert.equal((await store.listProjects({ owner: stays })).projects.length, 1, "another account's project stays");
   await access(staysDeck);
   assert.ok((await store.getProject({ owner: null, id: local.doc.id })).doc, "an ownerless local project stays");

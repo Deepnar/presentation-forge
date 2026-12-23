@@ -21,8 +21,10 @@ test("presets CRUD: save, list, update, delete per user", async () => {
     density: "dense",
     branding: "minimal",
     slidesPerMember: 2,
+    subtopicCount: 5,
   });
   assert.ok(p.id);
+  assert.equal(p.subtopicCount, 5);
   assert.equal(p.name, "IE preset");
   assert.equal(p.maxSlides, 16);
 

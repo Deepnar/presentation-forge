@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useId } from "react";
+import { useEffect, useRef, useId } from "react";
 
 export function Button({ variant = "ghost", size = "md", className = "", ...props }) {
   const base =
@@ -82,46 +82,8 @@ export function Spinner({ className = "" }) {
   );
 }
 
-export function SlideSkeleton() {
-  return <div className="skeleton aspect-video rounded-lg" />;
-}
-
-export function Kbd({ children }) {
-  return (
-    <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
-      {children}
-    </kbd>
-  );
-}
-
 export const inputCls =
   "w-full rounded-xl border border-line-strong bg-field px-3.5 py-2.5 text-[15px] text-fg outline-none transition placeholder:text-fg-faint/60 hover:border-fg-faint focus:border-ember focus:ring-2 focus:ring-[var(--color-ember-glow)]";
-
-export function Tooltip({ label, children, side = "top", className = "" }) {
-  const [show, setShow] = useState(false);
-  const sideCls = side === "bottom"
-    ? "top-full left-1/2 mt-1.5 -translate-x-1/2"
-    : "bottom-full left-1/2 mb-1.5 -translate-x-1/2";
-  return (
-    <span
-      className={`relative inline-flex ${className}`}
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
-      onFocus={() => setShow(true)}
-      onBlur={() => setShow(false)}
-    >
-      {children}
-      {show && (
-        <span
-          role="tooltip"
-          className={`pointer-events-none absolute z-50 whitespace-nowrap rounded-md border border-line-strong bg-panel px-2 py-1 text-[12px] text-fg-muted shadow-[var(--shadow-float)] ${sideCls}`}
-        >
-          {label}
-        </span>
-      )}
-    </span>
-  );
-}
 
 export function ConfirmModal({ title, body, children = null, confirmLabel = "Confirm", danger, onCancel, onConfirm, busy = false, error }) {
   const dialog = useRef(null), failure = useRef(null), titleId = useId(), bodyId = useId();

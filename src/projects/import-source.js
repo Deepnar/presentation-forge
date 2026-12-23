@@ -1,3 +1,4 @@
+import { deckFinished } from "./finished.js";
 import { constants } from "node:fs";
 import { open, lstat, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -49,10 +50,6 @@ export async function importBrand(identity, readFile) {
   const banner = await asset(brand.banner);
   const selectedCrest = await asset(brand.crest ?? brand.crestLight ?? brand.crestDark);
   return { banner, selectedCrest, primaryCrestRatio: brand.crest ? selectedCrest?.ratio ?? null : null, assets };
-}
-
-export function importChrome(profile, source, identity, brand = {}) {
-  return chromeFromRecipe(chromeRecipe(profile, source, identity, brand));
 }
 
 // Everything an imported deck's chrome depends on that is not the theme —
@@ -187,7 +184,7 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   // A deck that stopped partway opens only when that is what was asked for;
   // the slides written later arrive through the next import.
   const asWritten = partial === true && deck?.slides?.length > 0;
-  if (!asWritten && (meta.status !== "ready" || bytes.runText !== null || (plan !== null && (!Array.isArray(plan.slides) || !plan.slides.length || (deck?.slides?.length ?? 0) < (Number.isInteger(meta.finalSlides) ? meta.finalSlides : plan.slides.length))))) {
+  if (!asWritten && !deckFinished({ meta, deck, plan })) {
     throw importError("source-incomplete", "source generation is not complete and finalized");
   }
   const effectiveIdentity = async () => deepMerge(await loadIdentity(null, { owner }), meta);

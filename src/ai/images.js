@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
+import { mkdir, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { deckSchema } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { readCredits, writeCredits } from "../credits.js";
-import { themeMatrix } from "../themematrix.js";
-import { parseFloorProblems } from "./trim.js";
-import { COVERING_THEMES } from "../coverage.js";
+import { auditDeckFit } from "../v2-fit.js";
 
 const UA = process.env.FORGE_IMAGE_UA
   ?? "PresentationForge/1.0 (presentation deck generator; +https://codeberg.org/presentation-forge)";
@@ -387,9 +385,13 @@ function withoutNote(notes) {
   return left || undefined;
 }
 
-async function floorProblems(deck, deckDir) {
-  const { runs } = await themeMatrix({ deck: structuredClone(deck), deckDir, themes: COVERING_THEMES });
-  return parseFloorProblems(runs.flatMap((r) => r.problems.map((p) => p.raw)));
+// Per slide, how much of its text the editor's layouts cannot seat, or move
+// to the notes to make room, over the covering themes. A slide the editor
+// cannot take at all is the most crowded of any.
+async function crowding(deck, audit) {
+  const { slides, skipped = [] } = await audit(deck);
+  const refused = new Set(skipped.map((s) => s.index));
+  return slides.map((s) => refused.has(s.index) ? Infinity : s.findings.length + s.folded.length);
 }
 
 async function slideErrors(deck, index) {
@@ -399,7 +401,7 @@ async function slideErrors(deck, index) {
   return (errors ?? []).filter((e) => at.test(String(e)));
 }
 
-export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, fitGate = true, describeSeat = null } = {}) {
+export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, audit = auditDeckFit, describeSeat = null } = {}) {
   const wanted = [];
   for (const [index, slide] of deck.slides.entries()) {
     const description = imageNote(slide);
@@ -454,9 +456,9 @@ export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBud
     });
   }
 
-  if (fitGate && supplied.length) {
-    const after = await floorProblems(out, deckDir);
-    const worse = supplied.filter(({ index }) => (after.get(index)?.size ?? 0) > 0);
+  if (supplied.length) {
+    const [before, after] = [await crowding(deck, audit), await crowding(out, audit)];
+    const worse = supplied.filter(({ index }) => after[index] > before[index]);
     if (worse.length) {
       const revert = new Map(worse.map((w) => [w.index, w.was]));
       out = { ...out, slides: out.slides.map((sl, i) => revert.get(i) ?? sl) };

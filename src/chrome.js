@@ -8,7 +8,6 @@ import { SCENE_W, SCENE_H } from "../packages/model/scene-constants.ts";
 import {
   effectiveBranding,
   planTitleBanner,
-  planContentMark,
   reservationForTopRight,
   planContentChrome,
 } from "../packages/core/chrome.ts";

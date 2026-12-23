@@ -25,8 +25,6 @@ const slide = (over = {}) => ({
 
 const deckOf = (slides) => ({ title: "T", sections: ["A"], slides });
 
-/** themeMatrix needs a render; without one that component reports null rather
- *  than inventing a number, which is what these unit-level cases exercise. */
 const score = (deck, opts) => scoreDeck(deck, opts);
 
 test("a clean deck scores well and reports nothing", async () => {
@@ -81,4 +79,22 @@ test("without research the grounding component is skipped, not failed", async ()
   const r = await score(deckOf([slide(), slide()]), { research: "" });
   assert.equal(r.components.grounded, null);
   assert.ok(r.score != null && r.score > 0, "the remaining components still yield a score");
+});
+
+test("lines the app writes itself are not taken for cut sentences", async () => {
+  const source = "Earlier social information has a stronger influence on judgments (pmc.ncbi.nlm.nih.gov) — used on slides 3, 8";
+  const flag = "[grounding] unverified — not found in research/notes.md: 18.2 and some more figures after it";
+  const r = await score(deckOf([slide({ notes: flag }), { type: "references", section: 0, headline: "References", items: [source, source] }]));
+  assert.equal(r.components.whole, 1);
+});
+
+test("fit is the editor's: a deck it seats scores full marks, one it refuses names the slide", async () => {
+  const fine = await score(deckOf([slide(), slide()]));
+  assert.equal(fine.components.fits, 1);
+  const over = await score(deckOf([slide(), slide({ headline: "word ".repeat(120).trim() })]));
+  assert.equal(over.components.fits, 0.5);
+  assert.ok(over.findings.some((f) => /does not fit on slide 2 /.test(f)), over.findings.join("; "));
+  const refused = await score(deckOf([slide(), slide({ bullets: Array.from({ length: 9 }, (_, i) => `Point number ${i + 1}`) })]));
+  assert.equal(refused.components.fits, 0.5, "a slide the editor cannot take is not a slide that fits");
+  assert.ok(refused.findings.some((f) => /cannot take slide 2/.test(f)), refused.findings.join("; "));
 });

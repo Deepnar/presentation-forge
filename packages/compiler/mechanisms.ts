@@ -14,7 +14,7 @@ import type { SlideScene, SceneElement } from "../model/scene.generated.ts";
 import type { SlideCompositionPlan } from "./composition.ts";
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 import { CONTENT_FOOTER_RESERVE } from "../core/chrome.ts";
-import { fittedTextEl, centerSparseBox, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
+import { fittedTextEl, ownsMarker, centerSparseBox, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
 import { measure, wordFragments } from "../core/fit.ts";
 import { maxColumns, splitWidths } from "../core/table.ts";
 import { chartSeries } from "../core/chartpalette.ts";
@@ -145,7 +145,7 @@ function blockParas(block: ContentBlock, design: DesignSystem): { paras: Para[];
         paras: (block.items ?? []).map((item) => ({
           runs: [{ text: item, role: "body", size: bodySize, color: inkColor }],
           align: "left" as const,
-          bullet: true,
+          bullet: !ownsMarker(item),
         })),
         policy: "wrap",
       };
@@ -1549,6 +1549,7 @@ function radialHierarchy(ctx: MechanismCtx, top: number, bottom: number, takeZ: 
   const [hub, ...parts] = slide.blocks;
   const n = parts.length;
   if (n < 2 || n > 6) return null;
+  if (!slide.connections?.length && box.w >= 9) return sidesHierarchy(ctx, top, bottom, takeZ);
   const areaH = bottom - top;
   const cardW = Math.min(3.0, box.w / 4.2), cardH = Math.min(1.25, areaH / 3.2);
   const hubW = Math.min(3.2, box.w * 0.26), hubH = Math.min(1.5, areaH * 0.32);
@@ -1604,6 +1605,46 @@ function radialHierarchy(ctx: MechanismCtx, top: number, bottom: number, takeZ: 
     if (text.kind === "text") text.valign = "middle";
   });
   for (const label of authored?.labels ?? []) els.push(...label());
+  return els;
+}
+
+// The same hub with its parts in a column on each side, read down the left and
+// then down the right. A ring stacks three boxes in the height of the slide, which leaves
+// each too short for readable type; two columns give a card most of the
+// room beside the hub.
+function sidesHierarchy(ctx: MechanismCtx, top: number, bottom: number, takeZ: () => number): SceneElement[] {
+  const { slide, design, box } = ctx;
+  const [hub, ...parts] = slide.blocks;
+  const left = Math.ceil(parts.length / 2);
+  const areaH = bottom - top, gap = 0.3, gutter = 0.5;
+  const hubW = Math.min(3.8, box.w * 0.32), hubH = Math.min(2.6, areaH * 0.75);
+  const cardW = (box.w - hubW) / 2 - gutter;
+  const cardH = Math.min(1.9, (areaH - gap * (left - 1)) / left);
+  const cx = box.x + box.w / 2, cy = top + areaH / 2;
+  const column = (count: number, x: number) => Array.from({ length: count }, (_, i) =>
+    ({ x, y: cy + (i - (count - 1) / 2) * (cardH + gap) - cardH / 2, w: cardW, h: cardH }));
+  const cards = [...column(left, box.x), ...column(parts.length - left, box.x + box.w - cardW)];
+
+  const els: SceneElement[] = parts.map((block, i) => ({
+    id: `${slide.id}:${block.id}:link`, kind: "line",
+    x: cx, y: cy, w: 0.01, h: 0.01, z: takeZ(),
+    provenance: "compiler", semanticRef: block.id,
+    line: { x2: i < left ? cards[i].x + cardW : cards[i].x, y2: cards[i].y + cardH / 2, stroke: design.palette.accent.hex, strokeWidth: 1.5 },
+  }));
+  els.push(cardEl(`${slide.id}:${hub.id}:frame`, hub.id,
+    { x: cx - hubW / 2, y: cy - hubH / 2, w: hubW, h: hubH }, "ellipse", design, takeZ()));
+  const inset = { w: hubW * 0.74, h: hubH * 0.67 };
+  const hubText = placePrimary(ctx, els, hub, { x: cx - inset.w / 2, y: cy - inset.h / 2, w: inset.w, h: inset.h }, takeZ);
+  if (hubText.kind === "text") {
+    hubText.valign = "middle";
+    for (const p of hubText.paragraphs ?? []) p.align = "center";
+  }
+  parts.forEach((block, i) => {
+    const c = cards[i];
+    els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id, c, "roundRect", design, takeZ()));
+    const text = placePrimary(ctx, els, block, { x: c.x + 0.2, y: c.y + 0.12, w: c.w - 0.4, h: c.h - 0.24 }, takeZ);
+    if (text.kind === "text") text.valign = "middle";
+  });
   return els;
 }
 

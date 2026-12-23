@@ -29,10 +29,6 @@ export function getAppearance() {
   return mode;
 }
 
-export function getTheme() {
-  return resolveTheme(mode);
-}
-
 function paintChrome(theme) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", theme === "dark" ? "#191919" : "#F7F3EC");

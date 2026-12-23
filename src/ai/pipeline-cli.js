@@ -3,7 +3,6 @@ import path from "node:path";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { ingestUpload, requireSource } from "./upload.js";
-import { runChatTurn } from "./chat.js";
 import { generateReport } from "./report.js";
 import { generateScript } from "./script.js";
 import { renderReport } from "../report.js";
@@ -37,7 +36,6 @@ const USAGE = `Usage:
   node src/ai/pipeline.js generate <slug> [--theme <name>] [--model <id>]
                         [--plan <plan.yaml>] [--no-render] [--critic] [--resume]
   node src/ai/pipeline.js finalize <slug> [--theme <name>] [--model <id>] [--images]
-  node src/ai/pipeline.js chat <slug> "<instruction>" [--model <id>] [--no-render]
   node src/ai/pipeline.js report <slug> [--generate [--depth full|brief]]
                         [--donor <path>] [--no-toc] [--no-render]
   node src/ai/pipeline.js report-new "<brief>" [--depth full|brief]
@@ -62,8 +60,6 @@ const USAGE = `Usage:
   finalize  run the post-write pass on a complete-but-unfinalised deck:
             grounding + field-length rewrite + trim + coherence + render, then
             flip meta.status to ready
-  chat      one conversational turn against an existing deck: edits deck.yaml,
-            maintains the deck's thread (chat.jsonl, decisions.md) and renders
   report    draw decks/<slug>/report.yaml on the institutional .docx donor
             (gitignored reference/) → decks/<slug>/out/report.docx
             --generate  first generate report.yaml from the deck's shared
@@ -87,7 +83,6 @@ Examples:
   node src/ai/pipeline.js new "Ray tracing in 2026" --research --theme warm-humanist
   node src/ai/pipeline.js new "Solar water pumping" --upload notes.docx --theme warm-humanist
   node src/ai/pipeline.js generate raytracing-ai --critic
-  node src/ai/pipeline.js chat raytracing-ai "Keep every slide under 12 words per line."
   node src/ai/pipeline.js report-new "Green hydrogen in 2026" --depth full
   node src/ai/pipeline.js deck-from-report green-hydrogen-production-how-electrolysis-t-2
 `;
@@ -114,7 +109,6 @@ function parseArgs(argv) {
     else if (a === "--research") opts.research = true;
     else if (a === "--images") opts.imageSupply = "auto";
     else if (a === "--papers") opts.papers = true;
-    else if (a === "--upload") opts.upload = argv[++i];
     else if (a === "--generate") opts.generate = true;
     else if (a === "--slide") opts.slide = argv[++i];
     else if (a === "--depth") opts.depth = argv[++i];
@@ -127,7 +121,6 @@ function parseArgs(argv) {
   }
   opts.brief = opts._[0];
   opts.slug = opts._[0];
-  opts.instruction = opts._[1];
   return { cmd, opts };
 }
 
@@ -203,23 +196,6 @@ export async function runCli(argv = process.argv.slice(2)) {
       }
       for (const p of r.problems ?? []) process.stdout.write(`  ! ${p}\n`);
       writeEditor(r.editor);
-    } else if (cmd === "chat") {
-      if (!opts.slug || !opts.instruction) { console.error(USAGE); process.exit(2); }
-      const r = await runChatTurn({
-        slug: opts.slug,
-        instruction: opts.instruction,
-        model: opts.model,
-        render: opts.render,
-        onProgress: progress,
-      });
-      if (!r.ok) {
-        process.stderr.write(`turn failed: ${r.errors?.join("; ") ?? "unknown"}\n`);
-        process.exit(1);
-      }
-      process.stdout.write(`applied ${r.changes.length} change(s) to decks/${opts.slug}/deck.yaml\n`);
-      for (const c of r.changes) process.stdout.write(`  ${c}\n`);
-      if (r.decisions?.length) process.stdout.write(`promoted: ${r.decisions.join("; ")}\n`);
-      if (r.summary) process.stdout.write(`summary: ${r.summary}\n`);
     } else if (cmd === "report") {
       if (!opts.slug) { console.error(USAGE); process.exit(2); }
       const deckDir = path.join(DECKS, opts.slug);

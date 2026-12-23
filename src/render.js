@@ -3,7 +3,6 @@ import { readFile, mkdir, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import PptxGenJS from "pptxgenjs";
-import YAML from "yaml";
 import sharp from "sharp";
 import { ROOT } from "./paths.js";
 import { loadTheme, hex, textStyle } from "./theme.js";

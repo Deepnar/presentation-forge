@@ -114,4 +114,12 @@ test("a swept or re-rendered ready deck stays finalised", async () => {
   assert.equal((await generationStatus(slug)).unfinalised, false);
 });
 
+test("a finished deck shorter than its outline is not a run to resume", async () => {
+  const slug = await deckDir({ plan: 4, written: 3, status: "ready", run: { total: 4, status: "writing" } });
+  assert.equal((await generationStatus(slug)).partial, true, "nothing says it reached its ending");
+  await writeFile(path.join(scratch, slug, "meta.yaml"), YAML.stringify({ slug, status: "ready", finalSlides: 3 }), "utf8");
+  const r = await generationStatus(slug);
+  assert.deepEqual([r.complete, r.partial, r.total], [true, false, 3]);
+});
+
 test.after(() => rm(scratch, { recursive: true, force: true }));

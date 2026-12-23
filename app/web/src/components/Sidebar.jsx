@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLockup } from "./Brand.jsx";
 import { dateGroup, relative } from "../lib/time.js";
 import ProfileChip from "./ProfileChip.jsx";
-import { ChevronDown, DocIcon, GearIcon, IdIcon, PaletteIcon, PanelLeftOpen, PlusIcon } from "./icons.jsx";
+import { ChevronDown, DocIcon, GearIcon, PaletteIcon, PanelLeftOpen, PlusIcon } from "./icons.jsx";
 
 const GROUPS = ["Today", "Yesterday", "This week", "This month", "Earlier"];
 

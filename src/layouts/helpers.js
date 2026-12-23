@@ -1,12 +1,9 @@
 
-import { hex, textStyle, applyTransform } from "../theme.js";
+import { hex } from "../theme.js";
 import { fitScale, fitScaleAll, fitOneLine, lineCount, measure, floorOf } from "../fit.js";
 import { CANVAS, reservedTopRight } from "../chrome.js";
-import { chartSeries, ensureContrast } from "../chartpalette.js";
-import {
-  frameBox, drawOpening, drawHeading, bulletOptions, listColumns, hasDropcap,
-  sectionField, sectionStyle, titlePlacement,
-} from "../composition.js";
+import { ensureContrast } from "../chartpalette.js";
+import { frameBox, drawOpening, drawHeading } from "../composition.js";
 
 export function onInk(theme, floor = 4.5) {
   return ensureContrast(theme.palette.accent_alt ?? theme.palette.accent, theme.palette.ink, floor);
