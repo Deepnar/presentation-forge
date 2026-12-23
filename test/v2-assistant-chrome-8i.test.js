@@ -139,6 +139,8 @@ check('composer navigation warns, default-off/read-only state cannot send and ac
 });
 check('narrow dark rail traps focus, Escape dismisses topmost confirmation and typing does not move canvas', async t => {
   const { e, page } = await setup(t); await page.viewport(375, 812);
+  // The panel closes itself as the window becomes narrow; a click before that is undone.
+  await wait(page, "document.querySelector('#editor-right-rail').getClientRects().length===0");
   await page.evaluate("localStorage.setItem('forge.theme','dark');document.documentElement.dataset.theme='dark'"); await assistant(page);
   await wait(page, "document.querySelector('#editor-right-rail').getAttribute('role')==='dialog'");
   const before = await rect(page); await fill(page, '[data-assistant-panel] textarea', 'Line one'); await page.key(13, 'Enter', { text: '\r' }); await page.insertText('Line two');

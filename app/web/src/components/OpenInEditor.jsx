@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { useEditorHandoff } from "../lib/useEditorHandoff.js";
 import { Button, Spinner } from "./ui.jsx";
 
 export function HandoffError({ state, children = null }) {
@@ -14,8 +13,7 @@ export function HandoffError({ state, children = null }) {
   );
 }
 
-export default function OpenInEditor({ slug, mode, accountKey, onOpenProject, disabled = false, disabledReason = "" }) {
-  const { state, open } = useEditorHandoff({ slug, mode, accountKey, onOpenProject });
+export default function OpenInEditor({ slug, handoff: { state, open }, disabled = false, disabledReason = "" }) {
   const opening = state.status === "opening", failed = state.status === "error" || state.status === "expired";
   return (
     <div data-editor-handoff className="min-w-0 space-y-2">
