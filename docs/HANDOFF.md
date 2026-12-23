@@ -53,8 +53,8 @@ add to it (2026-12-23).
 used, and an audit of the 18 decks on this machine fixed what the app had done
 to them (roadmap, item 12).
 
-**One talk, not a pile of slides** (roadmap, *Internals*, 8) is built on the
-branch `one-talk`: the talk is thought through once, before the outline, and
+**One talk, not a pile of slides** (roadmap, *Internals*, 8) is
+merged (pull request 10): the talk is thought through once, before the outline, and
 deck, report and script are made from it. ARCHITECTURE, *The talk: thought
 through once*, says how. Real decks made with it are in `out/openrouter`:
 `s2-decks` (first impressions, researched, score 96), `s3-decks` (the same
@@ -64,7 +64,7 @@ after that last fix**; make the first-impressions one again and read it. A repor
 model on the new plan, only in tests.
 
 The internals are then done, but for 8b (pictures lifted out of an uploaded
-document). **The front end is next, and does not start before the owner has
+document) and 8c (what the drawn deck still shows). **The front end is next, and does not start before the owner has
 been asked for their changes.**
 
 The very last addition, after the release work, is a light and a dark version
