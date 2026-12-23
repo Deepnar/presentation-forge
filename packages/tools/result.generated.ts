@@ -31,6 +31,7 @@ export type ToolResult =
         slides: {
           slideId: string;
           position: number;
+          title: string;
           elementCount: number;
           layoutState: "managed" | "customized" | "detached";
         }[];
@@ -46,6 +47,7 @@ export type ToolResult =
       warnings: string[];
       data: {
         slideId: string;
+        position: number;
         total: number;
         elements: ElementProjection[];
         nextOffset: number | null;
@@ -205,7 +207,9 @@ export type ElementProjection =
       editable: boolean;
       kind: "text";
       paragraphs: {
+        paragraphIndex: number;
         runs: {
+          runIndex: number;
           text: string;
         }[];
       }[];

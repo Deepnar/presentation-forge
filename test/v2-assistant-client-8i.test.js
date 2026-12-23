@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assistantScope, assistantSubmission, createAssistantApi, assistantFailure } from '../app/web/src/lib/v2assistant.js';
+import { assistantScope, assistantSubmission, messageScope, slidesNamed, createAssistantApi, assistantFailure } from '../app/web/src/lib/v2assistant.js';
 import { createAssistantController } from '../app/web/src/lib/assistantController.js';
+import { handOver, takeHandover } from '../app/web/src/lib/assistantHandover.js';
+import { parseTurnSubmission } from '../packages/agent/turn-state.ts';
 import { seed } from './v2-tool-fixture.js';
 const tick = () => new Promise(r => setImmediate(r));
 function deferred() { let resolve; return { promise: new Promise(r => { resolve = r; }), resolve: value => resolve(value) }; }
@@ -115,4 +117,37 @@ test('wake backoff keeps one captured target and makes at most one automatic ret
   await e.c.start(); e.c.setDraft('Shorten this.'); const send = e.c.send({}); await tick();
   assert.equal(calls, 1); const retry = [...e.timers.values()].find(t => t.ms === 1000); assert.ok(retry); retry.fn(); await send;
   assert.equal(calls, 2); assert.deepEqual(targets[0], targets[1]); assert.equal(e.c.snapshot().error, 'host-busy');
+});
+
+test('a message says which slides it is about, by number or as a whole', () => {
+  const named = text => slidesNamed(text, 12).map(i => i + 1);
+  assert.deepEqual(named('Make slide 2 punchier'), [2]);
+  assert.deepEqual(named('Merge slides 3 and 4'), [3, 4]);
+  assert.deepEqual(named('Shorten slides 2-4, 7 and slide #9'), [2, 3, 4, 7, 9]);
+  assert.deepEqual(named('slides 10 to 99999999'), [10, 11, 12], 'only slides that exist, however long the range');
+  assert.deepEqual(named('Add 3 slides with 2 charts about 1999'), []);
+  assert.deepEqual(named('Fix slide 40'), []);
+  const order = ['a', 'b', 'c', 'd'], about = text => { const m = messageScope(text, 'slide', 'a', order); return [m.scopeMode, ...m.slideIds]; };
+  assert.deepEqual(about('Shorten this'), ['slide']); assert.deepEqual(about('Shorten slide 1'), ['slide']);
+  assert.deepEqual(about('Shorten slide 3'), ['slides', 'c']);
+  assert.deepEqual(about('Make this look like slide 3'), ['slides', 'c', 'a']);
+  for (const text of ['Shorten every slide', 'Make all the slides simpler', 'The whole presentation is too formal']) assert.deepEqual(about(text), ['deck'], text);
+  assert.deepEqual(messageScope('Shorten slide 3', 'selection', 'a', order), { scopeMode: 'selection', slideIds: [] }, 'a chosen scope stands');
+});
+test('several slides go with the request, in order, inside the contract', () => {
+  const [slide] = seed(), deck = n => Array.from({ length: n }, (_, i) => ({ ...structuredClone(slide), id: 'd' + i }));
+  const body = (scenes, mode, ids) => assistantSubmission({ revision: 0, scope: assistantScope(scenes, 'd0', [], mode, ids), scopeMode: mode, slideId: 'd0' }, { generation: 'g', revision: 0 }, 'Shorten them.', 'key');
+  const two = body(deck(6), 'slides', ['d4', 'd1']);
+  assert.deepEqual(two.scope.readableSlides, ['d1', 'd4']); assert.deepEqual(two.reads.map(r => r.args.slideId), ['d1', 'd4']);
+  assert.ok(two.scope.editableTargets.every(t => ['d1', 'd4'].includes(t.slideId)));
+  const whole = body(deck(24), 'deck');
+  assert.deepEqual(whole.reads.slice(0, 3).map(r => [r.tool, r.args.offset]), [['get_project', 0], ['get_project', 20], ['get_slide', 0]]);
+  assert.equal(whole.reads.length, 26);
+  for (const input of [two, whole, body(deck(80), 'deck')]) assert.doesNotThrow(() => parseTurnSubmission(input));
+  assert.equal(body(deck(80), 'deck').scope.editableTargets.length <= 256, true);
+  assert.throws(() => body(deck(81), 'deck'), /scope-limit/); assert.throws(() => body(deck(6), 'slides', ['gone']), /invalid-scope/);
+});
+test('a request handed over is taken once, by its own project', () => {
+  handOver('p1', 'Shorten slide 2'); assert.equal(takeHandover('p2'), null);
+  assert.equal(takeHandover('p1'), 'Shorten slide 2'); assert.equal(takeHandover('p1'), null);
 });

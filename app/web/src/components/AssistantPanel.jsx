@@ -14,7 +14,7 @@ const messages = {
   'stale-conversation': 'The conversation changed. Review its saved status before trying again.',
   'stale-generation': 'The chat was cleared or replaced. Refresh saved status.',
   'read-only': 'Open the presentation in edit mode to send or approve changes.',
-  'scope-limit': 'The scope is too large. Select at most 32 objects, with at most 256 editable targets.',
+  'scope-limit': 'That is too much at once. Name the slides you mean, or select fewer objects.',
   'invalid-scope': 'The selected slide or objects changed. Review the scope and try again.',
   'invalid-message': 'Enter a message of at most 16,000 characters.',
   'host-disabled': 'The Assistant is turned off on this server. Your message is saved.',
@@ -58,7 +58,7 @@ function ProposedContent({ edit }) {
     <tbody>{rows.map((row, i) => <tr key={i}>{row.map((value, j) => <td key={j} className="border border-line px-1.5 py-1">{String(value)}</td>)}</tr>)}</tbody>
   </table></div>;
 }
-export default function AssistantPanel({ projectId, active: shown, writable, blockReason, intent, preview, bridge, register, onInspector, onHistory }) {
+export default function AssistantPanel({ projectId, active: shown, writable, blockReason, handover = null, intent, preview, bridge, register, onInspector, onHistory }) {
   const [state, setState] = useState(null), [scope, setScope] = useState('slide'), [confirmClear, setConfirmClear] = useState(false);
   const [newMessages, setNewMessages] = useState(false);
   const controller = useRef(null), timeline = useRef(null), nearBottom = useRef(true), composer = useRef(null);
@@ -88,13 +88,31 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
     if (node && nearBottom.current) { node.scrollTop = node.scrollHeight; setNewMessages(false); }
     else if (node) setNewMessages(true);
   }, [signature]);
+  // A message sent from the chat is sent on here as soon as it can be. If it
+  // cannot, it stays in the box, where the panel says why.
+  const given = useRef(null), filled = useRef(null);
+  useEffect(() => {
+    if (!handover || given.current === handover || !state || state.status !== 'ready' || state.busy) return;
+    if (state.draft !== handover) {
+      // Changed since it was filled in: the person has taken over.
+      if (filled.current === handover) { given.current = handover; return; }
+      filled.current = handover;
+      // The chat has no current slide: without a number it means the deck.
+      if (preview('slide', handover).scopeMode === 'slide') setScope('deck');
+      controller.current?.setDraft(handover); return;
+    }
+    if (!state.available || !writable || blockReason) { if (!state.available) given.current = handover; return; }
+    given.current = handover;
+    void send();
+  });
   if (!state) return null;
   const sessionMissing = !projectSessionKey();
-  const scopeInfo = preview(scope);
+  const scopeInfo = preview(scope, state.draft);
   const blocked = !writable || !state.available || state.status !== 'ready' || Boolean(state.busy) || Boolean(blockReason) || Boolean(scopeInfo.error);
   async function send(event) {
     event?.preventDefault(); if (blocked) return;
-    await controller.current?.send({ ...intent(), scopeMode: scope });
+    const about = preview(scope, state.draft);
+    await controller.current?.send({ ...intent(), scopeMode: about.scopeMode, slideIds: about.slideIds });
   }
   async function download() {
     const value = await controller.current?.export(); if (!value) return;
@@ -131,7 +149,7 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
         if (nearBottom.current) setNewMessages(false);
       }}>
         {state.offset > 0 && <button className={button} onClick={() => controller.current?.older()}>Load older messages</button>}
-        {!turns.length && <p className="text-fg-muted">Ask a question or describe a change to this slide.</p>}
+        {!turns.length && <p className="text-fg-muted">Ask a question or describe a change. Name slides by number, or say “every slide”.</p>}
         {turns.map(turn => <article key={turn.id} data-assistant-turn={turn.id} className="mb-3 border-b border-line pb-2 last:mb-0 last:border-0">
           <strong>You</strong><p className="whitespace-pre-wrap">{turn.request}</p>
           {turn.reply && <><strong className="mt-2 block">Assistant</strong><p className="whitespace-pre-wrap">{turn.reply}</p></>}
@@ -144,7 +162,7 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
               <ProposedContent edit={edit} />
             </li>)}
             {(turn.proposal.slides ?? []).map((added, index) => <li key={`slide-${index}`} data-proposed-slide={added.position}>
-              <span className="font-semibold">{added.replaces ? "Rewritten slide" : `New slide ${added.position}`}</span>
+              <span className="font-semibold">{added.replaces ? `Rewritten slide ${added.position}` : `New slide ${added.position}`}</span>
               <p>{added.title}</p>
               {(added.text ?? []).map((line, at) => <p key={at} className="mt-0.5 whitespace-pre-wrap text-fg-muted">{line}</p>)}
             </li>)}</ul>
@@ -168,10 +186,10 @@ export default function AssistantPanel({ projectId, active: shown, writable, blo
       <form className="flex flex-none flex-col gap-2" onSubmit={send}>
         <label>Scope
           <select aria-label="Assistant scope" value={scope} disabled={Boolean(state.busy)} onChange={event => setScope(event.target.value)} className="ml-2 max-w-full rounded border border-line bg-field px-1 py-1">
-            <option value="slide">Current slide</option><option value="selection">Selected objects</option>
+            <option value="slide">Current slide</option><option value="selection">Selected objects</option><option value="deck">Whole presentation</option>
           </select>
         </label>
-        <p className="text-[11.5px] text-fg-muted">{scope === 'selection' ? 'Edits target selected objects; semantic reads may include the current saved slide.' : 'Uses the current saved slide.'} Earlier chat is saved for reference and is not automatically sent.</p>
+        <p className="text-[11.5px] text-fg-muted">{scopeInfo.scopeMode === 'selection' ? 'Edits target selected objects; semantic reads may include the current saved slide.' : scopeInfo.scopeMode === 'deck' ? 'Can read and change every slide.' : scopeInfo.scopeMode === 'slides' ? `Uses slide${scopeInfo.positions.length > 1 ? 's' : ''} ${scopeInfo.positions.join(', ')}, named in your message.` : 'Uses the current saved slide.'} Earlier chat is saved for reference and is not automatically sent.</p>
         {(blockReason || scopeInfo.error) && <p role="status" className="text-amber">{messages[blockReason ?? scopeInfo.error] ?? 'Review the saved scope before sending.'} {blockReason === 'pending-data' && <button type="button" className={button} onClick={onInspector}>Open Inspector</button>}</p>}
         {!scopeInfo.error && scopeInfo.mode === 'inspect' && <p className="text-fg-muted">No editable content in this scope — questions only.</p>}
         <label htmlFor={`assistant-message-${projectId}`}>Message</label>

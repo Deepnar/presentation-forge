@@ -148,7 +148,7 @@ export function createResearchRunner(backend: RuntimeBackend, provider: ModelPro
           mode: 'inspect', readableSlides: request.scope.readableSlides, editableTargets: [], selection: request.scope.selection,
           limits: { maxCalls: request.reads.length + request.limits.maxToolCalls } });
         const sources = new Map<string, Extract<ToolResult, { ok: true; tool: 'web_search' }>['data']['sources'][number]>(), warnings = new Set<string>();
-        const session: ToolSession = { mode: 'inspect', revision: base.revision,
+        const session: ToolSession = { mode: 'inspect', readableSlides: base.readableSlides, revision: base.revision,
           catalog: () => [...base.catalog(), ...semanticToolCatalog().filter(t => t.name === 'web_search')], execute: base.execute };
         const context = await composeInstructions({ session, request: request.request, reads: request.reads, maxChars: request.contextChars });
         if (!context.ok) stop(context.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');

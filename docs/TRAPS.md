@@ -2375,3 +2375,12 @@ A typed address that was public when it was saved can point inside the server's
 network the next minute. Look the name up again at each use, and refuse
 redirects, or the check only covers the first call (`cleanAddress`,
 `src/connection.js`).
+
+## A model does not count: give it the number
+
+A tool asked for `paragraphIndex` and `runIndex`, and the slide data showed
+plain nested lists. A small model counted, mixed the two up and had a whole
+batch of correct sentences refused. The same model took the id `legacy-s12` for
+slide 12 when it was slide 13. Every number a tool wants back must stand next
+to the thing it numbers. When an answer is refused, say what was wrong: asked
+again without a reason, a model repeats itself.
