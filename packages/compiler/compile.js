@@ -10,7 +10,7 @@
 import { SCENE_W, SCENE_H, compilerId, findElement } from "../model/scene.ts";
 import { planDeckComposition } from "./composition.ts";
 import { compilePlannedSlide } from "./mechanisms.ts";
-import { fittedTextEl, refitTextEl } from "./text-fit.ts";
+import { fittedTextEl, ownsMarker, refitTextEl } from "./text-fit.ts";
 import { CONTENT_FOOTER_RESERVE } from "../core/chrome.ts";
 import { planDeckChrome, planSlideChrome, requireSlideChromeInput, chromePlanForSlide } from "./chrome.ts";
 import { cardFillOf, flatSceneBackground } from "./background.ts";
@@ -108,7 +108,7 @@ const RECIPES = {
     const list = slide.blocks.find((b) => b.kind === "list");
     const bodySize = t.body?.size ?? 13;
     if (list?.items?.length) {
-      const items = list.items.map((it) => ({ runs: [{ text: it, role: "body", size: bodySize, color: design.palette.ink.hex }], align: "left", bullet: true }));
+      const items = list.items.map((it) => ({ runs: [{ text: it, role: "body", size: bodySize, color: design.palette.ink.hex }], align: "left", bullet: !ownsMarker(it) }));
       els.push(fittedTextEl(design, { id: compilerId(slide.id, list.id, "body"), semanticRef: list.id, box: { x: c.x, y: c.y + 1.4, w: c.w, h: c.bottom - c.y - 1.4 }, paragraphs: items, z: 10, slideId: slide.id, sink }));
     }
     return { recipeId: "content", background: flatSceneBackground(design), elements: els };
@@ -160,7 +160,7 @@ const RECIPES = {
     }
     if (list) {
       const bodySize = t.body?.size ?? 13;
-      const paras = (list.items ?? []).map((it) => ({ runs: [{ text: it, role: "body", size: bodySize, color: design.palette.ink.hex }], align: "left", bullet: true }));
+      const paras = (list.items ?? []).map((it) => ({ runs: [{ text: it, role: "body", size: bodySize, color: design.palette.ink.hex }], align: "left", bullet: !ownsMarker(it) }));
       if (list.text) paras.unshift(para(list.text, { role: "body", size: bodySize, color: design.palette.ink.hex }));
       els.push(fittedTextEl(design, { id: compilerId(slide.id, list.id, "body"), semanticRef: list.id, box: { x: textX, y: top, w: textW, h }, paragraphs: paras, z: 10, slideId: slide.id, sink }));
     }
