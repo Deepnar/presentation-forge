@@ -33,10 +33,13 @@
         "variant": { "type": "string", "minLength": 1, "maxLength": 24 },
         "look": {
           "type": "object",
-          "description": "A PowerPoint's colours and fonts laid over the theme (src/projects/pptx-look.js): token values read from a file the person chose, never seen by the model. Kept with the theme so a revision carries it and History restores it.",
+          "description": "The person's own colours and fonts laid over the theme (src/projects/look.js), from a PowerPoint or one of their saved themes: token values never seen by the model. Kept with the theme so a revision carries it and History restores it.",
           "additionalProperties": false,
           "required": ["source", "tokens"],
           "properties": {
+            "id": { "type": "string", "pattern": "^my:[a-f0-9]{16}$", "description": "The saved theme it is a copy of (src/my-themes.js), which may be edited or deleted since." },
+            "base": { "type": "string", "maxLength": 80, "description": "The built-in theme a deck's copy was drawn over." },
+            "updatedAt": { "type": "string", "maxLength": 64 },
             "source": { "type": "string", "minLength": 1, "maxLength": 200 },
             "scheme": { "type": "object", "additionalProperties": { "type": ["string", "null"], "maxLength": 6 } },
             "fonts": { "type": "object", "additionalProperties": { "type": ["string", "null"], "maxLength": 120 } },

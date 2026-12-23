@@ -192,7 +192,7 @@ export async function importGeneratedProject(args) {
   const compileStart = performance.now();
   const chrome = chromeRecipe(source.profile, source.deck, source.identity, brand);
   if (updating) return updateImportedProject({ store, source, intent, chrome, cites, assets, projectId: updating, dropped, start });
-  const compiled = await compileSceneDeck({ intent, theme: source.theme, style: source.style, mode: source.mode, chromeForDeck: chromeFromRecipe(chrome) });
+  const compiled = await compileSceneDeck({ intent, theme: source.theme, style: source.style, mode: source.mode, look: source.look, chromeForDeck: chromeFromRecipe(chrome) });
   const { analysis, compileMs } = await acceptCompiled(intent, compiled, compileStart);
   assets.push(...await storePlates(compiled.scenes));
   const projectId = mintProjectId();
@@ -201,7 +201,7 @@ export async function importGeneratedProject(args) {
   const persistStart = performance.now();
   const result = await store.createProject({
     owner: source.owner, title: source.deck.title, scenes: compiled.scenes,
-    theme: { name: source.theme, variant: source.mode },
+    theme: { name: source.theme, variant: source.mode, ...(source.look ? { look: source.look } : {}) },
     origin: { kind: "import", sourceDeck: args.slug, intentId: source.digest },
     importRequest: source.importRequest,
     assets, id: projectId, sources,

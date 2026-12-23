@@ -7,6 +7,7 @@ import { validateProjectDocument,validProjectId,MAX_PROJECT_JSON_CHARS } from '.
 import { normalizeDesign } from '../../packages/core/design.ts';
 import { compileSourceAppendix,APPENDIX_FORMAT } from '../../packages/compiler/source-appendix.ts';
 import { listThemeNames,listStyleNames,loadThemeDocument,loadStyleDocument } from '../theme-loader.js';
+import { withLook } from './look.js';
 import { qualifyCitationSnapshot } from './citation-qualification.js';
 import { refuse,sourceRefusalCode } from './source-read.js';
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
@@ -38,7 +39,7 @@ async function resolveDesign(doc,q){
  if(!/^[a-z0-9][a-z0-9-]{0,79}$/.test(name)||!(await listThemeNames()).includes(name))refuse('theme-unavailable');
  const variant=doc.theme?.variant??'light';let style=null,mode='light';
  if(variant==='dark')mode='dark';else if(!['light','plain','chromed'].includes(variant)){if(!(await listStyleNames()).includes(variant))refuse('theme-unavailable');style=await loadStyleDocument(variant);}
- const design=normalizeDesign({theme:await loadThemeDocument(name),...(style?{style}:{}),mode});if(!(await validateDesign(design)).ok)refuse('theme-unavailable');
+ const design=normalizeDesign({theme:withLook(await loadThemeDocument(name),name===doc.theme?.name?doc.theme.look:null),...(style?{style}:{}),mode});if(!(await validateDesign(design)).ok)refuse('theme-unavailable');
  return {design,fingerprint:createHash('sha256').update(JSON.stringify({format:APPENDIX_FORMAT,name,variant,design})).digest('hex')};
 }
 function reserved(scenes){const ids=[];let count=0;const stack=[...scenes];while(stack.length){const n=stack.pop();if(++count>10000)refuse('target-budget-exceeded');ids.push(n.id);stack.push(...(n.elements??n.group?.children??[]));}return ids;}

@@ -99,7 +99,7 @@ designed twice, and the old deck page is deleted, not restyled.
      Its second part, **[x] one connection for any provider's key**
      (2026-12-23), and its third, **[x] the Assistant takes over chat
      edits** (2026-12-23), are described under F10 below;
-  5. F6b, My themes;
+  5. **[x] F6b, My themes** (2026-12-23), described under F10 below;
   6. F11, remove the legacy surfaces;
   7. **[x] three browser tests that failed now and then** (2026-12-23). Two
      were one real fault: the "Saved projects" window was centred, so it grew
@@ -131,7 +131,9 @@ designed twice, and the old deck page is deleted, not restyled.
   4. settings, themes, sign-in and small faults across the site. Seen on the
      way: a project opens at 100 %, not fitted, so on a laptop the side panel
      covers the right of the slide; the way back from the editor to the chat
-     a deck came from is not marked;
+     a deck came from is not marked. The Themes page speaks of YAML files,
+     and its cards do not fill their column on a narrow window. The title
+     slide could take a strong colour of the theme (F6b, *Learned*);
   5. the new identity, last.
 - *Speed, after the front end* (owner, 2026-12-22), since what is drawn
   before the redesign would be tuned twice. Measure first, on a slow laptop
@@ -169,6 +171,21 @@ designed twice, and the old deck page is deleted, not restyled.
   7. small public pages: FAQ, accessibility statement, what's new;
   8. the README's two clips and its editor picture, taken again;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product.
+- *The very last addition, after everything above* (owner, 2026-12-23):
+  **[ ] every theme in a light and a dark version**, so that about twice as
+  many are offered: 34 become 68.
+  - Where it stands: the 27 light themes already carry a dark palette, used
+    only through the light/dark switch. The 7 dark ones (blueprint,
+    chalkboard, gradient-mesh-dark, isometric-dark, linear-dark, retro-crt,
+    sci-fi-hud) have no light palette: that is the new design work.
+  - Each version is shown as a theme of its own wherever one is chosen, with
+    its own picture, and the pair is linked so a deck can move between them.
+  - The 27 dark palettes were never judged as themes. Each is looked at on
+    real slides, backdrops and chart colours included, and redrawn where it is
+    only the light one turned over.
+  - The theme count in the README and on the site follows.
+  *Done when:* all 34 have both, each passes the contrast and fit checks, and
+  each has been looked at.
 
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
@@ -519,23 +536,33 @@ designed twice, and the old deck page is deleted, not restyled.
     - **[ ] Try each big provider with a real key** before the release
       (OpenAI, Anthropic, Gemini, Groq): one connection and one short deck
       each. Needs the owner's keys or credit.
-    - **[ ] F6b — My themes** (gap found 2026-12-22, when the owner asked
-      what a person can bring of their own). Data, files, a report template,
-      brand marks and a PowerPoint as a project are all built. A theme is
-      half built: a PowerPoint's colours and fonts can be laid over **one
-      project** (Theme → Use a PowerPoint's look, `src/projects/pptx-look.js`)
-      and nothing keeps it for the next deck. Wanted:
-      - save a look to the account under a name, from a PowerPoint or from
-        colours and fonts picked by hand (contrast-checked, fonts from the
-        installed list, a base theme underneath for everything else);
-      - offered beside the 34 themes wherever a theme is chosen: creating a
-        deck, the editor's Theme picker, re-theming;
-      - renamed, edited and deleted from settings, and deleted with the
-        account; a project keeps the copy it was drawn with.
-      - Saved slide layouts (F4c) shared across the person's projects the
-        same way, which F4c left open.
-      *Done when:* a person uploads their college's or company's PowerPoint
-      once and every new deck can be made in it.
+    - **[x] F6b — My themes** (gap found 2026-12-22; done 2026-12-23). A
+      person keeps their own themes in their account: from a PowerPoint
+      (*Themes → From a PowerPoint*), from colours and fonts picked by hand
+      with two real slides drawn beside the form, or from a look one project
+      already took (*Save as my theme* in the editor). Each sits over one of
+      the 34, which gives it layout and tone.
+      - It is listed first wherever a theme is chosen: the briefing, a saved
+        format, the default theme, the editor's Theme picker, `/theme`. The
+        command line takes `--look <file.pptx>`.
+      - Text too close to its background is refused; a faint main colour is
+        warned about. Fonts come from the installed list.
+      - A deck and a project keep the copy they were drawn with. The editor
+        offers *Take your theme's changes* after an edit. A deleted theme
+        leaves the default, the last briefing and the saved formats.
+      - Saved slide layouts are the account's, not one project's, with their
+        own copies of the pictures they show. Older ones moved to their owner.
+      > **Learned.** The person's colours over a theme that paints its own
+      > backdrop gave their text a picture it was never checked against. Own
+      > colours now switch off the backdrop, decoration, card fill and chart
+      > colours of the theme underneath (`withLook`). And on a white
+      > PowerPoint, white cards vanished; they are now a shade darker.
+      >
+      > **Left for the front end:** no flat theme draws its title slide in a
+      > strong colour, so a college template's dark title slide comes out as a
+      > plain one, and the form does not offer that colour. A template's
+      > logos and layouts are not taken, only its colours and fonts. A slide
+      > added from a saved layout keeps the colours it was saved in.
 12. **[ ] F11 — Remove legacy surfaces** (§12 V2-13). Briefing wizard leftovers,
     the old form editor and deck page, duplicate routes and pipeline code, once
     F1–F10 cover them; old decks still open through the import path.

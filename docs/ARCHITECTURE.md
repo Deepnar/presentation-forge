@@ -2132,9 +2132,23 @@ scaled to the 13.333 × 7.5 scene, with plain warnings for what it cannot
 carry. A PowerPoint can also lend the project its *look*: the colour
 scheme and fonts of the theme its first master uses, read by
 `src/projects/pptx-look.js` into a token overlay (contrast-checked; fonts
-only when installed), applied by `compileSceneDeck({ look })`, stored with
-the project's intent and kept by theme changes and slide compiles. The
+only when installed), applied by `compileSceneDeck({ look })`, stored in
+the project's theme record and kept by theme changes and slide compiles. The
 model never sees it.
+
+**My themes (F6b)** (`src/my-themes.js`, `/api/my-themes`) are looks kept in
+the account (`user_themes`) under a name, over a built-in base theme. One rule
+set, `src/projects/look.js`, makes the tokens whether the colours came from a
+PowerPoint or a form, and `withLook` lays them over the theme; own colours
+switch off what the theme painted in its own (plate, decoration, card fill,
+chart series). A saved theme is chosen by reference, `my:<id>`, which
+`resolveTheme` turns into `{ theme, look }` for the signed-in account before
+any model call. A generated deck keeps its copy in `look.json` beside
+`deck.yaml` (never inside it, since the model reads that file); the legacy
+renderer and the import both read it, and the project's `theme.look` then
+carries the copy with the `my:<id>` and the time it was taken, which is how
+the editor knows the saved one has changed. A deleted theme is still in what
+was drawn with it.
 
 **The editor's working set (F4).** Notes, pictures, charts, tables, rules and
 icons; snapping and guides; clipboard, grouping, rotation (frame, handles,
@@ -2142,8 +2156,9 @@ drag and resize follow the turn — `scene-arrange.js` `visualBox`/`toLocal`);
 a selection box that starts in the stage margin and outlines what it will
 take; equal-spacing snaps with gap marks; lines inside groups (a group's
 move carries its lines' far ends, which are slide points); text boxes and lines selectable anywhere (invisible hit areas in
-`scene-svg.js`); saved layouts (`v2_project_layouts`: a slide's arrangement
-without the theme's locked marks, inserted with fresh ids).
+`scene-svg.js`); saved layouts (`v2_layouts`, the account's: a slide's arrangement
+without the theme's locked marks, inserted with fresh ids, its pictures in
+`v2_layout_assets` and copied into a project when it is used there).
 
 **Report and script in the project (F7).** `src/projects/report.js` feeds the
 deck report's planner, section writer and donor renderer from the project —
@@ -2909,7 +2924,7 @@ is no second account to leak to and `decks/<topic>` is the name every sweep and
 | `config/identity.yaml` | no | the OPERATOR's install-wide identity default; per-account overrides sit above it. `identityStatus()` reports it as missing / template / incomplete / ok at boot and in Admin, because an unset default is wrong silently — the deck renders, under the wrong institution |
 | `config/identities/<hash>.yaml` | no | one account's identity overrides — institution, guide, brand paths |
 | `config/local.yaml` | no | the install-wide provider key + the fallback `routing.default`; per-account keys live encrypted in the DB |
-| `config/forge.db` | no | accounts, sessions, per-user BYOK keys (AES-GCM), routing, Auto usage, BYOK budgets/usage and cost-acceptance timestamps — and since V2-6A the `v2_projects` table: durable V2 project documents (versioned scene envelopes + save revision), the one store the editor persists through — with its revisions, assets, sources, intents, files, saved layouts and documents (report specs) beside it; the same tables in Postgres when `FORGE_PROJECTS_BACKEND=postgres` |
+| `config/forge.db` | no | accounts, sessions, per-user BYOK keys (AES-GCM), routing, saved themes, Auto usage, BYOK budgets/usage and cost-acceptance timestamps — and since V2-6A the `v2_projects` table: durable V2 project documents (versioned scene envelopes + save revision), the one store the editor persists through — with its revisions, assets, sources, intents, files, saved layouts and documents (report specs) beside it; the same tables in Postgres when `FORGE_PROJECTS_BACKEND=postgres` |
 | `config/users.json`, `config/sessions.json` | no | local accounts (scrypt hashes) and their bearer-token sessions — the auth gate |
 | `config/presets/` | no | saved briefing formats, one file per user |
 | `config/uploads/` | no | staged briefing documents — upload-only research mode; short-lived (swept after the TTL), resolved by token at planning |

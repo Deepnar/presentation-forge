@@ -25,11 +25,15 @@ export function fileSchema(dialect) {
   `;
 }
 
-// Slide layouts a person saved in a project to reuse (F4c): a cleaned scene
-// and a name. Project-scoped, because a layout's pictures are the
-// project's own assets.
-export const LAYOUT_LIMITS = Object.freeze({ perProject: 40, nameChars: 80, sceneChars: 200000 });
-export function layoutSchema() {
+// Slide layouts a person saved to reuse (F4c, F6b): a cleaned scene, a name
+// and the pictures it shows. They are the account's, not a project's, so they
+// are offered in every project and outlive the one they were saved from. An
+// install without accounts keeps them under the empty owner.
+export const LAYOUT_LIMITS = Object.freeze({ perAccount: 100, nameChars: 80, sceneChars: 200000, pictureBytes: 300 * 1024 * 1024 });
+export function layoutSchema(dialect) {
+  if (!['sqlite', 'postgres'].includes(dialect)) throw new Error('Invalid layout adapter.');
+  const integer = dialect === 'postgres' ? 'BIGINT' : 'INTEGER';
+  const blob = dialect === 'postgres' ? 'BYTEA' : 'BLOB';
   return `
     CREATE TABLE IF NOT EXISTS v2_project_layouts (
       project_id TEXT NOT NULL REFERENCES v2_projects(id) ON DELETE CASCADE,
@@ -39,8 +43,42 @@ export function layoutSchema() {
       created_at TEXT NOT NULL,
       PRIMARY KEY (project_id, id)
     );
+    CREATE TABLE IF NOT EXISTS v2_layouts (
+      owner TEXT NOT NULL,
+      id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      scene TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (owner, id)
+    );
+    CREATE TABLE IF NOT EXISTS v2_layout_assets (
+      owner TEXT NOT NULL,
+      layout_id TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      width ${integer} NOT NULL,
+      height ${integer} NOT NULL,
+      size ${integer} NOT NULL,
+      bytes ${blob} NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (owner, layout_id, hash),
+      FOREIGN KEY (owner, layout_id) REFERENCES v2_layouts(owner, id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_v2_layout_assets_hash ON v2_layout_assets(hash);
   `;
 }
+// Layouts were a project's until 2026-12-23. Their table stays only for these
+// statements to empty: each row, with its pictures, moves to its owner.
+export const MOVE_PROJECT_LAYOUTS = Object.freeze([
+  `INSERT INTO v2_layouts (owner,id,name,scene,created_at)
+     SELECT COALESCE(p.owner,''), l.id, l.name, l.scene, l.created_at
+     FROM v2_project_layouts l JOIN v2_projects p ON p.id=l.project_id WHERE true ON CONFLICT DO NOTHING`,
+  `INSERT INTO v2_layout_assets (owner,layout_id,hash,mime,width,height,size,bytes,created_at)
+     SELECT COALESCE(p.owner,''), l.id, a.hash, a.mime, a.width, a.height, a.size, a.bytes, a.created_at
+     FROM v2_project_layouts l JOIN v2_projects p ON p.id=l.project_id
+     JOIN v2_project_assets a ON a.project_id=l.project_id AND l.scene LIKE '%asset:' || a.hash || '%' WHERE true ON CONFLICT DO NOTHING`,
+  `DELETE FROM v2_project_layouts`,
+]);
 
 // Written documents a project produced (F7): the report as its structured
 // spec, rendered to .docx on download so the donor and fonts in force then

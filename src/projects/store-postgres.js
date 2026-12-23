@@ -23,9 +23,9 @@
 // slide contents.
 import { assetSchema } from "./asset-schema.js";
 import { intentSchema } from "./intent-schema.js";
-import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
+import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, MOVE_PROJECT_LAYOUTS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
 import { seedSources, SEED_SOURCE_SQL, seedSourceBytes } from "./source-seed.js";
-import { ASSET_LIMITS } from "./assets.js";
+import { ASSET_LIMITS, sceneAssetHashes } from "./assets.js";
 import {
   buildProjectDocument,
   validateProjectDocument,
@@ -165,7 +165,7 @@ export async function _createV2Schema(client) {
 }
 
 async function ensureSchema(clientOrPool) {
-  await clientOrPool.query(PROJECT_DDL + sourceSchema("postgres") + assetSchema("postgres") + intentSchema("postgres") + fileSchema("postgres") + layoutSchema() + documentSchema());
+  await clientOrPool.query(PROJECT_DDL + sourceSchema("postgres") + assetSchema("postgres") + intentSchema("postgres") + fileSchema("postgres") + layoutSchema("postgres") + documentSchema());
 }
 
 // Schema is idempotent DDL and must never run inside a write
@@ -185,6 +185,9 @@ async function ensureSchemaPool(p) {
       // initialization in a different process, before any document transaction.
       await client.query("SELECT pg_advisory_xact_lock(21441, 7)");
       await ensureSchema(client);
+      if ((await client.query("SELECT 1 FROM v2_project_layouts LIMIT 1")).rowCount) {
+        for (const sql of MOVE_PROJECT_LAYOUTS) await client.query(sql);
+      }
       await client.query("COMMIT");
     } catch (error) {
       try { await client.query("ROLLBACK"); } catch { /* connection may be gone */ }
@@ -400,7 +403,8 @@ export async function getAccessibleAsset({ owner = null, admin = false, hash }) 
     const p = await pool();
     await ensureSchemaPool(p);
     const rows = (await p.query("SELECT p.owner AS owner, a.mime AS mime, a.bytes AS bytes FROM v2_project_assets a JOIN v2_projects p ON p.id=a.project_id WHERE a.hash=$1", [hash])).rows;
-    const hit = rows.find(r => canAccessProject(r, { owner, admin }));
+    const hit = rows.find(r => canAccessProject(r, { owner, admin }))
+      ?? (await p.query("SELECT mime,bytes FROM v2_layout_assets WHERE hash=$1 AND owner=$2 LIMIT 1", [hash, owner ?? ""])).rows[0];
     return hit ? { mime: hit.mime, bytes: hit.bytes } : null;
   } catch (err) { throw storageUnavailable(err); }
 }
@@ -458,28 +462,52 @@ export async function readProjectFile({ owner = null, admin = false, id, fileId,
     return { file: { ...fileRow(r), text: r.text.slice(offset, offset + limit), offset, nextOffset: offset + limit < r.text.length ? offset + limit : null } };
   } catch (err) { throw storageUnavailable(err); }
 }
+// The caller's saved layouts; the rules are store.js's.
 export async function listProjectLayouts({ owner = null, admin = false, id }) {
   try {
     const p = await filePool();
     if (!(await ownedRowPg(p, id, owner, admin))) return { layouts: null };
-    return { layouts: (await p.query("SELECT id,name,scene,created_at FROM v2_project_layouts WHERE project_id=$1 ORDER BY created_at, id", [id])).rows.map((r) => ({ id: r.id, name: r.name, scene: JSON.parse(r.scene), createdAt: r.created_at })) };
+    return { layouts: (await p.query("SELECT id,name,scene,created_at FROM v2_layouts WHERE owner=$1 ORDER BY created_at, id", [owner ?? ""])).rows.map((r) => ({ id: r.id, name: r.name, scene: JSON.parse(r.scene), createdAt: r.created_at })) };
   } catch (err) { throw storageUnavailable(err); }
 }
+const layoutQuota = (message) => Object.assign(new Error(message), { code: "layout-quota" });
 export async function putProjectLayout({ owner = null, admin = false, id, layout }) {
+  const who = owner ?? "", now = new Date().toISOString();
   try {
-    const p = await filePool();
-    if (!(await ownedRowPg(p, id, owner, admin))) return { stored: false };
-    if (Number((await p.query("SELECT COUNT(*) AS n FROM v2_project_layouts WHERE project_id=$1", [id])).rows[0].n) >= LAYOUT_LIMITS.perProject) throw Object.assign(new Error(`a project holds at most ${LAYOUT_LIMITS.perProject} saved layouts`), { code: "layout-quota" });
-    await p.query("INSERT INTO v2_project_layouts (project_id,id,name,scene,created_at) VALUES ($1,$2,$3,$4,$5)", [id, layout.id, layout.name, JSON.stringify(layout.scene), new Date().toISOString()]);
-    return { stored: true };
-  } catch (err) { if (err?.code === "layout-quota") throw err; throw storageUnavailable(err); }
+    if (!(await ownedRowPg(await filePool(), id, owner, admin))) return { stored: false };
+    return await withTxn(async (client) => {
+      // One account's saves are counted one after another.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`v2_layouts:${who}`]);
+      if (Number((await client.query("SELECT COUNT(*) AS n FROM v2_layouts WHERE owner=$1", [who])).rows[0].n) >= LAYOUT_LIMITS.perAccount) throw layoutQuota(`you can keep at most ${LAYOUT_LIMITS.perAccount} saved layouts`);
+      await client.query("INSERT INTO v2_layouts (owner,id,name,scene,created_at) VALUES ($1,$2,$3,$4,$5)", [who, layout.id, layout.name, JSON.stringify(layout.scene), now]);
+      await client.query("INSERT INTO v2_layout_assets (owner,layout_id,hash,mime,width,height,size,bytes,created_at) SELECT $1,$2,hash,mime,width,height,size,bytes,$3 FROM v2_project_assets WHERE project_id=$4 AND hash=ANY($5)", [who, layout.id, now, id, sceneAssetHashes([layout.scene])]);
+      if (Number((await client.query("SELECT COALESCE(SUM(size),0) AS n FROM v2_layout_assets WHERE owner=$1", [who])).rows[0].n) > LAYOUT_LIMITS.pictureBytes) throw layoutQuota("the pictures in your saved layouts take too much space; remove one first");
+      return { stored: true };
+    });
+  } catch (err) { if (err?.code === "layout-quota" || err?.code === "storage-unavailable") throw err; throw storageUnavailable(err); }
+}
+export async function useProjectLayout({ owner = null, admin = false, id, layoutId }) {
+  const who = owner ?? "";
+  try {
+    if (!(await ownedRowPg(await filePool(), id, owner, admin))) return { layout: null };
+    return await withTxn(async (client) => {
+      const row = (await client.query("SELECT id,name,scene FROM v2_layouts WHERE owner=$1 AND id=$2", [who, layoutId])).rows[0];
+      if (!row) return { layout: null };
+      await insertAssets(client, id, (await client.query("SELECT hash,mime,width,height,size,bytes FROM v2_layout_assets WHERE owner=$1 AND layout_id=$2", [who, layoutId])).rows.map((a) => ({ ...a, size: Number(a.size) })));
+      return { layout: { id: row.id, name: row.name, scene: JSON.parse(row.scene) } };
+    });
+  } catch (err) { if (err?.code === "asset-quota" || err?.code === "storage-unavailable") throw err; throw storageUnavailable(err); }
 }
 export async function deleteProjectLayout({ owner = null, admin = false, id, layoutId }) {
   try {
     const p = await filePool();
     if (!(await ownedRowPg(p, id, owner, admin))) return { removed: false };
-    return { removed: (await p.query("DELETE FROM v2_project_layouts WHERE project_id=$1 AND id=$2", [id, layoutId])).rowCount === 1 };
+    return { removed: (await p.query("DELETE FROM v2_layouts WHERE owner=$1 AND id=$2", [owner ?? "", layoutId])).rowCount === 1 };
   } catch (err) { throw storageUnavailable(err); }
+}
+export async function deleteOwnerLayouts({ owner }) {
+  if (!owner) return;
+  try { await (await filePool()).query("DELETE FROM v2_layouts WHERE owner=$1", [owner]); } catch (err) { throw storageUnavailable(err); }
 }
 // A project's written documents — newest first, owner-checked like it.
 const docRow = (r, withBody) => ({ id: r.id, kind: r.kind, title: r.title, basisRevision: Number(r.basis_revision), createdAt: r.created_at, ...(withBody ? { body: JSON.parse(r.body) } : {}) });
