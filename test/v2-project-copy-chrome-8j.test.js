@@ -109,8 +109,9 @@ check('standalone uncited creation installs a fresh document and updates its que
     if(options.method==='POST'&&(String(url)==='/api/v2/projects'||String(url).endsWith('/copy')))window.__copyRequests++;
     return raw(url,options);};})()`);
   await click(page,'[aria-label="Version history"]');await click(page,'[data-history-select="0"]');await click(page,'[data-history-restore="0"]');
-  await wait(page,'window.__restorePending');await page.key(27,'Escape');await button(page,'Projects');await click(page,'[data-project-save-current]');
-  await wait(page,"document.querySelector('[data-project-copy-notice]')?.textContent.includes('restoration')");assert.equal(await page.evaluate('window.__copyRequests'),0);
+  await wait(page,'window.__restorePending');await page.key(27,'Escape');await button(page,'Projects');
+  await wait(page,"document.querySelector('[data-project-copy-notice]')?.textContent.includes('restoration')");assert.equal(await page.evaluate("document.querySelector('[data-project-save-current]').disabled"),true);
+  await page.evaluate("document.querySelector('[data-project-save-current]').click()");assert.equal(await page.evaluate('window.__copyRequests'),0);
   await page.evaluate('window.__releaseRestore()');await wait(page,"document.querySelector('[data-save-state]').dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===2");
   await editText(page,'Standalone live copy');await button(page,'Projects');await click(page,'[data-project-save-current]');
   await wait(page,`document.querySelector('[data-save-state]')?.dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id!==${JSON.stringify(project.id)}`);
