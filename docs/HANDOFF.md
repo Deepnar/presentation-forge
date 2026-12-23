@@ -70,7 +70,9 @@ put off to 2026-12-24 by the owner.
 
 Pictures are lifted out of an uploaded document and offered in the frame that
 asks for them (8b, same branch). The internals are then done, but for 8c (what
-the drawn deck still shows). **The front end is next, and does not start before the owner has
+the drawn deck still shows): the repeated title, the false "before/after",
+the small text on empty slides and the crowded points are fixed; card height
+and where a short list stands are not. **The front end is next, and does not start before the owner has
 been asked for their changes.**
 
 The very last addition, after the release work, is a light and a dark version

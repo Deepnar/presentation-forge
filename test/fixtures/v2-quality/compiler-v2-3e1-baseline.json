@@ -81,9 +81,9 @@
           "kind": "text",
           "geom": [
             0.7,
-            2.85,
+            1.32,
             11.93,
-            1.8
+            4.86
           ],
           "semanticRef": "s2b1",
           "fitPolicy": "wrap",
@@ -92,7 +92,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             },
@@ -100,7 +100,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             },
@@ -108,7 +108,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             },
@@ -116,7 +116,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -157,7 +157,7 @@
             0.7,
             1.45,
             5.77,
-            1.42
+            1.51
           ],
           "semanticRef": "s3left"
         },
@@ -168,7 +168,7 @@
             1,
             1.65,
             5.17,
-            1.02
+            1.11
           ],
           "semanticRef": "s3left",
           "fitPolicy": "wrap",
@@ -177,7 +177,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55,
               "bold": true
@@ -186,7 +186,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -199,7 +199,7 @@
             6.87,
             1.45,
             5.77,
-            1.42
+            1.51
           ],
           "semanticRef": "s3right"
         },
@@ -210,7 +210,7 @@
             7.17,
             1.65,
             5.17,
-            1.02
+            1.11
           ],
           "semanticRef": "s3right",
           "fitPolicy": "wrap",
@@ -219,7 +219,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55,
               "bold": true
@@ -228,7 +228,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -239,9 +239,9 @@
           "kind": "text",
           "geom": [
             0.7,
-            3.44,
+            3.52,
             11.93,
-            0.64
+            0.68
           ],
           "semanticRef": "s3v",
           "fitPolicy": "wrap",
@@ -250,7 +250,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -261,7 +261,7 @@
           "kind": "shape",
           "geom": [
             0.7,
-            3.28,
+            3.36,
             11.93,
             0.06
           ],
@@ -344,7 +344,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             },
@@ -352,7 +352,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             },
@@ -360,7 +360,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -460,9 +460,9 @@
           "kind": "shape",
           "geom": [
             0.7,
-            2.88,
+            2.84,
             3.78,
-            2.03
+            2.11
           ],
           "semanticRef": "s6a"
         },
@@ -471,7 +471,7 @@
           "kind": "text",
           "geom": [
             0.9,
-            3.03,
+            2.99,
             0.4,
             0.4
           ],
@@ -494,9 +494,9 @@
           "kind": "text",
           "geom": [
             0.9,
-            3.48,
+            3.44,
             3.38,
-            1.22
+            1.31
           ],
           "semanticRef": "s6a",
           "fitPolicy": "wrap",
@@ -505,7 +505,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55,
               "bold": true
@@ -514,7 +514,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -525,9 +525,9 @@
           "kind": "shape",
           "geom": [
             4.78,
-            2.88,
+            2.84,
             3.78,
-            2.03
+            2.11
           ],
           "semanticRef": "s6b"
         },
@@ -536,7 +536,7 @@
           "kind": "text",
           "geom": [
             4.98,
-            3.03,
+            2.99,
             0.4,
             0.4
           ],
@@ -559,9 +559,9 @@
           "kind": "text",
           "geom": [
             4.98,
-            3.48,
+            3.44,
             3.38,
-            1.22
+            1.31
           ],
           "semanticRef": "s6b",
           "fitPolicy": "wrap",
@@ -570,7 +570,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55,
               "bold": true
@@ -579,7 +579,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -590,9 +590,9 @@
           "kind": "shape",
           "geom": [
             8.86,
-            2.88,
+            2.84,
             3.78,
-            2.03
+            2.11
           ],
           "semanticRef": "s6c"
         },
@@ -601,7 +601,7 @@
           "kind": "text",
           "geom": [
             9.06,
-            3.03,
+            2.99,
             0.4,
             0.4
           ],
@@ -624,9 +624,9 @@
           "kind": "text",
           "geom": [
             9.06,
-            3.48,
+            3.44,
             3.38,
-            1.22
+            1.31
           ],
           "semanticRef": "s6c",
           "fitPolicy": "wrap",
@@ -635,7 +635,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55,
               "bold": true
@@ -644,7 +644,7 @@
               "role": "body",
               "family": "Inter",
               "weight": 400,
-              "size": 18,
+              "size": 20,
               "tracking": 0,
               "line": 1.55
             }
@@ -683,9 +683,9 @@
           "kind": "text",
           "geom": [
             0.7,
-            3.45,
+            3.4,
             11.93,
-            1.65
+            1.76
           ],
           "semanticRef": "s7b1",
           "fitPolicy": "wrap",

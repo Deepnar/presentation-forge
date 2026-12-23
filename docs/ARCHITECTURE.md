@@ -600,6 +600,7 @@ not a good deck. It exists so a defect somebody already found cannot quietly
 come back.
 
 **How a slide's type size is chosen.** `compilePlannedSlide` draws a slide at
+20 (text, cards and figures only, and never past 0.8 of the heading's size),
 18, 16.5, 15 and 14pt body text, then the theme's own size, then the same with a
 smaller title, then once at a compact size, and keeps the first where every text
 fits at its full size and nothing is moved to the notes. One size serves the
@@ -609,6 +610,11 @@ misfits reported. Text is measured with each font's own glyph widths
 from the installed fonts; run it after changing the font manifest). `npm run
 v2capfit` measures what every field holds, and the schema's caps are set from
 it: `aim` is what a model is told, `maxLength` where text is cut.
+
+A slide's one list then gets space between its points out of what room is left
+(`spacedPoints`; `spaceBefore` on a scene paragraph). It never makes the text
+smaller, and none is drawn above the first paragraph of a box. The fitter, the
+editor's drawing, the PowerPoint export and the PowerPoint import all read it.
 
 **The same fit question against the V2 compiler: `npm run v2fit -- --deck
 decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures

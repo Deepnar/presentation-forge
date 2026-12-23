@@ -129,6 +129,7 @@ export function buildUpdatedParagraphs(template, draftText) {
     const para = { runs: [{ ...style, text: line }] };
     if (src.align !== undefined) para.align = src.align;
     if (src.bullet !== undefined) para.bullet = src.bullet;
+    if (src.spaceBefore !== undefined) para.spaceBefore = src.spaceBefore;
     return para;
   });
 }
@@ -195,6 +196,7 @@ export function buildRichParagraphs(template, draftText) {
     const para = { runs: merged.length ? merged.map((r) => ({ ...r.st, text: r.text })) : [{ ...(firstOf(pi)?.st ?? {}), text: "" }] };
     if (src?.align !== undefined) para.align = src.align;
     if (src?.bullet !== undefined) para.bullet = src.bullet;
+    if (src?.spaceBefore !== undefined) para.spaceBefore = src.spaceBefore;
     paras.push(para);
     cur = [];
   };

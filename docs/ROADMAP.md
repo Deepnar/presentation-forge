@@ -210,14 +210,30 @@ designed twice, and the old deck page is deleted, not restyled.
      > the frame only names them (8b, built since); step 2's whole part in one
      > conversation was not needed.
   8c. **[ ] what the drawn deck still shows** (the first-impressions deck as a
-     `.pptx`, looked at on 2026-12-23): the title slide prints its title again
-     as its subtitle when it has none of its own; many slides fill a third of
-     the page and leave the rest empty (one figure, two short cards, three
-     bullets); a "before/after" was used for two things that are not before
-     and after. No deck has been made with a model since the last review's
-     rewrites were checked: make this one again when free calls allow (count
-     100) and read it. The owner's word on this deck, same day: better than
-     before and fine, not amazing, still flawed.
+     `.pptx`, looked at on 2026-12-23). The owner's word on it, same day:
+     better than before and fine, not amazing, still flawed.
+     - [x] the title slide printed its title again under itself. It now takes
+       the question the talk answers, or the answer, where the talk wrote no
+       line of its own;
+     - [x] "before/after" was used for two things that are not before and
+       after. The facts have to speak of a change now, else the slide is cards
+       or bullets; a comparison needs two things to compare;
+     - [x] short text was set no larger than 18 points and a lone figure sat in
+       a card half the slide tall. Text and cards go up to 20, and figures with
+       nothing below them take the room;
+     - [x] a list's points sat as close together as the lines inside one point.
+       They have space between them now where the slide has room, in the
+       editor, in PowerPoint and back from an imported file
+       (`spaceBefore` on a scene paragraph);
+     - [ ] a short list stands in the middle of its slide and a longer one at the
+       top, so neighbouring slides start at different heights;
+     - [ ] cards are as tall as the slide however little they say;
+     - [ ] no deck has been made with a model since the last review's rewrites
+       were checked: make this one again when free calls allow (count 100) and
+       read it.
+     > **Learned.** 24 points filled the slides better and read worse: it
+     > rivalled the 30-point headings and made neighbouring slides look like
+     > two decks. Evenness was worth more than a full page.
   8b. **[x] fill the frame from the document itself** (2026-12-23). The
      captioned pictures of an uploaded Word file or PDF are kept with the deck;
      opening an empty frame that names one shows it, to use or to replace

@@ -78,3 +78,11 @@ test("importing creates the person's project with its pictures stored", async ()
   assert.equal(assets.size, 1);
   assert.equal((await store.getProject({ owner: "someone@else.test", id: project.id })).doc, null, "owner only");
 });
+
+test("space between paragraphs comes back as it was set", async () => {
+  const run = (text) => [{ text, size: 20, color: "111111" }];
+  const box = { id: "list", kind: "text", x: 1, y: 1, w: 8, h: 4, z: 0, provenance: "human", paragraphs: [{ runs: run("One"), bullet: true }, { runs: run("Two"), bullet: true, spaceBefore: 12 }, { runs: run("Three"), bullet: true }] };
+  const { scenes: [back] } = await pptxToScenes(new Uint8Array(await renderPptx([slide("s", [box])])));
+  assert.ok((await validateScene(back)).ok);
+  assert.deepEqual(back.elements.find((e) => e.kind === "text").paragraphs.map((p) => p.spaceBefore), [undefined, 12, undefined]);
+});

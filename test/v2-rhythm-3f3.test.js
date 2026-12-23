@@ -43,7 +43,7 @@ describe("v2-3f-3 sparse distribution", () => {
     assert.ok(list.h < bottom - top, `list box shrank to content, h=${list.h}`);
     assert.ok(Math.abs((list.y - top) - (bottom - list.y - list.h)) < 0.05, `as far from the top as the bottom, y=${list.y} h=${list.h}`);
     assert.ok(textOf(list).includes("Flammable organic solvents"), "text exact");
-    assert.deepEqual(sizes(list), [18], "a sparse list is set at the largest size");
+    assert.deepEqual(sizes(list), [20], "a sparse list is set at the largest size");
     assert.deepEqual(fitDiagnostics, [], "no artificial diagnostics from centering");
   });
 
