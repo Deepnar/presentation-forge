@@ -419,7 +419,8 @@ test("an agenda or a closing in the wrong place is put right, and nothing follow
   const { plan } = await planDeck({ brief: "How it works, and which ones worked", maxSlides: 12, chat });
   assert.deepEqual(plan.sections, ["Full"]);
   assert.deepEqual(plan.slides.slice(0, 3).map((s) => s.type), ["title", "agenda", "section"]);
-  assert.match(plan.slides.at(-2).purpose, /which ones worked/);
+  assert.ok(plan.slides.some((s) => /which ones worked/.test(s.purpose)));
+  assert.equal(plan.slides.filter((s) => !["title", "section", "closing"].includes(s.type)).length, 12, "twelve were asked for");
   assert.equal(plan.slides.at(-1).type, "closing");
 });
 

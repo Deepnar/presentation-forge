@@ -28,7 +28,7 @@ test('source-qualified duplicates never hide an independently saved copy', () =>
 });
 test('filters preserve report-only and combined-artifact generated entries', () => {
   const rows = catalogEntries([saved()], [generated('report', { deck: false, report: true }), generated('both', { report: true }), generated()]);
-  assert.equal(filterCatalog(rows, { type: 'saved' }).length, 1); assert.equal(filterCatalog(rows, { type: 'generated' }).length, 3);
+  assert.equal(filterCatalog(rows, { type: 'saved' }).length, 1);
   assert.deepEqual(filterCatalog(rows, { type: 'reports' }).map(row => row.id), ['both', 'report']);
 });
 test('title/id/theme matches and content hits share one catalog without trusting foreign hits', () => {
@@ -99,10 +99,9 @@ test('session expiry cannot publish an old-account response or schedule a new re
   instance.refresh('saved'); await tick(); const count = states.length; current = false; hold.resolve([saved('old-account')]); await tick(); instance.refresh();
   assert.equal(states.length, count); assert.equal(calls, 1);
 });
-test('a presentation and the deck it was made from are one project, until originals are asked for', () => {
+test('a presentation and the deck it was made from are one project', () => {
   const rows = catalogEntries([{ id: 'p1', title: 'Cells', updatedAt: '2026-01-02', sourceDeck: 'cells' }, { id: 'p2', title: 'Alloys 10', updatedAt: '2026-01-04' }], [{ slug: 'cells', title: 'Cells', updated: '2026-01-01' }, { slug: 'loose', title: 'Alloys 9', updated: '2026-01-03' }]);
   assert.deepEqual(filterCatalog(rows).map(row => row.key), ['saved:p2', 'generated:loose', 'saved:p1']);
-  assert.deepEqual(filterCatalog(rows, { type: 'generated' }).map(row => row.key), ['generated:loose', 'generated:cells']);
   assert.deepEqual(filterCatalog(rows, { query: 'inside the deck', hits: ['cells'] }).map(row => row.key), ['saved:p1']);
   assert.deepEqual(filterCatalog(rows, { sort: 'name' }).map(row => row.title), ['Alloys 9', 'Alloys 10', 'Cells']);
   assert.deepEqual(filterCatalog(rows, { sort: 'oldest' }).map(row => row.key), ['saved:p1', 'generated:loose', 'saved:p2']);

@@ -18,7 +18,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const Home = lazy(() => import("./views/Home.jsx"));
 const ChatView = lazy(() => import("./views/ChatView.jsx"));
-const DeckDetail = lazy(() => import("./views/DeckDetail.jsx"));
+const DeckGate = lazy(() => import("./views/DeckGate.jsx"));
 const ReportView = lazy(() => import("./views/ReportView.jsx"));
 const ResearchView = lazy(() => import("./views/ResearchView.jsx"));
 const ScriptView = lazy(() => import("./views/ScriptView.jsx"));
@@ -231,7 +231,7 @@ function AppContent() {
 
   function navigate(view, opts = {}) {
     const hash = hashFor(view, opts);
-    return routerRef.current?.navigate(hash);
+    return routerRef.current?.navigate(hash, { replace: opts.replace === true });
   }
 
   async function adoptProjectCopy(handoff) {
@@ -601,14 +601,14 @@ function AppContent() {
             )}
             {view === "deck" && activeSlug && (
               <ErrorBoundary key={`deck-err-${activeSlug}`}>
-                <DeckDetail
+                <DeckGate
                   slug={activeSlug}
                   refreshToken={deckVersion}
                   onBack={() => navigate("projects")}
                   onDeckChanged={bumpDeck}
-                  onOpenDeck={(s) => { navigate("deck", { slug: s }); bumpDeck(); }}
                   onNavigate={openProjectPage}
-                  onOpenProject={(id) => navigate("project", { projectId: id })}
+                  // The gate leaves no history entry: Back would only open the editor again.
+                  onOpenProject={(id) => navigate("project", { projectId: id, replace: true })}
                   accountKey={user.email}
                 />
               </ErrorBoundary>
@@ -650,6 +650,7 @@ function AppContent() {
               <ErrorBoundary key="workspace-err">
                 <Workspace key={user.email} accountKey={user.email} focusSearch={focusSearch} navigationStamp={navigationStamp}
                   onOpenGenerated={project => navigate(defaultProjectPage(project), { slug: project.slug })}
+                  onOpenBeside={project => navigate(project.report ? "report" : "research", { slug: project.slug })}
                   onGeneratedChanged={bumpDeck}
                   onOpen={(id) => navigate("project", { projectId: id })}
                   onHistory={(id) => navigate("project", { projectId: id, history: true })}

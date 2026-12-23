@@ -20,6 +20,9 @@ const PEOPLE = [
   re(`\\b(?:we are|we're|there are|there will be|we have|us)\\s+(?:a (?:group|team) of\\s+)?${N}\\s+(?:${WHO}|of us)\\b`),
   re(`\\bfor\\s+(?:us\\s+)?${N}\\s+${WHO}\\b`),
   re(`\\b${N}\\s+(?:presenters|speakers|of us)\\b`),
+  // "3 people, 10 slides": said of the talk, since nothing else is said.
+  re(`(?:^|[.!?;:,(\\n]\\s*)${N}\\s+${WHO}\\s*(?:,|and|with|&|\\u2013|-)?\\s*(?:about\\s+)?${N}[-\\s]+slides?\\b`),
+  re(`\\b${N}[-\\s]+slides?\\s*(?:,|and|&|\\u2013|-)?\\s*${N}\\s+${WHO}\\s*(?:$|[.!?;,)\\n])`),
 ];
 const ALONE = /\b(?:solo (?:presentation|presenter|talk|deck|ppt)|single (?:person|presenter)\b(?! (?:per|each))|(?:i am|i'm|as|by|for) (?:a|one|1|only one) (?:person|presenter)\b|present(?:ing)? (?:it )?(?:alone|solo|by myself)|by myself|on my own|just me|only me)\b/i;
 const LENGTH = re(`\\b${N}[-\\s]+(?:content\\s+)?(?:slides?|slide (?:ppt|deck|presentation))\\b`);
@@ -47,7 +50,8 @@ export function askedShape(brief) {
   }
   for (const pattern of PEOPLE) {
     const m = pattern.exec(text);
-    if (m) { out.people = number(m[1]); break; }
+    // Written the other way round, the people come second.
+    if (m) { out.people = number(/slide/i.test(m[0]) && /^\W*\S+(?:\s+\S+)?[-\s]+slides?\b/i.test(m[0]) ? m[2] : m[1]); break; }
   }
   const length = LENGTH.exec(rest);
   if (length) out.maxSlides = number(length[1]);
@@ -156,6 +160,23 @@ export function shareSlides(slides, { sections, focuses = [], shares, subject = 
   const title = slides.find((s) => s.type === "title");
   const closing = slides.find((s) => s.type === "closing");
   return [...(title ? [{ ...title, section: 0 }] : []), ...out, ...(closing ? [{ ...closing, section: last }] : [])];
+}
+
+/**
+ * An outline shorter than the length somebody chose, brought up to it: new
+ * slides go to the parts with the fewest, before the talk closes.
+ */
+export function fillTo(slides, { sections, total, subject = "" }) {
+  const have = slidesPerPart(slides, sections.length);
+  if (!sections.length || have.reduce((a, b) => a + b, 0) >= total) return slides;
+  const out = [...slides];
+  settle(have, total).forEach((due, part) => {
+    for (let n = have[part]; n < due; n++) {
+      const after = out.findLastIndex((s) => s.type !== "closing" && partOf(s, sections.length - 1) === part);
+      out.splice(after < 0 ? out.length : after + 1, 0, { section: part, ...added(sections[part], "", n, subject) });
+    }
+  });
+  return out;
 }
 
 /** Whether parts are long enough to be opened by a slide of their own. */

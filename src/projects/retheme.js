@@ -12,6 +12,7 @@ import { carryEdits } from "../../packages/compiler/compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { storePlates } from "./import-generated.js";
 import { storedSlide } from "./slide-layouts.js";
+import { keepChoices, withPresenter } from "./slide-choices.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
@@ -33,7 +34,7 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
   if (!kept.length) throw refuse("no-intent", "None of this project's slides came from its deck, so there is nothing to restyle.");
   // A layout the person picked in the editor is part of the slide.
   const intent = { ...stored.deck, slides: kept.map((s) => withLayoutChoice(byId.get(s.id).slide, s.layoutChoice)) };
-  const recipe = stored.chrome ? { ...stored.chrome, slides: kept.map((s) => byId.get(s.id).chrome) } : null;
+  const recipe = stored.chrome ? { ...stored.chrome, slides: kept.map((s) => withPresenter(byId.get(s.id).chrome, s.presenter)) } : null;
   // The look lives in the project's theme record, so a revision carries
   // it and History restores it; projects that took one before keep it in
   // their stored intent.
@@ -45,10 +46,7 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
     const fresh = freshById.get(prev.id);
     if (prev.layoutState === "detached") return prev;
     if (!fresh) return { ...prev, background: structuredClone(ground) };
-    const out = carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []);
-    if (prev.layoutChoice) out.layoutChoice = structuredClone(prev.layoutChoice);
-    if (prev.contentVersion) out.contentVersion = prev.contentVersion;
-    return out;
+    return keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev);
   });
   for (const asset of await storePlates(scenes)) await store.putProjectAsset({ owner, admin, id, asset });
   const label = look ? `the look of ${look.source}` : look === null ? `${theme} without the PowerPoint look` : `${theme}${mode === "dark" ? " (dark)" : ""}`;

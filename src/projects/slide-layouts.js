@@ -7,6 +7,7 @@ import { projectStore } from "./backend.js";
 import { compileSceneDeck } from "../v2-compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
+import { keepChoices, withPresenter } from "./slide-choices.js";
 import { LAYOUT_CHOICES, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
@@ -64,7 +65,7 @@ async function prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal }
   const source = storedSlide(intent, slideId, prev.contentVersion);
   if (!source) return { prev, reason: "no-intent" };
   if (FIXED.has(prev.recipeId)) return { prev, reason: "fixed" };
-  const place = { doc, stored: intent, chrome: source.chrome, index, total };
+  const place = { doc, stored: intent, chrome: withPresenter(source.chrome, prev.presenter), index, total };
   // What the compiler owns on this slide now: those elements follow the new
   // arrangement (a move made in the old one means nothing in the new),
   // while wording, styling, locks and the person's own additions carry.
@@ -87,9 +88,9 @@ async function variantScene({ prev, place, source, owned }, v) {
   const sink = [...compiled.fitDiagnostics];
   const scene = carryEdits(fresh, base, compiled.design, prev.id, sink);
   scene.background = structuredClone(prev.background);
+  keepChoices(scene, prev);
   if (v.choice) scene.layoutChoice = structuredClone(v.choice);
   else delete scene.layoutChoice;
-  if (prev.contentVersion) scene.contentVersion = prev.contentVersion;
   return { scene, fits: sink.length === 0 };
 }
 

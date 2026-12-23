@@ -54,15 +54,23 @@ replacing the order in the short list above). Screens designed before the intern
 designed twice, and the old deck page is deleted, not restyled.
 
 - *Internals, in order:*
-  1. the rest of R1 on the real model, fixing what breaks (done
-     2026-12-22 but for one more report, see R1, *Run 3*);
-  2. the content faults under R1 (mostly done 2026-12-22; what is left is
-     listed there);
-  3. **one home for a deck**: a project opens straight in the editor, a
-     generated deck included, and what only the deck page does moves there
-     (who presents which slide, density, clone, the PDF and bundle exports,
-     research, finishing an interrupted run). "Changes to either copy stay
-     separate" stops being true or said. A deck that cannot convert says why;
+  1. **[x] the rest of R1** on the real model, fixing what breaks (2026-12-23,
+     see R1, *Run 4*);
+  2. **[x] the content faults under R1** (2026-12-23; what is left is listed
+     there);
+  3. **[x] one home for a deck** (2026-12-23). A deck's address opens the
+     editor by itself and the old deck page is gone. The editor names who
+     presents a slide or shares the slides out, changes the amount of text,
+     links the research, report and script, and downloads a PDF, Markdown or a
+     zip; the projects page duplicates a project and can delete what it was
+     written with. A deck that cannot convert says why, and a project follows
+     its deck when the deck is rewritten (ARCHITECTURE).
+     *Left:* a chat message still edits `deck.yaml` and shows the old
+     renderer's pictures; the project has the change on its next open. It ends
+     with F10, when the Assistant takes over. The server routes only the old
+     page used (`render`, `versions`, `clone`, `bundle`, `export`, `insert`,
+     `templates`, `styles`, `types/:theme/specimens`, deck `assets`) go with
+     F11, once the CLI and tests are checked for them;
   4. F10, one AI connection;
   5. F6b, My themes;
   6. F11, remove the legacy surfaces;
@@ -571,6 +579,30 @@ designed twice, and the old deck page is deleted, not restyled.
           and keeps headings, captions and rows together on the page;
         - an outline answers each part of the brief, comes near the length
           asked for, and has charts in at most a quarter of its slides.
+      - **Run 4, 2026-12-23, same model: 3 people, 10 slides, three ways to
+        store solar and wind energy, and its report.** It came back with 7
+        slides, no batteries, and a report about one battery maker whose page
+        was read first. Fixed:
+        - "3 people, 10 slides" is read however it is said; "batteries, pumped
+          hydro and hydrogen" is three things; a chosen length is reached;
+        - a company the brief does not name is never what a report is about:
+          the companies read from are known by their sites
+          (`src/ai/publishers.js`), a plan or section about one is asked for
+          again, and what still sells is cut;
+        - a report's figures are held to the same strict check as a slide's;
+        - it no longer says "the research notes indicate that".
+        Written again, the report covers all three evenly (34 mentions of
+        pumped, 30 of hydrogen, 56 of batteries; 29 of the seller before).
+        The deck, planned again, has ten topic slides split 4, 3 and 3 over
+        the three ways. Reading it found two more faults, both fixed: the
+        review of repeated slides copied one slide over another, so a rewrite
+        that says another slide again is refused (`sameSlide`); and the
+        closing sent its audience to a battery seller (`withoutInvitations`).
+        Written once more, both are gone. *Still weak in it:* only the
+        battery slides cite a page, no slide shows data although the notes
+        hold 344 figures (both planned charts were refused for figures the
+        notes lack, and became bullets), and five list titles end in "…"
+        because the model could not say them in 24 characters.
       - **Content, still open:**
         - decks imported before this keep the invented sources they came with
           (the bridges project does); generate or import again to replace them.

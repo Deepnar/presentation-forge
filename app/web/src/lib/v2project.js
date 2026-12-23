@@ -180,13 +180,13 @@ export const apiRemoveDocument = (id, documentId, fetchFn = fetch) => filesCall(
 // The .docx as a file the browser saves: fetched with the bearer header
 // (a plain link would need the cookie), then handed over as a blob.
 export async function apiDownloadDocument(id, documentId, fetchFn = fetch) {
-  await saveDocx(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/docx`, { headers: authHeaders() }), "report.docx");
+  await saveFile(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/docx`, { headers: authHeaders() }), "report.docx");
 }
 export async function apiDownloadScript(id, scenes, fetchFn = fetch) {
-  await saveDocx(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/script/docx`, {
+  await saveFile(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/script/docx`, {
     method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ scenes }) }), "speaker script.docx");
 }
-async function saveDocx(res, fallback) {
+async function saveFile(res, fallback) {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new Error(body?.error ?? `download failed (HTTP ${res.status})`);
@@ -198,6 +198,14 @@ async function saveDocx(res, fallback) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+// Who presents which slide.
+export const apiPresenters = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/presenters`, {}, fetchFn);
+export const apiSetPresenters = (id, change, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/presenters`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }, fetchFn).then((b) => b.project);
+// The saved project as a "pdf", its words as "md", or everything as a "zip".
+export async function apiDownloadProject(id, format, fetchFn = fetch) {
+  await saveFile(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/download/${format}`, { headers: authHeaders() }), `presentation.${format}`);
 }
 export const apiListLayouts = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {}, fetchFn).then((b) => b.layouts);
 export const apiSaveLayout = (id, name, scene, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {

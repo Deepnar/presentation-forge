@@ -98,33 +98,14 @@ export const api = {
   adminClearAutoKey: () => call("/api/admin/auto/key", { method: "DELETE" }),
   adminCleanupPreview: (criteria) => call("/api/admin/users/cleanup/preview", { method: "POST", body: JSON.stringify(criteria ?? {}) }),
   adminCleanupRun: (body) => call("/api/admin/users/cleanup", { method: "POST", body: JSON.stringify(body) }),
-  validateDeck: (deck) =>
-    call("/api/validate", { method: "POST", body: JSON.stringify({ deck }) }),
-  renderDeck: (slug, opts = {}) =>
-    call(`/api/decks/${slug}/render`, { method: "POST", body: JSON.stringify(opts) }),
   sweepDensity: (slug, opts, handlers) =>
     stream(`/api/decks/${slug}/sweep`, opts, handlers),
   identity: () => call("/api/identity"),
   saveIdentity: (identity) =>
     call("/api/identity", { method: "PUT", body: JSON.stringify({ identity }) }),
   types: () => call("/api/types"),
-  styles: () => call("/api/styles"),
-  templates: () => call("/api/templates"),
-  typeSpecimens: (theme) => call(`/api/types/${encodeURIComponent(theme || "default")}/specimens`),
   convertSlide: (slug, index, payload, handlers) =>
     stream(`/api/decks/${slug}/slides/${index}/convert`, payload, handlers),
-  uploadDeckImage: (slug, file) => {
-    const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    return fetch(`/api/decks/${slug}/assets`, {
-      method: "POST",
-      headers: { "X-File-Ext": ext, "Content-Type": "application/octet-stream", ...authHeader() },
-      body: file,
-    }).then(async (res) => {
-      const body = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-      if (!body.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-      return body;
-    });
-  },
   stageBriefingUpload: (file) => {
     const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
     return fetch("/api/briefing/upload", {
@@ -241,15 +222,6 @@ export const api = {
   script: (slug) => call(`/api/decks/${slug}/script`),
   generateScript: (slug, payload, handlers) =>
     stream(`/api/decks/${slug}/script`, payload, handlers),
-  exportDeck: (slug, format, theme) =>
-    call(`/api/decks/${slug}/export`, { method: "POST", body: JSON.stringify({ format, theme }) }),
-  cloneDeck: (slug) => call(`/api/decks/${slug}/clone`, { method: "POST", body: JSON.stringify({}) }),
-  bundleUrl: (slug) => `/api/decks/${slug}/bundle`,
-  downloadBundle: (slug) =>
-    fetch(`/api/decks/${slug}/bundle`, { method: "POST", headers: { ...authHeader() } }),
-  versions: (slug) => call(`/api/decks/${slug}/versions`),
-  restoreVersion: (slug, file) =>
-    call(`/api/decks/${slug}/versions/${encodeURIComponent(file)}/restore`, { method: "POST", body: JSON.stringify({}) }),
   searchDecks: (q, { signal } = {}) => call("/api/decks/search", { method: "POST", body: JSON.stringify({ q }), signal, cache: "no-store" }),
   project: (slug) => call(`/api/decks/${slug}/project`),
   importProject: (slug, body) => call(`/api/decks/${encodeURIComponent(slug)}/v2-project`, {
