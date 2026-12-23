@@ -65,9 +65,8 @@ designed twice, and the old deck page is deleted, not restyled.
      zip; the projects page duplicates a project and can delete what it was
      written with. A deck that cannot convert says why, and a project follows
      its deck when the deck is rewritten (ARCHITECTURE).
-     *Left:* a chat message still edits `deck.yaml` and shows the old
-     renderer's pictures; the project has the change on its next open. It ends
-     with F10, when the Assistant takes over. The server routes only the old
+     A chat message about a finished deck goes to the Assistant in the editor
+     since F10. *Left:* the server routes only the old
      page used (`render`, `versions`, `clone`, `bundle`, `export`, `insert`,
      `templates`, `styles`, `types/:theme/specimens`, deck `assets`) go with
      F11, once the CLI and tests are checked for them;
@@ -98,8 +97,8 @@ designed twice, and the old deck page is deleted, not restyled.
      - the chat said "on this machine" while a cloud provider was in use. It
        now names where the topic is sent.
      Its second part, **[x] one connection for any provider's key**
-     (2026-12-23), is described under F10 below. *Left:* the Assistant taking
-     over chat edits;
+     (2026-12-23), and its third, **[x] the Assistant takes over chat
+     edits** (2026-12-23), are described under F10 below;
   5. F6b, My themes;
   6. F11, remove the legacy surfaces;
   7. **[x] three browser tests that failed now and then** (2026-12-23). Two
@@ -129,7 +128,10 @@ designed twice, and the old deck page is deleted, not restyled.
        not the few written in `config/models.yaml`. With hundreds on some
        providers it needs a search, the ones that suit Forge first, and free
        ones marked. The list itself is fetched from the provider in F10;
-  4. settings, themes, sign-in and small faults across the site;
+  4. settings, themes, sign-in and small faults across the site. Seen on the
+     way: a project opens at 100 %, not fitted, so on a laptop the side panel
+     covers the right of the slide; the way back from the editor to the chat
+     a deck came from is not marked;
   5. the new identity, last.
 - *Speed, after the front end* (owner, 2026-12-22), since what is drawn
   before the redesign would be tuned twice. Measure first, on a slow laptop
@@ -477,10 +479,25 @@ designed twice, and the old deck page is deleted, not restyled.
       key is used whatever route was saved, and Usage, Terms and Privacy say
       the same. An operator can still put a shared model behind
       `FORGE_AUTO_API_KEY`; it appears when that is set.
-    - **[ ] The Assistant takes over chat edits.** A message in the chat of a
-      finished deck still edits `deck.yaml` and shows the old renderer's
-      pictures. It should go to the Assistant on the project, as a proposal
-      the person approves, like in the editor.
+    - **[x] The Assistant takes over chat edits** (2026-12-23). A message in
+      the chat of a finished deck opens the editor, where the Assistant
+      proposes the change and the person approves it. The chat's own slide
+      pictures and slide picker are gone. For this the Assistant learned to
+      work on the whole presentation, and on slides named by number ("slides
+      3 to 5"); before, it only ever saw the open slide.
+      > **Learned.** Measured on Nemotron 3.5 Lightning with eight requests on
+      > two real decks (13 and 24 slides). Letting the model fetch slides one
+      > by one used up its steps and most requests failed. Sending the whole
+      > deck with the request, naming every paragraph and run by its index,
+      > and saying why an edit was refused took it to one round and 2 to 20
+      > seconds; the last run had six of the eight end well.
+      >
+      > **Still weak on this model:** cutting the text of all 24 slides at
+      > once (it describes the change instead of making it), and now and then
+      > an edit list written as broken text twice running. Friendlier or
+      > shorter rewrites are plain, and can repeat a label. One proposal holds
+      > 32 text edits, so a long deck needs a second request. Judge again on a
+      > stronger model when there is a key for one.
     - **[ ] Try each big provider with a real key** before the release
       (OpenAI, Anthropic, Gemini, Groq): one connection and one short deck
       each. Needs the owner's keys or credit.
