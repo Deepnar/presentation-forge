@@ -1,4 +1,4 @@
-# Handoff — 2026-12-22
+# Handoff — 2026-12-23
 
 V2 was merged into `main` on 2026-12-22 (roadmap M1). Work on `main`; a large
 job gets a short branch and a pull request. The `v2` branch is retired.
@@ -7,14 +7,14 @@ Work follows the **Finish line** at the top of
 
 ## Where things stand
 
-- **Decks.** Every slide type converts to the editor, and the text-fit task is
-  finished (roadmap F5 has the numbers). On OpenRouter's Nemotron 3.5
-  Lightning a topic becomes an editable deck in under three minutes, from
-  sources that are about the topic. Real ones are in
-  `out/openrouter/r9-decks` (11 people, a slide each, asked for in words) and
-  `doc-decks` (3 people, from a document). Both were written before the last
-  fact checks of the day, and reading them is what led to those: r9 has a
-  guessed solar chart and invented references, doc slide 4 is made up.
+- **Decks.** Every slide type converts to the editor and text fits. On
+  OpenRouter's Nemotron 3.5 Lightning a topic becomes an editable deck in a few
+  minutes. The latest real one, for 3 people and 10 slides, is in
+  `out/openrouter/r14-decks`; its report is in `r12-decks`. What is still weak
+  in them is in the roadmap (R1, *Run 4*).
+- **One home.** A deck's address opens the editor and the old deck page is
+  gone (roadmap, *Internals*, 3). It is on the branch `one-home`, pull request
+  4, to be merged when its checks pass.
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
@@ -30,19 +30,16 @@ Work follows the **Finish line** at the top of
 speed, then the release*. Do not restyle screens
 until the internals are done.
 
-Items 1 and 2 are done but for one more real report (roadmap R1, *Run 3*,
-lists what is open). The next session:
+Items 1 to 3 and 7 are done. The next session:
 
-1. **One whole deck and its report** on the current code (about 60 calls),
-   read as pages: `out/openrouter/run.sh $PWD <decks> report <slug> --generate`.
-   The outline for 11 people was made again on the final code and was right;
-   no slides have been written on it yet.
-2. Item 3, **one home for a deck**, on its own branch: it deletes the old deck
-   page.
-
-Finish 1 before starting 2: the owner asked for leftovers first. A small one
-beside it: the project card preview that failed once in CI (roadmap,
-*Internals*, 7).
+1. If pull request 4 is still open: read its checks, then merge it.
+   `v2-live-chrome-4f` failed there once because Chrome closed in the middle
+   of a test. It passes here, also slowed down eight times; the cause is not
+   known. If it comes back, have `tools/chrome-shot.mjs` report how Chrome
+   exited.
+2. **F10, one AI connection**, on its own branch. The Assistant takes over
+   chat edits there, which ends the last use of the old renderer's pictures.
+3. F6b, My themes; then F11, which removes the routes nothing uses any more.
 
 Any team and any length now comes out even (roadmap R1, *Any team, any
 length*). "10 slides" means ten topic slides; the title, section and ending
