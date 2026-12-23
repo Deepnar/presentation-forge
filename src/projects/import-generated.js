@@ -281,9 +281,10 @@ async function updateImportedProject({ store, source, intent, chrome, cites, ass
     else delete out.citations;
     return out;
   });
-  const placed = new Set(order);
+  const placed = new Set(order), fromDeck = new Set(before.map((s) => s.id));
   current.scenes.forEach((prev, i) => {
-    if (placed.has(prev.id) || !touched(prev)) return;
+    // One the deck never had is theirs, even while it is still blank.
+    if (placed.has(prev.id) || (fromDeck.has(prev.id) && !touched(prev))) return;
     const previous = current.scenes.slice(0, i).reverse().find((s) => scenes.some((m) => m.id === s.id));
     scenes.splice(previous ? scenes.findIndex((m) => m.id === previous.id) + 1 : 0, 0, prev);
   });

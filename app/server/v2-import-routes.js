@@ -11,11 +11,11 @@ export function registerV2ImportRoutes(app) {
     if (!principal) return fail(res, 401, "log in to import a source deck");
     if (!principal.verified && verificationRequired()) return fail(res, 403, "confirm your email before importing");
     const body = req.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["requestId", "mode", "again"].includes(key)) || (body.again !== undefined && typeof body.again !== "boolean")) {
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["requestId", "mode", "again", "partial"].includes(key)) || (body.partial !== undefined && typeof body.partial !== "boolean") || (body.again !== undefined && typeof body.again !== "boolean")) {
       return fail(res, 400, "body must contain requestId and optionally mode");
     }
     try {
-      ok(res, await importGeneratedProject({ slug: req.params.slug, requestId: body.requestId, mode: body.mode, again: body.again, principal }));
+      ok(res, await importGeneratedProject({ slug: req.params.slug, requestId: body.requestId, mode: body.mode, again: body.again, partial: body.partial, principal }));
     } catch (error) {
       const status = {
         unauthorized: 401, "email-unverified": 403, "not-found": 404, "bad-import-request": 400,

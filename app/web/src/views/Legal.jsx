@@ -190,7 +190,7 @@ export function Terms() {
           </p>
           <p>
             <strong>Cloud</strong> uses your own API key. Your provider bills you directly, at their
-            prices. Forge's token counts and its safety budget are estimates to protect you, not an
+            prices. Forge's token counts and its daily limit are estimates to protect you, not an
             invoice; the provider's records decide what you owe. Set a spending cap with your
             provider as the final backstop, and remove the key to stop Cloud requests.
           </p>
@@ -431,7 +431,7 @@ export function Usage() {
           </div>
           <p className="text-[15px] text-fg-muted">
             The windows slide: each use counts until it is that old, then drops off on its own. Cloud
-            requests are not counted here; your own safety budget for them is in your profile under Cloud.
+            requests are not counted here; your own daily limit for them is in your account under Cloud.
           </p>
           {state === "public" && <CTA onClick={() => { window.location.hash = "#/projects"; }}>Sign in</CTA>}
         </div>

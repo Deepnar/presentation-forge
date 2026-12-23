@@ -12,7 +12,7 @@ import { progressLabel } from "../lib/progress.js";
 
 const POLL_MS = 3000;
 
-export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNavigate, onOpenProject, onDeckChanged }) {
+export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNavigate, onOpenProject, onDeckChanged, onOpenAccount }) {
   const project = useProject(slug, refreshToken);
   const [data, setData] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -87,7 +87,13 @@ export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNav
           ) : run?.resumable ? (
             <>
               <p>This presentation stopped partway: {run.written} of {run.total} slides are written.</p>
-              <Button variant="primary" data-deck-continue onClick={() => carryOn("resume")}>Write the rest</Button>
+              {run.stop && !error && <p data-deck-stop={run.stop.code}>{run.stop.message}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" data-deck-continue onClick={() => carryOn("resume")}>Write the rest</Button>
+                {run.written > 0 && <Button variant="outline" data-deck-open-part onClick={() => open({ partial: true })}>Open what is written</Button>}
+                {["credit", "key", "limit"].includes(run.stop?.code) && <Button variant="outline" onClick={onOpenAccount}>Open your account</Button>}
+              </div>
+              {run.written > 0 && <p className="text-fg-muted">You can edit it and add slides of your own now; the rest can still be written later, around them.</p>}
             </>
           ) : run?.needsFinalize ? <Button variant="primary" onClick={() => carryOn("finalize")}>Finish it</Button> : null}
         {error && <p role="alert" className="text-danger">{error}</p>}
