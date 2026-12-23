@@ -106,7 +106,7 @@ designed twice, and the old deck page is deleted, not restyled.
      a passing fault is now tried once more by itself, and the card names its
      fault (`data-cover-code`) in the test's message if it comes back.
      `FORGE_CPU_THROTTLE=8` runs any browser test as slow as a CI runner.
-  8. **[ ] one talk, not a pile of slides** (owner, 2026-12-23: "not having
+  8. **[x] one talk, not a pile of slides** (owner, 2026-12-23: "not having
      such level of uniformity and back to back topic connection and
      coherence"). Read end to end, the owner's SKIC deck (*First Impressions &
      Student Networking*, 22 slides, September) and the newest one (*solar*,
@@ -156,8 +156,63 @@ designed twice, and the old deck page is deleted, not restyled.
         breaks and order; the same for sources off the subject;
      5. one treatment for one kind of slide through a deck, so variety comes
         from the content and not from a rule against `bullets`;
-     6. measure it: a repeat-and-link score in `deckscore`, before and after,
-        on the SKIC and solar briefs with the same model, and read aloud.
+     6. **every point earns its place and has a source** (owner, 2026-12-23:
+        "proper references for each topic", and no points stated "randomly for
+        the sake of making the slide"). Today sources are matched afterwards,
+        by looking for a slide's *numbers* in the pages read
+        (`provenance.js`), so a slide without a figure never gets one, and an
+        unrelated page that shares a number can. Instead the plan picks each
+        point *from* the notes and carries its source along: the slide shows a
+        small mark for it, the References slide groups sources by part and
+        links to them, and the report and script cite the same ones. A point
+        that proves nothing its slide claims is left out, and a slide with too
+        little to say is merged, not padded;
+     7. **pictures and diagrams where they explain something** (same day). No
+        deck on this machine holds a picture, eight with automatic images on
+        among them: only 2 of the 74 slide types may ask for one, the planner
+        is told to avoid the rest, and the setting is off by default. The plan
+        decides which points need a picture, a diagram or a chart, and says
+        what it has to show; plain lists may take a picture beside them, which
+        `seatImage` already allows; found pictures stay freely licensed and
+        credited, and are checked against the point; when none suits, a
+        diagram drawn from the content, never a decoration;
+     8. measure it: a repeat-and-link score in `deckscore`, before and after,
+        on the SKIC and solar briefs with the same model, and read aloud;
+     9. **an empty frame that says what goes in it** (owner, same day): where
+        no picture can be found or drawn, the slide keeps a dashed frame, "Put
+        a picture here: …"; for a person's own report it names their figure,
+        "Put Figure 3.1 from your document here: System architecture…";
+     10. **the source behind the report** (owner, same day: a "three-way
+        pointer reference"). A point taken from a sentence of the person's
+        report that cites a source is credited to that source, and the
+        reference says where it was found, "(ref. 4 in report.docx)".
+
+     > **Learned.** Built as described in ARCHITECTURE, *The talk: thought
+     > through once*. What decided the quality was not the writing:
+     > - bad pages in, bad talk out. One batch judgement let an airline page
+     >   through; a verdict page by page did not;
+     > - asked for a whole plan and its proof at once, a small model does
+     >   neither. Story first, then a few claims at a time against the passages
+     >   about them;
+     > - a half of the topic nothing proved was silently dropped. It is
+     >   searched for by its own claims before it may go;
+     > - a report's plan was made of its first pages and left out its results.
+     >   How it was built and what came of it are now asked for by code;
+     > - slides rewritten side by side by the last review took each other's
+     >   lines: a deck that scored 96 before came out at 79 on the next run. A
+     >   rewrite is now used only if the deck repeats itself no more for it;
+     > - a small model hands back what it is shown: the schema's descriptions
+     >   and the prompt's one example turned up in the notes. Both are cut;
+     > - figures, sources and reference numbers are placed by code. The model
+     >   ignored the first and invents the last.
+     >
+     > Not done: pictures are not lifted out of an uploaded Word file or PDF,
+     > the frame only names them (8b); step 2's whole part in one
+     > conversation was not needed.
+  8b. **[ ] fill the frame from the document itself.** The frame knows the
+     figure's number and caption; a `.docx` holds the picture beside that
+     caption, and a PDF can be cropped. Offer it in the frame, for the person
+     to accept.
 - *Front end, after it* (**tell the owner before starting it**: they have
   changes to add, 2026-12-23):
   1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):
@@ -177,10 +232,37 @@ designed twice, and the old deck page is deleted, not restyled.
        not the few written in `config/models.yaml`. With hundreds on some
        providers it needs a search, the ones that suit Forge first, and free
        ones marked. The list itself is fetched from the provider in F10;
+     - **one start for everything.** No separate deck chat and report chat:
+       one box, one set of questions, and the person says there whether they
+       want slides, a report, a script or all of them;
+     - **the chat understands first and asks only what is missing.** Today a
+       topic is answered with ten or eleven fixed questions in a row, filled in
+       like a form, whatever the person already said. Instead they write
+       anything, as long as they like, and attach any number of documents. The
+       model reads all of it, fills in what it can (topic, audience, length,
+       people and who takes which part, theme, what to make), and asks only for
+       what it could not find, in the shape that suits each: buttons for a
+       choice, a number for a length, a small table for a team. How it should
+       behave:
+       1. what was understood is shown on one card, each line editable and
+          marked as said by the person or assumed, before anything runs;
+       2. at most two or three questions, together, and "start with this"
+          always there; what is not answered takes its default;
+       3. the model returns the same checked fields the form fills today, never
+          free text that code has to guess at; a name, a roll number or a
+          count it did not find in the person's words is asked for, not made
+          up;
+       4. today's fixed questions stay behind the card, as its editor and for
+          when the model is unreachable or its answer fails the check.
+       Core first: one call, words and documents in, brief fields and open
+       questions out, tested without a screen. `thinkTalk` then takes the brief
+       as it does now. All from the owner, 2026-12-23;
   4. settings, themes, sign-in and small faults across the site. Seen on the
      way: a project opens at 100 %, not fitted, so on a laptop the side panel
      covers the right of the slide; the way back from the editor to the chat
-     a deck came from is not marked. The Themes page speaks of YAML files,
+     a deck came from is not marked; a project whose outline is not yet
+     approved opens at `#/deck/<slug>` under the title "Loading…" and never
+     gets its name. The Themes page speaks of YAML files,
      and its cards do not fill their column on a narrow window. The title
      slide could take a strong colour of the theme (F6b, *Learned*);
   5. the new identity, last.
@@ -7916,9 +7998,11 @@ against a live model turn (append lands, deck re-renders).
 
 <a id="references-links"></a>
 
-### [ ] References slide carries clickable links
+### [x] References slide carries clickable links
 
-*Priority: low-medium. Needs direction before schema work.*
+> **Done 2026-12-23** with *one talk* (Finish line, *Internals*, 8): each
+> reference carries its address, a link in the `.pptx`; one too long for a line
+> gives the site's name. The text below is the state before it.
 
 The source-mapped slide exists and works (see the §11 item): second-to-last,
 part-scoped "used on slides …", top 10, 220-char plain-text items rendered
