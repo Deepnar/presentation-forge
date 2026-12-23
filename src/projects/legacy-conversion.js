@@ -42,6 +42,8 @@ function stripUndeclared(value, node, path, dropped, consumed = null) {
       continue;
     }
     if (!Object.hasOwn(node.properties ?? {}, key)) { dropped.push({ path: `${path}.${key}`, reason: "undeclared field the renderer never drew" }); continue; }
+    // An optional field left blank says nothing, so there is nothing to lose.
+    if (item === "" && !node.required?.includes(key)) continue;
     out[key] = stripUndeclared(item, node.properties[key], `${path}.${key}`, dropped);
   }
   return out;
