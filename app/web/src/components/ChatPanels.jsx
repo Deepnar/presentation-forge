@@ -1031,6 +1031,7 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
       sections,
       slides,
       owners: (plan.owners ?? []).filter((_, j) => j !== si),
+      ...(plan.argument ? { argument: { ...plan.argument, answers: (plan.argument.answers ?? []).filter((_, j) => j !== si) } } : {}),
     });
   };
   const setOwner = (si, name) => {
@@ -1109,6 +1110,9 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
             className={`${inputCls} min-w-0 flex-1 resize-none py-1.5 text-[12.5px]`}
           />
         </div>
+        {plan.argument?.pictures?.[s.point] && (
+          <p data-picture-wanted className="mt-1.5 text-[11.5px] text-fg-muted">Picture: {plan.argument.pictures[s.point]}</p>
+        )}
       </div>
     );
   };
@@ -1133,6 +1137,15 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
           <input value={plan.subtitle ?? ""} onChange={(e) => onPlan({ ...plan, subtitle: e.target.value })} className={inputCls} />
         </label>
       </div>
+
+      {plan.argument?.question && (
+        <div data-argument className="mb-4 rounded-card border border-line bg-sunken p-3">
+          <div className="text-[11px] text-fg-faint">The question this talk answers</div>
+          <p className="text-[13px] leading-relaxed text-fg">{plan.argument.question}</p>
+          <div className="mt-2 text-[11px] text-fg-faint">What the audience leaves with</div>
+          <p className="text-[13px] leading-relaxed text-fg">{plan.argument.answer}</p>
+        </div>
+      )}
 
       <div className="mb-1.5 text-[11px] text-fg-faint">
         Your talk, part by part — each part heads the slides that belong to it.
@@ -1179,6 +1192,7 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
               </div>
+              {plan.argument?.answers?.[si] && <p className="mt-1 text-[11.5px] leading-relaxed text-fg-muted">{plan.argument.answers[si]}</p>}
               <div className="mt-2 space-y-2">
                 {own.length === 0 && (
                   <div className="rounded-lg border border-dashed border-line px-3 py-2 text-[11px] text-fg-faint">

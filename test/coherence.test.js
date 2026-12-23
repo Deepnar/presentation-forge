@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers, sameSlide } from "../src/ai/coherence.js";
+import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers, sameSlide, timesRepeated, withoutEchoes, withoutSchemaWords } from "../src/ai/coherence.js";
 
 const DECK = {
   title: "First Impressions and Networking Behaviour Among College Students",
@@ -259,4 +259,35 @@ test("a divider that repeats the slide after it gives its part's name instead", 
     { type: "section", section: 1, headline: "Heat harms the old first" }, { type: "bullets", section: 1, headline: "Hospitals fill in May" },
   ] };
   assert.deepEqual(distinctDividers(deck).slides.map((s) => s.headline), ["Causes", "Root causes of urban heat", "Heat harms the old first", "Hospitals fill in May"]);
+});
+
+test("rewrites that settle on the same lines are not both used", async () => {
+  const slides = [
+    { type: "bullets", section: 0, headline: "Open questions start a conversation", bullets: ["People enjoy speaking about their work", "A yes or no answer ends the exchange", "Curiosity is remembered longer than a pitch"] },
+    { type: "bullets", section: 0, headline: "Listening keeps it going", bullets: ["Repeating a detail proves attention", "Silence gives the other person room", "Phones on the table cut talks short"] },
+  ];
+  const deck = { ...DECK, sections: DECK.sections, slides };
+  const same = ["Ask what project they are working on right now", "Ask how they first got started in this field", "Ask what impact they are hoping to make"];
+  let round = 0;
+  const chat = async ({ messages }) => {
+    const text = messages.map((m) => m.content).join("\n");
+    if (text.includes("Review the deck's coherence")) return { data: { findings: round++ ? [] : [0, 1].map((index) => ({ index, kind: "break", detail: `slide ${index} does not follow`, fix: "lead on from the slide before" })) } };
+    return { data: { ops: [0, 1].map((index) => ({ op: "replace_slide", index, slide: { ...slides[index], bullets: same } })) } };
+  };
+  const out = await coherencePass({ deck, sections: DECK.sections, model: "mock", chat });
+  assert.ok(timesRepeated(out.deck.slides) <= timesRepeated(slides), "the deck repeats itself no more than before");
+  assert.deepEqual(out.deck.slides.map((s) => s.bullets[0] === same[0]), [true, false], "the first of the two is used");
+});
+
+test("the words that describe a field never reach the slide", async () => {
+  const out = await withoutSchemaWords({ type: "bullets", headline: "Pitch", meta: { title: "Pitch" }, notes: "Pause here.\n\nSpeaker notes; never rendered on the slide",
+    speaker_note: "A note rendered on the slide itself, in a thin bar above the chrome footer. For speaker instructions the audience may read. Only drawn on standard content-box slides." });
+  assert.deepEqual(out, { type: "bullets", headline: "Pitch", notes: "Pause here." });
+});
+
+test("a sentence under the headline that is another slide's headline goes", async () => {
+  const slide = (headline, standfirst, bullets) => ({ type: "bullets", section: 0, headline, ...(standfirst ? { standfirst } : {}), bullets });
+  const deck = { ...DECK, slides: [slide("Shift the focus to the other person early", "", ["Ask one question", "Then wait", "Listen fully"]), slide("Common ground builds trust", "Shift the focus to the other person early on", ["Shared courses", "Shared friends", "Shared events"])] };
+  const out = await withoutEchoes(deck);
+  assert.equal(out.slides[1].standfirst, undefined);
 });

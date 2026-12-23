@@ -4,6 +4,11 @@ export function progressLabel(p) {
       return p.query
         ? `Researching: ${String(p.query).replace(/^[↳⤷]+ ?/, "").replace(/^gap ?/, "")}…`
         : "Researching sources…";
+    case "judging": return "Checking which sources are about your topic…";
+    case "judged": return `Kept ${p.kept} sources, set ${p.aside} aside as off the topic.`;
+    case "thinking": return "Thinking the whole talk through…";
+    case "proving":
+      return p.total ? `Finding the proof for each point, ${p.done ?? 0} of ${p.total}…` : "Finding the proof for each point…";
     case "planning": return "Planning the outline…";
     case "planned": return "Outline ready.";
     case "writing": return `Writing slide ${(p.index ?? 0) + 1} of ${p.total ?? "…"}…`;

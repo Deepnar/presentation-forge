@@ -1,6 +1,8 @@
 
 import { chatJSON, DEFAULT_EXCERPT_CHARS } from "./ollama.js";
 import { researchQuery } from "../search.js";
+import { selectResearch } from "./retrieve.js";
+import { endsRun } from "./stops.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -225,6 +227,10 @@ const TOPIC_STOP = new Set([
   // How a topic is asked about, not what it is about. "How solid-state
   // batteries work and why they matter" let in a YouTube help page on "they"
   // and "work", and Wikipedia's "Manufacturing" on "works".
+  // What is being made, said before its subject: "Our final-year project: a
+  // smart greenhouse" is about the greenhouse.
+  "project", "projects", "mini-project", "mega-project", "final-year", "final", "semester",
+  "presentation", "seminar", "assignment", "report", "slides", "deck", "talk", "topic", "subject",
   "they", "them", "these", "those", "have", "does", "will", "could", "should",
   "would", "work", "works", "working", "matter", "matters", "important",
   "importance", "explained", "explain", "understanding", "introduction",
@@ -269,6 +275,94 @@ function aboutSubject(query, brief) {
   if (terms.length < 2 || topicalHits(query, terms).distinct >= Math.max(1, Math.floor(terms.length / 2))) return query;
   const missing = terms.filter((t) => !topicalHits(query, [t]).hits).slice(0, 4);
   return `${query.trim()} ${missing.join(" ")}`.slice(0, 140);
+}
+
+/**
+ * Pages for claims the notes prove nothing of. Each claim is its own search:
+ * put beside the whole subject, it finds the subject's pages again.
+ */
+export async function pagesForClaims(brief, wanted, { known = [], profile, model, signal, onProgress } = {}) {
+  const held = new Set(known);
+  const queries = wanted.flatMap(({ title, claims }) => [title, ...claims.slice(0, 2)]).map((q) => String(q).replace(/[.\s]+$/, "").slice(0, 140)).filter((q) => topicTerms(q).length);
+  const pages = [];
+  for (const query of [...new Set(queries)].slice(0, 6)) {
+    if (signal?.aborted) break;
+    onProgress?.({ query });
+    const terms = topicTerms(query);
+    const found = await researchQuery(query, { limit: profile?.per_query_limit ?? 8, read: 3, pick: (results) => rankResults(results.filter((r) => !held.has(r.url)), terms) });
+    for (const page of found.pages) {
+      if (held.has(page.url) || !String(page.text ?? "").trim()) continue;
+      held.add(page.url);
+      pages.push({ url: page.url ?? null, title: page.title ?? "", words: page.words ?? 0, text: page.text });
+    }
+  }
+  const asked = `${brief}\nWanted now: ${wanted.flatMap((w) => w.claims).join(" ")}`;
+  return (await pagesOnTopic(asked, pages, { model, signal })).kept;
+}
+
+const LOOK = 260;
+
+/**
+ * The pages read that are about the topic, judged by what they say. Words
+ * alone let through whatever shares them: a talk on first impressions was
+ * built on pages about the number seven, an airline and a solitaire game.
+ * Pages the person gave are theirs to judge.
+ */
+export async function pagesOnTopic(brief, pages, { chat, model, signal } = {}) {
+  const asked = pages.map((page, i) => ({ page, i })).filter(({ page }) => page.kind !== "user-provided");
+  if (asked.length < 2) return { kept: pages, aside: [] };
+  const label = (i) => `S${i + 1}`;
+  const look = ({ page, i }) => {
+    const text = String(page.text ?? "").replace(/\s+/g, " ");
+    const near = selectResearch(String(page.text ?? ""), brief, { budget: 600, minChunks: 1 }).replace(/\s+/g, " ");
+    return `${label(i)}. ${page.title || page.url}\n   ${text.slice(0, LOOK)}\n   ... ${near.slice(0, LOOK)}`;
+  };
+  try {
+    const res = await (chat ?? chatJSON)({
+      role: "research",
+      model,
+      signal,
+      schema: {
+        type: "object",
+        required: ["pages"],
+        properties: {
+          pages: {
+            type: "array",
+            minItems: asked.length,
+            maxItems: asked.length,
+            items: {
+              type: "object",
+              required: ["page", "about", "useful"],
+              properties: { page: { enum: asked.map(({ i }) => label(i)) }, about: { type: "string", maxLength: 60 }, useful: { enum: ["yes", "no"] } },
+            },
+          },
+        },
+      },
+      messages: [
+        {
+          role: "system",
+          content: [
+            "A search brought back pages for a presentation on the TOPIC. You see each page's title and",
+            "two short pieces of it. For every page, in order, say in a few words what it is `about`,",
+            "then whether somebody preparing this talk could take anything `useful` from it.",
+            "no: it is about something else and only shares a word with the topic, or it explains nothing",
+            "(a price list, a booking, sign-in or help page).",
+            "yes: it explains any side of the topic, or gives an example, figures or an opposing view on",
+            "it, whoever published it. A company's page that explains the topic is a yes.",
+          ].join("\n"),
+        },
+        { role: "user", content: `TOPIC\n${brief}\n\nPAGES\n${asked.map(look).join("\n")}\n\nTOPIC, again: ${String(brief).split("\n")[0]}` },
+      ],
+    });
+    const off = new Set((Array.isArray(res.data?.pages) ? res.data.pages : []).filter((p) => p?.useful === "no").map((p) => String(p.page)));
+    return {
+      kept: pages.filter((_, i) => !off.has(label(i))),
+      aside: asked.filter(({ i }) => off.has(label(i))).map(({ page }) => ({ title: page.title ?? "", url: page.url ?? null })),
+    };
+  } catch (err) {
+    if (signal?.aborted || endsRun(err)) throw err;
+    return { kept: pages, aside: [] };
+  }
 }
 
 export function topicalDensity(text, terms) {
