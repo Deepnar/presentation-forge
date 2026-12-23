@@ -1,3 +1,5 @@
+import { ModelStopError } from "./stops.js";
+
 // A provider's "too many requests" is not a failure of the request: free and
 // low tiers answer 429 every few calls, and a deck is dozens of calls. The
 // wait it asks for is taken, up to these bounds; past them the allowance is
@@ -37,9 +39,9 @@ export function rateLimitWait(err, waits) {
   if (err.askedMs != null && err.askedMs > MAX_WAIT_MS) {
     const minutes = Math.ceil(err.askedMs / 60_000);
     const when = minutes >= 120 ? `${Math.round(minutes / 60)} hours` : `${minutes} minutes`;
-    throw new Error(`The AI provider's request allowance is used up; it resets in about ${when}. (${err.message})`);
+    throw new ModelStopError("allowance", `The AI provider's request allowance is used up; it resets in about ${when}. (${err.message})`, err);
   }
-  if (waits >= MAX_WAITS) throw new Error(`The AI provider kept refusing requests as too frequent after ${waits} waits. (${err.message})`);
+  if (waits >= MAX_WAITS) throw new ModelStopError("allowance", `The AI provider kept refusing requests as too frequent after ${waits} waits. (${err.message})`, err);
   // A quarter second past the reset: landing on it exactly is refused again.
   return (err.askedMs ?? BACKOFF_MS[waits]) + 250;
 }

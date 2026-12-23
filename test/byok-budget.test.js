@@ -36,7 +36,7 @@ test("a BYOK call is reserved before it can cross the rolling budget", () => {
   reserveByokCall({ userId, provider: "openai", tokens: 8000 });
   assert.throws(
     () => reserveByokCall({ userId, provider: "openai", tokens: 2001 }),
-    /BYOK safety budget reached/,
+    /daily limit is reached/,
   );
   assert.equal(byokUsage(userId).tokens, 8000);
 });
@@ -98,7 +98,7 @@ test("a run reservation fails fast before burning when the estimate exceeds the 
   const { startByokRun } = await import("../src/byok-budget.js");
   assert.throws(
     () => startByokRun({ userId, provider: "openai", estimate: 20000 }),
-    /BYOK safety budget reached/,
+    /daily limit is reached/,
   );
   assert.equal(byokUsage(userId).tokens, 0, "nothing was reserved by the refused run");
 });

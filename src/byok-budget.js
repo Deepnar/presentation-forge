@@ -55,9 +55,13 @@ export function byokUsage(userId, { now = Date.now() } = {}) {
   const row = getDb().prepare(
     "SELECT COUNT(*) AS calls, COALESCE(SUM(tokens),0) AS tokens, MIN(created_at) AS oldest FROM byok_events WHERE user_id=? AND created_at>=?",
   ).get(userId, since);
+  const byKind = getDb().prepare(
+    "SELECT COALESCE(kind,'other') AS kind, SUM(tokens) AS tokens FROM byok_events WHERE user_id=? AND created_at>=? GROUP BY 1 ORDER BY 2 DESC",
+  ).all(userId, since).map((r) => ({ kind: r.kind, tokens: Number(r.tokens) }));
   const limit = byokBudgetFor(userId);
   const tokens = Number(row?.tokens) || 0;
   return {
+    byKind,
     calls: Number(row?.calls) || 0,
     tokens,
     limit,
@@ -69,17 +73,17 @@ export function byokUsage(userId, { now = Date.now() } = {}) {
 export class ByokBudgetError extends Error {
   constructor({ used, limit, requested }) {
     super(
-      `BYOK safety budget reached: ${used.toLocaleString("en-US")} of ${limit.toLocaleString("en-US")} tokens ` +
-      `reserved in the last 24 hours; this provider call may use up to ${requested.toLocaleString("en-US")}. ` +
-      "Raise your limit under Settings → Cloud only after checking your provider's billing cap.",
+      `Your daily limit is reached: ${used.toLocaleString("en-US")} of ${limit.toLocaleString("en-US")} tokens used in the last ` +
+      `24 hours, and this may need up to ${requested.toLocaleString("en-US")} more. Raise the limit in your account, or wait for it to free up.`,
     );
     this.name = "ByokBudgetError";
     this.status = 429;
+    this.code = "limit";
     this.budget = { used, limit, requested, remaining: Math.max(0, limit - used) };
   }
 }
 
-export function reserveByokCall({ userId, provider, tokens, now = Date.now() }) {
+export function reserveByokCall({ userId, provider, tokens, kind = null, now = Date.now() }) {
   if (!userId) return null;
   const amount = Math.max(1, Math.ceil(Number(tokens) || 0));
   const db = getDb();
@@ -90,15 +94,15 @@ export function reserveByokCall({ userId, provider, tokens, now = Date.now() }) 
       "SELECT COALESCE(SUM(tokens),0) AS tokens FROM byok_events WHERE user_id=? AND created_at>=?",
     ).get(userId, since)?.tokens) || 0;
     if (used + amount > limit) throw new ByokBudgetError({ used, limit, requested: amount });
-    const result = insertByokEvent(db, { userId, provider, tokens: amount, now });
+    const result = insertByokEvent(db, { userId, provider, tokens: amount, kind, now });
     return { eventId: Number(result.lastInsertRowid), reserved: amount };
   });
 }
 
-function insertByokEvent(db, { userId, provider, tokens, now }) {
+function insertByokEvent(db, { userId, provider, tokens, kind, now }) {
   return db.prepare(
-    "INSERT INTO byok_events (user_id,provider,tokens,created_at) VALUES (?,?,?,?)",
-  ).run(userId, String(provider || "cloud"), tokens, now);
+    "INSERT INTO byok_events (user_id,provider,tokens,kind,created_at) VALUES (?,?,?,?,?)",
+  ).run(userId, String(provider || "cloud"), tokens, kind, now);
 }
 
 export function settleByokCall(eventId, tokens) {
@@ -119,7 +123,7 @@ export function runByokWith(run, fn) {
   return runStore.run(run, fn);
 }
 
-export function startByokRun({ userId, provider, estimate, allowOverrun = false, now = Date.now() }) {
+export function startByokRun({ userId, provider, estimate, kind = null, allowOverrun = false, now = Date.now() }) {
   if (!userId) return null;
   const amount = Math.max(1, Math.ceil(Number(estimate) || 0));
   const db = getDb();
@@ -132,7 +136,7 @@ export function startByokRun({ userId, provider, estimate, allowOverrun = false,
     if (used + amount > limit && !allowOverrun) {
       throw new ByokBudgetError({ used, limit, requested: amount });
     }
-    const result = insertByokEvent(db, { userId, provider, tokens: amount, now });
+    const result = insertByokEvent(db, { userId, provider, tokens: amount, kind, now });
     return {
       eventId: Number(result.lastInsertRowid),
       userId,
@@ -156,8 +160,8 @@ export function settleByokRun(run) {
   return settleByokCall(run.eventId, Math.max(1, Math.ceil(run.actual)));
 }
 
-export async function withByokRun({ userId, provider, estimate, allowOverrun = false } = {}, fn) {
-  const run = startByokRun({ userId, provider, estimate, allowOverrun });
+export async function withByokRun({ userId, provider, estimate, kind = null, allowOverrun = false } = {}, fn) {
+  const run = startByokRun({ userId, provider, estimate, kind, allowOverrun });
   try {
     return await runByokWith(run, fn);
   } finally {

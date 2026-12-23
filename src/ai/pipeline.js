@@ -13,6 +13,7 @@ import { generateScript } from "./script.js";
 import { trimDeckToFit } from "./trim.js";
 import { fieldLengthPass } from "./fieldlength.js";
 import { critiqueDeck } from "./critic.js";
+import { stopOf } from "./stops.js";
 import { coherencePass } from "./coherence.js";
 import { groundDeck } from "./grounding.js";
 import { runChatTurn } from "./chat.js";
@@ -572,6 +573,10 @@ export async function writeDeckContent({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   onProgress?.({ status: "writing", phase: "planned", slides: plan.slides?.length ?? 0 });
+  const checkpoint = async (patch) => {
+    const cp = JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"));
+    await writeFile(path.join(dir, RUN_FILE), JSON.stringify({ ...cp, ...patch(cp), updatedAt: new Date().toISOString() }, null, 2), "utf8");
+  };
   const res = await generateDeck({
     brief: meta.brief ?? plan.title ?? "", briefing: meta.briefing ?? "",
     plan,
@@ -587,12 +592,13 @@ export async function writeDeckContent({
     onProgress: (p) => onProgress?.({ status: "writing", ...p }),
     onSlide: async (deck, written, total, uncut) => {
       await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(deck), "utf8");
-      const cp = JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"));
-      cp.written = written;
-      cp.uncut = { ...cp.uncut, ...uncut };
-      cp.updatedAt = new Date().toISOString();
-      await writeFile(path.join(dir, RUN_FILE), JSON.stringify(cp, null, 2), "utf8");
+      await checkpoint((cp) => ({ written, uncut: { ...cp.uncut, ...uncut } }));
     },
+  }).catch(async (err) => {
+    // Kept with the deck, so whoever opens it later sees why it ends here.
+    const { budget, ...stop } = stopOf(err) ?? {};
+    if (stop.code) await checkpoint(() => ({ stop: { ...stop, at: new Date().toISOString() } })).catch(() => {});
+    throw err;
   });
 
   if (!res.ok || !res.deck) {
@@ -989,7 +995,8 @@ export async function generationStatus(slug) {
     complete,
     finalized,
     unfinalised: complete && !finalized,
-    partial: written > 0 && total > 0 && written < total,
+    partial: total > 0 && written < total && (written > 0 || Boolean(run)),
+    stop: written < total ? run?.stop ?? null : null,
     status: run?.status ?? null,
   };
 }
