@@ -694,9 +694,13 @@ that is silent for 60 s (`defaults.stall_ms`) is dropped and asked again.
 
 **A figure has to be given for what it is said of.** `unsourcedInText`
 (`src/ai/chartfacts.js`) accepts a slide's number only where the notes have it
-near something the sentence names; charts are held to it bar by bar, and a
+near something the sentence names, measuring the same kind of thing (a share
+does not vouch for a power); charts are held to it bar by bar, and a
 quotation must be the notes' own words. The slide is asked for once more, then
-the headline, sentence or card loses the figure and the slide stays.
+the headline, sentence or card loses the figure and the slide stays. `finalizeDeck`
+checks the figures once more after its last model pass. A figure too long for its
+box is shortened by rule (`shortFigure`, `trim.js`), and a text cut to its cap
+keeps what it said in the run file (`uncut`) for the length pass to rewrite.
 
 **The deck carries its own source map.** `research/pages.json` keeps every
 source's full text beside the merged `notes.md` (same bytes the writer drew

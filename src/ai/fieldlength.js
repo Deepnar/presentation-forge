@@ -52,7 +52,7 @@ async function rewriteFields({ slide, fields, refused, research, model, signal, 
       },
     },
   };
-  const list = fields.map((f, k) => `${k + 1}. ${f.label}, at most ${limitOf(f)} characters (now ${f.length}): "${f.text}"${refused.get(f) ? `\n   Your last text was refused: ${refused.get(f)}` : ""}`);
+  const list = fields.map((f, k) => `${k + 1}. ${f.label}, at most ${limitOf(f)} characters (now ${f.length}): "${f.whole ?? f.text}"${refused.get(f) ? `\n   Your last text was refused: ${refused.get(f)}` : ""}`);
   const res = await chat({
     role: "author",
     model,
@@ -105,7 +105,7 @@ export function closeCut(text) {
   while (kept.length > 1 && DANGLING.has(lastWord(kept.at(-1)))) kept = kept.slice(0, -1);
   let out = kept.join(" ");
   if (out === open) {
-    const joints = [...open.matchAll(/\s*[,;:\u2014]\s|\s(?:and|or|but|while|because|which|through)\s/g)];
+    const joints = [...open.matchAll(/\s*[,;:\u2014]\s|\s(?:and|or|but|while|because|which|through|as of|since|during)\s/g)];
     const at = joints.at(-1)?.index;
     out = at && !/\bbetween\b/i.test(open) ? open.slice(0, at) : "";
   }
@@ -120,7 +120,7 @@ function rewriteRefusal(field, text) {
   if (!text) return "it was empty";
   if (/(…|\.\.\.)$/.test(text)) return "it ends in an ellipsis";
   // A few characters over a target is still a fit; over the cap never is.
-  if (text.length > Math.min(field.cap ?? Infinity, Math.ceil(limit * 1.1))) return `it is ${text.length} characters`;
+  if (text.length > Math.min(field.cap ?? Infinity, Math.ceil(limit * 1.1))) return `it is ${text.length} characters: leave out at least ${text.length - (field.target ?? field.cap ?? limit) + 6} of them`;
   return null;
 }
 
@@ -184,7 +184,7 @@ function replaceStringValue(node, from, to) {
 }
 
 export async function fieldLengthPass({
-  deck, themeName, research = "", model, signal, onProgress, chat = chatJSON, audit = auditDeckFit,
+  deck, themeName, research = "", model, signal, onProgress, chat = chatJSON, audit = auditDeckFit, uncut = {},
 }) {
   // What does not fit is measured where the deck will live: the V2
   // compiler, in the covering themes. Each finding names its field and how
@@ -227,11 +227,12 @@ export async function fieldLengthPass({
       if (!over.includes(entry)) over.push(entry);
     }
     if (!over.length) continue;
+    for (const f of over) if (Object.hasOwn(uncut, f.text)) { f.whole = uncut[f.text]; f.length = f.whole.length; }
 
     onProgress?.({ index: i, total: out.slides.length, type: slide.type, fields: over.length });
     let left = over;
     const refused = new Map();
-    for (let attempt = 0; attempt < 2 && left.length; attempt++) {
+    for (let attempt = 0; attempt < 3 && left.length; attempt++) {
       let texts;
       try {
         texts = await rewriteFields({ slide, fields: left, refused, research, model, signal, chat });

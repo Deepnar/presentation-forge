@@ -123,6 +123,38 @@ export function cutToWords(text, max) {
   return `${words.replace(/[\s.,;:\u2014\u2013-]+$/, "")}\u2026`;
 }
 
+const SHORT_UNITS = [
+  [/^(?:about|around|approximately|approx\.?|nearly|roughly)\s+/i, "~"],
+  [/^(?:over|more than|above)\s+(.*)$/i, "$1+"],
+  [/\bUS\s?\$|\bUSD\s?/, "$"], [/\bRs\.?\s*|\bINR\s*/, "\u20b9"],
+  [/\s*(?:per\s?cent|percent)\b/i, "%"],
+  [/\s*million\b/i, "M"], [/\s*billion\b/i, "B"], [/\s*trillion\b/i, "T"],
+];
+
+/**
+ * A figure too long for its box, written shorter without changing it:
+ * "~US$1.4 billion" is "~$1.4B", and "\u20b990,000 crore" is "90,000" under a
+ * label that ends "(\u20b9 crore)". Null when neither fits; a figure is never cut,
+ * since "\u20b990,0\u2026" is a different number.
+ */
+export function shortFigure(value, cap, { label = null, labelCap = null } = {}) {
+  let text = String(value).trim();
+  for (const [long, short] of SHORT_UNITS) {
+    if (text.length <= cap) break;
+    text = text.replace(long, short);
+  }
+  if (text.length <= cap) return { value: text };
+  const m = text.match(/^([~<>\u2248]?)\s*([^\d\s.,~<>-]{0,3})\s*(-?\d[\d.,]*(?:\s?[-\u2013]\s?\d[\d.,]*)?[%+MBT]?)\s*(.*)$/u);
+  // "1.2 to 1.5M" is one figure in two numbers: its half says something else.
+  if (!m || !label || /\d/.test(m[4])) return null;
+  const [, about, sign, number, unit] = m;
+  for (const [figure, rest] of [[`${about}${sign}${number}`, unit], [`${about}${number}`, `${sign} ${unit}`.trim()], [number, `${about ? "about, " : ""}${sign} ${unit}`.trim()]]) {
+    const named = rest ? `${label} (${rest})` : label;
+    if (figure.length <= cap && named.length <= (labelCap ?? Infinity)) return { value: figure, label: named };
+  }
+  return null;
+}
+
 // A slide just written, with every field over its schema cap brought under
 // it: whole sentences where there are any, else whole words marked as cut,
 // which the field-length pass then has rewritten. A model with no grammar to
@@ -137,6 +169,16 @@ export async function cutToCaps(slide) {
     if (!cap) continue;
     for (const w of walkStrings(out, path)) {
       if (w.value.length <= cap) continue;
+      if (/(?:^|\.)value$/.test(path) && /\d/.test(w.value)) {
+        const at = w.at.replace(/value$/, "label"), label = valueAt(out, at);
+        const short = shortFigure(w.value, cap, { label: typeof label === "string" ? label : null, labelCap: capOf(schema, slide.type, path.replace(/value$/, "label")) });
+        // Left whole when it cannot be shortened: the slide is refused and the
+        // model told why, instead of showing half a number.
+        if (!short) continue;
+        w.set(short.value);
+        if (short.label) setValueAt(out, at, short.label);
+        continue;
+      }
       const whole = shortenTo(w.value, cap);
       const next = whole && whole.length <= cap ? whole : cutToWords(w.value, cap);
       w.set(next);

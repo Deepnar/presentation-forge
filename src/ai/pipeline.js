@@ -19,7 +19,9 @@ import { runChatTurn } from "./chat.js";
 import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, withoutShape } from "./share.js";
-import { researchSubtopic } from "./research.js";
+import { researchSubtopic, subjectTerms } from "./research.js";
+import { unsourcedInText, withoutUnsourced } from "./chartfacts.js";
+import { validateDeck } from "../validate.js";
 import { buildReferencesSlide, citeDeckSources, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
 import { scoreDeck } from "../deckscore.js";
@@ -559,6 +561,7 @@ export async function writeDeckContent({
     },
     total: plan.slides?.length ?? 0,
     written: fromIndex,
+    uncut: await readUncut(dir),
     startedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -582,10 +585,11 @@ export async function writeDeckContent({
     baseDeck,
     fromIndex,
     onProgress: (p) => onProgress?.({ status: "writing", ...p }),
-    onSlide: async (deck, written, total) => {
+    onSlide: async (deck, written, total, uncut) => {
       await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(deck), "utf8");
       const cp = JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"));
       cp.written = written;
+      cp.uncut = { ...cp.uncut, ...uncut };
       cp.updatedAt = new Date().toISOString();
       await writeFile(path.join(dir, RUN_FILE), JSON.stringify(cp, null, 2), "utf8");
     },
@@ -608,6 +612,10 @@ export async function writeDeckContent({
   // only in what it returned, and the finishing pass reads the file.
   await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(res.deck), "utf8");
   return { deck: res.deck, plan, skipped: res.skipped ?? [], stats: res.stats, problems: res.problems ?? [] };
+}
+
+async function readUncut(dir) {
+  try { return JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"))?.uncut ?? {}; } catch { return {}; }
 }
 
 export async function finalizeDeck({
@@ -661,6 +669,7 @@ export async function finalizeDeck({
     onProgress?.({ status: "field_length_checking" });
     const fix = await optionalPass("field-length pass", async () => fieldLengthPass({
       deck: grounded.deck,
+      uncut: await readUncut(dir),
       themeName,
       research: excerptResearch(researchText, await researchExcerptCap({ model })),
       model,
@@ -703,6 +712,20 @@ export async function finalizeDeck({
     if (pass?.findings?.length) {
       const g = groundOnce(pass.deck);
       tr = await trimOnce(g.deck);
+    }
+  }
+
+  // The passes since the writing are asked to keep to the notes; this holds
+  // them to it, as the writing was held.
+  {
+    const given = researchText.trim() ? `${researchText}\n${meta.brief ?? ""}\n${typeof meta.briefing === "string" ? meta.briefing : ""}` : "";
+    const subject = `${subjectTerms(meta.brief ?? "").join(" ")} ${plan.title ?? ""}`;
+    const slides = tr.grounded.deck.slides.map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s));
+    const held = { ...tr.grounded.deck, slides };
+    if (slides.some((s, i) => s !== tr.grounded.deck.slides[i]) && (await validateDeck(held)).ok) {
+      const g = groundOnce(held);
+      tr = { ...tr, deck: g.deck, grounded: g };
+      await writeFile(deckFile, YAML.stringify(g.deck), "utf8");
     }
   }
 
