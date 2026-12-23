@@ -51,7 +51,7 @@ try {
   research = await readFile(path.join(dir, "research", "notes.md"), "utf8");
 } catch { /* a deck may have been written without a research pass */ }
 
-const r = await scoreDeck(deck, { research, deckDir: dir });
+const r = await scoreDeck(deck, { research });
 
 const bar = (v) => (v == null ? "  n/a" : `${String(Math.round(v * 100)).padStart(4)}%`);
 console.log(`\n  ${path.basename(dir)} — ${r.counts.slides} slides\n`);

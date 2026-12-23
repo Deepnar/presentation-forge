@@ -508,38 +508,41 @@ test("a deck with no [image] note spends nothing and returns itself", async () =
 
 /* ------------------------------------------------- the fit gate and the cache */
 
-test("a promotion the page cannot hold is given back", async () => {
-  // The schema lets image-text `body` run to 180 characters, but it draws that
-  // body in HALF the width a full-bleed list gets. These four bullets are all
-  // inside the cap and still cannot fit the narrower column, which is the case
-  // no cap check can see — measured on the real generated deck, where a
-  // schema-clean promotion took the fit sweep from 5 problems to 20.
+const crowded = () => deckWithNote({
+  type: "bullets", headline: "Key challenges",
+  bullets: [
+    "Moisture breaks down organic components in perovskite materials, causing structural degradation that reduces device performance and lifespan",
+    "Water molecules penetrate through encapsulation layers and react with the perovskite lattice, triggering irreversible phase transitions",
+    "Heat degrades structure by accelerating ion migration within the crystal lattice, which disrupts charge transport pathways across the film",
+    "Elevated temperatures increase defect density in perovskite films, causing rapid degradation of charge carrier mobility and device output",
+  ],
+  standfirst: "Current perovskite solar cells lag behind commercial silicon technology in stability despite matching efficiency",
+  speaker_note: "While PSCs have achieved 25.8% efficiency comparable to commercial Si cells, their stability is orders of magnitude worse.",
+  notes: "[image] a photo of a perovskite solar cell",
+});
+const supply = (deck, dir, opts = {}) => withStubbedFetch(
+  (url) => (url.includes("commons.wikimedia.org") ? jsonRes(commonsForQuery(url)) : imgRes()),
+  () => supplyDeckImages(deck, dir, { budget: makeBudget(), ...opts }),
+);
+
+test("a picture beside four long points is kept: the editor's layout holds both", async () => {
+  // The old renderer's measure refused this one, though it fits in every
+  // covering theme.
   await inTmpDeck(async (dir) => {
-    const long = [
-      "Moisture breaks down organic components in perovskite materials, causing structural degradation that reduces device performance and lifespan",
-      "Water molecules penetrate through encapsulation layers and react with the perovskite lattice, triggering irreversible phase transitions",
-      "Heat degrades structure by accelerating ion migration within the crystal lattice, which disrupts charge transport pathways across the film",
-      "Elevated temperatures increase defect density in perovskite films, causing rapid degradation of charge carrier mobility and device output",
-    ];
-    for (const b of long) assert.ok(b.length <= 180, "the fixture must stay inside the schema cap");
+    const { deck, supplied } = await supply(crowded(), dir);
+    assert.equal(supplied.length, 1);
+    assert.equal(deck.slides[1].type, "image-text");
+  });
+});
 
-    const deck = deckWithNote({
-      type: "bullets", headline: "Key challenges", bullets: long,
-      standfirst: "Current perovskite solar cells lag behind commercial silicon technology in stability despite matching efficiency",
-      // A speaker note reserves 0.7in off the content box, and every real
-      // generated slide has one. Without it these same four bullets fit, which
-      // is why the first version of this test passed against a broken gate.
-      speaker_note: "While PSCs have achieved 25.8% efficiency comparable to commercial Si cells, their stability is orders of magnitude worse.",
-      notes: "[image] a photo of a perovskite solar cell",
-    });
-    const { deck: out, supplied, skipped, credits } = await withStubbedFetch(
-      (url) => (url.includes("commons.wikimedia.org") ? jsonRes(commonsForQuery(url)) : imgRes()),
-      () => supplyDeckImages(deck, dir, { budget: makeBudget() }),
-    );
-
-    assert.equal(supplied.length, 0, "the promotion is reverted, not shipped overfull");
+test("a picture that crowds out the slide's own words is given back", async () => {
+  await inTmpDeck(async (dir) => {
+    const deck = crowded(), words = deck.slides[1].bullets;
+    const audit = async (d) => ({ slides: d.slides.map((s, index) => ({ index, findings: s.image ? [{ kind: "floor-hit" }] : [], folded: [] })) });
+    const { deck: out, supplied, skipped, credits } = await supply(deck, dir, { audit });
+    assert.equal(supplied.length, 0);
     assert.equal(out.slides[1].type, "bullets", "the slide goes back to what the writer wrote");
-    assert.deepEqual(out.slides[1].bullets, long, "every word is returned");
+    assert.deepEqual(out.slides[1].bullets, words, "every word is returned");
     assert.match(out.slides[1].notes, /\[image\]/, "the note comes back with it");
     assert.equal(skipped.length, 1);
     assert.match(skipped[0].reason, /would not leave room/);
@@ -547,26 +550,10 @@ test("a promotion the page cannot hold is given back", async () => {
   });
 });
 
-test("the fit gate can be stood down, and then the same deck is supplied", async () => {
-  // Proves the previous test measured the gate rather than something else.
+test("a slide already crowded before its picture does not lose it for that", async () => {
   await inTmpDeck(async (dir) => {
-    const deck = deckWithNote({
-      type: "bullets", headline: "Key challenges",
-      bullets: [
-        "Moisture breaks down organic components in perovskite materials, causing structural degradation that reduces device performance and lifespan",
-        "Water molecules penetrate through encapsulation layers and react with the perovskite lattice, triggering irreversible phase transitions",
-        "Heat degrades structure by accelerating ion migration within the crystal lattice, which disrupts charge transport pathways across the film",
-        "Elevated temperatures increase defect density in perovskite films, causing rapid degradation of charge carrier mobility and device output",
-      ],
-      standfirst: "Current perovskite solar cells lag behind commercial silicon technology in stability despite matching efficiency",
-      speaker_note: "While PSCs have achieved 25.8% efficiency comparable to commercial Si cells, their stability is orders of magnitude worse.",
-      notes: "[image] a photo of a perovskite solar cell",
-    });
-    const { supplied } = await withStubbedFetch(
-      (url) => (url.includes("commons.wikimedia.org") ? jsonRes(commonsForQuery(url)) : imgRes()),
-      () => supplyDeckImages(deck, dir, { budget: makeBudget(), fitGate: false }),
-    );
-    assert.equal(supplied.length, 1, "without the gate the same promotion goes through");
+    const audit = async (d) => ({ slides: d.slides.map(() => ({ findings: [{ kind: "floor-hit" }], folded: [] })) });
+    assert.equal((await supply(crowded(), dir, { audit })).supplied.length, 1);
   });
 });
 
