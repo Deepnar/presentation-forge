@@ -162,6 +162,12 @@ export type ElementSetTableDataInverse = {
   id: string;
   priorRows: string[][];
 };
+// The picture an image element shows. Its box, order and place in the
+// layout stay as they are, so a frame the compiler left empty is filled
+// where it stands. The inverse carries the prior picture under its own key.
+export type ScenePicture = NonNullable<SceneElement["image"]>;
+export type ElementSetImage = { type: "element.setImage"; id: string; image: ScenePicture };
+export type ElementSetImageInverse = { type: "element.setImage"; id: string; priorImage: ScenePicture };
 // Draw-order move for a top-level element: remove from the array,
 // insert at the clamped index, then rewrite z as the rank
 // (z := array position for every top-level element). z IS the
@@ -192,7 +198,7 @@ export type ElementUpdateTextInverse = { type: "element.updateText"; id: string;
 export type SceneElementInput = Partial<SceneElement> & Pick<SceneElement, "kind" | "x" | "y" | "w" | "h">;
 export type ElementAdd = { type: "element.add"; element: SceneElementInput; index?: number };
 export type ElementDelete = { type: "element.delete"; id: string };
-export type DeckCommand = ElementMove | ElementResize | ElementSetGeometry | ElementSetStyle | ElementSetTextStyle | ElementSetTextStyleInverse | ElementSetChartData | ElementSetChartDataInverse | ElementSetTableData | ElementSetTableDataInverse | ElementReorder | ElementReorderInverse | ElementSetLocked | ElementSetRotation | ElementSetVisibility | ElementUpdateText | ElementUpdateTextInverse | ElementAdd | ElementDelete;
+export type DeckCommand = ElementMove | ElementResize | ElementSetGeometry | ElementSetStyle | ElementSetTextStyle | ElementSetTextStyleInverse | ElementSetChartData | ElementSetChartDataInverse | ElementSetTableData | ElementSetTableDataInverse | ElementSetImage | ElementSetImageInverse | ElementReorder | ElementReorderInverse | ElementSetLocked | ElementSetRotation | ElementSetVisibility | ElementUpdateText | ElementUpdateTextInverse | ElementAdd | ElementDelete;
 
 // Detached is NOT read-only: the scene is authoritative against compiler
 // reflow, but the user owns it more strongly, so manual commands still
@@ -514,6 +520,17 @@ export function applyCommand(scene: SlideScene, cmd: DeckCommand): DeckCommand {
         id: cmd.id,
         priorRows: (prevRows ?? []).map((r) => [...r]),
       };
+    }
+    case "element.setImage": {
+      const el = findElement(scene, cmd.id);
+      if (!el) throw new Error(`unknown element ${cmd.id}`);
+      if (el.kind !== "image") throw new Error(`element ${cmd.id} is not an image`);
+      assertEditable(el);
+      const prior = { ...(el.image ?? { src: "", alt: "" }) };
+      const next = "priorImage" in cmd ? cmd.priorImage : cmd.image;
+      el.image = { ...next };
+      markDataCustomized(scene, el);
+      return { type: "element.setImage", id: cmd.id, priorImage: prior };
     }
     case "element.updateText": {
       const el = findElement(scene, cmd.id);

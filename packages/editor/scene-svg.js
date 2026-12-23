@@ -25,6 +25,8 @@ const IN = 96; // svg px per scene inch
 // (The pre-4B 1.1 preview scale understated type ~17% against both
 // geometry and PPTX; V2-4B calibrates all three type paths here.)
 const PT = 96 / 72; // css px per scene point
+// The words in a frame still waiting for its picture.
+const FRAME_PT = 14;
 const pt2px = (pt) => (pt ?? 13) * PT;
 
 // PPTX text boxes carry a 0.05in inset (see renderer-pptx); the
@@ -283,7 +285,11 @@ function elementBodySvg(el, opts = {}) {
       if (/^(data:|https?:|blob:)/i.test(src) || src.startsWith(ASSET_ROUTE)) {
         return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)}><image x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid ${el.image?.fit === "contain" ? "meet" : "slice"}" href="${esc(src)}"><title>${esc(el.image?.alt || "image")}</title></image></g>`;
       }
-      return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)}><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#D8D8D2"/><text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2).toFixed(1)}" text-anchor="middle" font-size="16" fill="#5C5C59">${esc(el.image?.alt || "[image]")}</text></g>`;
+      const size = FRAME_PT * PT, step = size * 1.3;
+      const lines = wrapCell(el.image?.alt || "Put a picture here", w - 48, { family: "Inter", size: FRAME_PT, weight: 400 }).slice(0, Math.max(1, Math.floor((h - 16) / step)));
+      const top = y + h / 2 - (lines.length * step) / 2 + size;
+      const label = lines.map((line, i) => `<tspan x="${(x + w / 2).toFixed(1)}" y="${(top + i * step).toFixed(1)}">${esc(line)}</tspan>`).join("");
+      return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} data-empty-frame=""><rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(h - 2).toFixed(1)}" fill="#E9E9E4" stroke="#8A8A84" stroke-width="2" stroke-dasharray="8 6"/><text text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="${size.toFixed(2)}" fill="#4A4A47">${label}</text></g>`;
     }
     case "line":
     {

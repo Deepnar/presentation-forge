@@ -180,6 +180,8 @@ export function attachEditor(viewer, doc, opts = {}) {
   // Image files pasted onto the slide: uploading belongs to the shell
   // (it knows the project), placing them to addImageElement.
   const onPasteFiles = typeof opts.onPasteFiles === "function" ? opts.onPasteFiles : null;
+  // Asked for a picture for an empty frame: (elementId) => void.
+  const onPictureWanted = typeof opts.onPictureWanted === "function" ? opts.onPictureWanted : null;
   // The stage around the slide: a selection box can start in its margin,
   // as in PowerPoint and Google Slides, where a sweep usually begins.
   const surface = opts.surface ?? null;
@@ -618,7 +620,10 @@ export function attachEditor(viewer, doc, opts = {}) {
       !(ev.target && ev.target.closest?.("input, textarea, select, button, [contenteditable='true'], [contenteditable='']"))
     ) {
       const snap = api.snapshot();
-      if (snap.selectedIds.length === 1) {
+      if (onPictureWanted && emptyFrame()) {
+        ev.preventDefault();
+        onPictureWanted(snap.selectedIds[0]);
+      } else if (snap.selectedIds.length === 1) {
         const opened = beginTextEdit(snap.selectedIds[0]);
         if (opened.ok) ev.preventDefault();
       }
@@ -1231,6 +1236,37 @@ export function attachEditor(viewer, doc, opts = {}) {
       sync();
       api.select(element.id);
       return track({ ...result, id: element.id });
+    } catch (err) {
+      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
+    }
+  }
+
+  /** The empty frame meant: the one named, or the only thing selected. */
+  function emptyFrame(id = null) {
+    const snap = api.snapshot();
+    const target = id ?? (snap.selectedIds.length === 1 ? snap.selectedIds[0] : null);
+    const el = target && findIn(doc.snapshot().scenes, snap.slideId, target);
+    return el && el.kind === "image" && !el.image?.src && !el.locked ? el : null;
+  }
+
+  /** Puts a picture into an image element where it stands, as one undoable edit. */
+  async function setPicture(id, { src, alt = "" }) {
+    if (textSession) {
+      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
+    }
+    try {
+      const { slideId } = api.snapshot();
+      const el = findIn(doc.snapshot().scenes, slideId, id);
+      if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
+      // What the frame asked for says what the picture shows better than a file name.
+      const asked = el.image?.src ? "" : String(el.image?.alt ?? "").replace(/^put\b.*?\bhere:\s*/i, "");
+      const result = await doc.apply({
+        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { src, alt: asked || alt, fit: "contain" } }, baseRevision: doc.snapshot().revision, actor: "human",
+      });
+      if (!result.ok) return track(report(result));
+      sync();
+      api.select(id);
+      return track({ ...result, id });
     } catch (err) {
       return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
     }
@@ -2438,6 +2474,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (id === null) return;
     const snap = api.snapshot();
     if (!snap.selectedIds.includes(id)) api.select(id);
+    if (onPictureWanted && emptyFrame(id)) { onPictureWanted(id); return; }
     beginTextEdit(id);
   }
 
@@ -2500,6 +2537,8 @@ export function attachEditor(viewer, doc, opts = {}) {
     revision: () => doc.snapshot().revision,
     pending: () => pending,
     beginTextEdit: (id = null) => beginTextEdit(id),
+    emptyFrame: (id = null) => emptyFrame(id)?.id ?? null,
+    setPicture: (id, picture) => track(setPicture(id, picture)),
     commitTextEdit: (opts = {}) => track(commitTextEdit(opts)),
     cancelTextEdit: () => cancelTextEdit(),
     commitPendingEdit: (opts = {}) => track(commitPendingEdit(opts)),

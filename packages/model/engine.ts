@@ -128,7 +128,7 @@ interface EngineState {
 
 export const MAX_HISTORY = 200;
 
-const ELEMENT_TYPES = new Set(["element.move", "element.resize", "element.setGeometry", "element.setStyle", "element.setTextStyle", "element.setChartData", "element.setTableData", "element.reorder", "element.setLocked", "element.setRotation", "element.setVisibility", "element.updateText", "element.add", "element.delete"]);
+const ELEMENT_TYPES = new Set(["element.move", "element.resize", "element.setGeometry", "element.setStyle", "element.setTextStyle", "element.setChartData", "element.setTableData", "element.setImage", "element.reorder", "element.setLocked", "element.setRotation", "element.setVisibility", "element.updateText", "element.add", "element.delete"]);
 const SLIDE_TYPES = new Set(["slide.insert", "slide.delete", "slide.duplicate", "slide.reorder", "slide.setLayoutState", "slide.setNotes"]);
 const MAX_NOTES = 20000;
 
@@ -374,6 +374,14 @@ function checkOp(placed: unknown): string | null {
       }
       return null;
     }
+    case "element.setImage": {
+      const image = "priorImage" in (op as Record<string, unknown>) ? (op as { priorImage: unknown }).priorImage : (op as { image?: unknown }).image;
+      if (!idStr(op.id) || !isRecord(image) || typeof image.src !== "string") return "element.setImage needs id and an image with a src";
+      if (image.alt !== undefined && typeof image.alt !== "string") return "element.setImage alt must be text";
+      if (image.fit !== undefined && image.fit !== "cover" && image.fit !== "contain") return "element.setImage fit must be cover or contain";
+      if (!("priorImage" in (op as Record<string, unknown>)) && !image.src) return "element.setImage needs a picture";
+      return null;
+    }
     case "element.updateText":
       if (!idStr(op.id) || !Array.isArray(op.paragraphs) || op.paragraphs.length === 0) {
         return "element.updateText needs id and a non-empty paragraphs array";
@@ -562,6 +570,9 @@ function isEffectiveOp(scenes: SlideScene[], placed: PlacedOp): boolean {
         const rows = (op as { table?: { rows?: string[][] } }).table?.rows;
         return JSON.stringify(cur ?? null) !== JSON.stringify(rows ?? null);
       }
+      case "element.setImage":
+        if ("priorImage" in (op as Record<string, unknown>)) return true;
+        return JSON.stringify((el as { image?: unknown }).image ?? null) !== JSON.stringify((op as { image?: unknown }).image ?? null);
       case "element.setTextStyle": {
         // Restore-shape inverses always run (audit/replay path).
         if ("paragraphs" in (op as Record<string, unknown>)) return true;

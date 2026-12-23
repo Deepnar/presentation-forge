@@ -404,6 +404,12 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
       el.dataCustomized = true;
       el.provenance = "human";
     }
+    // A picture the person put in a frame is theirs; its box follows the layout.
+    if (p?.dataCustomized && el.kind === "image" && el.kind === p.kind && p.image) {
+      el.image = { ...p.image };
+      el.dataCustomized = true;
+      el.provenance = "human";
+    }
     // Layer decisions survive regeneration: draw order (below), user
     // locks and visibility (carried on any lineage match: they attach to
     // the content, not the geometry). The compiler never emits
