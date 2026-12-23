@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLockup } from "./Brand.jsx";
 import { dateGroup, relative } from "../lib/time.js";
-import { api } from "../api.js";
 import ProfileChip from "./ProfileChip.jsx";
 import { ChevronDown, DocIcon, GearIcon, IdIcon, PaletteIcon, PanelLeftOpen, PlusIcon } from "./icons.jsx";
-import { getModelMode, setModelMode, subscribeModelMode } from "../lib/modelMode.js";
 
 const GROUPS = ["Today", "Yesterday", "This week", "This month", "Earlier"];
 
@@ -14,54 +12,6 @@ function ShieldIcon(props) {
       <path d="M12 3l7 4v5c0 4-2.5 7.5-7 9-4.5-1.5-7-5-7-9V7l7-4z" />
       <path d="M9 12l2 2 4-4" />
     </svg>
-  );
-}
-
-function SidebarToggle({ onOpenSettings }) {
-  const [route, setRoute] = useState("auto");
-  const [cloudOn, setCloudOn] = useState(false);
-  const [autoOn, setAutoOn] = useState(true);
-  const [hosted, setHosted] = useState(false);
-  useEffect(() => {
-    Promise.all([api.autoStatus().catch(() => ({ auto: null })), api.cloud().catch(() => ({ cloud: null }))])
-      .then(([a, c]) => {
-        const autoData = a.auto ?? a ?? null;
-        const cloudData = c.cloud ?? null;
-        setAutoOn(Boolean(autoData?.keySet));
-        setHosted(Boolean(autoData?.hosted || c.hosted));
-        setCloudOn(Boolean(cloudData?.configured && cloudData.keySet));
-        const r = cloudData?.route ?? autoData?.route ?? a.route ?? getModelMode();
-        setRoute(r);
-      })
-      .catch(() => {});
-    return subscribeModelMode((m) => setRoute(m));
-  }, []);
-  const isAuto = route === "auto";
-  const isCloud = route === "cloud";
-  async function setMode(next) {
-    if (next === "auto" && hosted && !autoOn) {
-      onOpenSettings?.();
-      return;
-    }
-    if (next === "cloud" && !cloudOn) {
-      onOpenSettings?.();
-      return;
-    }
-    try {
-      await api.cloudRoute(next);
-      setRoute(next);
-      setModelMode(next);
-    } catch {}
-  }
-  return (
-    <button
-      onClick={() => setMode(isCloud ? "auto" : "cloud")}
-      title={isAuto ? "Auto — click for Cloud" : "Cloud — click for Auto"}
-      className="flex items-center gap-1 rounded-full border border-line bg-sunken p-0.5"
-    >
-      <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isAuto ? "bg-accent text-on-accent shadow-sm" : "text-fg-faint"}`}>AUTO</span>
-      <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isCloud ? "bg-accent text-on-accent shadow-sm" : "text-fg-faint"}`}>CLOUD</span>
-    </button>
   );
 }
 
