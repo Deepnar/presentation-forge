@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { documentFigures, factPages, keepTalk, mustTell, placeFigures, readTalk, samePoint, slideTypeFor, soundPoints, talkDigest, talkPoints, thinkTalk, wholeName, withSources } from "../src/ai/talk.js";
-import { frameLabel, outlineFromTalk } from "../src/ai/generate.js";
+import { documentFigures, factPages, keepTalk, mustTell, placeFigures, readTalk, samePoint, slideTypeFor, soundPoints, talkDigest, talkPoints, tellsChange, thinkTalk, wholeName, withSources } from "../src/ai/talk.js";
+import { coverLine, frameLabel, outlineFromTalk } from "../src/ai/generate.js";
 import { readPages, sourceOf } from "../src/ai/standing.js";
 import { frameUnfilled, frameAsks } from "../src/ai/images.js";
 import { citeTalk, referenceLine } from "../src/ai/provenance.js";
@@ -241,4 +241,23 @@ test("a report marks what it states and lists only the sources used, in that ord
   const out = citeReport(report, PAGES, { depth: "brief" });
   assert.match(out.content.Introduction.paragraphs[0], /cooler \[1\]\. .*afternoon \[2\]\.$/);
   assert.deepEqual(out.content.References.entries.map((e) => e.slice(0, 20)), ["1. Reflective roofs. ", "2. Street trees. tre"].map((e) => e.slice(0, 20)));
+});
+
+test("a before and after is drawn only for something that changed", () => {
+  const facts = (...texts) => texts.map((text) => ({ text }));
+  const drawn = (...texts) => slideTypeFor({ kind: "change", facts: facts(...texts) });
+  assert.equal(drawn("Average water use fell from 58 to 40 litres a day."), "before-after");
+  assert.equal(drawn("Clerks used to copy each form by hand.", "The scanner reads forty forms a minute."), "before-after");
+  assert.equal(drawn("The port handled 2 ships a day in 1990.", "It handled 14 a day in 2020."), "before-after");
+  assert.equal(drawn("The first few seconds give a snapshot of you.", "People judge, sometimes unfairly."), "cards", "two things, neither of them later");
+  assert.equal(drawn("Schedule a brief meeting after the event."), "bullets");
+  assert.equal(tellsChange(facts("Send a note after the event.", "Mention what you spoke of.")), false);
+  assert.equal(slideTypeFor({ kind: "compare", facts: facts("Classmates become colleagues.") }), "bullets", "one thing is not a comparison");
+});
+
+test("the cover's second line is not its title again", () => {
+  const title = "First Impressions for Students";
+  assert.equal(coverLine({ subtitle: "What the first seconds decide", question: "Why?" }, title), "What the first seconds decide");
+  assert.equal(coverLine({ question: "How can a student make seven seconds count?" }, title), "How can a student make seven seconds count?");
+  assert.equal(coverLine({ subtitle: "First impressions for students", question: "First impressions, for students?", answer: "x".repeat(200) }, title), null);
 });

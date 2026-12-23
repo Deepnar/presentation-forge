@@ -27,6 +27,16 @@ export const TALK_FILE = "talk.yaml";
 const FACTS_MOST = 5;
 const figured = (facts) => facts.filter((f) => /\d/.test(f.text)).length;
 
+const CHANGED = /\b(?:used to|no longer|formerly|previously|originally|turned into|replac(?:ed|es)|rose|fell|grew|dropped|increased|decreased|reduced|improved|from\s+\D{0,12}\d\S*\s+(?:\S+\s+){0,3}to\s+\D{0,12}\d)/i;
+const YEARS = /\b(?:1[5-9]|20)\d\d\b/g;
+/** Whether facts hold two sides of a before and after. "Follow up after the event" does not. */
+export function tellsChange(facts) {
+  const all = facts.map((f) => f.text).join("\n");
+  if (/\bfrom\s+\D{0,12}\d\S*\s+(?:\S+\s+){0,3}to\s+\D{0,12}\d/i.test(all)) return true;
+  if (facts.length < 2) return false;
+  return CHANGED.test(all) || (/\bbefore\b/i.test(all) && /\bafter\b/i.test(all)) || new Set(all.match(YEARS)).size > 1;
+}
+
 /**
  * What a point's facts are, which is what decides how it is shown. The model
  * says which; the slide type follows, the same one for the same kind all
@@ -38,10 +48,10 @@ export const KINDS = {
   define: ["one term the audience must have before going on", () => "definition"],
   figures: ["two to four measured figures that prove it", (f) => (figured(f) >= 2 ? "stats" : figured(f) ? "big-number" : "cards")],
   trend: ["one measure over years, or across the same kind of thing, with a figure for each", (f) => (figured(f) >= 2 ? "chart" : figured(f) ? "big-number" : "bullets")],
-  compare: ["two things set against each other", () => "compare"],
+  compare: ["two things set against each other", (f) => (f.length > 1 ? "compare" : "bullets")],
   table: ["three or more things against the same few criteria", () => "table"],
   tradeoff: ["what speaks for one choice and what against it", () => "pros-cons"],
-  change: ["how things were and how they are after", () => "before-after"],
+  change: ["how things were and how they are after", (f) => (tellsChange(f) ? "before-after" : f.length > 1 ? "cards" : "bullets")],
   steps: ["stages that follow one another", () => "flow"],
   dates: ["events in time", () => "timeline"],
   system: ["components and how they connect", () => "diagram"],
