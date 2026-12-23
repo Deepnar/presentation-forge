@@ -37,9 +37,7 @@ part of the same App route hierarchy.
 `generated:<slug>`, then orders metadata by modification time and identity.
 Titles, mutable origin metadata and coincident identifiers never merge copies.
 Reads do not convert, change scenes or write history. Generated cards use the
-existing original destination; report-only entries open Report. The explicit
-Open in editor action and its durable import receipts remain in the deck/chat
-surfaces. All projects returns from legacy deck/report/research/script pages to
+deck's address, which opens the editor; report-only entries open Report. All projects returns from legacy deck/report/research/script pages to
 the same discovery page; the sidebar retains chats and one Projects shortcut.
 
 Each workspace effect owns independently abortable saved/generated reads,
@@ -225,30 +223,22 @@ checks exercise this policy rather than bypassing it through a static proxy.
 "Create with AI" opens the existing chat briefing. The browser handoff below
 uses the accepted creation service without changing that generation pipeline.
 
-## 8. Explicit generated-deck handoff (V2-7B-2)
+## 8. From a generated deck to the editor
 
-`OpenInEditor` appears in completed presentation chats, including threads with
-later turns, and on finalized legacy deck pages. Report actions are unchanged.
-The shared `editorHandoff` controller sends the versioned `browser-editor-v1`
-request identity to the existing authenticated import route. The service scopes
-it by owner/source, so both entry points and reloads replay one durable receipt.
-This browser identity is independent of any explicitly requested CLI import.
-Remembered source mode is resolved before enabling the action. A failed chat
-source read exposes retry rather than silently keeping the action disabled.
+A deck has one home, the editor. `#/deck/<slug>` (`DeckGate`) opens it by
+itself, and `OpenInEditor` does so from a finished chat. Both use
+`useEditorHandoff` over the `editorHandoff` controller, which sends the
+versioned `browser-editor-v1` identity to the import route, scoped there by
+owner and source, so entry points and reloads replay one durable receipt.
 
 The controller coalesces clicks, waits for server confirmation and navigates
-through the existing guarded router. Unmount disposes view ownership; hash/token
-checks prevent late navigation after context changes. Token storage events and
-same-document context changes expose reload guidance without enabling writes
-under stale account state. Refusals retain structured diagnostics and focus the
-error region; the original deck and saved-project dashboard remain accessible.
+through the guarded router. Unmount disposes view ownership; hash and token
+checks prevent late navigation, and a changed sign-in asks for a reload.
+Refusals keep their diagnostics and take focus.
 
-Changed source and deleted-target receipts remain refusals. The action never
-rotates identity to replace edits, creates another copy implicitly, regenerates a
-saved scene or resurrects deletion. It opens a saved editable copy with separate
-subsequent edits; it does not synchronize changes back into legacy YAML. No new
-conversion types, assets, notes, database tables or security policy are added.
-Implementation validation/review status is in [V2-7B-2-EVAL.md](history/V2-7B-2-EVAL.md).
+A deck rewritten since updates the same project around the person's edits. A
+deleted project is refused until the person asks for it again. How the project
+follows its deck is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 9. Saved-project cover cards (V2-7C-1)
 
