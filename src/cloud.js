@@ -59,10 +59,10 @@ export async function resolveProviderKey(providerId, apiKeyRef) {
 export async function resolveUserSecret(userId, providerId) {
   if (!userId) return "";
   try {
-    const { loadUserKey } = await import("./vault.js");
-    const k = loadUserKey(userId);
-    if (k && k.provider === providerId) return k.apiKey;
-    if (k?.apiKey) return k.apiKey;
+    // A key is only ever the answer for the service it belongs to.
+    const { connectionFor } = await import("./connection.js");
+    const own = await connectionFor(userId);
+    if (own?.id === providerId) return own.apiKey;
   } catch {}
   return "";
 }
@@ -248,7 +248,17 @@ export async function autoStatus(userId = null) {
   };
 }
 
-export async function cloudProvider() {
+/** The service a cloud call goes to: the account's own connection, else one
+ *  the install has a key for. `all` also asks for every model of the key. */
+export async function cloudProvider({ all = false } = {}) {
+  const { connectionFor, connectionModels, firstModel } = await import("./connection.js");
+  const own = await connectionFor(currentUserId());
+  if (own) {
+    const list = all || !own.model ? (await connectionModels(own)).models : [];
+    const chosen = own.model ?? firstModel(own, list);
+    const ids = [chosen, ...own.tested, ...list.map((m) => m.id)].filter(Boolean);
+    return { ...own, own: true, models: [...new Set(ids)], vision: list.filter((m) => m.vision).map((m) => m.id) };
+  }
   const models = await readYaml(MODELS_FILE);
   for (const [id, p] of Object.entries(models.providers ?? {})) {
     if (isAutoProviderId(id)) continue;
@@ -277,8 +287,8 @@ export async function cloudKeyName() {
 export async function cloudStatus(userId = null) {
   const ap = await autoProvider();
   const p = await cloudProvider();
-  const name = await cloudKeyName();
-  if (!p || !name) {
+  const name = p?.own ? null : await cloudKeyName();
+  if (!p || (!p.own && !name)) {
     const a = await autoStatus(userId);
     return {
       configured: false,
@@ -336,7 +346,7 @@ export async function autoHealth({ force = false } = {}) {
 export async function testAutoConnection() {
   const p = await autoProvider();
   if (!p) {
-    if (isHosted()) return { ok: false, detail: "hosted mode — auto requires hosted gateway key, or use BYOK Cloud" };
+    if (isHosted()) return { ok: false, detail: "This site has no model of its own. Connect one with your own key." };
     return { ok: false, detail: "no auto provider configured" };
   }
   if (p.kind === "local" || p.id === "local") {
@@ -369,7 +379,7 @@ export async function testAutoConnection() {
     if (!res.ok) {
       const text = (await res.text()).slice(0, 200);
       if ([500, 520, 502, 503].includes(res.status)) {
-        return { ok: false, detail: `Auto service temporarily unavailable (HTTP ${res.status}) — shared server may be restarting or at capacity. Try again or switch to Cloud.` };
+        return { ok: false, detail: `Auto service temporarily unavailable (HTTP ${res.status}) — shared server may be restarting or at capacity. Try again, or connect your own key.` };
       }
       return { ok: false, detail: `HTTP ${res.status}: ${text}` };
     }
@@ -392,7 +402,7 @@ export async function testCloudConnection({ key: draftKey } = {}) {
   }
   const key = String(draftKey ?? "").trim() || await resolveProviderKey(p.id, p.apiKey);
   if (!key) {
-    return { ok: false, detail: "no API key set — add one in Settings or export the env var" };
+    return { ok: false, detail: "no API key set — connect one in your account or export the env var" };
   }
   const responsesModels = p.responsesModels ?? [];
   const probe = responsesModels[0] ?? p.models[0] ?? "gpt-4.1-mini";

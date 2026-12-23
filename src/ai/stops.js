@@ -9,6 +9,7 @@ const SAY = {
   credit: "Your AI provider says the credit or quota on your key is used up. Add credit with them, then continue.",
   allowance: null,
   key: "Your AI provider refused the key. Check it in your account, then continue.",
+  connect: "No AI model is connected yet. Connect one with your own key in your account, then continue.",
   unreachable: "The AI service stopped answering. Try again in a few minutes; what is written is kept.",
 };
 

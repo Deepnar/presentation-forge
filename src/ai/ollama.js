@@ -8,6 +8,7 @@ import YAML from "yaml";
 import { CONFIG } from "../paths.js";
 import { resolveSecret, resolveProviderKey, routingPreference, cloudProvider, autoProvider, isHosted } from "../cloud.js";
 import { currentUserId } from "../account.js";
+import { adapted, learnFrom } from "./adapt.js";
 import { recordModelUsage } from "../usage.js";
 import { AUTO_PROVIDER_IDS, isAutoProviderId } from "../autoid.js";
 import { localFallbackArmed, isGatewayUnreachable, armedTimeout } from "../devfallback.js";
@@ -35,6 +36,7 @@ export async function authorTransport({ model } = {}) {
   const spec = cfg.roles?.author ?? {};
   if (spec.provider) return "cloud";
   if (model) {
+    if (await ownConnection(model)) return "cloud";
     for (const p of Object.values(cfg.providers ?? {})) {
       if (p?.type === "openai-compatible" && Array.isArray(p.models) && p.models.includes(model)) {
         if (AUTO_PROVIDER_IDS.some((id) => p === cfg.providers?.[id])) return "auto";
@@ -131,6 +133,32 @@ async function backendFor(cfg, spec) {
   };
 }
 
+// The account's own connection, when this work should run on it: it is the
+// chosen route, or the model asked for is one only it has.
+async function ownConnection(model = null) {
+  const cp = await cloudProvider();
+  if (!cp?.own) return null;
+  const chosen = (await routingPreference(currentUserId())) === "cloud" || (isHosted() && !(await autoProvider())?.keySet);
+  if (!model) return chosen ? cp : null;
+  const { models } = await cloudProvider({ all: true });
+  if (models.includes(model)) return { ...cp, models: [model] };
+  // A model left over from another connection: the chosen one writes instead.
+  return chosen ? cp : null;
+}
+
+const connectionBackend = (cp) => ({
+  type: "openai-compatible",
+  baseURL: cp.baseURL,
+  apiKey: cp.apiKey,
+  supportsThinking: cp.supportsThinking,
+  thinkingParam: cp.thinkingParam,
+  sessionHeader: cp.sessionHeader,
+  responsesModels: cp.responsesModels ?? [],
+  providerId: cp.id,
+  typedAddress: cp.custom,
+  billingOwner: "user",
+});
+
 let _installed;
 async function installed(host) {
   if (_installed) return _installed;
@@ -151,6 +179,10 @@ export async function resolveRole(role) {
   const cfg = await config();
   const spec = cfg.roles?.[role];
   if (!spec) throw new Error(`Unknown role "${role}". Known: ${Object.keys(cfg.roles ?? {}).join(", ")}`);
+
+  // Connected once, it does everything: every role runs on the same service.
+  const own = await ownConnection();
+  if (own?.models.length) return { ...spec, role, backend: connectionBackend(own), model: own.models[0], fellBack: false };
 
   const backend = await backendFor(cfg, spec);
 
@@ -204,9 +236,7 @@ export async function resolveRole(role) {
         }
       }
     }
-    throw new Error(
-      `Hosted mode: role "${role}" needs Forge hosted gateway or BYOK — no local Ollama available. Add hosted key or switch to Cloud and add a BYOK key in Settings.`,
-    );
+    throw new ModelStopError("connect", `role "${role}"`);
   }
 
   const have = await installed(cfg.host);
@@ -271,6 +301,14 @@ export async function roleCanSeeImages(role) {
       model: resolved.model,
       reason: `"${role}" is running ${resolved.model}, which Ollama reports cannot read images`,
     };
+  }
+
+  const own = await ownConnection();
+  if (own) {
+    const { vision } = await cloudProvider({ all: true });
+    return vision.includes(resolved.model)
+      ? { ok: true, model: resolved.model }
+      : { ok: false, model: resolved.model, reason: `${own.label} does not say that ${resolved.model} can read images` };
   }
 
   const entries = Object.entries(cfg.providers ?? {});
@@ -386,7 +424,7 @@ export async function modelChoices() {
     auto = { provider: ap.id, label: ap.label, models: ap.models, keySet: true, kind: ap.kind };
   }
   let cloud = null;
-  const cp = await cloudProvider();
+  const cp = await cloudProvider({ all: true });
   if (cp) {
     if (await providerKey(cp.id, cp.apiKey)) {
       cloud = { provider: cp.id, label: cp.label, models: cp.models };
@@ -400,6 +438,8 @@ export async function modelChoices() {
 }
 
 async function cloudSpec(cfg, model, role) {
+  const own = await ownConnection(model);
+  if (own?.models.length) return { ...(cfg.roles?.[role] ?? cfg.roles?.author), role, backend: connectionBackend(own), model: own.models[0], fellBack: false };
   for (const [name, p] of Object.entries(cfg.providers ?? {})) {
     if (p.type !== "openai-compatible" || !Array.isArray(p.models) || !p.models.includes(model)) continue;
     const author = cfg.roles?.author ?? {};
@@ -453,16 +493,9 @@ async function chatOnce({
       const ap = await autoProvider();
       if (isAutoProviderId(ap?.kind) && ap?.keySet && ap?.models?.length) model = ap.models[0];
       else if (isHosted()) {
+        // A key is used wherever there is nothing else to use.
         const cp = await cloudProvider();
-        const hasCloudKey = cp ? Boolean(await providerKey(cp.id, cp.apiKey)) : false;
-        if (hasCloudKey) {
-          throw new Error(
-            "Hosted auto is not configured (no hosted key). Switch to Cloud in Settings and pick a BYOK model, or set hosted gateway key.",
-          );
-        }
-        throw new Error(
-          "Hosted mode has no local model — add hosted gateway key for Auto or add a BYOK Cloud key and switch to Cloud.",
-        );
+        if (!cp?.own) throw new ModelStopError("connect");
       }
     } else if (route === "cloud") {
       const cp = await cloudProvider();
@@ -662,16 +695,23 @@ async function cloudChat(spec, {
   try {
     heard();
     const url = `${String(spec.backend.baseURL).replace(/\/+$/, "")}/chat/completions`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
+    const asked = `${spec.backend.baseURL}|${spec.model}`;
+    let res;
+    for (let tries = 0; ; tries++) {
+      const sent = adapted(asked, body);
+      res = await fetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(sent),
+        ...(spec.backend.typedAddress ? { redirect: "error" } : {}),
+        signal: ctrl.signal,
+      });
+      if (res.ok) break;
+      const text = await res.text();
+      if (tries < 6 && learnFrom(asked, { status: res.status, text, body: sent })) continue;
       // Refused as too frequent: nothing was used, so nothing stays reserved.
       if (res.status === 429 && reservation) settleByokCall(reservation.eventId, 1);
-      throw new CloudHttpError(res, await res.text());
+      throw new CloudHttpError(res, text);
     }
 
     // A provider may answer whole though it was asked to stream.

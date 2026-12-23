@@ -38,7 +38,7 @@ const RUNS_AT = {
 
 export default function ChatView({
   chat, identity, onChatChanged, onOpenDeck, onOpenReport, onDeckChanged,
-  leftOpen, onToggleLeft, onOpenSettings, unverified = false, accountKey, onOpenProject,
+  leftOpen, onToggleLeft, onOpenAccount, unverified = false, accountKey, onOpenProject,
 }) {
   const [themes, setThemes] = useState([]);
   const [types, setTypes] = useState({});
@@ -51,9 +51,9 @@ export default function ChatView({
   const [job, setJob] = useState(null);
   const [draftPlan, setDraftPlan] = useState(null);
   const [presetSaveState, setPresetSaveState] = useState({ status: "idle" });
-  const { models, auto, mode: modelMode, cloudOn, hosted, defaultModel } = useModels();
-  const runsAt = modelMode === "cloud" ? "provider" : hosted || (auto && auto.kind !== "local") ? "shared" : "local";
-  const needsKey = modelMode === "auto" ? !auto?.keySet : !cloudOn;
+  const { models, auto, mode: modelMode, cloudOn, hosted, ready: modelsReady, defaultModel } = useModels();
+  const runsAt = modelMode === "cloud" || (hosted && !auto) ? "provider" : hosted || (auto && auto.kind !== "local") ? "shared" : "local";
+  const needsKey = modelsReady && (modelMode === "auto" ? hosted && !auto?.keySet : !cloudOn);
 
   async function switchMode() {
     const next = modelMode === "cloud" ? "auto" : "cloud";
@@ -870,11 +870,11 @@ export default function ChatView({
                   persist({ ...chat, model: v || undefined, updatedAt: new Date().toISOString() });
                 }}
                 disabled={inputDisabled}
-                title={model ? `Using ${anonymizeModel(model)}` : `Cloud · ${anonymizeModel(models[0]) || "select model"}`}
+                title={model ? `Using ${anonymizeModel(model)}` : `Your connection · ${anonymizeModel(models[0]) || "choose a model"}`}
                 className="max-w-[15rem] appearance-none rounded-full border border-line bg-sunken py-1 pl-7 pr-7 text-[12px] text-fg-muted outline-none transition hover:border-line-strong focus:border-accent disabled:opacity-50"
               >
-                <option value="">{models[0] ? `Cloud · ${anonymizeModel(models[0])}` : "Cloud"}</option>
-                {models.map((m) => (
+                <option value="">{models[0] ? anonymizeModel(models[0]) : "Your connection"}</option>
+                {models.slice(1).map((m) => (
                   <option key={m} value={m}>
                     {anonymizeModel(m)}
                   </option>
@@ -885,25 +885,24 @@ export default function ChatView({
             </div>
           ) : (
             <button
-              onClick={switchMode}
+              onClick={needsKey ? onOpenAccount : switchMode}
               disabled={inputDisabled}
-              title={`${hosted ? "Auto — the shared Forge gateway" : "Auto — Ollama on this machine"}. Click to use your own key instead.`}
+              title={needsKey ? "Connect an AI provider with your own key" : `${runsAt === "local" ? "A model on this machine" : "The shared model"}. Click to use your own key instead.`}
               className="flex items-center gap-1 rounded-full border border-line bg-sunken px-3 py-1 text-[12px] text-fg-muted transition hover:border-line-strong hover:text-fg disabled:opacity-50"
             >
               <SparkleIcon className="h-3 w-3 text-fg-faint" />
-              {hosted ? "Auto" : (auto?.kind === "local" ? "Local" : "Auto")}
-              {hosted && <span className="hidden sm:inline text-[10px] text-fg-faint">· Forge</span>}
+              {needsKey ? "Connect a key" : runsAt === "local" ? "Local" : "Shared model"}
               {!hosted && auto?.kind === "local" && <span className="hidden sm:inline text-[10px] text-fg-faint">· Ollama</span>}
             </button>
           )}
-          {modelMode === "cloud" && (
+          {modelMode === "cloud" && auto && (
             <button
               onClick={switchMode}
               disabled={inputDisabled}
-              title={hosted ? "Back to the shared Forge gateway" : "Back to Ollama on this machine"}
+              title={auto.kind === "local" ? "Back to a model on this machine" : "Back to the shared model"}
               className="hidden rounded-full px-2 py-1 text-[11px] text-fg-faint transition hover:bg-hover hover:text-fg sm:inline-flex"
             >
-              {hosted ? "Use Auto" : "Use Local"}
+              {auto.kind === "local" ? "Use Local" : "Use shared model"}
             </button>
           )}
           {/* Wrapped rather than given `hidden` directly: Button's own base
@@ -963,13 +962,13 @@ export default function ChatView({
         )}
         {/* "hosted" and "local" are words about the deployment. What a reader
             wants to know is where their topic is being sent. */}
-        <Badge
+        {modelsReady && <Badge
           className={runsAt === "local" ? "bg-success/10 text-success" : "bg-amber/10 text-amber"}
           title={RUNS_AT[runsAt].title}
           data-runs-at={runsAt}
         >
           {RUNS_AT[runsAt].badge}
-        </Badge>
+        </Badge>}
       </header>
       {/* ONE prompt for one decision. There were three: this banner, a
           first-run toast in the shell, and an underlined link in the composer
@@ -977,19 +976,17 @@ export default function ChatView({
           The old action was a dead end too: switching to Cloud when Cloud has
           no key either just swapped this banner for the next one. It points at
           the thing that actually fixes it. */}
-      {hosted && needsKey && (
+      {needsKey && (
         <div className="mx-auto w-full max-w-3xl px-6 pt-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber/30 bg-amber/10 px-3 py-2 text-[12px] leading-relaxed text-amber">
             <span>
-              {modelMode === "auto"
-                ? "The shared Auto model has no key on this install."
-                : "Cloud runs on your own key, and none is attached yet."}
+              Connect an AI provider with your own key to start writing.
             </span>
             <button
-              onClick={() => onOpenSettings?.()}
+              onClick={() => onOpenAccount?.()}
               className="font-medium underline underline-offset-2 hover:opacity-80"
             >
-              Add one in Settings
+              Connect one
             </button>
           </div>
         </div>

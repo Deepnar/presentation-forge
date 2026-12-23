@@ -120,7 +120,16 @@ function ensureSchema(d) {
   addByokAcceptanceColumn(d);
   addByokKindColumn(d);
   addBriefingColumn(d);
+  addConnectionColumns(d);
   renameAutoProviderRows(d);
+}
+
+function addConnectionColumns(d) {
+  for (const column of ["base_url", "model"]) {
+    try {
+      d.exec(`ALTER TABLE user_keys ADD COLUMN ${column} TEXT`);
+    } catch { /* column already present on a current database */ }
+  }
 }
 
 function addBriefingColumn(d) {

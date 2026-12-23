@@ -137,10 +137,9 @@ ARCHITECTURE → *Data locations*.
 ## Hosted, local and tenancy
 
 `FORGE_HOSTED` is the one fork (`isHosted()`; `config/hosted.json` wins over the
-env). **Hosted**: Cloud is BYOK and there is no Ollama. Its Auto still points
-at the gateway, which no longer exists, so hosted Auto is dead until F10
-removes or repoints it.
-**Local** (default): Auto falls back to Ollama. Tests that depend on the mode pin
+env). **Hosted**: every account brings its own AI connection and there is no
+Ollama; a shared model ("Auto") exists only if the operator sets
+`FORGE_AUTO_API_KEY`. **Local** (default): a connection, or Ollama. Tests that depend on the mode pin
 it with `setHostedForTest()`. `FORGE_DEV_LOCAL_FALLBACK=1` (env only) drops an
 unreachable gateway to Ollama for exercising the pipeline — never for judging.
 
