@@ -3,7 +3,7 @@
 // src/projects/report.js; this only carries it. Generation spends model
 // budget, so it runs under the same reservation and BYOK accounting as a
 // deck's report and streams its progress the same way.
-import { fail, ok, wrap } from "./http.js";
+import { failure, fail, ok, wrap } from "./http.js";
 import { resolveUser } from "./auth-routes.js";
 import { getUserId, verificationRequired } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
@@ -136,13 +136,13 @@ export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAu
         return { written, skipped };
       };
       const out = email
-        ? await withByokRun({ userId: getUserId(email), provider: "cloud", estimate, allowOverrun: req.body?.allowOverrun === true }, write)
+        ? await withByokRun({ userId: getUserId(email), provider: "cloud", kind: "script", estimate, allowOverrun: req.body?.allowOverrun === true }, write)
         : await write();
       sse.send("result", out);
       sse.close();
     })().finally(() => settleRequest(req, reservation)).catch((err) => {
       if (ctrl.signal.aborted) return;
-      sse.send("error", { error: err.message, code: err.code ?? null });
+      sse.send("error", { code: err.code ?? null, ...failure(err) });
       sse.close();
     });
   });
@@ -165,13 +165,13 @@ export function registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAu
       const { generateProjectReport } = await import("../../src/projects/report.js");
       const write = () => generateProjectReport({ owner: who.owner, admin: who.admin, id: req.params.id, depth, model, signal: ctrl.signal, onProgress: (p) => sse.send("status", p) });
       const out = email
-        ? await withByokRun({ userId: getUserId(email), provider: "cloud", estimate, allowOverrun: req.body?.allowOverrun === true }, write)
+        ? await withByokRun({ userId: getUserId(email), provider: "cloud", kind: "report", estimate, allowOverrun: req.body?.allowOverrun === true }, write)
         : await write();
       sse.send("result", out);
       sse.close();
     })().finally(() => settleRequest(req, reservation)).catch((err) => {
       if (ctrl.signal.aborted) return;
-      sse.send("error", { error: err.message, code: err.code ?? null });
+      sse.send("error", { code: err.code ?? null, ...failure(err) });
       sse.close();
     });
   });

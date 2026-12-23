@@ -136,7 +136,7 @@ test("armed, a 524 is rescued by the local model and the result says so", async 
 test("armed, a 401 still fails — a bad key must not look like a working install", async () => {
   await assert.rejects(
     () => chatWith({ armed: true, gatewayStatus: 401 }),
-    /failed after|Cloud 401/,
+    { code: "key" },
     "falling back on a rejected request hides the credential problem",
   );
 });

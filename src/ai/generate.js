@@ -1,3 +1,4 @@
+import { ModelStopError, endsRun } from "./stops.js";
 import { chatJSON, authorTransport } from "./ollama.js";
 import { buildOpsSchema, applyOps, slideFromOps } from "./ops.js";
 import { selectResearch, slideQuery, CALL_RESEARCH_CHARS } from "./retrieve.js";
@@ -903,6 +904,7 @@ export async function generateDeck({
   if (!baseDeck && !frame.ok) return { ok: false, errors: frame.errors, plan, deck: null };
 
   let skipped = [];
+  let unanswered = 0;
   // What a text said before it was cut to its cap, for the pass that rewrites
   // it: from the cut alone it could only guess the rest.
   const uncut = {};
@@ -960,8 +962,12 @@ export async function generateDeck({
         if (!plain.ok) plain = await attempt(plain.errors, asBullets);
         if (plain.ok) res = plain;
       }
+      unanswered = 0;
     } catch (err) {
-      if (err.name === "AbortError") throw err;
+      // One call the service did not answer may be bad luck; the next one
+      // too, and it is down. The file still ends at the last slide written.
+      if (err.name === "AbortError" || endsRun(err)) throw err;
+      if (err.code === "unreachable" && ++unanswered > 1) throw new ModelStopError("unreachable", err.message, err);
       res = { ok: false, errors: [err.message.slice(0, 120)] };
     }
     if (!res.ok) {
