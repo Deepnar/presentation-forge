@@ -4,6 +4,7 @@ import path from "node:path";
 import { CONFIG } from "./paths.js";
 import { atomically, getDb, setDbPathForTest } from "./db.js";
 import { mailConfigured } from "./mail.js";
+import { clearPresets } from "./presets.js";
 import { userIdentityFile, userBrandDirs, userReferenceDir } from "./tenant.js";
 
 let USERS_FILE = path.join(CONFIG, "users.json");
@@ -131,6 +132,7 @@ export async function setUserRole(email, role) {
 }
 
 async function removeTenantFiles(email) {
+  await clearPresets(email);
   const targets = [
     userIdentityFile(email),
     userBrandDirs(email)?.logos,
