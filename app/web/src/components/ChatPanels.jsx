@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { Button, Panel, Spinner, Badge, inputCls } from "./ui.jsx";
 import ThemeMiniCard from "./ThemeMiniCard.jsx";
 import { ChevronDown } from "./icons.jsx";
-import { echoAnswer, optionalAnswered, tierQuestions } from "../lib/briefing.js";
+import { optionalAnswered, tierQuestions } from "../lib/briefing.js";
 
 export const DENSITIES = [
   { id: "sparse", note: "few words, mostly visuals" },

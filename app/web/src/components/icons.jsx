@@ -6,52 +6,10 @@ const stroke = {
   strokeLinecap: "round",
   strokeLinejoin: "round",
 };
-
-export function ChevronLeft(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  );
-}
-export function ChevronRight(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  );
-}
 export function ChevronDown(props) {
   return (
     <svg viewBox="0 0 24 24" {...props} {...stroke}>
       <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-export function PanelLeftClose(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M9 4v16" />
-      <path d="m16 8-3 4 3 4" />
-    </svg>
-  );
-}
-export function PanelRightClose(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M15 4v16" />
-      <path d="m8 8 3 4-3 4" />
-    </svg>
-  );
-}
-export function PanelRightOpen(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M15 4v16" />
-      <path d="m11 8-3 4 3 4" />
     </svg>
   );
 }
@@ -61,14 +19,6 @@ export function PanelLeftOpen(props) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M9 4v16" />
       <path d="m14 8 3 4-3 4" />
-    </svg>
-  );
-}
-export function PanelLeft(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M9 4v16" />
     </svg>
   );
 }
@@ -84,14 +34,6 @@ export function PaletteIcon(props) {
     <svg viewBox="0 0 24 24" {...props} {...stroke}>
       <path d="M12 21a9 9 0 1 1 9-9c0 1.7-1.3 3-3 3h-1.5a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 21Z" />
       <circle cx="7.5" cy="11.5" r="1" /><circle cx="12" cy="7.5" r="1" /><circle cx="16.5" cy="11.5" r="1" />
-    </svg>
-  );
-}
-export function IdIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <circle cx="9" cy="11" r="2" /><path d="M5.5 16.5c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4M15 10h3.5M15 13.5h3.5" />
     </svg>
   );
 }
@@ -117,26 +59,11 @@ export function SparkleIcon(props) {
     </svg>
   );
 }
-export function SlidersIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h13M21 18h-1" />
-      <circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="18.5" cy="18" r="2" />
-    </svg>
-  );
-}
 export function GearIcon(props) {
   return (
     <svg viewBox="0 0 24 24" {...props} {...stroke}>
       <path d="M10.01 5.5 L 10.24 2.97 L 13.76 2.97 L 13.99 5.5 A 6.8 6.8 0 0 1 15.19 6 L 17.14 4.37 L 19.63 6.86 L 18 8.81 A 6.8 6.8 0 0 1 18.5 10.01 L 21.03 10.24 L 21.03 13.76 L 18.5 13.99 A 6.8 6.8 0 0 1 18 15.19 L 19.63 17.14 L 17.14 19.63 L 15.19 18 A 6.8 6.8 0 0 1 13.99 18.5 L 13.76 21.03 L 10.24 21.03 L 10.01 18.5 A 6.8 6.8 0 0 1 8.81 18 L 6.86 19.63 L 4.37 17.14 L 6 15.19 A 6.8 6.8 0 0 1 5.5 13.99 L 2.97 13.76 L 2.97 10.24 L 5.5 10.01 A 6.8 6.8 0 0 1 6 8.81 L 4.37 6.86 L 6.86 4.37 L 8.81 6 A 6.8 6.8 0 0 1 10.01 5.5 Z" />
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-    </svg>
-  );
-}
-export function UpArrowIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <path d="M12 19V5m0 0-6 6m6-6 6 6" />
     </svg>
   );
 }
@@ -151,13 +78,6 @@ export function DownloadIcon(props) {
   return (
     <svg viewBox="0 0 24 24" {...props} {...stroke}>
       <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16" />
-    </svg>
-  );
-}
-export function ChatIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} {...stroke}>
-      <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" />
     </svg>
   );
 }

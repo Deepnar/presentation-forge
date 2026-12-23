@@ -32,7 +32,6 @@ import {
 import {
   parseDonorSections as parseSections,
   locatePages as findPages,
-  renderedReportSections,
   renderDocx,
   donorSectionsFromBytes,
 } from "../packages/renderer-docx/render.ts";

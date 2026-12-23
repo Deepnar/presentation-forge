@@ -30,8 +30,6 @@ const FAMILIES = {
   Special: ["equation", "bibliography", "data-source"],
 };
 
-export const FAMILY_TYPES = new Map(Object.entries(FAMILIES));
-
 export function familyFor(type) {
   for (const [name, list] of Object.entries(FAMILIES)) {
     if (list.includes(type)) return name;
@@ -135,10 +133,6 @@ export const TYPE_BUDGETS = {
   "split-screen": "a real heading AND 1-2 body lines per side — an empty panel reads as broken",
   "side-by-side": "a heading and a body line on each side — the comparison needs both sides filled",
 };
-
-export function typeBudget(type) {
-  return TYPE_BUDGETS[type] ?? "";
-}
 
 export const TYPE_DESCRIPTIONS = {
   title: "the cover with your team and guide",
@@ -293,11 +287,6 @@ export const TYPE_USE_WHEN = {
   "data-source": "use to state where the figures came from — provenance the audience can check",
   freeform: "use sparingly for a hero moment no native layout can express — the whole slide rasterises and text stops being editable",
 };
-
-export function describeType(type) {
-  const meta = TYPE_DESCRIPTIONS[type];
-  return meta ? `${meta}` : type;
-}
 
 export function typeLabel(type) {
   const pretty = (String(type ?? "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));

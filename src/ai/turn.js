@@ -7,7 +7,7 @@ import { validateDeck } from "../validate.js";
 const MAX_REPAIR_LOCAL = 2;
 const MAX_REPAIR_CLOUD = 4;
 
-function systemPrompt({ catalog, theme, identity, decisions, synthesis }) {
+function systemPrompt({ catalog, theme, identity, synthesis }) {
   const voice = theme?.voice ?? {};
   const lines = [
     "You write presentation CONTENT. You never control layout.",
@@ -59,15 +59,6 @@ function systemPrompt({ catalog, theme, identity, decisions, synthesis }) {
 
   const subject = identity?.academic?.subject;
   if (subject) lines.push("", `Subject context: ${subject}.`);
-
-  if (decisions?.trim()) {
-    lines.push(
-      "",
-      "Standing decisions from earlier in this deck's history. These are",
-      "instructions, and they still apply:",
-      decisions.trim(),
-    );
-  }
 
   lines.push(
     "",
@@ -125,12 +116,9 @@ export async function runTurn({
   role = "author",
   theme,
   identity,
-  decisions = "",
-  history = [],
   research = "",
   images,
   model,
-  onToken,
   signal,
   onlySlides = null,
   onlyTypes = null,
@@ -154,8 +142,7 @@ export async function runTurn({
   const MAX_REPAIR = synthesis === "full" ? MAX_REPAIR_CLOUD : MAX_REPAIR_LOCAL;
 
   const messages = [
-    { role: "system", content: systemPrompt({ catalog, theme, identity, decisions, synthesis }) },
-    ...history,
+    { role: "system", content: systemPrompt({ catalog, theme, identity, synthesis }) },
     {
       role: "user",
       content: [
@@ -177,7 +164,6 @@ export async function runTurn({
       messages,
       schema,
       images: attempt === 0 ? images : undefined,
-      onToken: attempt === 0 ? onToken : undefined,
       signal,
     });
 

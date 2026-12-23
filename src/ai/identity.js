@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
 import { CONFIG } from "../paths.js";
@@ -33,12 +33,6 @@ export async function saveUserIdentity(email, identity) {
   if (!file) throw new Error("no account to save an identity for");
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, YAML.stringify(identity), "utf8");
-}
-
-export async function clearUserIdentity(email) {
-  const file = userIdentityFile(email);
-  if (!file) return;
-  await rm(file, { force: true });
 }
 
 export async function loadBaseIdentity() {

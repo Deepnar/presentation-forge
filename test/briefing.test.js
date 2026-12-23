@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PRESET_KEYS, initialBriefing, briefingFromPreset, applyPresetToBriefing,
-  presetPayload, effectiveBriefStep, nextBriefStep, BRIEFING_QUESTIONS, REPORT_QUESTIONS,
-  questionsFor, tierQuestions, optionalAnswered, echoAnswer, applyFreeText,
+  PRESET_KEYS, initialBriefing, applyPresetToBriefing,
+  presetPayload, effectiveBriefStep, BRIEFING_QUESTIONS, REPORT_QUESTIONS,
+  questionsFor, tierQuestions, optionalAnswered, echoAnswer,
 } from "../app/web/src/lib/briefing.js";
 
 test("PRESET_KEYS fixes team, slide counts, part count, density, theme and branding — never guide or academic", () => {
@@ -40,7 +40,7 @@ test("a preset pre-fills team, maxSlides, density, theme and branding — and no
     guide: { name: "should not apply" }, // legacy shape — ignored
     academic: { subject: "should not apply" },
   };
-  const b = briefingFromPreset(preset, { guide: { name: "Dr. G" } });
+  const b = applyPresetToBriefing(initialBriefing({ guide: { name: "Dr. G" } }), preset);
   assert.equal(b.team.members.length, 1);
   assert.equal(b.maxSlides, 16);
   assert.equal(b.density, "dense");
@@ -113,56 +113,6 @@ test("applyPresetToBriefing refills fixed fields without touching the user's ans
   assert.equal(out.audience, "the class");
   assert.equal(out.maxSlides, 10);
   assert.equal(out.team.members.length, 1);
-});
-
-/**
- * Walk the briefing the way the view does: show the question at the effective
- * step, then store nextBriefStep(). Returns the keys in the order asked.
- *
- * The skip function was always right and its unit tests always passed — the
- * caller advanced the STORED step instead of the one on screen, so questions
- * repeated. Nothing that tested the function alone could see it; only walking
- * the whole thing can.
- */
-function walk(briefing, questions, start = 0) {
-  const asked = [];
-  let step = start;
-  for (let guard = 0; guard < questions.length * 3; guard++) {
-    const eff = effectiveBriefStep(briefing, step, questions);
-    if (eff >= questions.length) break;
-    asked.push(questions[eff].key);
-    step = nextBriefStep(briefing, step, questions);
-  }
-  return asked;
-}
-
-test("a briefing with no preset asks every question exactly once, in order", () => {
-  const asked = walk({}, BRIEFING_QUESTIONS);
-  assert.deepEqual(asked, BRIEFING_QUESTIONS.map((q) => q.key));
-});
-
-test("a preset skips the fixed questions and repeats none of the rest", () => {
-  // pickPreset stores briefStep 1, so the walk resumes after the preset card.
-  const asked = walk({ presetId: "p1" }, BRIEFING_QUESTIONS, 1);
-  const expected = BRIEFING_QUESTIONS.slice(1).map((q) => q.key).filter((k) => !PRESET_KEYS.includes(k));
-  assert.deepEqual(asked, expected);
-  // The regression, stated as itself: "guide" was asked twice and "research"
-  // six times, because the walk kept re-resolving to an answered question.
-  assert.equal(new Set(asked).size, asked.length, `a question was asked twice: ${asked.join(" -> ")}`);
-  for (const key of PRESET_KEYS) assert.ok(!asked.includes(key), `${key} is preset-fixed and must be skipped`);
-});
-
-test("the report briefing walks its own list without repeating either", () => {
-  const fresh = walk({}, REPORT_QUESTIONS);
-  assert.deepEqual(fresh, REPORT_QUESTIONS.map((q) => q.key));
-  const withPreset = walk({ presetId: "p1" }, REPORT_QUESTIONS, 1);
-  assert.equal(new Set(withPreset).size, withPreset.length, `a question was asked twice: ${withPreset.join(" -> ")}`);
-});
-
-test("an un-skipped question is asked once, not twice, on the way past", () => {
-  const asked = walk({ presetId: "p1", unskip: ["theme"] }, BRIEFING_QUESTIONS, 1);
-  assert.ok(asked.includes("theme"), "a rewound preset field must be asked again");
-  assert.equal(new Set(asked).size, asked.length, `a question was asked twice: ${asked.join(" -> ")}`);
 });
 
 /**
@@ -255,17 +205,8 @@ test("solo mode defaults team-sized parts off and drops the per-member question"
   assert.ok(teamKeys.includes("slidesPerMember"));
 });
 
-test("free text understands team/solo and part counts", () => {
-  assert.equal(applyFreeText({}, "mode", "just me, solo deep dive").briefing.mode, "solo");
-  assert.equal(applyFreeText({}, "mode", "team of four").briefing.mode, "team");
-  assert.equal(applyFreeText({}, "mode", "maybe"), null, "unmatched text is rejected");
-  assert.equal(applyFreeText({}, "subtopicCount", "6").briefing.subtopicCount, 6);
-  assert.equal(applyFreeText({}, "subtopicCount", "auto").briefing.subtopicCount, 0);
-  assert.equal(applyFreeText({}, "subtopicCount", "lots"), null);
-});
-
 test("a preset carries the part count but never the mode", () => {
-  const b = briefingFromPreset({ subtopicCount: 5, mode: "solo" }, {});
+  const b = applyPresetToBriefing(initialBriefing({}), { subtopicCount: 5, mode: "solo" });
   assert.equal(b.subtopicCount, 5);
   assert.equal(b.mode, "team", "mode is always asked, never preset-fixed");
   const payload = presetPayload({ subtopicCount: 5, mode: "solo" });

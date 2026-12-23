@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
 import ThemeOptions from "./ThemeOptions.jsx";
-import { Button, Badge, Field, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
+import { Button, Badge, Field, Spinner, inputCls } from "./ui.jsx";
 import { presetsStore } from "../lib/presets.js";
-import { setModelMode } from "../lib/modelMode.js";
 
 const DENSITIES = ["sparse", "balanced", "dense"];
 const BRANDINGS = [

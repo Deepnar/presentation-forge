@@ -7,7 +7,7 @@ import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
 import { distinctDividers, nearDuplicateHeadlines, sameSlide } from "./coherence.js";
-import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
+import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
 import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.js";
@@ -700,7 +700,6 @@ function mintedSpec(sections, sec) {
 async function writeSlide({ spec, plan, deck, theme, research, model, signal, chat = chatJSON, refused = [] }) {
   const catalog = await slideCatalog();
   const schema = await deckSchema();
-  const isDivider = DIVIDER_TYPES.has(spec.type);
   const buildOps = buildOpsSchema(schema, {
     slideCount: deck.slides.length,
     onlyTypes: [spec.type],
@@ -1004,11 +1003,7 @@ export async function generateDeck({
     const spec = plan.slides[ph.index];
     if (!spec) continue;
     try {
-      const before = deck.slides.length;
       const ops = await writeSlide({ spec, plan, deck, theme, research, model, signal, chat });
-      const a = applyOps(deck, [
-        { op: "replace_slide", index: ph.index, slide: ops.find((o) => o.op === "append_slide")?.slide },
-      ]);
       const rep = ops.find((o) => o.op === "append_slide")?.slide;
       if (!rep) continue;
       const candidate = structuredClone(deck);
@@ -1152,220 +1147,4 @@ export async function sweepDeck({
   }
 
   return { deck: out, problems, swept };
-}
-
-const COMPATIBLE_TYPES = {
-  bullets: ["numbered-list", "checklist", "icon-list", "stacked-list"],
-  "numbered-list": ["bullets", "checklist", "icon-list", "stacked-list"],
-  checklist: ["bullets", "numbered-list", "icon-list", "stacked-list"],
-  "feature-grid": ["cards", "grid-items"],
-  cards: ["feature-grid", "grid-items"],
-  "grid-items": ["feature-grid", "cards"],
-  "icon-list": ["bullets", "numbered-list", "checklist", "stacked-list"],
-  "stacked-list": ["bullets", "numbered-list", "checklist", "icon-list"],
-};
-
-export function compatibleRemap(slide, targetType) {
-  const from = COMPATIBLE_TYPES[slide.type];
-  if (!from || !from.includes(targetType)) return null;
-
-  const out = { ...slide, type: targetType };
-  const src = slide.bullets ?? slide.items ?? slide.rows ?? [];
-
-  if (targetType === "numbered-list") {
-    out.items = src.map((s) => (typeof s === "string" ? s : s.text ?? s.title ?? s.detail ?? ""));
-    delete out.bullets; delete out.rows;
-  } else if (targetType === "checklist" || targetType === "icon-list") {
-    out.items = src.map((s) => ({ text: typeof s === "string" ? s : s.text ?? s.title ?? s.detail ?? "", ...(targetType === "icon-list" ? { icon: "" } : {}) }));
-    delete out.bullets; delete out.rows;
-  } else if (targetType === "stacked-list") {
-    out.items = src.map((s) => {
-      const t = typeof s === "string" ? s : s.title ?? s.text ?? "";
-      const b = typeof s === "string" ? "" : s.detail ?? s.body ?? "";
-      return { title: t.slice(0, 30), ...(b ? { body: b.slice(0, 120) } : {}) };
-    });
-    delete out.bullets; delete out.rows;
-  } else if (targetType === "feature-grid") {
-    out.items = (slide.cards ?? slide.items ?? []).map((c) => ({
-      title: (c.title ?? c.headline ?? "").slice(0, 60),
-      body: (c.body ?? c.text ?? "").slice(0, 220),
-    }));
-    delete out.cards;
-  } else if (targetType === "grid-items") {
-    out.items = (slide.cards ?? slide.items ?? []).map((c, i) => ({
-      label: (c.title ?? c.headline ?? `Item ${i + 1}`).slice(0, 20),
-      value: (c.body ?? c.text ?? "").slice(0, 60),
-    }));
-    delete out.cards;
-  }
-
-  delete out.image;
-  return out;
-}
-
-const STRUCTURAL = new Set([...DIVIDER_TYPES, ...FRONT_MATTER_TYPES, "references", "contact", "attribution", "team-grid"]);
-
-export function chooseInsertType(deck, after, { exclude = [] } = {}) {
-  const slides = deck?.slides ?? [];
-  const neighbours = [slides[after]?.type, slides[after + 1]?.type].filter(Boolean);
-  const neighbourFamilies = new Set(neighbours.map(familyFor).filter(Boolean));
-
-  const used = new Map();
-  for (const s of slides) {
-    const f = familyFor(s.type);
-    if (f) used.set(f, (used.get(f) ?? 0) + 1);
-  }
-
-  const candidates = [...FAMILY_TYPES.entries()]
-    .filter(([family]) => family !== "Foundation")
-    .map(([family, types]) => ({
-      family,
-      types: types.filter((t) => !STRUCTURAL.has(t) && !exclude.includes(t) && !neighbours.includes(t)),
-    }))
-    .filter((c) => c.types.length)
-    .sort((a, b) => {
-      const aNew = neighbourFamilies.has(a.family) ? 1 : 0;
-      const bNew = neighbourFamilies.has(b.family) ? 1 : 0;
-      if (aNew !== bNew) return aNew - bNew;
-      return (used.get(a.family) ?? 0) - (used.get(b.family) ?? 0);
-    });
-
-  return candidates[0]?.types[0] ?? "bullets";
-}
-
-export function insertPurpose(deck, plan, after) {
-  const slides = deck?.slides ?? [];
-  const before = slides[after];
-  const next = slides[after + 1];
-  const sec = before?.section ?? next?.section ?? 0;
-  const label = plan?.sections?.[sec];
-  const said = (s) => s?.headline ?? s?.quote ?? s?.title ?? null;
-
-  const between = [said(before), said(next)].filter(Boolean);
-  const context = between.length === 2
-    ? `It follows "${between[0]}" and is followed by "${between[1]}" — carry the argument from the first toward the second without restating either.`
-    : between.length === 1
-      ? `It follows "${between[0]}" — take that point further rather than restating it.`
-      : "";
-
-  return {
-    section: sec,
-    purpose: [
-      label
-        ? `Develop the "${label}" part with one more concrete point drawn from the research.`
-        : "Add one more concrete point drawn from the research.",
-      context,
-    ].filter(Boolean).join(" "),
-  };
-}
-
-export async function insertSlide({
-  deck, plan, after, theme, research = "", type = null, purpose = null, model, signal, chat = chatJSON,
-}) {
-  const slides = deck?.slides ?? [];
-  const at = Number(after);
-  if (!Number.isInteger(at) || at < -1 || at >= slides.length) {
-    throw new Error(`cannot insert after slide ${at + 1} — the deck has ${slides.length}`);
-  }
-
-  const derived = insertPurpose(deck, plan, at);
-  const spec = {
-    type: type ?? chooseInsertType(deck, at),
-    section: derived.section,
-    purpose: purpose?.trim() || derived.purpose,
-  };
-
-  const upTo = { ...deck, slides: slides.slice(0, at + 1) };
-  const ops = await writeSlide({ spec, plan: plan ?? { title: deck.title, sections: [] }, deck: upTo, theme, research, model, signal, chat });
-  const slide = ops.find((o) => o.op === "append_slide")?.slide
-    ?? ops.find((o) => o.op === "replace_slide" || o.op === "insert_slide")?.slide
-    ?? null;
-  if (!slide) throw new Error("The model produced no slide to insert.");
-
-  slide.type = slide.type ?? spec.type;
-  if (slide.section == null && spec.section != null) slide.section = spec.section;
-  delete slide.presenter;
-
-  const nextSlides = [...slides.slice(0, at + 1), slide, ...slides.slice(at + 1)];
-  return { slide, index: at + 1, deck: { ...deck, slides: nextSlides }, spec };
-}
-
-export async function convertSlide({
-  deck, index, targetType, theme, research = "", model, signal, chat = chatJSON,
-}) {
-  const slide = deck.slides[index];
-  if (!slide) throw new Error(`no slide at index ${index}`);
-
-  const remapped = compatibleRemap(slide, targetType);
-  if (remapped) {
-    const { ok } = await validateDeck({ ...deck, slides: deck.slides.map((s, i) => (i === index ? remapped : s)) });
-    if (ok) return { slide: remapped, method: "remap" };
-  }
-
-  const schema = await deckSchema();
-  const typeCatalog = await catalogForType(targetType);
-  const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [targetType], excludeProps: ["cites"] });
-  const isDivider = DIVIDER_TYPES.has(targetType);
-  const voice = theme?.voice ?? {};
-  const fullStrength = (await authorTransport({ model })) === "cloud";
-  const current = Object.entries(slide)
-    .map(([k, v]) => (k === "notes" ? null : `${k}: ${Array.isArray(v) ? v.join(" | ") : v}`))
-    .filter(Boolean)
-    .join("\n");
-
-  const system = [
-    `You convert ONE slide of a presentation to type "${targetType}".`,
-    "Rewrite its content to fit the new type naturally — reuse the ideas and facts",
-    "already on the slide, at the same density. Layout, colour and font are not yours.",
-    isDivider
-      ? "This is a divider slide: it announces structure. Keep it minimal, no presenter."
-      : `Keep the presenter exactly as it was (${slide.presenter ?? "none"}), and keep the section.`,
-    "",
-    "Emit exactly one replace_slide op at the slide's index with type \"" + targetType + "\".",
-    "Every statistic must come from the RESEARCH NOTES below — never invent one.",
-    typeCatalog,
-    "",
-    voice.body_style ? `Body: ${voice.body_style.trim()}` : "",
-    voice.avoid?.length ? `Avoid: ${voice.avoid.join("; ")}` : "",
-    synthesisNote(fullStrength ? "full" : "local"),
-  ].filter(Boolean).join("\n");
-
-  const res = await chat({
-    role: "author",
-    model,
-    signal,
-    schema: buildOps,
-    messages: [
-      { role: "system", content: system },
-      {
-        role: "user",
-        content: [
-          research ? `RESEARCH NOTES\n${research}\n` : "",
-          `CURRENT SLIDE [index ${index}]\n${current}`,
-          `\nConvert this slide to type ${targetType}.`,
-        ].filter(Boolean).join("\n"),
-      },
-    ],
-  });
-
-  const got = slideFromOps(res.data?.ops, index);
-  if (!got || got.kind !== "slide") return { slide: null, method: "model", errors: ["no usable op"] };
-  const candidate = { ...got.slide, type: targetType };
-
-  if (isDivider) delete candidate.presenter;
-  else candidate.presenter = slide.presenter;
-  candidate.section = slide.section;
-
-  const imageField = candidate.image;
-  if (imageField && /^[a-z][a-z0-9+.-]*:\/\//i.test(imageField)) {
-    delete candidate.image;
-    const hint = `[image] ${imageField}`;
-    candidate.notes = candidate.notes ? `${candidate.notes}\n${hint}` : hint;
-  }
-
-  const withSanitized = { ...deck, slides: deck.slides.map((s, i) => (i === index ? candidate : s)) };
-  const { ok } = await validateDeck(withSanitized);
-  return ok
-    ? { slide: candidate, method: "model" }
-    : { slide: null, method: "model", errors: [] };
 }

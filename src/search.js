@@ -249,15 +249,6 @@ export async function researchQuery(query, { limit = 8, read = 5, pick = null, .
   };
 }
 
-export async function searxngHealthy() {
-  try {
-    const res = await withTimeout(`${SEARX}/healthz`, {}, 3000);
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
 if (import.meta.url === `file://${process.argv[1]}`) {
   const query = process.argv.slice(2).join(" ");
   if (!query) {

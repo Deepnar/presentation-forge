@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { Empty, Button } from "../components/ui.jsx";
 import MyThemes from "../components/MyThemes.jsx";
-import { SearchIcon, PanelLeft } from "../components/icons.jsx";
+import { SearchIcon } from "../components/icons.jsx";
 
 export default function Themes({ leftOpen, onToggleLeft }) {
   const [themes, setThemes] = useState(null);
