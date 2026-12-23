@@ -6,6 +6,8 @@ import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { excerptResearch } from "./research.js";
 import { DIVIDER_TYPES } from "./team.js";
 import { healCutField } from "./fieldlength.js";
+import { readTalk, talkDigest } from "./talk.js";
+import { withoutMarks } from "./grounding.js";
 
 const slideScriptSchema = (isDivider = false) => ({
   type: "object",
@@ -44,7 +46,7 @@ function digestSlide(slide) {
       if (flat.length) lines.push(`${k}: ${flat.join(" · ")}`);
     }
   }
-  return lines.join("\n");
+  return withoutMarks(lines.join("\n"));
 }
 
 function writerSystem() {
@@ -74,7 +76,7 @@ function writerSystem() {
 }
 
 export async function writeSlideScript({
-  deck, plan, slide, index, presenter, research, model, signal, chat,
+  deck, plan, slide, index, presenter, research, argument = "", model, signal, chat,
 }) {
   const isDivider = DIVIDER_TYPES.has(slide.type);
   const sectionName = plan?.sections?.[slide.section];
@@ -101,6 +103,7 @@ export async function writeSlideScript({
         role: "user",
         content: [
           `DECK: ${deck.title ?? plan.title ?? "(untitled)"}`,
+          argument ? `WHAT THE WHOLE TALK ARGUES\n${argument}\n` : "",
           sectionsNote ? `SECTIONS: ${sectionsNote}` : "",
           presenter ? `Presented by: ${presenter}. Write in their voice — what THEY say aloud.` : "",
           sectionName ? `It opens part "${sectionName}".` : "",
@@ -112,6 +115,7 @@ export async function writeSlideScript({
           "",
           "THE SLIDE'S CONTENT (what is on the slide, not what you write):",
           digestSlide(slide),
+          slide.notes?.trim() ? `\nTHE NOTE KEPT WITH IT (where it opens with what leads here from the slide before, start from that thought)\n${withoutMarks(slide.notes).slice(0, 700)}` : "",
           "",
           timing,
           research ? `\nRESEARCH NOTES (ground every figure in these)\n${research}` : "",
@@ -205,6 +209,8 @@ export async function generateScript({
   } catch { /* a deck may have no research pass */ }
   research = excerptResearch(research, await researchExcerptCap({ model }));
 
+  const argument = talkDigest(await readTalk(deckDir));
+
   const slides = deck.slides ?? [];
   const file = path.join(deckDir, "script.md");
   let existing = "";
@@ -228,7 +234,7 @@ export async function generateScript({
     try {
       const words = await writeSlideScript({
         deck, plan, slide: slides[i], index: i,
-        presenter: slides[i].presenter, research, model, signal, chat,
+        presenter: slides[i].presenter, research, argument, model, signal, chat,
       });
       if (!words) throw new Error("empty script");
       blocks[i] = blockFor(i, slides[i], words);

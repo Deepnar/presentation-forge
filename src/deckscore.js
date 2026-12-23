@@ -2,12 +2,16 @@ import { analyzeQuality } from "./ai/quality.js";
 import { groundDeck } from "./ai/grounding.js";
 import { placeholderSlides } from "./placeholders.js";
 import { auditDeckFit } from "./v2-fit.js";
+import { repetitionFindings } from "./ai/coherence.js";
+import { DIVIDER_TYPES } from "./ai/team.js";
+import { withoutMarks } from "./ai/grounding.js";
 
 const WEIGHTS = {
-  intact: 0.30,      // nothing is a placeholder, nothing structural is missing
+  intact: 0.25,      // nothing is a placeholder, nothing structural is missing
   fits: 0.25,        // the text seats in the editor, in the covering themes
   grounded: 0.20,    // figures on slides trace to the research
-  varied: 0.15,      // the deck is not eight of the same slide
+  varied: 0.10,      // the deck is not eight of the same slide
+  told: 0.10,        // nothing is said twice, and no part opens onto one slide
   whole: 0.10,       // no field was cut mid-sentence by the grammar
 };
 
@@ -44,7 +48,7 @@ function proseFields(slide) {
 }
 
 function looksTruncated(text) {
-  const t = String(text ?? "").replace(APP_LINE, "").trim();
+  const t = withoutMarks(String(text ?? "").replace(APP_LINE, "")).trim();
   if (t.length < 60) return false;                       // labels are short
   if (/[.!?…:;)"'’”]$/.test(t)) return false;  // ended deliberately
   return /\s/.test(t);
@@ -99,6 +103,16 @@ export async function scoreDeck(deck, { research = "" } = {}) {
   if (shapeBroken) {
     components.intact = Math.max(0, components.intact - shapeBroken / Math.max(1, slides.length));
   }
+
+  const repeats = repetitionFindings(deck);
+  const lonely = slides.flatMap((s, i) => {
+    if (!["section", "chapter"].includes(s.type) || !Number.isInteger(s.section)) return [];
+    const under = slides.filter((x) => x.section === s.section && !DIVIDER_TYPES.has(x.type) && !["title", "closing", ...APP_TYPES].includes(x.type)).length;
+    return under < 2 ? [i] : [];
+  });
+  components.told = Math.max(0, 1 - (repeats.length + lonely.length) * 2 / Math.max(1, slides.length));
+  for (const r of repeats.slice(0, 5)) findings.push(`slide ${r.index + 1}: ${r.detail}`);
+  if (lonely.length) findings.push(`slide${lonely.length > 1 ? "s" : ""} ${lonely.map((i) => i + 1).join(", ")} open${lonely.length > 1 ? "" : "s"} a part with fewer than two slides under it`);
 
   let truncated = 0;
   let fields = 0;

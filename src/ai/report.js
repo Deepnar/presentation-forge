@@ -6,9 +6,12 @@ import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { loadIdentity } from "./identity.js";
 import { unsourcedInText, withoutUnsourcedSentences } from "./chartfacts.js";
-import { excerptResearch, subjectTerms } from "./research.js";
+import { excerptResearch, readResearchPages, subjectTerms } from "./research.js";
+import { readPages, sourceOf } from "./standing.js";
+import { creditedSources } from "./document-refs.js";
+import { readTalk, talkDigest } from "./talk.js";
 import { withoutShape } from "./share.js";
-import { flattenSlide } from "./grounding.js";
+import { flattenSlide, withoutCopiedMarks } from "./grounding.js";
 import { namesOneOf, publisherNames } from "./publishers.js";
 import { selectResearch } from "./retrieve.js";
 import { DEFAULT_REPORT_SECTIONS as REPORT_SECTIONS, REPORT_IMAGE_CREDITS_SECTION as IMAGE_CREDITS } from "../../packages/model/report.ts";
@@ -269,7 +272,8 @@ export async function resolveReportInputs(dir, { requirePlan = true, model } = {
   } catch { /* an older deck keeps none */ }
 
   const identity = await loadIdentity(dir);
-  return { meta, plan, research, identity, sources: Array.isArray(sources) ? sources : [] };
+  const [talk, pages] = await Promise.all([readTalk(dir), readResearchPages(dir)]);
+  return { meta, plan, research, identity, talk, pages: pages ?? [], sources: Array.isArray(sources) ? sources : [] };
 }
 
 export function salvageParagraph(raw) {
@@ -326,7 +330,7 @@ export function readSection(data) {
 
 // The references, from the sources themselves. A model given notes about a
 // study writes an entry for it with a year and a publisher nobody checked.
-export function referenceEntries(sources) {
+export function referenceEntries(sources, { all = false } = {}) {
   const seen = new Set();
   const out = [];
   for (const s of sources ?? []) {
@@ -334,11 +338,52 @@ export function referenceEntries(sources) {
     try { site = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* a file has no address */ }
     const title = String(s.title ?? s.name ?? "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "") || site;
     const key = site ? String(s.url).replace(/#.*$/, "").replace(/\/+$/, "") : title;
-    if (!title || seen.has(key)) continue;
+    if (!title || (seen.has(key) && !all)) continue;
     seen.add(key);
+    // An entry out of the person's own list is already written as one.
+    if (s.from) { out.push(`${out.length + 1}. ${title.slice(0, 400)}.`); continue; }
     out.push(`${out.length + 1}. ${title.slice(0, 280)}.${site && title !== site ? ` ${site}.` : ""}${site ? ` ${String(s.url).length <= 260 ? s.url : ""}` : ""}`.trim());
   }
   return out.slice(0, 40);
+}
+
+const UNCITED = new Set(["Abstract", "Acknowledgement", "References"]);
+
+/**
+ * Marks each statement of the report with the source it stands on, and lists
+ * those sources in the order they are first used. Looked up rather than asked
+ * for: a model numbers its references as it likes. Sentences in a row from
+ * one source carry one mark, after the last of them.
+ */
+export function citeReport(report, pages, { depth } = {}) {
+  if (!report.content?.References || !pages?.length) return report;
+  const read = readPages(pages), credited = creditedSources(pages), numbers = new Map(), content = {};
+  const cited = (paragraph) => {
+    const lines = withoutCopiedMarks(paragraph).split(SENTENCES);
+    const at = lines.map((line) => { const page = sourceOf(line, read); return page == null ? [] : credited.of(line, page); });
+    return lines.map((line, i) => {
+      if (!at[i].length || at[i].join() === at[i + 1]?.join()) return line;
+      for (const key of at[i]) if (!numbers.has(key)) numbers.set(key, numbers.size + 1);
+      return line.replace(/([.!?])?\s*$/, (_, stop) => ` [${at[i].map((k) => numbers.get(k)).join(", ")}]${stop ?? ""}`);
+    }).join(" ");
+  };
+  for (const name of report.order ?? Object.keys(report.content)) {
+    const section = report.content[name];
+    if (!section) continue;
+    if (UNCITED.has(name) || !Array.isArray(section.paragraphs)) { content[name] = section; continue; }
+    const held = new Map(numbers);
+    const marked = { ...section, paragraphs: section.paragraphs.map(cited) };
+    if (validateSection(name, depth, marked).ok) content[name] = marked;
+    else {
+      content[name] = section;
+      numbers.clear();
+      for (const [k, v] of held) numbers.set(k, v);
+    }
+  }
+  // One source or two is a list somebody can read without numbers.
+  if (numbers.size < 2 && ![...numbers.keys()].some((k) => credited.get(k).from)) return report;
+  content.References = { ...content.References, entries: referenceEntries([...numbers.keys()].map(credited.get), { all: true }) };
+  return { ...report, content };
 }
 
 const tableFigures = (table) => new Set((table?.rows ?? []).flat().flatMap((c) => String(c).match(/\d[\d.,]*/g) ?? []));
@@ -440,7 +485,7 @@ export function assembleReport(plan, sectionsData) {
   };
 }
 
-async function planReport({ brief, research, deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat, fault = "" }) {
+async function planReport({ brief, research, argument = "", deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat, fault = "" }) {
   const subject = identity?.academic?.subject;
   const guaranteed = structure.filter((s) => GUARANTEED.includes(s));
   const res = await chat({
@@ -483,6 +528,7 @@ async function planReport({ brief, research, deckSections, identity, structure =
         content: [
           research ? `RESEARCH NOTES\n${research}\n` : "",
           `BRIEF\n${brief}`,
+          argument ? `WHAT IT ARGUES (thought through from the same research; the sections carry this argument, in this order)\n${argument}` : "",
           deckSections?.length ? `DECK OUTLINE (approved)\n${deckSections.map((s, i) => `${i}=${s}`).join(", ")}` : "",
           subject ? `\nSubject: ${subject}` : "",
           fault ? `\nWHAT WAS WRONG WITH YOUR LAST PLAN\n- ${fault}` : "",
@@ -499,7 +545,7 @@ const ACK_PROMPT =
   "never funding bodies, industry partners, collaborators or anyone else. " +
   "One short paragraph.";
 
-async function writeSection({ brief, spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
+async function writeSection({ brief, spec, plan, report, research, argument = "", identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
 
   const outline = (plan ?? [])
@@ -597,6 +643,7 @@ async function writeSection({ brief, spec, plan, report, research, identity, dep
           `SECTION: ${spec.name}`,
           spec.focus ? `FOCUS: ${spec.focus}` : "",
           subject ? `Subject: ${subject}` : "",
+          argument && !isRefs && !isAck ? `\nWHAT THE WHOLE REPORT ARGUES (this section does its own share of it)\n${argument}` : "",
           outline ? `\nTHE OTHER SECTIONS AND WHAT THEY COVER\n${outline}` : "",
           written ? `\nALREADY WRITTEN — do not restate these\n${written}` : "",
           tables ? `\nTABLES ALREADY IN THE REPORT — a table here must show something else, or leave it out\n${tables}` : "",
@@ -634,7 +681,7 @@ export async function generateReport({
   }
 
   const deckDir = inputs ? null : path.resolve(dir ?? path.join(DECKS, slug ?? ""));
-  const { meta, plan, research, identity, sources } = inputs ?? await resolveReportInputs(deckDir, { requirePlan, model });
+  const { meta, plan, research, identity, sources, talk = null, pages = [] } = inputs ?? await resolveReportInputs(deckDir, { requirePlan, model });
 
   const reportStructure = structure ?? (deckDir ? await reportStructureForDeck(deckDir) : REPORT_SECTIONS);
 
@@ -646,6 +693,7 @@ export async function generateReport({
     brief,
     fault,
     research,
+    argument: talkDigest(talk),
     deckSections: plan.sections,
     identity,
     structure: reportStructure,
@@ -680,7 +728,7 @@ export async function generateReport({
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
     const write = (refused) => writeSection({
       brief,
-      spec, plan: planned.sections, report, research, identity, depth, density, model, signal, chat, refused,
+      spec, plan: planned.sections, report, research, argument: talkDigest(talk), identity, depth, density, model, signal, chat, refused,
     });
     if (spec.name === "References" && sources?.length) {
       sectionsData[spec.name] = report.content[spec.name] = { entries: referenceEntries(sources) };
@@ -730,7 +778,7 @@ export async function generateReport({
     report.content[spec.name] = data;
   }
 
-  const assembled = assembleReport({ ...planned, title }, sectionsData);
+  const assembled = citeReport(assembleReport({ ...planned, title }, sectionsData), pages, { depth });
   if (!Object.keys(assembled.content).length) {
     throw new Error("The model produced no report content.");
   }

@@ -312,6 +312,7 @@ export default function ChatView({
                 sections: d.plan.sections ?? [],
                 slides: d.plan.slides ?? [],
                 owners: d.plan.owners ?? [],
+                ...(d.plan.argument ? { argument: d.plan.argument } : {}),
               },
               deckSlug: d.slug,
               model: model || undefined,
@@ -338,6 +339,7 @@ export default function ChatView({
         type: s.type ?? "bullets",
         section: Number.isInteger(s.section) ? Math.min(Math.max(0, s.section), maxSection) : null,
         purpose: (s.purpose ?? "").trim(),
+        ...(s.point ? { point: s.point } : {}),
       }))
       .filter((s) => s.type && s.purpose);
     if (!clean.length) { setError("Add at least one slide with a purpose."); return; }
@@ -350,7 +352,7 @@ export default function ChatView({
       const j = api.generate(
         chat.deckSlug,
         {
-          plan: { title: plan.title, subtitle: plan.subtitle, sections: plan.sections, slides: clean, owners: plan.owners ?? [] },
+          plan: { title: plan.title, subtitle: plan.subtitle, sections: plan.sections, slides: clean, owners: plan.owners ?? [], ...(plan.argument ? { argument: plan.argument } : {}) },
           theme: (chat.briefing ?? {}).theme || undefined,
           model: model || undefined,
           allowOverrun,

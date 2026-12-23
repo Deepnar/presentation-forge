@@ -200,5 +200,5 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   const theme = meta.theme ?? deck?.theme ?? "warm-humanist";
   const look = bytes.lookText === null ? null : parseDeckLook(bytes.lookText);
   const digest = createHash("sha256").update(JSON.stringify({ slug, deck: bytes.deckText, plan: bytes.planText, theme, style: deck?.style ?? null, mode, chrome: profile, identity: { academic: identity.academic, guide: identity.guide, team: identity.team, brand: identity.brand }, ...(look ? { look } : {}) })).digest("hex");
-  return { deck, owner, theme, look, style: deck?.style ?? null, mode, profile, digest, importRequest: { key: `${slug}:${requestId}`, digest }, unchanged, identity, readAsset: rel => readDeckAsset(dir, rel) };
+  return { dir, deck, owner, theme, look, style: deck?.style ?? null, mode, profile, digest, importRequest: { key: `${slug}:${requestId}`, digest }, unchanged, identity, readAsset: rel => readDeckAsset(dir, rel) };
 }
