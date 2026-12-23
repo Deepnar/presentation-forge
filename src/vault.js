@@ -43,24 +43,28 @@ export function decryptSecret({ iv, ciphertext, tag }) {
   return dec.toString("utf8");
 }
 
-export function saveUserKey(userId, provider, apiKey) {
+export function saveUserKey(userId, provider, apiKey, { baseURL = null, model = null } = {}) {
   const db = getDb();
   const { iv, ciphertext, tag } = encryptSecret(apiKey);
   const now = new Date().toISOString();
   db.prepare(`
-    INSERT INTO user_keys (user_id, provider, iv, ciphertext, tag, created_at, updated_at)
-    VALUES (?,?,?,?,?,?,?)
-    ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider, iv=excluded.iv, ciphertext=excluded.ciphertext, tag=excluded.tag, updated_at=excluded.updated_at
-  `).run(userId, provider, iv, ciphertext, tag, now, now);
+    INSERT INTO user_keys (user_id, provider, base_url, model, iv, ciphertext, tag, created_at, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider, base_url=excluded.base_url, model=excluded.model, iv=excluded.iv, ciphertext=excluded.ciphertext, tag=excluded.tag, updated_at=excluded.updated_at
+  `).run(userId, provider, baseURL, model, iv, ciphertext, tag, now, now);
+}
+
+export function setUserKeyModel(userId, model) {
+  getDb().prepare("UPDATE user_keys SET model=?, updated_at=? WHERE user_id=?").run(model, new Date().toISOString(), userId);
 }
 
 export function loadUserKey(userId) {
   const db = getDb();
-  const row = db.prepare("SELECT provider, iv, ciphertext, tag FROM user_keys WHERE user_id=?").get(userId);
+  const row = db.prepare("SELECT provider, base_url, model, iv, ciphertext, tag FROM user_keys WHERE user_id=?").get(userId);
   if (!row) return null;
   try {
     const plaintext = decryptSecret(row);
-    return { provider: row.provider, apiKey: plaintext };
+    return { provider: row.provider, baseURL: row.base_url, model: row.model, apiKey: plaintext };
   } catch { return null; }
 }
 

@@ -97,8 +97,9 @@ designed twice, and the old deck page is deleted, not restyled.
        the button that starts the work is in view when the questions end;
      - the chat said "on this machine" while a cloud provider was in use. It
        now names where the topic is sent.
-     *Left:* one screen to connect a provider, tested presets, the dead Auto
-     route, and the Assistant taking over chat edits (F10 below);
+     Its second part, **[x] one connection for any provider's key**
+     (2026-12-23), is described under F10 below. *Left:* the Assistant taking
+     over chat edits;
   5. F6b, My themes;
   6. F11, remove the legacy surfaces;
   7. **[x] three browser tests that failed now and then** (2026-12-23). Two
@@ -446,18 +447,18 @@ designed twice, and the old deck page is deleted, not restyled.
     choice. Payments, plans and credits are not built; the provided model
     will take a long time to settle and stays a "coming" card until the
     owner decides otherwise ([PRODUCTION.md §0.1](PRODUCTION.md)).
-    - **Do first: a key goes only to its own provider** (found 2026-12-23).
+    - **[x] A key goes only to its own provider** (found and fixed 2026-12-23).
       Nobody is asked whose key it is. `resolveUserSecret` answers for any
       provider, and `cloudProvider` takes the first one in `models.yaml` that
       lists models, so an OpenRouter key is tried at OpenAI, then used at
       OpenCode, which refuses it. Two companies see a key that is not theirs
       and the person is told their key is wrong. The preset chosen when the
       key is saved has to decide the address, the models and nothing else.
-    - **All of a key's models** (owner, 2026-12-23): `providerModels` returns
+    - **[x] All of a key's models** (owner, 2026-12-23; built the same day): `providerModels` returns
       the list in `models.yaml` when there is one and never asks the provider.
       Ask it, keep the answer for a while, and use our list only to say which
       are tested. The selector that shows them is front-end work.
-    - **Any provider's key works** (owner, 2026-12-23), not only the ones in
+    - **[x] Any provider's key works** (owner, 2026-12-23; built the same day), not only the ones in
       `config/models.yaml`. The big ones are picked by name, and a key whose
       first letters give its provider away picks it by itself; any other
       service is connected by its web address, as long as it speaks the
@@ -465,6 +466,24 @@ designed twice, and the old deck page is deleted, not restyled.
       test call is made before the key is saved, so a wrong pair is refused
       with the reason. On the hosted site a typed address must be public
       `https`, never one inside the server's own network.
+      > **Learned.** Thirteen services are known by name. OpenRouter was tried
+      > with the real key (458 models listed, 18 free, a deck role answered);
+      > the others only against made-up services that refuse what the real ones
+      > document, because there is no key for them here. Services disagree on
+      > settings more than on format, so the client learns from a refusal
+      > instead of keeping a table per provider (`src/ai/adapt.js`).
+    - **[x] No dead Auto route** (2026-12-23). A site with no model of its own
+      no longer offers one: "Forge model" is shown as coming, the account's
+      key is used whatever route was saved, and Usage, Terms and Privacy say
+      the same. An operator can still put a shared model behind
+      `FORGE_AUTO_API_KEY`; it appears when that is set.
+    - **[ ] The Assistant takes over chat edits.** A message in the chat of a
+      finished deck still edits `deck.yaml` and shows the old renderer's
+      pictures. It should go to the Assistant on the project, as a proposal
+      the person approves, like in the editor.
+    - **[ ] Try each big provider with a real key** before the release
+      (OpenAI, Anthropic, Gemini, Groq): one connection and one short deck
+      each. Needs the owner's keys or credit.
     - **[ ] F6b — My themes** (gap found 2026-12-22, when the owner asked
       what a person can bring of their own). Data, files, a report template,
       brand marks and a PowerPoint as a project are all built. A theme is

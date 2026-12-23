@@ -1,12 +1,14 @@
 
 import { bearerToken, getUserId, userForToken } from "../../src/auth.js";
 import {
-  autoStatus, clearApiKey, clearUserApiKey, cloudKeyName, cloudStatus,
-  getUserApiKey, routingPreference, setApiKey, setRoutingPreference,
-  setUserApiKey, testAutoConnection, testCloudConnection, isHosted,
+  autoStatus, clearApiKey, cloudKeyName, cloudStatus,
+  routingPreference, setApiKey, setRoutingPreference,
+  testAutoConnection, testCloudConnection, isHosted,
 } from "../../src/cloud.js";
+import { chooseModel, connect, connectionStatus, disconnect } from "../../src/connection.js";
+import { PROVIDERS } from "../../src/ai-providers.js";
 import {
-  byokCostAcceptedAt, byokUsage, recordByokCostAcceptance, setByokBudget,
+  byokUsage, recordByokCostAcceptance, setByokBudget,
 } from "../../src/byok-budget.js";
 import {
   getUsage, lifetimeTokens, limitConfig, planFor, PLANS,
@@ -32,7 +34,7 @@ export function registerAccountRoutes(app) {
   }));
 
   app.put("/api/cloud/budget", wrap(async (req, res) => {
-    const user = await requireAuth(req, res, "log in to change the BYOK safety budget");
+    const user = await requireAuth(req, res, "log in to change your daily limit");
     if (!user) return;
     const userId = getUserId(user.email);
     if (!userId) return fail(res, 404, "no such user");
@@ -42,7 +44,7 @@ export function registerAccountRoutes(app) {
 
   app.put("/api/cloud/key", wrap(async (req, res) => {
     if (!(await requireAdminUser(req, res,
-      "the shared provider key is an operator setting — add your own key under Settings → Cloud"))) return;
+      "the shared provider key is an operator setting — connect your own key in your account"))) return;
     const { key } = req.body ?? {};
     if (typeof key !== "string" || key.trim().length < 12 || /\s/.test(key)) {
       return fail(res, 400, "key must be at least 12 characters with no spaces");
@@ -62,11 +64,7 @@ export function registerAccountRoutes(app) {
 
   app.post("/api/cloud/test", wrap(async (req, res) => {
     if (!(await requireAuth(req, res, "log in to test a provider"))) return;
-    const key = req.body?.key;
-    if (key != null && (typeof key !== "string" || key.trim().length < 12 || /\s/.test(key))) {
-      return fail(res, 400, "key must be at least 12 characters with no spaces");
-    }
-    ok(res, await testCloudConnection({ key }));
+    ok(res, await testCloudConnection());
   }));
 
   app.put("/api/cloud/routing", wrap(async (req, res) => {
@@ -116,38 +114,38 @@ export function registerAccountRoutes(app) {
     });
   }));
 
-  app.get("/api/keys/status", wrap(async (req, res) => {
-    const user = await userForToken(bearerToken(req.headers.authorization));
-    if (!user) return fail(res, 401, "log in to see keys");
-    const userId = getUserId(user.email);
-    ok(res, {
-      hasKey: userId ? Boolean(await getUserApiKey(userId)) : false,
-      costAcceptedAt: userId ? byokCostAcceptedAt(userId) : null,
-    });
-  }));
-
-  app.put("/api/keys", wrap(async (req, res) => {
-    const user = await userForToken(bearerToken(req.headers.authorization));
-    if (!user) return fail(res, 401, "log in to save a key");
-    const { key, provider, acceptCosts } = req.body ?? {};
-    if (typeof key !== "string" || key.trim().length < 12 || /\s/.test(key)) {
-      return fail(res, 400, "key must be at least 12 characters with no spaces");
-    }
+  // The account's AI connection. A refusal is something the person can act on.
+  const connecting = (fn) => wrap(async (req, res) => {
+    const user = await requireAuth(req, res, "log in to connect an AI service");
+    if (!user) return;
     const userId = getUserId(user.email);
     if (!userId) return fail(res, 404, "no such user");
-    if (acceptCosts !== true) {
-      return fail(res, 400,
-        "confirm that your model provider bills your account and that its own billing cap remains your responsibility");
+    try {
+      ok(res, { ...(await fn(userId, req.body ?? {})), connection: await connectionStatus(userId, { models: true }) });
+    } catch (err) {
+      if (!err.expose) throw err;
+      res.status(err.status).json({ ok: false, code: err.code, error: err.message });
     }
-    await setUserApiKey(userId, provider ?? "openai", key);
-    ok(res, { costAcceptedAt: recordByokCostAcceptance(userId) });
+  });
+  app.get("/api/connection", connecting(async () => ({
+    providers: PROVIDERS.map(({ id, label, keyPage, keys }) => ({ id, label, keyPage, keys })),
+  })));
+  app.put("/api/connection", connecting(async (userId, body) => {
+    if (body.acceptCosts !== true) {
+      throw Object.assign(new Error("Confirm that your provider bills your key and that a spending cap with them is yours to set."), { code: "accept-costs", status: 400, expose: true });
+    }
+    const made = await connect({ userId, provider: body.provider, baseURL: body.address, key: body.key, model: typeof body.model === "string" ? body.model.trim().slice(0, 200) : null });
+    recordByokCostAcceptance(userId);
+    await setRoutingPreference("cloud", userId);
+    return { warning: made.warning };
   }));
-
-  app.delete("/api/keys", wrap(async (req, res) => {
-    const user = await userForToken(bearerToken(req.headers.authorization));
-    if (!user) return fail(res, 401, "log in to clear keys");
-    const userId = getUserId(user.email);
-    if (userId) await clearUserApiKey(userId);
-    ok(res);
+  app.put("/api/connection/model", connecting(async (userId, body) => {
+    await chooseModel(userId, String(body.model ?? "").trim());
+    return {};
+  }));
+  app.delete("/api/connection", connecting(async (userId) => {
+    disconnect(userId);
+    await setRoutingPreference("auto", userId);
+    return {};
   }));
 }

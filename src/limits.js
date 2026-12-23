@@ -141,7 +141,7 @@ export function checkAutoLimits({ userId, provider = AUTO_PROVIDER, upcomingSlid
       errors.push(
         `Free trial used: ${spent.toLocaleString()} of ${cfg.lifetimeTokens.toLocaleString()} tokens. ` +
         "The free tier is a fixed amount rather than a weekly allowance, so this does not reset — " +
-        "upgrade to keep generating, or add your own API key under Cloud, which is unmetered.",
+        "connect your own API key in your account to keep going.",
       );
     }
   }

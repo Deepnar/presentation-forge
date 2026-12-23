@@ -18,6 +18,10 @@ Work follows the **Finish line** at the top of
   says so, can be opened as it is, and is finished later from the same slide
   (roadmap, *Internals*, 4). Checked against a made-up provider, not a real
   one that ran out.
+- **One AI connection.** An account connects one service with its own key, any
+  provider by name or by address, picks from all the key's models, and
+  everything runs on it (ARCHITECTURE, *The AI connection*). Only OpenRouter
+  was tried for real.
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
@@ -39,12 +43,12 @@ add to it (2026-12-23).
 
 Items 1 to 3 and 7 are done. The next session:
 
-1. If the pull request for the branch `limits` is still open: read its checks,
+1. If the pull request for the branch `one-ai` is still open: read its checks,
    then merge it. `v2-live-chrome-4f` failed once in CI because Chrome closed
-   in the middle of a test. It passes here; the cause is not known. If it comes
-   back, have `tools/chrome-shot.mjs` report how Chrome exited.
-2. **The rest of F10, one AI connection**, on its own branch. The Assistant takes over
-   chat edits there, which ends the last use of the old renderer's pictures.
+   in the middle of a test; the cause is not known. If it comes back, have
+   `tools/chrome-shot.mjs` report how Chrome exited.
+2. **The last of F10: the Assistant takes over chat edits**, which ends the use
+   of the old renderer's pictures.
 3. F6b, My themes; then F11, which removes the routes nothing uses any more.
 
 Any team and any length now comes out even (roadmap R1, *Any team, any

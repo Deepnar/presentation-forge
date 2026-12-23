@@ -23,7 +23,7 @@ export function byokBudgetFor(userId) {
 }
 
 export function setByokBudget(userId, value) {
-  if (!userId) throw new Error("log in to change the BYOK safety budget");
+  if (!userId) throw new Error("log in to change your daily limit");
   const n = positiveInt(value);
   if (n == null || n < MIN_BYOK_DAILY_TOKENS || n > MAX_BYOK_DAILY_TOKENS) {
     throw new Error(`dailyTokens must be between ${MIN_BYOK_DAILY_TOKENS.toLocaleString("en-US")} and ${MAX_BYOK_DAILY_TOKENS.toLocaleString("en-US")}`);
@@ -36,7 +36,7 @@ export function setByokBudget(userId, value) {
 }
 
 export function recordByokCostAcceptance(userId) {
-  if (!userId) throw new Error("log in before attaching a BYOK key");
+  if (!userId) throw new Error("log in before connecting a key");
   const at = new Date().toISOString();
   getDb().prepare(`
     INSERT INTO user_prefs (user_id, byok_terms_accepted_at, updated_at) VALUES (?,?,?)

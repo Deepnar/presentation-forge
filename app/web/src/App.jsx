@@ -459,9 +459,6 @@ function AppContent() {
       <div className="relative min-h-screen bg-base">
         <div className="relative z-10 flex min-h-screen flex-col pt-14">
           <HeaderBar
-            leftOpen={leftOpen}
-            onToggleLeft={() => setLeftOpen((o) => !o)}
-            onOpenSettings={() => setAuthMode("register")}
             onOpenProfile={() => {}}
             user={null}
             view={tourExtra ?? "home"}
@@ -509,10 +506,6 @@ function AppContent() {
         {verifyRequired && user && !user.verified && <VerifyBanner email={user.email} />}
         {isTourView && (
           <HeaderBar
-            leftOpen={leftOpen}
-            onToggleLeft={() => setLeftOpen((o) => !o)}
-            onHome={goHome}
-            onOpenSettings={() => setSettingsOpen(true)}
             onOpenProfile={() => setProfileOpen(true)}
             user={user}
             view={view}
@@ -594,7 +587,7 @@ function AppContent() {
                   accountKey={user.email}
                   onOpenReport={openReport}
                   onDeckChanged={bumpDeck}
-                  onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenAccount={() => setProfileOpen(true)}
                   unverified={verifyRequired && !user.verified}
                 />
               </ErrorBoundary>

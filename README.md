@@ -54,14 +54,16 @@ Google login or password-reset ceremony in this private-machine mode.
 Forge and its private SearXNG research service now run. To generate, choose one
 of two model paths:
 
-- **Bring your own key:** open your account menu and add an OpenAI-compatible
-  provider key under **Profile → Cloud**. Only model requests go to that provider. Forge starts
+- **Bring your own key:** open your account and choose **Your own key**. OpenAI,
+  Anthropic, Gemini, OpenRouter, Groq and others are listed by name; any other
+  service that accepts the OpenAI format is connected by its address. Forge
+  tests the key, lists its models, and sends it to that provider only. Forge starts
   with a 500,000-token rolling 24-hour safety budget, caps each BYOK response
   at 12,000 tokens, and allows at most one transport retry; the key owner can
   change the daily guard in Profile. Your provider bills your account directly,
   so also set a hard spending limit in its dashboard.
 - **Keep inference local:** install [Ollama](https://ollama.com), run
-  `ollama pull qwen3:4b`, and leave Forge on Auto. This is a lightweight
+  `ollama pull qwen3:4b`, and choose **This computer** in your account. This is a lightweight
   starting model; use a stronger model or BYOK when output quality matters.
 
 ### Model compatibility
