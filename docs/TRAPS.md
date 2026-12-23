@@ -2345,3 +2345,18 @@ brief does not name may be a source, never the subject.
 Told that slide 9 repeats slide 8, a model wrote slide 8 out again as slide 9.
 A pass that rewrites slides has to compare what comes back with every other
 slide, not only with the one it replaces (`sameSlide`, `src/ai/coherence.js`).
+
+## A fallback for one bad answer must not swallow "no more answers"
+
+A slide the model could not write becomes a placeholder, so one bad reply does
+not cost the deck. Out of credit, every reply is that error, and the deck filled
+itself with placeholders and called itself finished: nothing was left to resume.
+Ask what an error says about the *next* call before falling back on it
+(`endsRun`, `src/ai/stops.js`).
+
+## A run registered before it may start has to end when it may not
+
+The run was put in the list of live runs, then its reservation was refused
+outside the handler that marks runs finished. It stayed live for ever, and
+every retry attached to it. Whatever can fail after registering belongs inside
+the same `catch` as the work.
