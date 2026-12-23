@@ -219,6 +219,6 @@ export async function turnView(tx: RuntimeTransaction, binding: Binding, s: Stat
     code:t.meta.code, request:t.body.input.request, reply:t.body.reply, createdAt:t.meta.createdAt, updatedAt:t.meta.updatedAt,
     proposal:p ? {...p.meta, edits:p.plan?.steps.flatMap(step=>step.tool==='edit_content'?step.args.edits:[]) ?? [],
       slides:p.plan?.steps.flatMap(step=>step.tool==='insert_slide'?[{position:step.args.index+1,title:slideTitle(step.args.scene),text:slideText(step.args.scene),replaces:false}]
-        :step.tool==='replace_slide'?[{position:0,title:slideTitle(step.args.scene),text:slideText(step.args.scene),replaces:true}]:[]) ?? [],
+        :step.tool==='replace_slide'?[{position:tx.doc.scenes.findIndex(x=>x.id===step.args.slideId)+1,title:slideTitle(step.args.scene),text:slideText(step.args.scene),replaces:true}]:[]) ?? [],
       unsourced:t.meta.state==='awaiting-decision' ? unsourcedFigures(p.plan,tx.doc.scenes,t.body.input.request) : []} : null, run };
 }

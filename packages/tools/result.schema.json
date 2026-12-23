@@ -91,6 +91,10 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
                   "elementCount": {
                     "type": "integer",
                     "minimum": 0
@@ -106,6 +110,7 @@
                 "required": [
                   "slideId",
                   "position",
+                  "title",
                   "elementCount",
                   "layoutState"
                 ],
@@ -185,6 +190,10 @@
               "type": "string",
               "minLength": 1
             },
+            "position": {
+              "type": "integer",
+              "minimum": 1
+            },
             "total": {
               "type": "integer",
               "minimum": 0
@@ -209,6 +218,7 @@
           },
           "required": [
             "slideId",
+            "position",
             "total",
             "elements",
             "nextOffset"
@@ -1011,16 +1021,25 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "paragraphIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
                   "runs": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
+                        "runIndex": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
                         "text": {
                           "type": "string"
                         }
                       },
                       "required": [
+                        "runIndex",
                         "text"
                       ],
                       "additionalProperties": false
@@ -1028,6 +1047,7 @@
                   }
                 },
                 "required": [
+                  "paragraphIndex",
                   "runs"
                 ],
                 "additionalProperties": false

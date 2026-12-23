@@ -89,9 +89,18 @@ function flatten(elements: SceneElement[], protectedParent = false): { element: 
     return [{ element, protected: protectedHere }, ...flatten(element.group?.children ?? [], protectedHere)];
   });
 }
+// A slide's heading, else its first words: how a person refers to a slide.
+export function sceneTitle(scene: { elements?: { id: string; kind: string; paragraphs?: { runs: { text: string }[] }[] }[] }): string {
+  const texts = (scene.elements ?? []).filter(e => e.kind === 'text');
+  const el = texts.find(e => e.id.endsWith(':title:heading')) ?? texts[0];
+  const text = (el?.paragraphs ?? []).map(p => p.runs.map(r => r.text).join('')).join(' ').trim();
+  return text.slice(0, 120) || 'Untitled slide';
+}
 function projectElement(element: SceneElement, protectedTarget: boolean, editable: boolean): ElementProjection {
   const base = { elementId: element.id, locked: protectedTarget, editable, hidden: element.hidden === true };
-  if (element.kind === 'text') return { ...base, kind: 'text', paragraphs: (element.paragraphs ?? []).map(p => ({ runs: p.runs.map(r => ({ text: r.text })) })) };
+  if (element.kind === 'text') return { ...base, kind: 'text', 
+    // Named, not counted: a model that counts nested lists mixes the two up.
+    paragraphs: (element.paragraphs ?? []).map((p, paragraphIndex) => ({ paragraphIndex, runs: p.runs.map((r, runIndex) => ({ runIndex, text: r.text })) })) };
   if (element.kind === 'chart') return { ...base, kind: 'chart', chart: element.chart ? { chartKind: element.chart.chartKind, categories: [...element.chart.categories], series: element.chart.series.map(s => ({ name: s.name, values: [...s.values] })) } : null };
   if (element.kind === 'table') return { ...base, kind: 'table', table: element.table ? { header: element.table.header ?? null, rows: element.table.rows.map(r => [...r]) } : null };
   return { ...base, kind: element.kind };
@@ -151,13 +160,13 @@ export function createToolSession(binding: ToolBinding): ToolSession {
         let result: ToolSuccess;
         if (request.tool === 'get_project') {
           const slides = scenes.filter(s => readable.has(s.id)), offset = request.args.offset ?? 0, limit = request.args.limit ?? 20;
-          result = ok('get_project', revision, { projectId, total: slides.length, slides: slides.slice(offset, offset + limit).map(s => ({ slideId: s.id, position: scenes.indexOf(s) + 1, elementCount: flatten(s.elements).length, layoutState: s.layoutState })), nextOffset: offset + limit < slides.length ? offset + limit : null });
+          result = ok('get_project', revision, { projectId, total: slides.length, slides: slides.slice(offset, offset + limit).map(s => ({ slideId: s.id, position: scenes.indexOf(s) + 1, title: sceneTitle(s), elementCount: flatten(s.elements).length, layoutState: s.layoutState })), nextOffset: offset + limit < slides.length ? offset + limit : null });
         } else if (request.tool === 'get_slide') {
           const { slideId } = request.args;
           const scene = readable.has(slideId) && scenes.find(s => s.id === slideId);
           if (!scene) return failure('unknown-slide');
           const rows = flatten(scene.elements), offset = request.args.offset ?? 0, limit = request.args.limit ?? 20;
-          result = ok('get_slide', revision, { slideId, total: rows.length, elements: rows.slice(offset, offset + limit).map(r => projectElement(r.element, r.protected, mode === 'edit' && editable.has(keyOf({slideId, elementId:r.element.id})) && !r.protected)), nextOffset: offset + limit < rows.length ? offset + limit : null });
+          result = ok('get_slide', revision, { slideId, position: scenes.indexOf(scene) + 1, total: rows.length, elements: rows.slice(offset, offset + limit).map(r => projectElement(r.element, r.protected, mode === 'edit' && editable.has(keyOf({slideId, elementId:r.element.id})) && !r.protected)), nextOffset: offset + limit < rows.length ? offset + limit : null });
         } else if (request.tool === 'get_selected_elements') {
           if (selection.length > 32) return failure('budget-exceeded');
           const rows = selection.map(t => ({ target: t, found: locate(scenes, t) }));

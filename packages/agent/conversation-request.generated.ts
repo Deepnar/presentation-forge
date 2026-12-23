@@ -29,7 +29,7 @@ export interface ConversationRequest {
   request: string;
   /**
    * @minItems 1
-   * @maxItems 4
+   * @maxItems 90
    */
   reads: [
     (

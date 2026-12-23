@@ -38,7 +38,7 @@ const CAPABILITIES = (local) => ({
   toolCalling: true, structuredOutput: false, vision: false, reasoning: false, files: false, streaming: false,
   // A local model's window is the one models.yaml gives it; a hosted one
   // takes the contract's ceiling.
-  contextChars: local ? 48000 : 100000, maxOutputTokens: 4096,
+  contextChars: local ? 48000 : 100000, maxOutputTokens: 8192,
 });
 
 export async function resolveAssistant(owner) {
