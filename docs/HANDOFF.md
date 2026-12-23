@@ -50,8 +50,14 @@ until the internals are done.
 **Tell the owner when the front end is about to start**; they have changes to
 add to it (2026-12-23).
 
-Only one internal item is left: **F11**, which removes the routes nothing uses
-any more, the old chat turn (`/api/decks/:slug/chat`, `forge chat`) among them.
+**F11** removed the old deck page's routes, the old chat turn and what nothing
+used, and an audit of the 18 decks on this machine fixed what the app had done
+to them (roadmap, item 12).
+
+The next work is **one talk, not a pile of slides** (roadmap, *Internals*, 8):
+decks repeat themselves and their slides do not lead to each other, and the
+entry says where in the code that comes from. After it, the front end, which
+does not start before the owner has been asked for their changes.
 
 The very last addition, after the release work, is a light and a dark version
 of every theme (owner, 2026-12-23; roadmap, same section).
@@ -83,6 +89,8 @@ node out/r1/sheet2.mjs <deck.yaml> <theme> <out.png>
 node out/r1/deckls.mjs <deck.yaml>                    # every slide's words and sources
 node out/r1/splits.mjs                                # slides per person, every team shape, no model
 node out/r1/figs2.mjs <deckDir>...                    # figures the notes do not give, no model
+node out/r1/oldaudit.mjs [decks dir]                  # every deck: fit, refusals, score; reads only
+node out/r1/readdeck.mjs <deckDir> full               # a deck as its audience hears it
 # With FORGE_CONFIG_DIR, FORGE_DB_PATH and FORGE_DECKS_DIR set to out/sandbox:
 node out/r1/psheet.mjs <projectId> <out.png>          # a project's slides
 node out/r1/pexp.mjs <projectId> <out.pptx>           # its export
