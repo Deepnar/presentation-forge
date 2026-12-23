@@ -3078,8 +3078,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
               <button type="button" aria-label="Close projects" onClick={() => setProjectsOpen(false)} className={`${shellBtn} ml-auto`}>✕</button>
             </div>
             <div className="flex flex-wrap gap-2 border-b border-line px-3 py-2">
-              <button type="button" data-project-save-current disabled={!editOn || copyBusy} title={editOn ? "Save the current deck as a new project" : "Enter edit mode first"} onClick={saveAsNewProject} className={`${shellBtn} disabled:opacity-40`}>Save current deck as project</button>
-              {(copyBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-[12px] text-fg-muted">{copyBusy ? 'Copying…' : copyNotice}</span>}
+              <button type="button" data-project-save-current disabled={!editOn || copyBusy || restoreBusy} title={editOn ? "Save the current deck as a new project" : "Enter edit mode first"} onClick={saveAsNewProject} className={`${shellBtn} disabled:opacity-40`}>Save current deck as project</button>
+              {(copyBusy || restoreBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-[12px] text-fg-muted">{copyBusy ? 'Copying…' : restoreBusy ? 'Wait for version restoration to finish before copying.' : copyNotice}</span>}
               {project && !project.recoverable && (
                 <ProjectExportButton data-project-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-[12px] text-accent transition hover:bg-hover">Export {project.title} (.pptx)</ProjectExportButton>
               )}
