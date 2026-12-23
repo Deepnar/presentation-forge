@@ -8,6 +8,7 @@ import { renderPptx } from "../packages/renderer-pptx/render.ts";
 import { cleanText, cleanStrings } from "../src/text-clean.js";
 import { loadThemeDocument } from "../src/theme-loader.js";
 import { warmDesign } from "./v2-fixture.js";
+import { buildRichParagraphs, buildUpdatedParagraphs } from "../packages/editor/scene-text.js";
 import JSZip from "jszip";
 
 const compile = async (slides, extra = {}) => {
@@ -22,11 +23,33 @@ test("a slide is set in the largest size that seats it, one size throughout", as
   const design = await warmDesign(), base = design.roles.body.size;
   const { scenes, fitDiagnostics } = await compile([cards(4, 1), cards(4, 9), cards(4, 15)]);
   const [sparse, fuller, crowded] = scenes.map(bodySizes);
-  assert.deepEqual(sparse, [18]);
+  assert.deepEqual(sparse, [20]);
   assert.equal(fuller.length, 1);
   assert.equal(crowded.length, 1);
   assert.ok(sparse[0] > fuller[0] && fuller[0] > crowded[0], `${sparse} > ${fuller} > ${crowded}`);
   assert.ok(crowded[0] < base && crowded[0] >= 10, "a crowded slide takes the one compact step");
+  assert.deepEqual(fitDiagnostics, []);
+});
+
+test("only text and cards take the largest size, and never beside a heading it rivals", async () => {
+  const table = { type: "table", headline: "Costs", columns: ["Part", "Cost"], rows: [["Node", "900"], ["Relay", "300"]] };
+  const { intent, scenes } = await compile([{ type: "bullets", headline: "Points", bullets: ["One short point", "Another short point", "A third"] }, table]);
+  assert.deepEqual(bodySizes(scenes[0]), [20]);
+  assert.ok(Math.max(0, ...bodySizes(scenes[1])) <= 18);
+  const design = await warmDesign();
+  design.roles.heading = { ...design.roles.heading, size: 24 };
+  assert.deepEqual(bodySizes(compileDeckDetailed(intent, design).scenes[0]), [18]);
+});
+
+test("figures alone on a slide take its room and stand in the middle of their cards", async () => {
+  const { scenes, fitDiagnostics } = await compile([{ type: "stats", headline: "Results", stats: [{ value: "31%", label: "Less water" }, { value: "11 of 45", label: "Days past 38 degrees" }] }]);
+  const [scene] = scenes, frames = scene.elements.filter((e) => e.id.endsWith(":frame"));
+  assert.equal(frames.length, 2);
+  for (const f of frames) {
+    assert.ok(f.y + f.h > scene.height * 0.8, `${f.y + f.h} of ${scene.height}`);
+    const text = scene.elements.find((e) => e.semanticRef === f.semanticRef && e.paragraphs);
+    assert.ok(Math.abs((text.y + text.h / 2) - (f.y + f.h / 2)) < 0.02);
+  }
   assert.deepEqual(fitDiagnostics, []);
 });
 
@@ -90,4 +113,28 @@ test("a card has the same corner radius in the editor and in PowerPoint", async 
   const xml = await zip.file("ppt/slides/slide1.xml").async("string");
   const adj = Number(/prst="roundRect"><a:avLst><a:gd name="adj" fmla="val (\d+)"/.exec(xml)[1]);
   assert.ok(Math.abs((adj / 100000) * Math.min(frame.w, frame.h) - rx) < 0.005, `${adj} of ${Math.min(frame.w, frame.h)} against ${rx}`);
+});
+
+test("points stand apart where there is room, in the editor, in PowerPoint and back", async () => {
+  const points = ["Checks happen at 7 am and 5 pm", "The hottest hours are noon to 3 pm", "The gauge passed 38 degrees on 11 days"];
+  const { scenes, fitDiagnostics } = await compile([{ type: "bullets", headline: "Points", bullets: points }, { type: "bullets", headline: "Points", bullets: Array(6).fill("Every word here counts for the reader ".repeat(6).trim()) }]);
+  const listOf = (scene) => scene.elements.find((e) => (e.paragraphs ?? []).some((p) => p.bullet));
+  const list = listOf(scenes[0]), gap = list.paragraphs[1].spaceBefore, size = list.paragraphs[0].runs[0].size;
+  assert.ok(gap > size * 0.5, `${gap} between ${size}pt lines`);
+  assert.ok((listOf(scenes[1]).paragraphs[1].spaceBefore ?? 0) < gap, "a full slide keeps its room for words");
+  assert.deepEqual(fitDiagnostics, []);
+
+  const ys = [...sceneToSvg(scenes[0]).matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>• /g)].map((m) => Number(m[1]));
+  const line = size * (96 / 72) * list.paragraphs[0].runs[0].line;
+  assert.equal(ys.length, 3);
+  assert.ok(Math.abs(ys[1] - ys[0] - line - gap * (96 / 72)) < 0.3, "the gap is drawn");
+
+  const file = Buffer.from(await renderPptx(scenes, {}));
+  const xml = await (await JSZip.loadAsync(file)).file("ppt/slides/slide1.xml").async("string");
+  assert.equal(xml.match(new RegExp(`<a:spcBef><a:spcPts val="${Math.round(gap * 100)}"/></a:spcBef>`, "g"))?.length, 2, "above every point but the first");
+
+  const edited = buildUpdatedParagraphs(list.paragraphs, `${points.join("\n")}\nA fourth`);
+  assert.equal(edited[3].spaceBefore, gap);
+  const split = buildRichParagraphs(list.paragraphs, `${points[0]}\nBetween\n${points.slice(1).join("\n")}`);
+  assert.ok(split.every((p) => p.spaceBefore === gap));
 });

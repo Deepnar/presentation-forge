@@ -255,7 +255,8 @@
       "properties": {
         "runs": { "type": "array", "items": { "$ref": "#/definitions/textRun" } },
         "align": { "enum": ["left", "center", "right"] },
-        "bullet": { "type": "boolean" }
+        "bullet": { "type": "boolean" },
+        "spaceBefore": { "type": "number", "minimum": 0, "maximum": 200, "description": "Points of space above the paragraph. None is drawn above the first in a box." }
       }
     },
     "sceneElement": {

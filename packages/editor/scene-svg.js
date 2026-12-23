@@ -140,6 +140,8 @@ function textSvg(el, opts = {}) {
   const valign = el.valign ?? "top";
   const chunks = [];
   for (const p of el.paragraphs ?? []) {
+    const before = chunks.length && p.spaceBefore ? pt2px(p.spaceBefore) : 0, start = chunks.length;
+    const open = () => { if (before && chunks.length > start) chunks[start].before = before; };
     const anchor = p.align === "center" ? "middle" : p.align === "right" ? "end" : "start";
     const tx = (p.align === "center" ? el.x + el.w / 2 : p.align === "right" ? el.x + el.w : el.x) * IN;
     if ((p.runs ?? []).length > 1 && !uniform(p.runs)) {
@@ -151,6 +153,7 @@ function textSvg(el, opts = {}) {
         const bullet = p.bullet && li === 0 ? `<tspan${runAttrs(p.runs[0])}>• </tspan>` : "";
         chunks.push({ tx, anchor, size: ln.size, attrs: [], tspans: bullet + ln.tspans, color: p.runs[0].color ?? "111111", advance: ln.advance });
       });
+      open();
       continue;
     }
     const words = p.runs.map((r) => visibleText(r)).join("");
@@ -193,13 +196,14 @@ function textSvg(el, opts = {}) {
         });
       });
     }
+    open();
   }
   // Top grounds the first baseline at margin + ascent below the
   // box top, mirroring the PPTX text-box anchor. Middle/bottom
   // center or ground the block in its box — enough for chrome
   // inspection; V2-4 owns exact visual parity.
   let y;
-  const total = chunks.reduce((n, c) => n + c.advance, 0);
+  const total = chunks.reduce((n, c) => n + c.advance + (c.before ?? 0), 0);
   // A line's baseline sits about 0.35em below the middle of its own line
   // box, so the first baseline is half a line plus that below the block top.
   const firstBaseline = chunks.length ? chunks[0].advance / 2 + chunks[0].size * 0.35 : 0;
@@ -213,6 +217,7 @@ function textSvg(el, opts = {}) {
     y = el.y * IN + TEXT_INSET_PX;
   }
   const lines = chunks.map((c) => {
+    y += c.before ?? 0;
     const s = c.tspans !== undefined
       // Spaces at a style boundary sit at a span's edge, where XML
       // whitespace handling drops them; the layout already made every gap

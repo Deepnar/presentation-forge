@@ -42,6 +42,7 @@ export interface RoleParagraph {
   runs: RoleRun[];
   align?: "left" | "center" | "right";
   bullet?: boolean;
+  spaceBefore?: number;
 }
 
 export interface FitBox {
@@ -125,6 +126,24 @@ export function measureLegendLines(design: DesignSystem, names: string[], width:
   return { lines, lineH };
 }
 
+// Inches of space between paragraphs. None is drawn above the first.
+const spaceIn = (paras: readonly { spaceBefore?: number }[]): number =>
+  paras.slice(1).reduce((n, p) => n + (p.spaceBefore ?? 0), 0) / 72;
+
+// Space between points as a share of their size, and the least worth drawing.
+const POINT_GAP = 0.6, POINT_GAP_MIN = 2;
+
+// A list whose region has room left over is drawn with space between its
+// points, so where one ends is seen before it is read. Room only: the space
+// is what the text leaves, never a reason to set it smaller.
+export function spacedPoints(design: DesignSystem, region: FitBox, paras: RoleParagraph[]): RoleParagraph[] {
+  if (paras.length < 2) return paras;
+  const room = region.h - nominalContentHeight(design, paras, region.w) - SPARSE_CENTER_SLACK;
+  const size = Math.max(...paras.flatMap((p) => p.runs.map((r) => resolveRunStyle(design, r.role, r).run.size)));
+  const gap = Math.round(Math.min(size * POINT_GAP, (room * 72) / (paras.length - 1)) * 10) / 10;
+  return gap < POINT_GAP_MIN ? paras : paras.map((p) => ({ ...p, spaceBefore: gap }));
+}
+
 // Nominal content height of already-built paragraphs, measured with
 // each paragraph's largest-nominal resolved style (conservative:
 // never smaller than what the fitter sees for single-role content).
@@ -132,7 +151,7 @@ export function measureLegendLines(design: DesignSystem, names: string[], width:
 // capacity-aware layout planning: mechanisms size regions from this
 // demand, then fit inside the chosen geometry as usual.
 export function nominalContentHeight(design: DesignSystem, paras: RoleParagraph[], width: number): number {
-  let total = 0;
+  let total = spaceIn(paras);
   for (const p of paras) {
     let best: { size: number; fit: FitStyle } | null = null;
     for (const r of p.runs) {
@@ -180,6 +199,7 @@ interface StyledPara {
   runs: StyledRun[];
   align?: "left" | "center" | "right";
   bullet?: boolean;
+  spaceBefore?: number;
 }
 
 function styleRuns(
@@ -206,6 +226,7 @@ function styleRuns(
     }),
     ...(p.align !== undefined ? { align: p.align } : {}),
     ...(p.bullet !== undefined ? { bullet: p.bullet } : {}),
+    ...(p.spaceBefore !== undefined ? { spaceBefore: p.spaceBefore } : {}),
   }));
 }
 
@@ -342,6 +363,7 @@ function applyScale(paras: StyledPara[], scale: number): Paragraph[] {
     }),
     ...(p.align !== undefined ? { align: p.align } : {}),
     ...(p.bullet !== undefined ? { bullet: p.bullet } : {}),
+    ...(p.spaceBefore !== undefined ? { spaceBefore: p.spaceBefore } : {}),
   }));
 }
 
@@ -385,7 +407,7 @@ function fitWrap(
   const parts: ScalePart[] = [];
   if (items.length) {
     const wrapEvents: string[] = [];
-    const stackScale = fitStyledStack(items, box.w, box.h, { events: wrapEvents });
+    const stackScale = fitStyledStack(items, box.w, Math.max(0.1, box.h - spaceIn(paras)), { events: wrapEvents });
     const firstPara = paras.find((p) => p.runs.length > 0);
     const repRole = (firstPara && paraStyle(firstPara)?.role) ?? "text";
     drainEvents(sink, slideId, elementId, semanticRef, repRole, "floor-hit", wrapEvents);
@@ -601,6 +623,7 @@ export function refitTextEl(
       runs,
       ...(p.align !== undefined ? { align: p.align } : {}),
       ...(p.bullet !== undefined ? { bullet: p.bullet } : {}),
+      ...(p.spaceBefore !== undefined ? { spaceBefore: p.spaceBefore } : {}),
     });
   }
   el.paragraphs = fitWithPolicy(styled, { x: el.x, y: el.y, w: el.w, h: el.h }, el.fitPolicy ?? "wrap", {

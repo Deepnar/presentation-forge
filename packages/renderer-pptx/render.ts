@@ -164,6 +164,7 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
         color: r.color,
         align: ri === 0 ? (p.align ?? "left") : undefined,
         bullet: ri === 0 ? (p.bullet ? { code: "2022" } : false) : undefined,
+        ...(ri === 0 && pi > 0 && p.spaceBefore ? { paraSpaceBefore: p.spaceBefore } : {}),
         breakLine: ri === p.runs.length - 1 && pi < paras.length - 1,
       };
       if (r.family) options.fontFace = r.family;
@@ -177,7 +178,7 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
         if (text === "" && pieces.length > 1) return;
         runs.push({ text, options: {
           ...options,
-          ...(i === 0 || (i === 1 && pieces[0] === "") ? {} : { align: undefined, bullet: undefined }),
+          ...(i === 0 || (i === 1 && pieces[0] === "") ? {} : { align: undefined, bullet: undefined, paraSpaceBefore: undefined }),
           breakLine: options.breakLine && i === (last < 0 ? 0 : last),
           ...(i % 2 ? { hyperlink: { url: text } } : {}),
         } });
