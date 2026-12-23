@@ -17,6 +17,7 @@ function sanitize(input) {
     density: String(p.density ?? "balanced"),
     branding: String(p.branding ?? "full"),
     slidesPerMember: Number.isFinite(p.slidesPerMember) && p.slidesPerMember > 0 ? p.slidesPerMember : null,
+    subtopicCount: Number.isFinite(p.subtopicCount) && p.subtopicCount > 0 ? p.subtopicCount : 0,
   };
 }
 
