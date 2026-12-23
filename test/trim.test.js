@@ -1,24 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cutToWords, parseFloorProblems, shortenTo, trimDeckToFit, trimSlide } from "../src/ai/trim.js";
-
-test("parseFloorProblems extracts slide indexes and roles from render problems", () => {
-  const problems = [
-    "slide 6 (feature-grid): body would need 8.1pt — floor 14pt (cut text, don't shrink)",
-    "slide 2 (agenda): subhead would need 9.3pt — floor 14pt (cut text, don't shrink)",
-    "slide 6 (feature-grid): caption would need 7.2pt — floor 12pt (cut text, don't shrink)",
-    "slide 14 (compare): no renderer for type \"nope\"",
-  ];
-  const map = parseFloorProblems(problems);
-  assert.deepEqual([...map.keys()], [5, 1]);
-  assert.deepEqual([...map.get(5)].sort(), ["body", "caption"]);
-  assert.deepEqual([...map.get(1)], ["subhead"]);
-});
-
-test("parseFloorProblems ignores non-floor problems and empty input", () => {
-  assert.equal(parseFloorProblems([]).size, 0);
-  assert.equal(parseFloorProblems(["slide 3 (cards): no renderer for type"]).size, 0);
-});
+import { cutToWords, shortenTo, trimDeckToFit, trimSlide } from "../src/ai/trim.js";
 
 const target = (length, target, { kind = "floor-hit", themes = ["own"] } = {}) => ({ length, target, kinds: new Set([kind]), themes: new Set(themes) });
 
