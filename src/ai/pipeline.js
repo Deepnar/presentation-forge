@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile, readdir, rm } from "node:fs/promises";
 import { importForEditor } from "../projects/import-generated.js";
+import { deckFinished } from "../projects/finished.js";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import YAML from "yaml";
@@ -998,7 +999,8 @@ export async function generationStatus(slug) {
     meta = YAML.parse(await readFile(path.join(dir, "meta.yaml"), "utf8"));
   } catch { /* no meta — treated as unfinalised below */ }
   const written = deck?.slides?.length ?? 0;
-  const total = run?.total ?? plan?.slides?.length ?? 0;
+  const finished = deckFinished({ meta, deck, plan });
+  const total = finished ? written : run?.total ?? plan?.slides?.length ?? 0;
   const complete = total > 0 && written >= total;
   const finalized = meta?.status === "ready";
   return {
