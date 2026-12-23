@@ -2360,3 +2360,18 @@ The run was put in the list of live runs, then its reservation was refused
 outside the handler that marks runs finished. It stayed live for ever, and
 every retry attached to it. Whatever can fail after registering belongs inside
 the same `catch` as the work.
+
+## A key has to know whose it is
+
+One "your API key" box and a list of providers meant the first provider in the
+list got the key. Two companies saw a key that was not theirs, and the person was
+told it was wrong. Nothing failed in a test, because each test had one provider.
+Test secrets with several services configured, and assert on where every request
+that carried the key went (`test/connection.test.js`).
+
+## A web address checked once is not checked
+
+A typed address that was public when it was saved can point inside the server's
+network the next minute. Look the name up again at each use, and refuse
+redirects, or the check only covers the first call (`cleanAddress`,
+`src/connection.js`).

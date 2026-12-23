@@ -71,10 +71,9 @@ counts are estimates and a deck can use more than estimated.
 | **Bring your own key** | the launch path | Connects OpenAI, OpenRouter, Anthropic, Gemini or any OpenAI-compatible endpoint once ([F10](ROADMAP.md#finish-line)); every deck is billed to their key. |
 | **We provide the model** | **coming — not built** | A visible "Forge model — coming soon" choice beside BYOK, with no checkout, no plan and no price. Payments, credits, metering-for-billing and the legal side (§2) stay unbuilt until the owner decides it is time; it will take a long while to settle. |
 
-BYOK today: OpenAI and OpenCode Go are configured; OpenRouter is a commented
-template; Anthropic and Gemini have OpenAI-compatible endpoints but no tested
-preset. Per-account keys, resolution and limits exist (`resolveProviderKey`,
-`src/limits.js`).
+BYOK is built (2026-12-23): thirteen services by name and any other by address
+(ARCHITECTURE, *The AI connection*). Only OpenRouter was tried with a real key;
+the big ones should each be tried once before launch (F10).
 
 **Work before strangers can use it** (the rest of this document, in order):
 
@@ -158,7 +157,7 @@ Three honest options, and the middle one is cheapest by a distance:
 | Option | Cost | Notes |
 |---|---|---|
 | The gateway comes back | none | Outside our control. Do not plan around it. |
-| **BYOK only** | **none per deck** | Every user brings their own OpenAI/OpenRouter key. `resolveProviderKey` and Settings → Cloud already exist. Removes billing entirely. |
+| **BYOK only** | **none per deck** | Every user brings their own OpenAI/OpenRouter key. `resolveProviderKey` and the account's AI connection already exist. Removes billing entirely. |
 | Pay a hosted API and charge | see §2 | Four to six weeks, and most of it is not code. |
 
 **Nothing in the code binds you to TCET.** Point

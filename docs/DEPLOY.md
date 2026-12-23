@@ -8,7 +8,8 @@ self-hosting on Linux, macOS or Windows, use the root
 `docker compose up -d --build` needs no production secret, mail account or
 domain.
 
-The hosted product is **Auto (shared gateway) + BYOK**. Ollama stays in the
+The hosted product is **bring your own key**: each account connects its AI
+provider. A shared model appears only if you set `FORGE_AUTO_API_KEY`. Ollama stays in the
 repository for people who clone it and run their own models; it is not part of
 this deployment and `FORGE_HOSTED=1` disables it entirely.
 

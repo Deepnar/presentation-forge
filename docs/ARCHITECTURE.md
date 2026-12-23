@@ -244,6 +244,9 @@ local; nothing calls a cloud endpoint unless a role opts in.
 
 ### The Auto gateway, as its operator describes it
 
+> The gateway is gone (2026-11-30). This is kept for an operator who puts a
+> shared model of their own behind the same route.
+
 Auto is the TCET CoE gateway, per the CoE AI Gateway Student Developer Guide
 v1.0 (Aug 2026) — worth knowing before tuning anything against it:
 
@@ -355,10 +358,10 @@ deliberation.
 
 `FORGE_HOSTED` is the only fork. `isHosted()` (`src/cloud.js:15`) checks `config/hosted.json` (admin runtime toggle, file wins) then `process.env.FORGE_HOSTED`/`FORGE_DISABLE_LOCAL`, so the same image runs both ways:
 
-- `FORGE_HOSTED=1` (hosted): `autoProvider()` returns the gateway's `qwen3.6` when `FORGE_AUTO_API_KEY` is set (or the legacy `FORGE_TCET_API_KEY`, still read) and `null` otherwise — no local Ollama fallback. `resolveRole()` and `modelChoices()` hide local models, `chat()` for `role=author` surfaces a clear "Hosted auto not configured — switch to Cloud" error instead of "Ollama unreachable". Internal roles (`research`/`critic`/`utility`) fall through Auto → Cloud when hosted.
+- `FORGE_HOSTED=1` (hosted): there is no Ollama. An account runs on its own connection (*The AI connection*, below). A shared model exists only where the operator set `FORGE_AUTO_API_KEY` (or the legacy `FORGE_TCET_API_KEY`); without it the app never mentions one, an account's connection is used whatever its saved route says, and an account with none is stopped with the code `connect` and a sentence that says what to do.
 - unset / `0` (local clone): `autoProvider()` falls back to `localhost:11434` Ollama, `modelChoices()` lists installed models, and the author route falls back to the local default. `docker-compose.app.yml` wires `FORGE_HOSTED` + provider keys into the container; `config/models.yaml` header documents the switch.
 
-The admin UI (`#/admin` → System) and `Settings → Deployment mode` both call `POST /api/admin/hosted` (`src/cloud.js:setHosted`) which writes `config/hosted.json` and reloads the frontend (`forge:hostedChanged` + `window.location.reload()`), so Chat's `hosted/local` badge (`ChatView.jsx:1015`) and `Local·Ollama` / `Auto·TCET` pill (`ChatView.jsx:944`) plus the Sidebar `Auto/Cloud` toggle reflect instantly. No fork, no second branch — one repo, one image, one env var.
+The admin UI (`#/admin` → System) and `Settings → Deployment mode` both call `POST /api/admin/hosted` (`src/cloud.js:setHosted`) which writes `config/hosted.json` and reloads the frontend (`forge:hostedChanged` + `window.location.reload()`). No fork, no second branch — one repo, one image, one env var.
 
 ### Local Docker bundle vs hosted deployment
 
@@ -380,7 +383,7 @@ Ollama is intentionally outside that bundle. `FORGE_OLLAMA_HOST` overrides the
 normal `models.yaml` host at the transport seam, so a container can reach
 `host.docker.internal` (Docker Desktop, or Linux's explicit host-gateway
 mapping) without copying or rewriting the user’s model configuration. A trusted
-LAN endpoint can be supplied with the same variable. Settings → Cloud is still
+LAN endpoint can be supplied with the same variable. The AI connection is still
 available, so BYOK works in a downloaded local install as well as in hosted
 mode.
 
@@ -2339,6 +2342,38 @@ check whatever — `report/generate`, `script`, `sweep`, and
 `generate/resume`/`finalize`. Any new route that reaches a model must reserve
 and settle; there is no ambient enforcement that would catch one that forgets.
 
+### The AI connection
+
+An account has at most one: a service, its address, a key and the chosen model
+(`src/connection.js`; `user_keys` in the database, the key encrypted). While it
+is in use every role runs on it: writer, research, critic, small jobs and the
+Assistant. Two rules hold everywhere:
+
+- **A key goes to its own service and no other.** The services known by name are
+  in `src/ai-providers.js` with their addresses and the first letters of their
+  keys. A key that says whose it is cannot be saved for, or tried at, another
+  one. `resolveUserSecret` answers only for the provider the key was saved with;
+  keys saved before anybody was asked are matched by their first letters.
+- **Any service that speaks the OpenAI format works**, by its address. `/v1` is
+  tried when it was left off. A shared server accepts only `https` addresses on
+  the public web, looks the name up again at every use, and follows no redirect;
+  on a person's own computer plain `http` and the home network are allowed, for
+  the Assistant too.
+
+`connect` lists the key's models, asks one short question, and saves only if the
+service answers; out of credit or busy, it saves and says so. The model list
+comes from the service (kept ten minutes), without those that cannot write text;
+`models:` in `config/models.yaml` only says which are tested.
+
+Services refuse different settings. `src/ai/adapt.js` reads a 400 or 422, drops
+or renames the setting it names (`max_tokens`, `temperature`,
+`response_format`, …), lowers a limit that is too high, asks again, and keeps
+what it learnt for that service and model. The writer (`cloudChat`) and the
+Assistant (`model-provider.js`) share it.
+
+Routes: `GET`, `PUT`, `DELETE /api/connection` and `PUT /api/connection/model`.
+None of them ever returns the key, only its last four characters.
+
 ### BYOK spending guard
 
 BYOK bypasses the operator's Auto quota but not safety enforcement.
@@ -2572,11 +2607,10 @@ usable end-to-end.
   fetched live from `GET {baseURL}/models` (key-gated, best-effort, both the
   `{data:[{id}]}` and string-array shapes) — so a hosted box whose provider
   does not curate a list still gets a working picker.
-- **The Profile/Cloud panel** explains what the key is for and offers save,
-  remove and test actions wired to `/api/keys` and `/api/cloud/test`. An unsaved
-  draft can be authenticated in one request without being persisted. Hosted
-  storage is disabled with an actionable message until `FORGE_KEY_PEPPER` is
-  configured; local installs retain the development-only vault default.
+- **The account window** connects, changes and removes the account's one AI
+  connection (*The AI connection*). Hosted storage is disabled with an
+  actionable message until `FORGE_KEY_PEPPER` is configured; local installs
+  retain the development-only vault default.
 - **Routing.** A `model` override in a request that names one of a cloud
   provider's `models:` list routes that request to the provider instead of a
   (likely absent) local pull — that is how picking `deepseek-v4-flash` in the
@@ -2802,8 +2836,8 @@ the install-wide default.
 **BYOK keys** were the sharpest edge: they were stored encrypted per user and
 then never read, because the model client resolved `env:NAME` against the
 install-wide config. Every "bring your own key" generation actually billed the
-operator. `resolveProviderKey()` now prefers the calling account's vault entry
-for every provider except the shared gateway.
+operator. An account's key is now read only for the service it belongs to (*The
+AI connection*).
 
 **Routing** (Auto vs Cloud) is per account in `user_prefs`, with the
 `config/local.yaml` value as the default for accounts that have never chosen —
