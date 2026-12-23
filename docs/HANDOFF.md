@@ -22,6 +22,10 @@ Work follows the **Finish line** at the top of
   provider by name or by address, picks from all the key's models, and
   everything runs on it (ARCHITECTURE, *The AI connection*). Only OpenRouter
   was tried for real.
+- **Chat and Assistant.** A message about a finished deck opens the editor and
+  becomes a proposal there. The Assistant can work on named slides or the whole
+  presentation; how well, and where the free model is weak, is in the roadmap
+  under F10.
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
@@ -43,13 +47,13 @@ add to it (2026-12-23).
 
 Items 1 to 3 and 7 are done. The next session:
 
-1. If the pull request for the branch `one-ai` is still open: read its checks,
-   then merge it. `v2-live-chrome-4f` failed once in CI because Chrome closed
-   in the middle of a test; the cause is not known. If it comes back, have
-   `tools/chrome-shot.mjs` report how Chrome exited.
-2. **The last of F10: the Assistant takes over chat edits**, which ends the use
-   of the old renderer's pictures.
-3. F6b, My themes; then F11, which removes the routes nothing uses any more.
+1. If the pull request for the branch `chat-to-assistant` is still open: read
+   its checks, then merge it. `v2-live-chrome-4f` failed once in CI because
+   Chrome closed in the middle of a test; the cause is not known. If it comes
+   back, have `tools/chrome-shot.mjs` report how Chrome exited.
+2. **F6b, My themes.**
+3. F11, which removes the routes nothing uses any more, the old chat turn
+   (`/api/decks/:slug/chat`, `forge chat`) among them.
 
 Any team and any length now comes out even (roadmap R1, *Any team, any
 length*). "10 slides" means ten topic slides; the title, section and ending
@@ -75,6 +79,7 @@ node out/r1/pexp.mjs <projectId> <out.pptx>           # its export
 node --env-file=.env out/r1/rep.mjs <projectId>       # its report, each section judged
 node --env-file=.env out/r1/plan.mjs <deckDir> 16     # an outline from kept research, 1-2 calls
 node out/r1/scriptdoc.mjs <projectId> <dir>           # its script as Word, no model
+out/r1/deckturn.sh <log> <title part> deck "<request>"  # the Assistant on a copy of the sandbox, 1-3 calls
 ```
 
 ## Working here
