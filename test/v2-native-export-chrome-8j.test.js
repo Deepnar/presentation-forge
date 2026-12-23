@@ -12,6 +12,8 @@ const check=(name,fn)=>test('Native export Chrome: '+name,{timeout:90000},fn);
 async function wait(page,condition,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await page.evaluate(`Boolean(${condition})`).catch(()=>false))return;await new Promise(r=>setTimeout(r,30));}throw Error('Browser condition '+condition+'; '+await page.evaluate('document.body.innerText.slice(-1600)'));}
 async function click(page,selector){
   // Most actions on a project are in its menu; reach them as a person does.
+  // The card may still be loading, and only then says which menu it is.
+  await wait(page, `document.querySelector(${JSON.stringify(selector)})`);
   const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
   if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
     await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);
