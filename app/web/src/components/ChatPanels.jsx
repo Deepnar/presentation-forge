@@ -977,7 +977,7 @@ export function DeckRunCard({ run, onResume, onFinalize, onStop, onOpen }) {
     hint = "Finalize runs the post-write pass — grounding, text fitting, review and render — and flips it to ready.";
   } else {
     title = `This deck has ${run.written}/${run.total} slides written`;
-    hint = "A previous run stopped part-way. Resume continues writing the remaining slides; the slides already written are on disk.";
+    hint = run.stop?.message ?? "It stopped partway. The slides already written are kept; continuing writes the rest.";
   }
   return (
     <Panel className="p-4">

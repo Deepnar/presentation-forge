@@ -34,14 +34,14 @@ export function createEditorHandoff({ slug, mode, request, navigate, current = (
     live = false; invalidated(); return false;
   };
   return {
-    open({ again = false } = {}) {
+    open({ again = false, partial = false } = {}) {
       if (!active()) return Promise.resolve(false);
       if (flight) return flight;
       update({ status: "opening" });
       flight = Promise.resolve().then(async () => {
         if (!active()) return false;
         try {
-          const result = await request(slug, { requestId: EDITOR_IMPORT_REQUEST_ID, mode: mode === true || mode === "dark" ? "dark" : "light", ...(again ? { again: true } : {}) });
+          const result = await request(slug, { requestId: EDITOR_IMPORT_REQUEST_ID, mode: mode === true || mode === "dark" ? "dark" : "light", ...(again ? { again: true } : {}), ...(partial ? { partial: true } : {}) });
           if (!active()) return false;
           if (typeof result?.project?.id !== "string" || !result.project.id) throw new Error("missing project identity");
           const opened = await navigate(result.project.id);

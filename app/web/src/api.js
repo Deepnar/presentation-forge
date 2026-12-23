@@ -62,7 +62,7 @@ function stream(url, body, handlers = {}) {
     const dispatch = (frame) => {
       const ev = parseFrame(frame);
       if (!ev) return;
-      if (ev.event === "error") throw new Error(ev.data?.error ?? "generation failed");
+      if (ev.event === "error") throw Object.assign(new Error(ev.data?.error ?? "generation failed"), { code: ev.data?.code ?? null, budget: ev.data?.budget ?? null });
       handlers[ev.event]?.(ev.data);
     };
     await pump();
@@ -101,6 +101,7 @@ export const api = {
   sweepDensity: (slug, opts, handlers) =>
     stream(`/api/decks/${slug}/sweep`, opts, handlers),
   identity: () => call("/api/identity"),
+  saveBriefing: (briefing) => call("/api/briefing", { method: "PUT", body: JSON.stringify({ briefing }) }),
   saveIdentity: (identity) =>
     call("/api/identity", { method: "PUT", body: JSON.stringify({ identity }) }),
   types: () => call("/api/types"),

@@ -12,8 +12,10 @@ import VerifyBanner from "./components/VerifyBanner.jsx";
 import { defaultProjectPage } from "./components/ProjectNav.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import ProfileModal from "./components/ProfileModal.jsx";
+import LimitDialog from "./components/LimitDialog.jsx";
+import RunNotice from "./components/RunNotice.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
-import { BRIEFING_QUESTIONS, chatName, initialBriefing, stepForTier, suggestTitle } from "./lib/briefing.js";
+import { BRIEFING_QUESTIONS, chatName, initialBriefing, rememberBriefing, stepForTier, suggestTitle } from "./lib/briefing.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const Home = lazy(() => import("./views/Home.jsx"));
@@ -80,9 +82,10 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    rememberBriefing(null);
     if (!user) { setIdentity({}); setOrg(""); return; }
     api.identity()
-      .then((r) => { setIdentity(r.identity ?? {}); setOrg(r.identity?.institution?.short ?? ""); })
+      .then((r) => { rememberBriefing(r.briefing); setIdentity(r.identity ?? {}); setOrg(r.identity?.institution?.short ?? ""); })
       .catch(() => {});
   }, [user?.email]);
 
@@ -228,6 +231,10 @@ function AppContent() {
     });
     if (chat.produced && chat.deckSlug) bumpDeck();
   }
+
+  const watched = useRef({}); watched.current = { view, activeChatId, chats };
+  const isWatchingRun = useCallback((id) => !document.hidden && watched.current.view === "chat" && watched.current.activeChatId === id, []);
+  const runTitle = (id) => { const c = watched.current.chats.find((x) => x.id === id); return c?.title ? `“${c.title}”` : "Your presentation"; };
 
   function navigate(view, opts = {}) {
     const hash = hashFor(view, opts);
@@ -610,6 +617,7 @@ function AppContent() {
                   // The gate leaves no history entry: Back would only open the editor again.
                   onOpenProject={(id) => navigate("project", { projectId: id, replace: true })}
                   accountKey={user.email}
+                  onOpenAccount={() => setProfileOpen(true)}
                 />
               </ErrorBoundary>
             )}
@@ -718,6 +726,8 @@ function AppContent() {
           user={user}
           onLogout={doLogout}
         />
+        <LimitDialog />
+        <RunNotice titleOf={runTitle} isWatching={isWatchingRun} onOpen={(id) => navigate("chat", { chatId: id })} />
       </div>
     </div>
   );
