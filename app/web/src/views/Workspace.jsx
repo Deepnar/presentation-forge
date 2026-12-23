@@ -11,7 +11,7 @@ import ProjectTile, { RenameForm } from "../components/ProjectTile.jsx";
 import StartPresentation from "../components/StartPresentation.jsx";
 import { useProjectExport } from "../components/ProjectExportButton.jsx";
 import { ProjectExportProvider,useProjectExports } from "../components/ProjectExports.jsx";
-import { apiList, apiCreate, apiRename, apiRemove, apiCover, apiImportPptx, projectSessionKey } from "../lib/v2project.js";
+import { apiList, apiLoad, apiCopy, apiCreate, apiRename, apiRemove, apiCover, apiImportPptx, projectSessionKey } from "../lib/v2project.js";
 import { buildBlankScenes, buildLayoutScenes, defaultProjectTitle } from "../lib/v2create.js";
 import { relative } from "../lib/time.js";
 import { Button, Empty, ConfirmModal } from "../components/ui.jsx";
@@ -29,7 +29,7 @@ function metaLine(p) {
 
 // One saved presentation. Its export reports here, where the menu that
 // started it was, because the menu itself has closed.
-function SavedTile({ project: p, covers, renaming, busy, onOpen, onRefresh, onHistory, onOriginal, onRename, onDelete }) {
+function SavedTile({ project: p, covers, renaming, busy, onOpen, onRefresh, onHistory, onBeside, onDuplicate, onRename, onDelete }) {
   const menuRef = useRef(null);
   const exporting = useProjectExport({ projectId: p.id, title: p.title, revision: p.revision, returnTo: menuRef });
   return (
@@ -41,13 +41,14 @@ function SavedTile({ project: p, covers, renaming, busy, onOpen, onRefresh, onHi
         { key: "rename", label: "Rename", attrs: { "data-project-rename": p.id }, onSelect: onRename },
         { key: "export", label: "Download PowerPoint", attrs: { "data-project-export": p.id }, disabled: exporting.active, onSelect: exporting.start },
         { key: "history", label: "Version history", attrs: { "data-project-history": p.id }, onSelect: () => onHistory(p.id) },
-        p.sourceDeck && { key: "original", label: "Report, research and script", attrs: { "data-project-original": p.sourceDeck }, onSelect: onOriginal },
+        { key: "duplicate", label: "Duplicate", attrs: { "data-project-duplicate": p.id }, onSelect: onDuplicate },
+        onBeside && { key: "beside", label: "Report, research and script", attrs: { "data-project-beside": p.sourceDeck }, onSelect: onBeside },
         { key: "delete", label: "Delete\u2026", danger: true, attrs: { "data-project-delete": p.id }, onSelect: onDelete },
       ]} />
   );
 }
 
-export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGenerated, onGeneratedChanged, focusSearch = 0, accountKey = null, navigationStamp }) {
+export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGenerated, onOpenBeside, onGeneratedChanged, focusSearch = 0, accountKey = null, navigationStamp }) {
   const [catalog, setCatalog] = useState({ saved: { status: 'idle', items: [] }, generated: { status: 'idle', items: [] }, search: { status: 'idle', query: '', hits: [] } });
   const [catalogLoader, setCatalogLoader] = useState(null);
   const [query, setQuery] = useState(''), [type, setType] = useState('all'), [sort, setSort] = useState(() => { try { return localStorage.getItem('forge.projectSort') || 'recent'; } catch { return 'recent'; } });
@@ -62,6 +63,7 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
   const [renamingId, setRenamingId] = useState(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleteBeside, setDeleteBeside] = useState(false); // the research, report and script go with it
 
   const [sessionChanged, setSessionChanged] = useState(false);
   const recovery = useRef(null);
@@ -120,6 +122,11 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
     finally { setBusy(null); }
   }
 
+  // What a presentation was written with: the deck it came from, unless
+  // another presentation came from the same one.
+  const besideOf = (p) => (p.sourceDeck && catalog.saved.items.filter((other) => other.sourceDeck === p.sourceDeck).length === 1
+    ? catalog.generated.items.find((item) => item.slug === p.sourceDeck) ?? null : null);
+
   // Runs one way of starting; whichever it is, a failure is said beside it.
   async function begin(kind, run, failed) {
     if (!current() || busy) return;
@@ -169,15 +176,30 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
     }
   }
 
+  async function doDuplicate(p) {
+    if (!current() || busy) return;
+    setBusy(`duplicate-${p.id}`); setNotice(null);
+    try {
+      const { title, scenes, theme } = await apiLoad(p.id);
+      if (!current()) return;
+      await apiCopy(p.id, { title: `${title} (copy)`.slice(0, 200), scenes, theme });
+      if (current()) refresh('saved');
+    } catch (err) { if (current()) setNotice(`Could not duplicate: ${err.message}`); }
+    finally { setBusy(null); }
+  }
+
   async function doDelete(p) {
     if (!current() || busy) return;
     setBusy(`delete-${p.id}`);
     setDeleteError(null);
     try {
+      const beside = deleteBeside ? besideOf(p) : null;
       await apiRemove(p.id);
+      if (beside) await api.deleteDeck(beside.slug);
       if (!current()) return;
       setConfirmDelete(null);
       refresh('saved');
+      if (beside) { refresh('generated'); onGeneratedChanged?.(); }
     } catch (err) {
       if (current()) setDeleteError(`Could not delete: ${err.message}`);
     } finally {
@@ -224,7 +246,7 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
           <input ref={searchInput} data-catalog-search type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search projects by title, theme or what the slides say" placeholder="Search"
             className="w-full rounded-md border border-line-strong bg-field px-3 py-2 text-[14px] text-fg outline-none placeholder:text-fg-faint focus-visible:border-fg focus-visible:ring-1 focus-visible:ring-fg sm:w-60" />
           <select data-catalog-type value={type} onChange={event => setType(event.target.value)} aria-label="Which projects" className={selectCls}>
-            <option value="all">Everything</option><option value="saved">Presentations</option><option value="reports">Reports</option><option value="generated">Generated originals</option>
+            <option value="all">Everything</option><option value="saved">Presentations</option><option value="reports">Reports</option>
           </select>
           <select data-catalog-sort value={sort} onChange={event => { setSort(event.target.value); try { localStorage.setItem("forge.projectSort", event.target.value); } catch { /* the order still changes */ } }} aria-label="Order" className={selectCls}>
             <option value="recent">Last edited</option><option value="oldest">Oldest</option><option value="name">Name</option>
@@ -247,26 +269,34 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-7 gap-y-9" data-project-grid>
             {visible.map(row => {
               const p = row.value;
-              if (row.kind === 'generated') return <li key={row.key}><GeneratedProjectCard project={p} onOpen={onOpenGenerated} onDelete={project => { setDeleteError(null); setConfirmGenerated(project); }} disabled={busy !== null} /></li>;
+              if (row.kind === 'generated') return <li key={row.key}><GeneratedProjectCard project={p} onOpen={type === 'reports' ? onOpenBeside : onOpenGenerated} onDelete={project => { setDeleteError(null); setConfirmGenerated(project); }} disabled={busy !== null} /></li>;
               return <li key={row.key}><SavedTile project={p} covers={covers} busy={busy !== null} onOpen={onOpen} onRefresh={refresh} onHistory={onHistory}
-                onOriginal={() => onOpenGenerated(catalog.generated.items.find(item => item.slug === p.sourceDeck) ?? { slug: p.sourceDeck, deck: true })}
-                onRename={() => { setNotice(null); setRenamingId(p.id); setRenameDraft(p.title); }} onDelete={() => { setDeleteError(null); setConfirmDelete(p); }}
+                onBeside={catalog.generated.items.some(item => item.slug === p.sourceDeck) ? () => onOpenBeside(catalog.generated.items.find(item => item.slug === p.sourceDeck)) : null}
+                onDuplicate={() => doDuplicate(p)}
+                onRename={() => { setNotice(null); setRenamingId(p.id); setRenameDraft(p.title); }} onDelete={() => { setDeleteError(null); setDeleteBeside(false); setConfirmDelete(p); }}
                 renaming={renamingId === p.id ? <RenameForm value={renameDraft} onChange={setRenameDraft} busy={busy === `rename-${p.id}`} onSave={() => doRename(p)} onCancel={() => setRenamingId(null)} /> : null} /></li>;
             })}
           </ul>
         )}
 
-        {confirmGenerated && <ConfirmModal title={`Delete generated project “${confirmGenerated.title}”?`} body="Deletes this generated project’s deck, report, research and exports. Saved editable copies remain separate. This cannot be undone."
-          busy={busy !== null} error={deleteError} confirmLabel={busy === `generated-${confirmGenerated.slug}` ? 'Deleting…' : 'Delete generated project'} danger onCancel={() => setConfirmGenerated(null)} onConfirm={() => doGeneratedDelete(confirmGenerated)} />}
+        {confirmGenerated && <ConfirmModal title={`Delete “${confirmGenerated.title}”?`} body="Deletes its slides as written, report, research, script and exports. A presentation you already opened from it stays. This cannot be undone."
+          busy={busy !== null} error={deleteError} confirmLabel={busy === `generated-${confirmGenerated.slug}` ? 'Deleting…' : 'Delete'} danger onCancel={() => setConfirmGenerated(null)} onConfirm={() => doGeneratedDelete(confirmGenerated)} />}
         {confirmDelete && (
           <ConfirmModal
             title={`Delete “${confirmDelete.title}”?`}
-            body="Deletes this saved presentation and its saved versions. Generated originals remain separate. This cannot be undone."
+            body="Deletes this presentation and its version history. This cannot be undone."
             confirmLabel={busy === `delete-${confirmDelete.id}` ? "Deleting…" : "Delete"}
             danger busy={busy !== null} error={deleteError}
             onCancel={() => setConfirmDelete(null)}
             onConfirm={() => doDelete(confirmDelete)}
-          />
+          >
+            {besideOf(confirmDelete) && (
+              <label className="mt-3 flex items-start gap-2 text-[12.5px] leading-relaxed text-fg">
+                <input type="checkbox" data-delete-beside checked={deleteBeside} disabled={busy !== null} onChange={(event) => setDeleteBeside(event.target.checked)} className="mt-0.5" />
+                <span>Delete its research, report and script too. Otherwise they stay in your projects, and the presentation can be made again from them.</span>
+              </label>
+            )}
+          </ConfirmModal>
         )}
       </div>
     </div>
