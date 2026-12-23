@@ -5,23 +5,24 @@ export { EDITOR_IMPORT_REQUEST_ID };
 export function handoffError(error) {
   let message;
   switch (error.code) {
-    case "import-source-changed": message = "The original deck has changed since its editable copy was created. Open the saved copy from Projects; your edits have been kept."; break;
-    case "import-target-deleted": message = "The editable copy was deleted. The original deck is still available."; break;
+    case "import-source-changed": message = "These slides were rewritten while you were editing. Open the presentation from Projects; your edits have been kept."; break;
+    case "import-target-deleted": message = "You deleted this presentation. The slides it was made from are still kept, so it can be made again, without the edits you had made."; break;
     case "source-incomplete":
     case "source-changed": message = "The deck is still being finalized or changed. Wait for it to finish, then try again."; break;
+    case "import-busy": message = "This presentation is being changed somewhere else. Try again in a moment."; break;
     default:
       if (error.status === 401) message = "Sign in again to open this deck in the editor.";
       else if (error.status === 403) message = error.message || "This account cannot open this deck in the editor.";
       else if (error.status === 404) message = "This deck is unavailable to this account.";
-      else if (error.status === 422) message = "This deck cannot be opened in the editor yet. The original deck is unchanged.";
-      else if (error.status === 503) message = "Project storage is unavailable. Try again later; the original deck is unchanged.";
-      else message = "The editable project could not be opened. Try again safely, or use the original deck.";
+      else if (error.status === 422) message = "This deck has something the editor cannot open yet. The deck is unchanged.";
+      else if (error.status === 503) message = "Project storage is unavailable. Try again later; the deck is unchanged.";
+      else message = "The presentation could not be opened. It is safe to try again.";
   }
   const details = Array.isArray(error.errors) ? error.errors.flatMap(item => {
     if (typeof item === "string") return [item.slice(0, 1000)];
     return typeof item?.reason === "string" ? [`${typeof item.path === "string" ? `${item.path}: ` : ""}${item.reason}`.slice(0, 1000)] : [];
   }) : [];
-  return { message, details };
+  return { message, details, code: error.code ?? null };
 }
 
 // The receipt is durable on the server; local state only owns this view's work.
@@ -33,18 +34,18 @@ export function createEditorHandoff({ slug, mode, request, navigate, current = (
     live = false; invalidated(); return false;
   };
   return {
-    open() {
+    open({ again = false } = {}) {
       if (!active()) return Promise.resolve(false);
       if (flight) return flight;
       update({ status: "opening" });
       flight = Promise.resolve().then(async () => {
         if (!active()) return false;
         try {
-          const result = await request(slug, { requestId: EDITOR_IMPORT_REQUEST_ID, mode: mode === true || mode === "dark" ? "dark" : "light" });
+          const result = await request(slug, { requestId: EDITOR_IMPORT_REQUEST_ID, mode: mode === true || mode === "dark" ? "dark" : "light", ...(again ? { again: true } : {}) });
           if (!active()) return false;
           if (typeof result?.project?.id !== "string" || !result.project.id) throw new Error("missing project identity");
           const opened = await navigate(result.project.id);
-          if (active()) update({ status: "idle", message: opened ? "" : "Your editable project is available from Projects. Navigation was cancelled." });
+          if (active()) update({ status: "idle", message: opened ? "" : "Your presentation is available from Projects. Navigation was cancelled." });
           return !!opened;
         } catch (error) {
           if (active()) update({ status: "error", ...handoffError(error) });

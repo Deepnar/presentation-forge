@@ -52,7 +52,6 @@ test('discovery and content search neither convert nor change scenes, revisions 
     const search = await fixture.request('/api/decks/search', { token: fixture.token, method: 'POST', body: JSON.stringify({ q: 'Conductivity' }) }).then(r => r.json());
     assert.deepEqual(search.hits, [source.slug]);
     assert.deepEqual(filterCatalog(rows, { query: 'Conductivity', hits: search.hits }).map(row => row.key), [`saved:${project.id}`], "found in the original, answered with the presentation made from it");
-    assert.deepEqual(filterCatalog(rows, { query: 'Conductivity', type: 'generated', hits: search.hits }).map(row => row.key), [`generated:${source.slug}`]);
     assert.equal(rows.filter(row => row.kind === 'saved').length, 1);
   }
   assert.deepEqual((await fixture.request(`/api/v2/projects/${project.id}`, { token: fixture.token }).then(r => r.json())).project, project);

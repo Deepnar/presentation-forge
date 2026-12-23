@@ -57,6 +57,7 @@ async function openSource(slug, { deckPage = false, turns = [], sourceFailure = 
       await wait(page, "document.querySelector('[data-workspace-create]')");
       await page.evaluate(`location.hash=${JSON.stringify(`#/chat/${chat.id}`)}`);
     }
+    if (deckPage) return page;
     await wait(page, sourceFailure ? "document.body.textContent.includes('Retry loading deck')" : `document.querySelector(${JSON.stringify(BUTTON)}) && !document.querySelector(${JSON.stringify(BUTTON)}).disabled`);
     return page;
   } catch (error) { await page.close(); throw error; }
@@ -114,7 +115,7 @@ test("completed chat after later turns opens a saved project by keyboard, then e
     await click(page, '[aria-label="Version history"]'); await page.key(27, "Escape"); await wait(page, `${SAVE}==='saved' && ${PROJECT}?.revision===2`);
     await click(page, '[aria-label="Undo"]'); await wait(page, `${SAVE}==='saved' && ${PROJECT}?.revision===3`);
     await click(page, '[aria-label="Redo"]'); await wait(page, `${SAVE}==='saved' && ${PROJECT}?.revision===4`);
-    await page.evaluate(`location.hash=${JSON.stringify(`#/deck/${slug}`)}`); await wait(page, `document.querySelector(${JSON.stringify(BUTTON)})`); await click(page, BUTTON); await ready(page, project.id);
+    await page.evaluate(`location.hash=${JSON.stringify(`#/deck/${slug}`)}`); await wait(page, "window.__handoffRequests.length===1"); await ready(page, project.id);
     assert.equal(await page.evaluate(`${PROJECT}.revision`), 4); assert.ok(await page.evaluate("document.querySelector('[data-stage]').textContent.includes('second edit')"));
     await click(page, '[aria-label="Version history"]'); await wait(page, "document.querySelector('[data-history-select=\"0\"]')");
     await click(page, '[data-history-select="0"]'); await wait(page, "document.querySelector('[data-history-restore=\"0\"]')");
@@ -133,7 +134,7 @@ test("both entry points and fresh tabs reopen the same human-edited dark project
   const { slug } = await fixture.source({ meta: { mode: "dark" } }); const count = (await list()).length;
   const page = await openSource(slug, { deckPage: true }); let id, cold;
   try {
-    await page.screenshot(path.join(EVIDENCE, "deck-page-action.png")); const start = Date.now(); await click(page, BUTTON); await ready(page); id = await page.evaluate(`${PROJECT}.id`);
+    const start = Date.now(); await ready(page); id = await page.evaluate(`${PROJECT}.id`);
     cold = { handoffMs: Date.now() - start, timings: await page.evaluate("window.__handoffRequests[0].result.timings") };
     await click(page, "[data-project-title]"); await page.evaluate("document.querySelector('[data-project-title]').select()"); await page.insertText("Human project name"); await page.key(13, "Enter");
     await wait(page, `${SAVE}==='saved' && ${PROJECT}?.revision===1`);
@@ -143,6 +144,12 @@ test("both entry points and fresh tabs reopen the same human-edited dark project
     const start = Date.now(); await click(next, BUTTON); await ready(next, id); assert.equal(await next.evaluate(`${PROJECT}.title`), "Human project name");
     await writeFile(path.join(OUT, "cold-warm.json"), JSON.stringify({ backend: fixture.env.FORGE_PROJECTS_BACKEND, cold, warm: { handoffMs: Date.now() - start, timings: await next.evaluate("window.__handoffRequests[0].result.timings") } }, null, 2));
     assert.equal(await next.evaluate("window.__handoffRequests[0].result.reused"), true);
+    // A deck's address leaves no step behind: Back does not open the editor again.
+    await next.evaluate("location.hash='#/projects'"); await wait(next, "document.querySelector('[data-project-grid]')");
+    await next.evaluate(`location.hash=${JSON.stringify(`#/deck/${slug}`)}`); await ready(next, id);
+    await next.evaluate("history.back()"); await wait(next, "document.querySelector('[data-project-grid]')");
+    assert.equal(await next.evaluate("location.hash"), "#/projects");
+    await next.evaluate("window.__handoffRequests.length=1");
     assert.deepEqual(await next.evaluate("window.__handoffRequests[0].body"), { requestId: EDITOR_IMPORT_REQUEST_ID, mode: "dark" });
     assert.equal((await list()).length, count + 1);
   } finally { await next.close(); }
@@ -230,19 +237,21 @@ test("unsupported content refuses visibly with keyboard focus and usable origina
     assert.ok(bounds[0] >= 0 && bounds[0] + bounds[2] <= 481 && bounds[1] >= 0 && bounds[1] + bounds[3] <= 901);
     await page.screenshot(path.join(EVIDENCE, "refusal-narrow.png")); await writeFile(path.join(OUT, "refusal-narrow.json"), JSON.stringify({ viewport: [480, 900], bounds }, null, 2));
     assert.equal((await list()).length, count); await click(page, '[data-editor-handoff] a[href^="#/deck/"]');
-    await wait(page, `location.hash===${JSON.stringify(`#/deck/${slug}`)} && document.body.textContent.includes('Render now')`);
+    await wait(page, `location.hash===${JSON.stringify(`#/deck/${slug}`)} && document.querySelector('[data-deck-gate] [role=alert]')?.textContent.includes('freeform')`);
+    assert.ok(await page.evaluate("document.querySelector('[data-deck-gate] a[href$=\"/download/deck.pptx\"]')!==null"));
+    await page.screenshot(path.join(EVIDENCE, "gate-refusal.png"));
     assert.equal((await fixture.request(`/api/decks/${slug}`, { token: fixture.token }).then(r => r.json())).deck.slides[0].html, "<h1>Must not be dropped</h1>");
   } finally { await page.close(); }
 });
 
-test("a changed deck opens its same project; a deleted one refuses without resurrecting it", async () => {
+test("a changed deck opens its same project; a deleted one comes back only when asked", async () => {
   {
     // F1h: a regenerated deck updates the project it already made.
     const { slug, folder } = await fixture.source(); const { project } = await fixture.create(slug, { requestId: EDITOR_IMPORT_REQUEST_ID }).then(r => r.json());
     await writeFile(path.join(folder, "deck.yaml"), YAML.stringify({ ...IMPORT_DECK, title: "Changed original" }));
     const count = (await list()).length; const page = await openSource(slug, { deckPage: true });
     try {
-      await click(page, BUTTON); await wait(page, `location.hash.includes(${JSON.stringify(project.id)})`);
+      await wait(page, `location.hash.includes(${JSON.stringify(project.id)})`);
       assert.equal((await list()).length, count, "no second project");
     } finally { await page.close(); }
   }
@@ -251,9 +260,12 @@ test("a changed deck opens its same project; a deleted one refuses without resur
     assert.equal((await fixture.request(`/api/v2/projects/${project.id}`, { token: fixture.token, method: "DELETE" })).status, 200);
     const count = (await list()).length; const page = await openSource(slug, { deckPage: true });
     try {
-      await click(page, BUTTON); await wait(page, "document.querySelector('[data-editor-handoff] [role=alert]')");
+      await wait(page, "document.querySelector('[data-deck-again]')");
       assert.equal(await page.evaluate("window.__handoffRequests[0].status"), 410);
-      assert.equal((await list()).length, count); assert.ok(await page.evaluate("document.querySelector('[data-editor-handoff]').textContent.includes('deleted')"));
+      assert.equal((await list()).length, count); assert.ok(await page.evaluate("document.querySelector('[data-deck-gate]').textContent.includes('You deleted this presentation')"));
+      await page.screenshot(path.join(EVIDENCE, "gate-deleted.png"));
+      await click(page, "[data-deck-again]"); await ready(page);
+      assert.equal((await list()).length, count + 1); assert.notEqual(await page.evaluate(`${PROJECT}.id`), project.id);
     } finally { await page.close(); }
   }
 });
