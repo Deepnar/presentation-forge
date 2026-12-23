@@ -98,7 +98,7 @@ export function sceneTitle(scene: { elements?: { id: string; kind: string; parag
 }
 function projectElement(element: SceneElement, protectedTarget: boolean, editable: boolean): ElementProjection {
   const base = { elementId: element.id, locked: protectedTarget, editable, hidden: element.hidden === true };
-  if (element.kind === 'text') return { ...base, kind: 'text', 
+  if (element.kind === 'text') return { ...base, kind: 'text',
     // Named, not counted: a model that counts nested lists mixes the two up.
     paragraphs: (element.paragraphs ?? []).map((p, paragraphIndex) => ({ paragraphIndex, runs: p.runs.map((r, runIndex) => ({ runIndex, text: r.text })) })) };
   if (element.kind === 'chart') return { ...base, kind: 'chart', chart: element.chart ? { chartKind: element.chart.chartKind, categories: [...element.chart.categories], series: element.chart.series.map(s => ({ name: s.name, values: [...s.values] })) } : null };

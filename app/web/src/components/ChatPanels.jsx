@@ -1229,4 +1229,3 @@ export function OutlineCard({ chat, types, plan, onPlan, themeLabel, busy, onApp
     </Panel>
   );
 }
-
