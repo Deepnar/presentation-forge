@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { namesOneOf, publisherNames } from "../src/ai/publishers.js";
 import { generateReport, withoutNotes } from "../src/ai/report.js";
+import { withoutInvitations } from "../src/ai/chartfacts.js";
 
 /**
  * A page that sells something is written about its seller. A report on three
@@ -74,4 +75,12 @@ test("a section about the seller is asked for again, then kept without it", asyn
   assert.equal(stuck.report.content.Introduction.paragraphs.length, 4);
   const once = await run({ plans: [good], body: () => four((n) => (n === 1 ? sales(1) : clean(n))) });
   assert.match(once.report.content.Introduction.paragraphs[0], /Dyness/, "named once, it is evidence");
+});
+
+test("a slide never sends its audience to a company the brief does not name", () => {
+  const closing = { type: "closing", headline: "Storage carries the evening", body: "Batteries lead today. Contact EASYWAY for a quote.", cta: "Contact EASYWAY for a project-based recommendation." };
+  assert.deepEqual(withoutInvitations(closing, "how farms store energy"), { type: "closing", headline: "Storage carries the evening", body: "Batteries lead today." });
+  assert.equal(withoutInvitations(closing, "a pitch for EasyWay"), closing, "the person's own company");
+  const plain = { type: "closing", headline: "Call on your council to act", cta: "Contact your local grid operator." };
+  assert.equal(withoutInvitations(plain, ""), plain);
 });

@@ -222,12 +222,33 @@ export function withoutAmounts(line) {
  */
 export function withoutUnsourced(slide, research, subject = "") {
   const bad = (node) => unsourcedInText(typeof node === "string" ? { text: node } : node, research, subject).length > 0;
-  const lighter = (text) => {
+  return prune(slide, bad, (text) => {
     const kept = withoutUnsourcedSentences(text, research, subject);
     if (kept) return kept;
     const plain = withoutAmounts(text);
     return plain.split(/\s+/).length >= 3 && !bad(plain) ? plain : "";
+  });
+}
+
+const ASKS_YOU_TO = /^(?:please\s+)?(?:contact|call|e-?mail|message|reach out to|get in touch with|talk to|speak to|order from|buy from|partner with)\s+(?:the\s+|our\s+)?(\p{Lu}[\p{L}\d&.-]*)/iu;
+
+/**
+ * The slide without its invitations to get in touch with somebody the person
+ * never named: a page read for its facts ends "Contact EWAY for a quote", and
+ * a deck on storage ended the same way.
+ */
+export function withoutInvitations(slide, asked) {
+  const named = String(asked ?? "").toLowerCase();
+  const invites = (line) => {
+    const who = ASKS_YOU_TO.exec(line.trim())?.[1];
+    return Boolean(who) && /^\p{Lu}/u.test(who) && !named.includes(who.toLowerCase().replace(/\.$/, ""));
   };
+  const lines = (text) => String(text).split(/(?<=[.!?])\s+/);
+  const bad = (node) => strings(typeof node === "string" ? { text: node } : node).some(([text]) => lines(text).some(invites));
+  return bad(slide) ? prune(slide, bad, (text) => lines(text).filter((l) => !invites(l)).join(" ").trim()) : slide;
+}
+
+function prune(slide, bad, lighter) {
   const out = structuredClone(slide);
   for (const [key, value] of Object.entries(out)) {
     if (SKIP.has(key) || !value || !bad({ [key]: value })) continue;

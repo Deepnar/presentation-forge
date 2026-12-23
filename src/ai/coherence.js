@@ -87,6 +87,16 @@ export function nearDuplicateHeadlines(slides = [], { threshold = 0.6 } = {}) {
   return groups;
 }
 
+const bodyWords = ({ headline, title, standfirst, speaker_note, notes, cites, presenter, type, section, ...rest }) => headWords(flattenSlide(rest).join(" "));
+
+/** Whether two slides make the same point: the same headline, or the same text under another. */
+export function sameSlide(a, b) {
+  if ([a, b].some((s) => !s || DECK_LEVEL.has(s.type) || STRUCTURAL_TYPES.has(s.type) || SOURCE_MAP_TYPES.has(s.type))) return false;
+  if (nearDuplicateHeadlines([a, b]).length) return true;
+  const [x, y] = [bodyWords(a), bodyWords(b)];
+  return Math.min(x.size, y.size) >= 6 && jaccard(x, y) >= 0.7;
+}
+
 /** A divider that says what the slide after it says gives its part's name instead. */
 export function distinctDividers(deck) {
   const slides = deck.slides.map((s, i) => {
@@ -224,15 +234,16 @@ function suitsItsText(before, after) {
 export function keepOutline(before, after, flagged) {
   if (after.slides.length !== before.slides.length) return null;
   if (after.slides.some((s, i) => !flagged.has(i) && s.type !== before.slides[i].type)) return null;
-  return {
-    ...before,
-    slides: before.slides.map((s, i) => {
-      const next = after.slides[i];
-      if (!flagged.has(i) || next.type !== s.type || !suitsItsText(s, next)) return s;
-      const { presenter: _named, ...rest } = next;
-      return { ...rest, ...(s.section !== undefined ? { section: s.section } : {}), ...(s.presenter ? { presenter: s.presenter } : {}) };
-    }),
-  };
+  // Told that one slide repeats another, a model may write the other out again.
+  const slides = [...before.slides];
+  for (const [i, s] of before.slides.entries()) {
+    const next = after.slides[i];
+    if (!flagged.has(i) || next.type !== s.type || !suitsItsText(s, next)) continue;
+    if (slides.some((other, k) => k !== i && sameSlide(next, other))) continue;
+    const { presenter: _named, ...rest } = next;
+    slides[i] = { ...rest, ...(s.section !== undefined ? { section: s.section } : {}), ...(s.presenter ? { presenter: s.presenter } : {}) };
+  }
+  return { ...before, slides };
 }
 
 export async function coherencePass({

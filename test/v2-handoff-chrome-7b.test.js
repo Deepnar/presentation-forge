@@ -281,6 +281,17 @@ test("incomplete generation and unavailable storage keep the original flow usabl
   } finally { await page.close(); }
 });
 
+test("a deck that stopped partway says how far it got and offers to write the rest", async () => {
+  const { slug, folder } = await fixture.source({ meta: { status: "writing" } });
+  await writeFile(path.join(folder, "plan.yaml"), YAML.stringify({ title: "Imported results", sections: ["One"], slides: Array.from({ length: 5 }, (_, i) => ({ type: "bullets", section: 0, purpose: `Point ${i}.` })) }));
+  const page = await openSource(slug, { deckPage: true });
+  try {
+    await wait(page, "document.querySelector('[data-deck-continue]')");
+    assert.match(await page.evaluate("document.querySelector('[data-deck-gate]').textContent"), /3 of 5 slides are written/);
+    assert.equal(await page.evaluate("window.__handoffRequests.length"), 0, "nothing half-written is opened");
+  } finally { await page.close(); }
+});
+
 test("60-slide browser handoff opens all thumbnails and keeps the narrow inspector visible", async () => {
   const deck = { title: "Browser boundary", theme: "warm-humanist", slides: Array.from({ length: 60 }, (_, i) => ({ type: "bullets", headline: `Measured slide ${i + 1}`, bullets: ["First measured claim", "Second measured claim", "Third measured claim", "Fourth measured claim"] })) };
   const { slug } = await fixture.source({ deck }); const page = await openSource(slug);

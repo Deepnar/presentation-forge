@@ -5,7 +5,7 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
-import { distinctDividers, nearDuplicateHeadlines } from "./coherence.js";
+import { distinctDividers, nearDuplicateHeadlines, sameSlide } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, FAMILY_TYPES, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -934,7 +934,7 @@ export async function generateDeck({
         const invented = figureRefusal(a.deck.slides[before], research, subject);
         const written = a.deck.slides[before];
         const figures = unsourcedInText(written, sources, subject);
-        const said = a.deck.slides.slice(0, before).findIndex((s) => !DIVIDER_TYPES.has(s.type) && nearDuplicateHeadlines([s, written]).length);
+        const said = a.deck.slides.slice(0, before).findIndex((s) => !DIVIDER_TYPES.has(s.type) && (nearDuplicateHeadlines([s, written]).length || sameSlide(s, written)));
         return { a, ok: v.ok && !invented, figures, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
@@ -942,7 +942,7 @@ export async function generateDeck({
       // sound and no worse. What it still makes up is cut out below.
       const inventions = (r) => [
         ...(r.figures?.length ? [`the RESEARCH NOTES do not give these figures for this: ${r.figures.slice(0, 6).join(", ")}. State only figures the notes give, or make the point without one`] : []),
-        ...(r.repeats != null ? [`slide ${r.repeats + 1} already has the headline "${deck.slides[r.repeats].headline}": make this slide's own point`] : []),
+        ...(r.repeats != null ? [`slide ${r.repeats + 1} already says "${deck.slides[r.repeats].headline}": make this slide's own point`] : []),
       ];
       const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0);
       res = await attempt();
