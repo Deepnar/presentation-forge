@@ -20,6 +20,8 @@ async function wait(page, expression, timeout = 30000) {
 }
 async function click(page, selector) {
   // Most actions on a project are in its menu; reach them as a person does.
+  // The card may still be loading, and only then says which menu it is.
+  await wait(page, `document.querySelector(${JSON.stringify(selector)})`);
   const menu = await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.closest('[role=menu]')?.id ?? null`);
   if (menu && !await page.evaluate(`document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`)) {
     await click(page, `[commandfor="${menu}"]`); await wait(page, `document.getElementById(${JSON.stringify(menu)}).matches(':popover-open')`);
@@ -284,7 +286,7 @@ test('leaving discovery aborts pending search and remounting starts a fresh life
   } finally { await page.close(); }
 });
 test('pending deletion keeps focus inside the busy dialog and suppresses navigation shortcuts', async () => {
-  const { source, project } = await make({ report: true }), page = await open({ inject: "const beforeDeleteFetch=window.fetch;window.fetch=async function(url,options={}){const response=await beforeDeleteFetch.apply(this,arguments);if(options.method==='DELETE')await new Promise(resolve=>window.__deleteRelease=resolve);return response};" });
+  const { source, project } = await make({ report: true }), page = await open({ inject: "const beforeDeleteFetch=window.fetch;window.fetch=async function(url,options={}){if(String(url).endsWith('/api/decks'))await new Promise(r=>setTimeout(r,1500));const response=await beforeDeleteFetch.apply(this,arguments);if(options.method==='DELETE')await new Promise(resolve=>window.__deleteRelease=resolve);return response};" });
   try {
     await wait(page, "document.querySelector('[data-catalog-type]')"); await originals(page); await click(page, `[data-generated-delete="${source.slug}"]`); await button(page, 'Delete', "document.querySelector('[role=dialog]')");
     await wait(page, "window.__deleteRelease&&document.querySelector('[role=dialog][aria-busy=true]')&&document.activeElement===document.querySelector('[role=dialog]')");
