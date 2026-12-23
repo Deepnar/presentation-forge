@@ -209,6 +209,14 @@ designed twice, and the old deck page is deleted, not restyled.
      > Not done: pictures are not lifted out of an uploaded Word file or PDF,
      > the frame only names them (8b); step 2's whole part in one
      > conversation was not needed.
+  8c. **[ ] what the drawn deck still shows** (the first-impressions deck as a
+     `.pptx`, looked at on 2026-12-23): the title slide prints its title again
+     as its subtitle when it has none of its own; many slides fill a third of
+     the page and leave the rest empty (one figure, two short cards, three
+     bullets); a "before/after" was used for two things that are not before
+     and after. No deck has been made with a model since the last review's
+     rewrites were checked: make this one again when free calls allow (count
+     100) and read it.
   8b. **[ ] fill the frame from the document itself.** The frame knows the
      figure's number and caption; a `.docx` holds the picture beside that
      caption, and a PDF can be cropped. Offer it in the frame, for the person
@@ -252,7 +260,14 @@ designed twice, and the old deck page is deleted, not restyled.
           free text that code has to guess at; a name, a roll number or a
           count it did not find in the person's words is asked for, not made
           up;
-       4. today's fixed questions stay behind the card, as its editor and for
+       4. it may also ask questions of its own, about this one talk, that no
+          form has: a card with a question, two to four choices it wrote, the
+          one it suggests first, more than one allowed where that makes sense,
+          and always room to type another answer ("Your report has three
+          results. Which one is the talk about?"). Only when the answer would
+          change the deck, and counted in the two or three of step 2. The
+          model fills a fixed question shape; the app draws it;
+       5. today's fixed questions stay behind the card, as its editor and for
           when the model is unreachable or its answer fails the check.
        Core first: one call, words and documents in, brief fields and open
        questions out, tested without a screen. `thinkTalk` then takes the brief
