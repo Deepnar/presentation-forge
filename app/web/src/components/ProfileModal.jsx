@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
-import { Button, Spinner, ConfirmModal, inputCls } from "./ui.jsx";
+import { Button, Spinner, ConfirmModal } from "./ui.jsx";
+import AiConnection from "./AiConnection.jsx";
 import { TokenLimit } from "./TokenLimit.jsx";
-import { setModelMode } from "../lib/modelMode.js";
+import { modelsChanged, setModelMode } from "../lib/modelMode.js";
 
 const KINDS = { research: "Research and outlines", slides: "Writing slides", report: "Reports", script: "Speaker scripts", assistant: "The Assistant", edit: "Edits in chat" };
 
@@ -48,15 +49,14 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
   const [byokBudget, setByokBudgetState] = useState(null);
   const [usage, setUsage] = useState(null);
   const [limits, setLimits] = useState(null);
-  const [vaultHasKey, setVaultHasKey] = useState(false);
-  const [keyDraft, setKeyDraft] = useState("");
-  const [acceptByokCosts, setAcceptByokCosts] = useState(false);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState({ status: "idle", message: "" });
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [adding, setAdding] = useState(false); // the key form is open; nothing changes until a key is connected
 
   useEffect(() => {
     if (!open) return;
+    setAdding(false);
     api.cloud().then((r) => {
       setCloud(r.cloud ?? null);
       setKeyStorageReady(r.keyStorageReady !== false);
@@ -64,7 +64,6 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
     }).catch(() => {});
     api.autoStatus().then((r) => { setAuto(r.auto ?? null); setLimits(r.limits ?? null); }).catch(() => {});
     api.autoUsage().then((r) => { setUsage(r.usage); setLimits(r.limits); }).catch(() => {});
-    api.keysStatus().then((r) => setVaultHasKey(Boolean(r.hasKey))).catch(() => {});
   }, [open]);
 
   useEffect(() => {
@@ -74,25 +73,14 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  async function saveKey() {
-    setBusy(true); setState({ status: "busy", message: "" });
-    try {
-      await api.keysSave(keyDraft.trim(), cloud?.provider ?? "openai", acceptByokCosts);
-      setKeyDraft(""); setAcceptByokCosts(false); setVaultHasKey(true);
-      const r = await api.cloud(); setCloud(r.cloud); setByokBudgetState(r.budget ?? null);
-      setState({ status: "saved", message: "Key saved — encrypted, never shown again" });
-    } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
-  }
-  async function removeKey() {
-    if (!window.confirm("Remove your personal API key? Auto will still work.")) return;
-    setBusy(true); try { await api.keysClear(); setVaultHasKey(false); setState({ status: "saved", message: "Personal key removed" }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
-  }
-  async function testKey() {
-    setBusy(true); setState({ status: "busy", message: "Testing…" });
-    try { const r = await api.cloudTest(keyDraft.trim() || undefined); setState(r.ok ? { status: "saved", message: r.detail } : { status: "error", message: r.detail }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
+  async function reload() {
+    const [r, a] = await Promise.all([api.cloud(), api.autoStatus()]);
+    setCloud(r.cloud); setByokBudgetState(r.budget ?? null); setAuto(a.auto ?? null);
+    setModelMode(r.cloud?.route ?? "auto");
+    modelsChanged();
   }
   async function testAuto() {
-    setBusy(true); setState({ status: "busy", message: "Testing Auto…" });
+    setBusy(true); setState({ status: "busy", message: "Testing the connection…" });
     try { const r = await api.autoTest(); setState(r.ok ? { status: "saved", message: r.detail } : { status: "error", message: r.detail }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
   }
   async function saveBudget(limit) {
@@ -105,13 +93,15 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
     } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
   }
   async function setRoute(route) {
-    setBusy(true); try { await api.cloudRoute(route); setModelMode(route); const r = await api.cloud(); setCloud(r.cloud); const a = await api.autoStatus(); setAuto(a.auto); setState({ status: "saved", message: `Route: ${route}` }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
+    setBusy(true); try { await api.cloudRoute(route); await reload(); setState({ status: "idle", message: "" }); } catch (e) { setState({ status: "error", message: e.message }); } finally { setBusy(false); }
   }
 
   if (!open) return null;
   const name = user?.name ?? "Account";
-  const route = cloud?.route ?? auto?.route ?? "auto";
-  const showAuto = route === "auto";
+  // With no model of the install's own, a key is the only choice there is.
+  const route = adding || (auto && !auto.configured) ? "cloud" : cloud?.route ?? auto?.route ?? "auto";
+  const local = auto?.kind === "local", gateway = Boolean(auto?.configured) && !local;
+  const showAuto = route === "auto" && (local || gateway);
   const showCloud = route === "cloud";
 
   const meter = (label, used, cap) => {
@@ -183,19 +173,26 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
             <div className={heading}>AI model</div>
             <p className={help}>Which model writes your decks and answers the Assistant.</p>
             <div role="radiogroup" aria-label="AI model" className="mt-4 grid gap-2 sm:grid-cols-2">
-              {[
-                ["auto", "Auto", "Free, provided by this install, within its limits."],
-                ["cloud", "Cloud", cloud?.configured ? "Your own API key, billed by your provider." : "Your own API key. Set a provider up first."],
+              {auto && [
+                ["cloud", "Your own key", "Any AI provider you have a key with. They bill you, not Forge."],
+                local ? ["auto", "This computer", "A model in Ollama on this machine. Free, and nothing is sent away."]
+                  : gateway ? ["auto", "Auto", "Free, provided by this install, within its limits."]
+                    : ["soon", "Forge model", "Coming soon. Nothing to set up and no key needed."],
               ].map(([value, title, body]) => {
                 const on = route === value;
-                const blocked = value === "cloud" && !cloud?.configured && !on;
+                const blocked = value === "soon";
                 return (
                   <button
                     key={value}
                     role="radio"
                     aria-checked={on}
                     disabled={busy || blocked}
-                    onClick={() => { if (!on) setRoute(value); }}
+                    onClick={() => {
+                      if (on) return;
+                      if (value === "cloud" && !cloud?.keySet) return setAdding(true);
+                      setAdding(false);
+                      if (value !== cloud?.route) setRoute(value);
+                    }}
                     className={`rounded-xl border p-4 text-left transition ${on ? "border-ember bg-panel ring-2 ring-[var(--color-ember-glow)]" : "border-line hover:border-line-strong"} ${blocked ? "opacity-50" : ""}`}
                   >
                     <div className="flex items-center gap-2 text-[15px] font-medium text-fg">
@@ -212,10 +209,10 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
           {showAuto && (
             <section className={card}>
               <div className="flex items-center justify-between gap-3">
-                <div className={heading}>Auto this week</div>
+                <div className={heading}>{local ? "On this computer" : "Auto this week"}</div>
                 <span className={`text-[14px] ${auto?.keySet ? "text-success" : "text-danger"}`}>{auto?.keySet ? "Ready" : "Unavailable"}</span>
               </div>
-              {usage && limits && (
+              {gateway && usage && limits && (
                 <div className="mt-4 space-y-3">
                   {meter(`Requests, last ${limits.windowHours} hours`, usage.window.requests, limits.windowRequests)}
                   {meter("Requests, last 7 days", usage.week.requests, limits.weeklyRequests)}
@@ -232,32 +229,14 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
 
           {showCloud && (
             <section className={card}>
-              <div className="flex items-center justify-between gap-3">
-                <div className={heading}>Your API key</div>
-                <span className="text-[14px] text-fg-muted">{vaultHasKey ? "Saved" : "None yet"}</span>
-              </div>
-              <p className={help}>Stored encrypted. It is never shown again or written to a log.</p>
+              <div className={heading}>Your AI connection</div>
+              <p className={`${help} mb-4`}>Connect once. It writes decks, reports and scripts and answers the Assistant.</p>
               {!keyStorageReady && (
-                <p role="alert" className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-[14px] leading-relaxed text-danger">
+                <p role="alert" className="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-[14px] leading-relaxed text-danger">
                   This install cannot store keys yet. Ask the person who runs it to turn on key storage.
                 </p>
               )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <input type="password" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} disabled={!keyStorageReady} aria-label="API key" placeholder={vaultHasKey ? "Type a new key to replace it" : "Paste your provider's API key"} className={`${inputCls} min-w-0 flex-1 font-mono`} />
-                <Button variant="primary" onClick={saveKey} disabled={busy || !keyStorageReady || !keyDraft.trim() || !acceptByokCosts}>Save</Button>
-                {vaultHasKey && <Button variant="outline" onClick={removeKey} disabled={busy}>Remove</Button>}
-              </div>
-              {keyDraft.trim() && (
-                <label className="mt-3 flex items-start gap-3 text-[14px] leading-relaxed text-fg-muted">
-                  <input type="checkbox" checked={acceptByokCosts} onChange={(e) => setAcceptByokCosts(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--color-ember)]" />
-                  <span>I understand my provider bills this key directly. Its prices, my balance and my spending cap with them are my responsibility; Forge's count is an estimate, not their invoice.</span>
-                </label>
-              )}
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={testKey} disabled={busy || !keyStorageReady || (!vaultHasKey && (!keyDraft.trim() || !acceptByokCosts))}>Test the key</Button>
-                {busy && <Spinner />}
-                {note}
-              </div>
+              <AiConnection ready={keyStorageReady} onChanged={() => reload().catch(() => {})} />
               {byokBudget && (
                 <div className="mt-5 rounded-xl bg-sunken p-4">
                   <div className="text-[15px] font-medium text-fg">Daily limit</div>
@@ -271,6 +250,7 @@ export default function ProfileModal({ open, onClose, user, onLogout }) {
                     )}
                   </div>
                   <TokenLimit name="account-limit" value={byokBudget.limit} onChange={saveBudget} perDeck={byokBudget.typicalDeckEstimate} disabled={busy} />
+                  {note && <div className="mt-2">{note}</div>}
                   <p className="mt-3 text-[14px] leading-relaxed text-fg-muted">
                     A typical researched deck of about 22 slides takes around {byokBudget.typicalDeckEstimate.toLocaleString()} tokens; your provider and topic change the real total. Keep a spending limit with your provider too: their records decide what you pay.
                   </p>

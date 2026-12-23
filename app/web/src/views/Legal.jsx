@@ -103,7 +103,8 @@ export function Privacy() {
             items={[
               ["Your account", "Your email and name, and a password hash or your Google sign-in. Session tokens keep you signed in."],
               ["Your work", "Presentations and their history, files you add, the sources gathered for them, reports, speaker scripts and Assistant conversations."],
-              ["Your API key", "If you add one for Cloud, it is stored encrypted and used only for your own requests."],
+              ["Your API key", "If you connect an AI provider, its key is stored encrypted, sent to that provider and nobody else, and used only for your own requests. If you name a service by its address, the address is kept too."],
+              ["Names you type in a briefing", "The team, guide and course of your last deck, so you need not type them again. They go with your account."],
               ["Usage counts", "How many requests, slides and tokens you used, for the limits. Counts only, not content."],
             ]}
           />
@@ -119,10 +120,10 @@ export function Privacy() {
             working on, and any project file it opens to answer you.
           </p>
           <p>
-            <strong>Auto</strong> sends these to the model this install provides. <strong>Cloud</strong> sends
-            them to the provider of your own key, under that provider's privacy policy and terms; read
-            them before adding a key. The person running this install does not control a provider's
-            retention or training.
+            <strong>With your own key</strong> these go to your AI provider, under its privacy policy
+            and terms; read them before you connect it. The person running this install does not
+            control what a provider keeps or trains on. <strong>Without one</strong>, they go to the
+            model this install runs itself, if it has one.
           </p>
         </Part>
         <Part n={3} title="Who can see what">
@@ -138,7 +139,7 @@ export function Privacy() {
           </p>
           <p>
             <strong>Your API key</strong>: open your profile (your name at the foot of the sidebar)
-            and choose Remove under Cloud.
+            and choose Disconnect under Your AI connection.
           </p>
           <p>
             <strong>Your account</strong>: ask the person who runs this install to delete it.
@@ -149,8 +150,7 @@ export function Privacy() {
         </Part>
         <Part n={5} title="Questions">
           <p>
-            See <a href="#/contact" className={link}>Contact</a>. Limits on Auto are set by this
-            install, not by the model's provider.
+            See <a href="#/contact" className={link}>Contact</a>.
           </p>
         </Part>
       </div>
@@ -177,22 +177,20 @@ export function Terms() {
           <Cards
             items={[
               ["Lawful content", "No illegal, infringing or non-consensual material, in topics or in files you add."],
-              ["Share the free tier", "No scripted or bulk generation meant to use up the Auto limits."],
+              ["Share what is shared", "No scripted or bulk generation that slows this install down for everybody else."],
               ["Your institution's rules", "Follow them on templates, branding and the use of AI in submitted work."],
               ["No scraping", "Use research for making decks, not for harvesting the search service."],
             ]}
           />
         </Part>
-        <Part n={3} title="Free limits and your own key">
+        <Part n={3} title="Your own key">
           <p>
-            <strong>Auto</strong> is free within limits set by this install; see{" "}
-            <a href="#/usage" className={link}>Usage and limits</a>.
-          </p>
-          <p>
-            <strong>Cloud</strong> uses your own API key. Your provider bills you directly, at their
-            prices. Forge's token counts and its daily limit are estimates to protect you, not an
+            Forge sells no AI model. You connect a provider with your own API key, and that provider
+            bills you directly, at their prices. Forge's token counts and its daily limit are estimates to protect you, not an
             invoice; the provider's records decide what you owe. Set a spending cap with your
-            provider as the final backstop, and remove the key to stop Cloud requests.
+            provider as the final backstop, and disconnect the key to stop all requests on it. An install
+            that offers a model of its own sets its own limits; see{" "}
+            <a href="#/usage" className={link}>Usage and limits</a>.
           </p>
           <p>
             <strong>How many tokens a deck uses cannot be known in advance.</strong> Research,
@@ -234,7 +232,7 @@ export function Terms() {
 export function Contact() {
   const ways = [
     ["Report a problem or an idea", "Open an issue on GitHub. It is tracked and searchable, and the quickest way to get something fixed.", `${REPO}/issues/new`, "Open an issue"],
-    ["Access, limits or your account", "Ask the person who runs your Forge install. They set the Auto limits and can delete an account.", null, null],
+    ["Access, limits or your account", "Ask the person who runs your Forge install. They can delete an account and set the limits of a shared model, if there is one.", null, null],
     ["How to do something", "The guide covers making a deck, editing it, the Assistant and exporting.", "#/docs", "Read the guide"],
   ];
   return (
@@ -365,6 +363,11 @@ export function Usage() {
   const [mine, setMine] = useState(null);
   const [limits, setLimits] = useState(null);
   const [state, setState] = useState("loading");
+  const [shared, setShared] = useState(false), [own, setOwn] = useState(null);
+  useEffect(() => {
+    api.autoStatus().then(({ auto }) => setShared(Boolean(auto?.configured) && auto.kind !== "local")).catch(() => {});
+    api.cloud().then((r) => setOwn(r.budget ?? null)).catch(() => {});
+  }, []);
   useEffect(() => {
     let live = true;
     api.autoUsage()
@@ -386,11 +389,20 @@ export function Usage() {
       eyebrow="Help"
       title="Usage and limits"
       here="#/usage"
-      subtitle="Auto uses the AI model this install provides, free within the limits below. Cloud uses your own API key instead: your provider bills you, and these limits do not apply."
+      subtitle={shared ? "This install offers an AI model of its own, free within the limits below. With your own API key your provider bills you, and these limits do not apply." : "What you have used, and the limit you set for yourself."}
     >
       {state === "loading" && <div className="h-48 rounded-2xl skeleton" />}
       {state === "failed" && <p className="text-fg-muted">The limits could not be loaded. Try again in a moment.</p>}
-      {(state === "mine" || state === "public") && limits && (
+      {!shared && state !== "loading" && (
+        <div className="space-y-6">
+          {own && <div className="rounded-2xl border border-line bg-panel p-6"><Meter label="Tokens on your own key, last 24 hours" used={own.tokens} cap={own.limit} unit="tokens" /></div>}
+          <p className="text-[15px] text-fg-muted">
+            Forge has no limits of its own here. Work on your own key counts against the daily limit you
+            chose, which you can change in your account; a model on your own computer is not counted at all.
+          </p>
+        </div>
+      )}
+      {shared && (state === "mine" || state === "public") && limits && (
         <div className="space-y-6">
           {state === "public" && (
             <p className="rounded-2xl border border-line bg-panel p-5 text-[15px] text-fg-muted">
@@ -401,7 +413,7 @@ export function Usage() {
             <div className="rounded-2xl border border-line bg-panel p-6">
               <div className="text-[18px] font-medium text-fg">{mine.planLabel ?? "Free"} trial</div>
               <p className="mt-1 text-[14px] text-fg-muted">
-                {mine.trial.remaining > 0 ? "A fixed amount that does not reset." : "Used up. Add your own key under Cloud to keep going."}
+                {mine.trial.remaining > 0 ? "A fixed amount that does not reset." : "Used up. Connect your own key to keep going."}
               </p>
               <div className="mt-4"><Meter label="Tokens" used={mine.trial.spent} cap={mine.trial.cap} unit="tokens" /></div>
             </div>
@@ -426,12 +438,12 @@ export function Usage() {
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-3 rounded-2xl border border-line bg-panel p-6">
-            <div className="text-[18px] font-medium text-fg">Largest deck on Auto</div>
+            <div className="text-[18px] font-medium text-fg">Largest deck on the shared model</div>
             <div className="font-display text-[36px] uppercase leading-none text-fg">{limits.maxSlidesPerDeck ?? "—"} slides</div>
           </div>
           <p className="text-[15px] text-fg-muted">
-            The windows slide: each use counts until it is that old, then drops off on its own. Cloud
-            requests are not counted here; your own daily limit for them is in your account under Cloud.
+            The windows slide: each use counts until it is that old, then drops off on its own.
+            Requests on your own key are not counted here; their daily limit is in your account.
           </p>
           {state === "public" && <CTA onClick={() => { window.location.hash = "#/projects"; }}>Sign in</CTA>}
         </div>

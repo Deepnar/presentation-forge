@@ -1,45 +1,6 @@
-import { useEffect, useState } from "react";
 import { BrandLockup } from "./Brand.jsx";
-import { api } from "../api.js";
-import { Badge } from "./ui.jsx";
-import { ChevronLeft, ChevronRight, DocIcon, GithubIcon } from "./icons.jsx";
-import { setModelMode, subscribeModelMode, getModelMode } from "../lib/modelMode.js";
-export default function HeaderBar({ leftOpen, onToggleLeft, onHome, onOpenSettings, onOpenProfile, user, onAuthClick, view, authConfig }) {
-  const [auto, setAuto] = useState(null);
-  const [cloud, setCloud] = useState(null);
-  const [route, setRoute] = useState("auto");
-
-  useEffect(() => {
-    Promise.all([api.autoStatus().catch(() => ({ auto: null })), api.cloud().catch(() => ({ cloud: null }))])
-      .then(([a, c]) => {
-        const autoData = a.auto ?? a ?? null;
-        const cloudData = c.cloud ?? null;
-        setAuto(autoData);
-        setCloud(cloudData);
-        const r = cloudData?.route ?? autoData?.route ?? getModelMode();
-        setRoute(r);
-        setModelMode(r);
-      })
-      .catch(() => {});
-    return subscribeModelMode((m) => setRoute(m));
-  }, []);
-
-  const cloudOn = Boolean(cloud?.configured && cloud.keySet);
-  const routingCloud = route === "cloud";
-  const routingAuto = route === "auto";
-  const autoKind = auto?.kind ?? (auto?.provider === "auto" || auto?.provider === "tcet-auto" ? "auto" : "local");
-  const autoLabel = "AUTO";
-  const autoTitle = "Auto — free shared model, rate-limited";
-
-  async function setMode(next) {
-    if (next === "cloud" && !cloudOn) return;
-    try {
-      await api.cloudRoute(next);
-      setRoute(next);
-      setModelMode(next);
-    } catch {}
-  }
-
+import { GithubIcon } from "./icons.jsx";
+export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, authConfig }) {
   const isTour = view === "home" || view === "tour-themes" || view === "privacy" || view === "terms" || view === "contact" || view === "docs" || view === "usage";
   const logoHref = isTour && !user ? "#/home" : "#/chat";
   return (
@@ -52,24 +13,6 @@ export default function HeaderBar({ leftOpen, onToggleLeft, onHome, onOpenSettin
       >
         <BrandLockup markClass="h-8 w-8" wordClass="h-[17px]" className="text-fg" />
       </a>
-
-      {!isTour && (
-        <div className="flex items-center gap-2">
-          <span className={`text-[10px] font-medium ${routingAuto ? "text-accent" : "text-fg-faint"}`}>{autoLabel}</span>
-          <button
-            onClick={() => (routingCloud ? setMode("auto") : (cloudOn ? setMode("cloud") : onOpenSettings?.()))}
-            title={routingAuto ? autoTitle + " — click to switch to Cloud" : "Cloud — click to switch to Auto"}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition ${routingAuto ? "border-accent/30 bg-accent" : "border-line-strong bg-panel"}`}
-            aria-label="Toggle Auto/Cloud"
-          >
-            <span className={`inline-block h-4 w-4 transform rounded-full shadow transition ${routingAuto ? "translate-x-0.5 bg-on-accent" : "translate-x-5 bg-fg-faint"}`} />
-          </button>
-          <span className={`text-[10px] font-medium ${routingCloud ? "text-fg" : "text-fg-faint"}`}>CLOUD</span>
-        </div>
-      )}
-      {!isTour && auto?.keySet && (
-        <Badge className="hidden border border-accent/20 bg-accent/10 text-accent sm:inline-flex">Ready</Badge>
-      )}
 
       <div className="ml-auto flex items-center gap-1">
         <a
