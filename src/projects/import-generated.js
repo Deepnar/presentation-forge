@@ -14,6 +14,8 @@ import { mintProjectId } from "../../packages/projects/document.js";
 import { webSourceId } from "../../packages/model/source-identity.ts";
 import { observed } from "./citation-observations.js";
 import { CITATION_LIMITS } from "../../packages/model/citations.ts";
+import { readTalk, withSources } from "../ai/talk.js";
+import { readResearchPages } from "../ai/research.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 import { createSourceRegistry, SOURCE_LIMITS } from "./sources.js";
 import { storedSlide } from "./slide-layouts.js";
@@ -166,6 +168,13 @@ async function acceptCompiled(intent, compiled, compileStart) {
   return { analysis, compileMs: performance.now() - compileStart };
 }
 
+// What the deck's talk argues and stands on, so the project's own report and
+// script are written from the same thinking.
+async function keptTalk(dir) {
+  const talk = await readTalk(dir);
+  return talk ? { talk: withSources(talk, await readResearchPages(dir) ?? []) } : {};
+}
+
 export async function importGeneratedProject(args) {
   const start = performance.now();
   const source = await readImportSource(args);
@@ -206,7 +215,7 @@ export async function importGeneratedProject(args) {
     importRequest: source.importRequest,
     assets, id: projectId, sources,
   });
-  if (!result.reused) await store.putProjectIntent({ owner: source.owner, id: result.doc.id, intent: { deck: compiled.intent, chrome, style: source.style ?? null } });
+  if (!result.reused) await store.putProjectIntent({ owner: source.owner, id: result.doc.id, intent: { deck: compiled.intent, chrome, style: source.style ?? null, ...await keptTalk(source.dir) } });
   const fitWarnings = compiled.fitDiagnostics.map(f => ({ slideId: f.slideId, elementId: f.elementId, message: f.message }));
   return { project: result.doc, reused: result.reused, sourceDigest: source.digest, diagnostics: analysis.findings, dropped, fitWarnings, timings: { compileMs, persistMs: performance.now() - persistStart, totalMs: performance.now() - start } };
 }
@@ -307,8 +316,8 @@ async function updateImportedProject({ store, source, intent, chrome, cites, ass
   await store.relinkImport({ owner: source.owner, importRequest: source.importRequest, projectId });
   // Every slide of the deck, the deleted ones too, so the next rewrite still
   // knows which were deleted; and what the Assistant wrote stays its own.
-  const { look: _moved, ...rest } = stored ?? {};
-  await store.putProjectIntent({ ...who, intent: { ...rest, deck, chrome, style: source.style ?? null } });
+  const { look: _moved, talk: _old, ...rest } = stored ?? {};
+  await store.putProjectIntent({ ...who, intent: { ...rest, deck, chrome, style: source.style ?? null, ...await keptTalk(source.dir) } });
   const fitWarnings = compiled.fitDiagnostics.map(f => ({ slideId: f.slideId, elementId: f.elementId, message: f.message }));
   return { project: saved.doc, reused: false, updated: true, sourceDigest: source.digest, diagnostics: analysis.findings, dropped, fitWarnings, timings: { compileMs, persistMs: performance.now() - persistStart, totalMs: performance.now() - start } };
 }

@@ -9,9 +9,8 @@ Work follows the **Finish line** at the top of
 
 - **Decks.** Every slide type converts to the editor and text fits. On
   OpenRouter's Nemotron 3.5 Lightning a topic becomes an editable deck in a few
-  minutes. The latest real one, for 3 people and 10 slides, is in
-  `out/openrouter/r14-decks`; its report is in `r12-decks`. What is still weak
-  in them is in the roadmap (R1, *Run 4*).
+  minutes. The latest real ones are named below; the last report from a real
+  model is in `out/openrouter/r12-decks`.
 - **One home.** A deck's address opens the editor and the old deck page is
   gone (roadmap, *Internals*, 3).
 - **Running out.** A deck stopped by a limit, spent credit or a refused key
@@ -54,10 +53,19 @@ add to it (2026-12-23).
 used, and an audit of the 18 decks on this machine fixed what the app had done
 to them (roadmap, item 12).
 
-The next work is **one talk, not a pile of slides** (roadmap, *Internals*, 8):
-decks repeat themselves and their slides do not lead to each other, and the
-entry says where in the code that comes from. After it, the front end, which
-does not start before the owner has been asked for their changes.
+**One talk, not a pile of slides** (roadmap, *Internals*, 8) is built on the
+branch `one-talk`: the talk is thought through once, before the outline, and
+deck, report and script are made from it. ARCHITECTURE, *The talk: thought
+through once*, says how. Real decks made with it are in `out/openrouter`:
+`s2-decks` (first impressions, researched, score 96), `s3-decks` (the same
+brief, 79: the last review's rewrites copied each other, which is now refused)
+and `g2-decks` (a made-up project report). **No deck was made with a real model
+after that last fix**; make the first-impressions one again and read it. A report and a script were **not** made with a real
+model on the new plan, only in tests.
+
+The internals are then done, but for 8b (pictures lifted out of an uploaded
+document). **The front end is next, and does not start before the owner has
+been asked for their changes.**
 
 The very last addition, after the release work, is a light and a dark version
 of every theme (owner, 2026-12-23; roadmap, same section).
@@ -78,13 +86,15 @@ slides are extra (owner, 2026-12-22).
 ## Running the model
 
 The OpenRouter key is in `.env` (free models, 1,000 calls a day, shared with
-another project of the owner's: leave it about 100). The count is at
+another project of the owner's: leave it 200). The count is at
 `GET https://openrouter.ai/api/v1/key`, `free_model_daily_requests`. A deck with
-research is about 45 calls. Free hosts may keep prompts, so harmless topics only. Local inference needs the owner's
+research is 60 to 100 calls. Free hosts may keep prompts, so harmless topics only. Local inference needs the owner's
 word that the GPU is free.
 
 ```bash
-out/openrouter/run.sh <checkout> <decks dir> generate <slug>
+out/openrouter/both.sh <decks dir> "<topic>" --research --mode solo   # plans, then writes
+node --env-file=.env out/openrouter/left.mjs           # free calls left today
+node out/r1/redraw.mjs <deckDir> <theme> <out.png> [n,n]
 node out/r1/sheet2.mjs <deck.yaml> <theme> <out.png>
 node out/r1/deckls.mjs <deck.yaml>                    # every slide's words and sources
 node out/r1/splits.mjs                                # slides per person, every team shape, no model

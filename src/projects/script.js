@@ -7,6 +7,7 @@
 import { projectStore } from "./backend.js";
 import { projectReportInputs, slideText } from "./report.js";
 import { writeSlideScript } from "../ai/script.js";
+import { talkDigest } from "../ai/talk.js";
 import { chatJSON } from "../ai/ollama.js";
 import { renderScriptDocx } from "../../packages/renderer-docx/script.ts";
 
@@ -17,7 +18,7 @@ const refuse = (code, message) => Object.assign(new Error(message), { code });
 function deckSlide(scene) {
   const { title, body } = slideText(scene);
   const divider = scene.recipeId === "divider";
-  return { type: divider ? "section" : "content", headline: title || undefined, ...(body ? { text: body } : {}) };
+  return { type: divider ? "section" : "content", headline: title || undefined, ...(body ? { text: body } : {}), ...(scene.notes?.trim() ? { notes: scene.notes } : {}) };
 }
 
 // `scenes` is the deck as the editor has it (unsaved edits included);
@@ -44,7 +45,7 @@ export async function* writeProjectScript({ owner = null, admin = false, id, sce
     try {
       const words = await writeSlideScript({
         deck: { title, slides }, plan: { sections: [] }, slide: slides[i], index: i,
-        presenter: null, research: inputs.research, model, signal, chat: chat ?? chatJSON,
+        presenter: null, argument: talkDigest(inputs.talk), research: inputs.research, model, signal, chat: chat ?? chatJSON,
       });
       yield { slideId: scene.id, words: String(words).slice(0, 20000) };
     } catch (err) {

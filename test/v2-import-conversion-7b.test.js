@@ -172,9 +172,16 @@ test("a chart whose values do not line up with its categories keeps every value 
 });
 
 test("a slide without a headline converts untitled, and before/after images the layout never drew are dropped", async () => {
-  const { intent, dropped } = await convertGeneratedDeck(deck([{ type: "before-after", before: { title: "Old", body: "A" }, after: { title: "New", body: "B" }, before_image: "", after_image: "" }]));
+  const { intent, dropped } = await convertGeneratedDeck(deck([{ type: "before-after", before: { title: "Old", body: "A" }, after: { title: "New", body: "B" }, before_image: "old.png", after_image: "new.png" }]));
   assert.equal(intent.slides[0].title, undefined);
   assert.deepEqual(dropped.map(d => d.path), ["slides[0].before_image", "slides[0].after_image"]);
+});
+
+test("a comparison whose picture was left blank still opens", async () => {
+  const side = (title) => ({ title, body: `What ${title} gives`, image: "" });
+  const { intent, dropped } = await convertGeneratedDeck(deck([{ type: "compare", headline: "Two ways", left: side("Trees"), right: side("Roofs") }]));
+  assert.deepEqual(dropped, []);
+  assert.match(JSON.stringify(intent.slides[0]), /What Trees gives/);
 });
 
 test("drawn fields a type never declared still convert when they are text", async () => {

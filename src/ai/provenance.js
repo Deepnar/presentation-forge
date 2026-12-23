@@ -1,4 +1,10 @@
-import { extractClaims, flattenSlide, stems } from "./grounding.js";
+import { extractClaims, flattenSlide, stems, withoutCopiedMarks } from "./grounding.js";
+import { readPages, sourceOf, standsOn } from "./standing.js";
+import { talkPoints } from "./talk.js";
+import { creditedSources } from "./document-refs.js";
+import { endsWithin } from "./generate.js";
+import { validateDeck } from "../validate.js";
+import { auditDeckFit } from "../v2-fit.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES } from "./team.js";
 
 export { REFERENCE_TYPES };
@@ -207,3 +213,129 @@ export function insertReferencesSlide(deck, slide) {
   slides.splice(at, 0, seated);
   return { deck: { ...deck, slides }, inserted: true, index: at };
 }
+
+// Where a slide's sentences are kept: a mark goes after one, never on a label.
+const PROSE = ["body", "text", "what", "detail", "description", "definition", "sub"];
+const UNMARKED = new Set(["headline", "standfirst", "notes", "speaker_note", "presenter", "type", "section", "cites", "image", "caption", "chart", "columns", "rows", "row_labels", "nodes", "edges"]);
+const said = (text) => typeof text === "string" && text.trim().split(/\s+/).length >= 5;
+
+/** Every sentence of a slide a source mark may follow, with a way to write it back. */
+function sentences(slide) {
+  const out = [];
+  const list = (items, at) => items.forEach((item, i) => {
+    if (said(item)) out.push({ text: item, path: [...at, i] });
+    else if (item && typeof item === "object") {
+      const field = PROSE.find((f) => said(item[f]));
+      if (field) out.push({ text: `${item.title ?? item.label ?? ""} ${item[field]}`, path: [...at, i, field] });
+    }
+  });
+  for (const [key, value] of Object.entries(slide)) {
+    if (UNMARKED.has(key)) continue;
+    if (said(value)) out.push({ text: value, path: [key] });
+    else if (Array.isArray(value)) list(value, [key]);
+    else if (value && typeof value === "object") for (const [inner, v] of Object.entries(value)) {
+      if (Array.isArray(v)) list(v, [key, inner]);
+      else if (PROSE.includes(inner) && said(v)) out.push({ text: v, path: [key, inner] });
+    }
+  }
+  return out;
+}
+
+function withMarks(slide, marks) {
+  const out = structuredClone(slide);
+  for (const { path, number } of marks) {
+    const last = path.at(-1);
+    const home = path.slice(0, -1).reduce((o, k) => o[k], out);
+    // Before the full stop, as a reference is written.
+    home[last] = home[last].replace(/([.!?])?\s*$/, (_, stop) => ` [${number}]${stop ?? ""}`);
+  }
+  return out;
+}
+
+/** A slide without the numbers a model copied along from the report: they count another list. */
+function withoutOldMarks(slide) {
+  const strip = (v, key) => (typeof v === "string" ? (key === "image" ? v : withoutCopiedMarks(v)) : Array.isArray(v) ? v.map((x) => strip(x)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strip(x, k)])) : v);
+  return slide.type === "code" ? slide : strip(slide);
+}
+
+const REFERENCES_A_SLIDE = 7;
+const ADDRESS_MOST = 110;
+
+const nameOf = (page) => {
+  const host = page.url ? hostOf(page.url) : "";
+  const title = String(page.title ?? "").replace(/\s+/g, " ").replace(/[\s|\u2013\u2014-]+$/, "").trim();
+  return endsWithin(title || host || "Uploaded file", 120);
+};
+
+/** One line of the references: its number, what it is, and where it can be opened. */
+export function referenceLine(page, number) {
+  if (page.from) {
+    // An entry out of the person's own report, told as the report tells it.
+    const bare = page.url ? page.title.split(page.url)[0].replace(/(?:available(?: at)?|retrieved from|url|doi)\s*:?\s*$/i, "") : page.title;
+    const where = ` (ref. ${page.from.number} in ${endsWithin(page.from.name || "the report", 40)})`;
+    return `[${number}] ${endsWithin(bare.replace(/[.,;\s]+$/, ""), 130)}.${page.url && page.url.length <= 60 ? ` ${page.url}` : ""}${where}`;
+  }
+  const address = page.url ? (String(page.url).length <= ADDRESS_MOST ? page.url : hostOf(page.url)) : "";
+  return `[${number}] ${nameOf(page).replace(/[.\s]+$/, "")}.${address ? ` ${address}` : ""}`;
+}
+
+/**
+ * The sources of a deck built from a talk. Every sentence is looked up in the
+ * pages read, those its point was proved from first, and carries the number
+ * of the one it stands on; the references list them in that order, so they
+ * run part by part. A sentence no page holds carries none, and one out of the
+ * person's own report is credited to the source the report cites there.
+ */
+export async function citeTalk(deck, { talk, plan = null, pages = [] }) {
+  const bare = { ...deck, slides: deck.slides.map(({ cites, ...slide }) => withoutOldMarks(slide)) };
+  if (!pages.length) return bare;
+  const credited = creditedSources(pages);
+  const read = readPages(pages);
+  const points = new Map(talkPoints(talk).map((p) => [p.id, p]));
+  const lined = plan?.slides?.length === deck.slides.length;
+  const found = bare.slides.map((slide, i) => {
+    if (!isMappable(slide)) return { marks: [], pages: [] };
+    const facts = points.get(lined ? plan.slides[i].point : null)?.facts ?? [];
+    const prefer = [...new Set(facts.map((f) => f.source).filter((s) => s != null && pages[s]))];
+    const marks = sentences(slide)
+      .map((s) => ({ ...s, page: sourceOf(s.text, read, { prefer }) })).filter((m) => m.page != null)
+      .map((m) => ({ ...m, keys: credited.of(m.text, m.page) })).filter((m) => m.keys.length);
+    // A chart or a table has no sentence to mark, but it has its sources.
+    const whole = flattenSlide(slide).join(" ");
+    const behind = facts.filter((f) => f.source != null && pages[f.source] && stands(f.text, whole)).flatMap((f) => credited.of(f.text, f.source));
+    return { marks, pages: [...new Set([...marks.flatMap((m) => m.keys), ...behind])].slice(0, SOURCES_PER_SLIDE + 1) };
+  });
+  const numbers = new Map();
+  for (const f of found) for (const p of f.pages) if (!numbers.has(p)) numbers.set(p, numbers.size + 1);
+  if (!numbers.size) return bare;
+
+  // One source is said once, in the references; a mark tells sources apart.
+  const several = numbers.size > 1;
+  let slides = bare.slides.map((slide, i) => (several ? withMarks(slide, found[i].marks.map((m) => ({ ...m, number: m.keys.filter((k) => numbers.has(k)).map((k) => numbers.get(k)).join(", ") })).filter((m) => m.number)) : slide));
+  for (const [i, slide] of slides.entries()) {
+    if (slide !== bare.slides[i] && !(await validateDeck({ ...bare, slides: [slide] })).ok) slides[i] = bare.slides[i];
+  }
+  // A mark never costs a slide its text.
+  const crowded = (audit) => new Map(audit.slides.map((s) => [s.index, s.findings.length + s.folded.length]));
+  if (several) {
+    const [before, after] = [crowded(await auditDeckFit(bare)), crowded(await auditDeckFit({ ...bare, slides }))];
+    slides = slides.map((s, i) => ((after.get(i) ?? 0) > (before.get(i) ?? 0) ? bare.slides[i] : s));
+  }
+  slides = slides.map((slide, i) => {
+    const cites = found[i].pages.map(credited.get).filter((p) => p.url).map((p) => ({ url: p.url, ...(p.title ? { title: String(p.title).slice(0, 300) } : {}) }));
+    return cites.length ? { ...slide, cites } : slide;
+  });
+  const lines = [...numbers].map(([p, n]) => referenceLine(credited.get(p), n));
+  const lists = [];
+  for (let at = 0; at < lines.length; at += REFERENCES_A_SLIDE) lists.push(lines.slice(at, at + REFERENCES_A_SLIDE));
+  let out = { ...deck, slides };
+  for (const [n, items] of lists.entries()) {
+    const slide = { type: "references", headline: lists.length > 1 ? `References (${n + 1} of ${lists.length})` : "References", items };
+    const at = out.slides.findIndex((s) => s.type === "closing");
+    const last = out.slides.findLast((s) => Number.isInteger(s.section))?.section ?? 0;
+    out = { ...out, slides: at < 0 ? [...out.slides, { ...slide, section: last }] : [...out.slides.slice(0, at), { ...slide, section: out.slides[at].section ?? last }, ...out.slides.slice(at)] };
+  }
+  return out;
+}
+
+const stands = (fact, slide) => standsOn(fact, readPages([{ text: slide }]), 0) >= 0.5;

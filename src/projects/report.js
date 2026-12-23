@@ -7,6 +7,7 @@
 import { randomBytes } from "node:crypto";
 import { projectStore } from "./backend.js";
 import { generateReport } from "../ai/report.js";
+import { factPages } from "../ai/talk.js";
 import { researchExcerptCap } from "../ai/ollama.js";
 import { loadIdentity } from "../ai/identity.js";
 import { donorDirFor, resolveDonor, donorSections, renderReportBytes } from "../report.js";
@@ -73,6 +74,8 @@ export async function projectReportInputs({ owner = null, admin = false, id, mod
   const who = { owner, admin };
   const { doc } = await store.getProject({ ...who, id });
   if (!doc) throw refuse("not-found", "no such project");
+  const talk = (await store.getProjectIntent({ ...who, id })).intent?.talk ?? null;
+  const pages = factPages(talk);
   const slides = doc.scenes.map((s) => ({ ...slideText(s), notes: s.notes ?? "" }));
   if (!slides.some((s) => s.title || s.body)) throw refuse("empty-project", "the project has no text to write a report from");
   const cap = await researchExcerptCap({ model });
@@ -92,6 +95,11 @@ export async function projectReportInputs({ owner = null, admin = false, id, mod
     }
   };
   await take(truth, cap * 0.45, "Source of truth (its facts and figures are not to be changed)");
+  const facts = pages.map((p) => `### ${p.title || p.url || "Notes"}\n${p.text}`).join("\n").slice(0, Math.floor(left * 0.4));
+  if (facts) {
+    parts.push(`## What the presentation stands on\n${facts}`);
+    left -= facts.length;
+  }
   const deck = slides.map((s, i) => `### Slide ${i + 1}${s.title ? `: ${s.title}` : ""}\n${s.body}${s.notes ? `\nSpeaker notes: ${s.notes}` : ""}`).join("\n\n");
   const deckPart = `## The presentation\n${deck}`.slice(0, Math.max(0, Math.floor(left * (others.length ? 0.6 : 1))));
   parts.push(deckPart);
@@ -102,6 +110,8 @@ export async function projectReportInputs({ owner = null, admin = false, id, mod
     title: doc.title,
     revision: doc.revision,
     inputs: {
+      talk,
+      pages,
       sources,
       meta: { brief: doc.title },
       plan: { title: doc.title, sections: slides.map((s) => s.title).filter(Boolean).slice(0, 40) },
