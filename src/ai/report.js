@@ -6,8 +6,10 @@ import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { loadIdentity } from "./identity.js";
 import { unsourcedInText, withoutUnsourcedSentences } from "./chartfacts.js";
-import { excerptResearch } from "./research.js";
+import { excerptResearch, subjectTerms } from "./research.js";
+import { withoutShape } from "./share.js";
 import { flattenSlide } from "./grounding.js";
+import { namesOneOf, publisherNames } from "./publishers.js";
 import { selectResearch } from "./retrieve.js";
 import { DEFAULT_REPORT_SECTIONS as REPORT_SECTIONS, REPORT_IMAGE_CREDITS_SECTION as IMAGE_CREDITS } from "../../packages/model/report.ts";
 import { reportStructureForDeck, validateReport } from "../report.js";
@@ -341,17 +343,40 @@ export function referenceEntries(sources) {
 
 const tableFigures = (table) => new Set((table?.rows ?? []).flat().flatMap((c) => String(c).match(/\d[\d.,]*/g) ?? []));
 
+const SENTENCES = /(?<=[.!?])\s+(?=[A-Z])/;
+
+// The company a section has become about: evidence is named once, and nobody
+// thanks a page they read.
+function soldTo(name, data, companies) {
+  const said = (data?.paragraphs ?? []).filter((p) => namesOneOf(p, companies));
+  return said.length > (["Abstract", "Acknowledgement", "Conclusion"].includes(name) ? 0 : 1) ? namesOneOf(said[0], companies) : null;
+}
+
+const NOTES = "(?:the |these |our )?research notes(?: on [^,.]{1,60}?)?";
+const CREDITED = new RegExp(`(?:(?:as \\w+ in|according to|as per|based on) ${NOTES},?|as ${NOTES} \\w+,|${NOTES} (?:also |further )?\\w+ that)\\s+(\\S)`, "gi");
+
+/** Prose without "the research notes indicate that": the reader has never seen them. */
+export function withoutNotes(text) {
+  return String(text)
+    .replace(CREDITED, (_m, next, at, all) => (/(?:^|[.!?]["\u201d)]?\s+)$/.test(all.slice(0, at)) ? next.toUpperCase() : next))
+    .replace(/\b(the |these |our )?research notes\b/gi, (m) => (/^[A-Z]/.test(m) ? "The sources" : "the sources"));
+}
+
 // A section as it goes into the report: nothing it could not source, and no
 // table that only repeats the figures of one already there.
-function soundSection(name, depth, data, given, content) {
+function soundSection(name, depth, data, given, content, { subject = "", companies = [] } = {}) {
   if (name === "References") return data;
   let out = { ...data };
   // Left out of these sections when the report is put together, so it must
   // not count as a table the report has.
   if (PROSE_ONLY_SECTIONS.has(name.trim().toLowerCase())) delete out.table;
   if (out.paragraphs) {
-    const cut = out.paragraphs.map((p) => withoutUnsourcedSentences(p, given)).filter(Boolean);
-    if (validateSection(name, depth, { ...out, paragraphs: cut }).ok) out.paragraphs = cut;
+    out.paragraphs = out.paragraphs.map(withoutNotes);
+    const keep = (paragraphs) => { if (validateSection(name, depth, { ...out, paragraphs }).ok) out.paragraphs = paragraphs; };
+    keep(out.paragraphs.map((p) => withoutUnsourcedSentences(p, given, subject)).filter(Boolean));
+    if (soldTo(name, out, companies)) {
+      keep(out.paragraphs.map((p) => p.split(SENTENCES).filter((s) => !namesOneOf(s, companies)).join(" ").trim()).filter(Boolean));
+    }
   }
   if (out.table) {
     const figures = tableFigures(out.table);
@@ -359,7 +384,7 @@ function soundSection(name, depth, data, given, content) {
       const theirs = tableFigures(sec?.table);
       return [...figures].every((f) => theirs.has(f));
     });
-    if (repeats || unsourcedInText({ ...out.table }, given).length) {
+    if (repeats || namesOneOf(JSON.stringify(out.table), companies) || unsourcedInText({ ...out.table }, given, subject).length) {
       const { table, ...prose } = out;
       out = prose;
     }
@@ -415,7 +440,7 @@ export function assembleReport(plan, sectionsData) {
   };
 }
 
-async function planReport({ brief, research, deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat }) {
+async function planReport({ brief, research, deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat, fault = "" }) {
   const subject = identity?.academic?.subject;
   const guaranteed = structure.filter((s) => GUARANTEED.includes(s));
   const res = await chat({
@@ -444,6 +469,10 @@ async function planReport({ brief, research, deckSections, identity, structure =
           "",
           "Give each chosen section a single specific focus sentence stating what that section",
           "must establish.",
+          "The report is about the BRIEF's subject, all of it: where the brief names several",
+          "things, the sections between them cover each. A company, product or vendor the brief",
+          "does not name is evidence, never the title and never a section's focus, however much",
+          "of the notes comes from its own site.",
           "The report must AGREE with the deck's approved outline below: the two artefacts are",
           "built from the same research and must not contradict each other.",
           "Return {title, subtitle, sections}.",
@@ -456,6 +485,7 @@ async function planReport({ brief, research, deckSections, identity, structure =
           `BRIEF\n${brief}`,
           deckSections?.length ? `DECK OUTLINE (approved)\n${deckSections.map((s, i) => `${i}=${s}`).join(", ")}` : "",
           subject ? `\nSubject: ${subject}` : "",
+          fault ? `\nWHAT WAS WRONG WITH YOUR LAST PLAN\n- ${fault}` : "",
         ].filter(Boolean).join("\n"),
       },
     ],
@@ -469,7 +499,7 @@ const ACK_PROMPT =
   "never funding bodies, industry partners, collaborators or anyone else. " +
   "One short paragraph.";
 
-async function writeSection({ spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
+async function writeSection({ brief, spec, plan, report, research, identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
 
   const outline = (plan ?? [])
@@ -545,6 +575,10 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
             "support, and why it matters. If a researched fact does not serve THIS report's",
             "argument, do not use it — even if it is grounded. A report that drifts from its",
             "topic is incoherent, however well-sourced each paragraph is.",
+            "A company, product or vendor the brief does not name is evidence: name it once at",
+            "most, never as what the section is about. Never claim that studies, field data or",
+            "projects show something unless a note says so. The reader never sees the notes:",
+            "state what they say, and never mention them.",
           ]),
   ].filter(Boolean).join("\n");
 
@@ -559,6 +593,7 @@ async function writeSection({ spec, plan, report, research, identity, depth, den
         role: "user",
         content: [
           `REPORT: ${report.title}`,
+          brief ? `BRIEF: ${String(brief).slice(0, 600)}` : "",
           `SECTION: ${spec.name}`,
           spec.focus ? `FOCUS: ${spec.focus}` : "",
           subject ? `Subject: ${subject}` : "",
@@ -604,8 +639,12 @@ export async function generateReport({
   const reportStructure = structure ?? (deckDir ? await reportStructureForDeck(deckDir) : REPORT_SECTIONS);
 
   onProgress?.({ status: "report_planning" });
-  const planned = await planReport({
-    brief: meta.brief ?? plan.title ?? "",
+  const brief = withoutShape(meta.brief ?? plan.title ?? "");
+  const companies = publisherNames(sources, research, [meta.brief, meta.briefing, plan.title, ...(plan.sections ?? [])].filter(Boolean).join("\n"));
+  const about = (p) => namesOneOf([p.title, p.subtitle, ...p.sections.map((s) => s.focus)].filter(Boolean).join("\n"), companies);
+  const askPlan = (fault) => planReport({
+    brief,
+    fault,
     research,
     deckSections: plan.sections,
     identity,
@@ -614,6 +653,18 @@ export async function generateReport({
     signal,
     chat,
   });
+  let planned = await askPlan();
+  const sold = about(planned);
+  if (sold) {
+    const again = await askPlan(`It was about ${sold}, a company the brief does not name. Plan the report on the brief's own subject.`)
+      .catch((err) => { if (signal?.aborted) throw err; return null; });
+    if (again?.sections.length && !about(again)) planned = again;
+    else {
+      // Neither plan let go of it: the sections stand, their focus does not.
+      const clean = (text) => (namesOneOf(text, companies) ? undefined : text);
+      planned = { ...planned, title: clean(planned.title), subtitle: clean(planned.subtitle), sections: planned.sections.map((s) => ({ ...s, focus: clean(s.focus) })) };
+    }
+  }
 
   const title = planned.title || String(plan.title ?? "").trim() || String(meta.brief ?? "").slice(0, 150);
   const report = { title, ...(planned.subtitle ? { subtitle: planned.subtitle } : {}), content: {} };
@@ -623,10 +674,12 @@ export async function generateReport({
   const skipped = [];
   // What the person wrote in the brief counts as given.
   const given = [research, meta.brief, title].filter(Boolean).join("\n");
+  const subject = `${subjectTerms(brief).join(" ")} ${title}`;
 
   for (const [i, spec] of planned.sections.entries()) {
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
     const write = (refused) => writeSection({
+      brief,
       spec, plan: planned.sections, report, research, identity, depth, density, model, signal, chat, refused,
     });
     if (spec.name === "References" && sources?.length) {
@@ -642,10 +695,15 @@ export async function generateReport({
         reason = check.ok ? "" : check.errors.slice(0, 3).join("; ");
         // Sound but for figures the notes do not hold: asked about once, and
         // kept without them if the second answer is no better.
-        const invented = check.ok && spec.name !== "References" ? unsourcedInText({ ...data }, given) : [];
+        const invented = check.ok && spec.name !== "References" ? unsourcedInText({ ...data }, given, subject) : [];
+        const company = check.ok && spec.name !== "References" ? soldTo(spec.name, data, companies) : null;
         if (invented.length && attempt === 0) {
           spare = data;
           reason = `these figures are not in the RESEARCH NOTES: ${invented.slice(0, 6).join(", ")}; state only figures the notes give`;
+        }
+        if (company && attempt === 0) {
+          spare = data;
+          reason = [reason, `it was about ${company}, a company the brief does not name; write about the brief's subject`].filter(Boolean).join("; ");
         }
       } catch (err) {
         if (signal?.aborted) throw err;
@@ -667,7 +725,7 @@ export async function generateReport({
       skipped.push({ section: spec.name, reason });
       continue;
     }
-    data = soundSection(spec.name, depth, data, given, report.content);
+    data = soundSection(spec.name, depth, data, given, report.content, { subject, companies });
     sectionsData[spec.name] = data;
     report.content[spec.name] = data;
   }
