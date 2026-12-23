@@ -20,12 +20,16 @@ import { layoutFromSlide } from "../../../../packages/editor/scene-arrange.js";
 import { chartFromText } from "../../../../packages/editor/chart-table.js";
 import { LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene } from "../../../../packages/editor/layout-templates.js";
 import { ensureDeckFonts } from "../fonts.js";
+// Not `api`: in here that is the viewer.
+import { api as server } from "../api.js";
 import { createLiveDeckLoader } from "../lib/liveDeck.js";
 import { apiSetPresenters, apiDownloadProject, apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
 import { useNarrow } from "../lib/viewport.js";
 import SlideNotes from "./SlideNotes.jsx";
 import StageMenu from "./StageMenu.jsx";
 import ThemePicker from "./ThemePicker.jsx";
+import FigureOffer from "./FigureOffer.jsx";
+import { pictureFor } from "../../../../packages/brief/captions.js";
 import IconPicker from "./IconPicker.jsx";
 import LayoutPicker from "./LayoutPicker.jsx";
 import ProjectFiles from "./ProjectFiles.jsx";
@@ -1121,6 +1125,29 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       setImageBusy(false);
     }
   }
+  // { figure, frame, busy, error } while a frame's own figure is offered.
+  const [figureOffer, setFigureOffer] = useState(null);
+  // A frame that asks for a figure of the person's document is offered it;
+  // any other, or one whose picture could not be found, opens the file picker.
+  async function wantPicture(frame) {
+    const slug = projectRef.current?.sourceDeck;
+    const label = adapterRef.current?.frameLabel(frame);
+    const figure = slug && /^put figure/i.test(label ?? "") ? pictureFor(label, await server.figures(slug).catch(() => [])) : null;
+    if (figure) setFigureOffer({ figure, frame, busy: false, error: "" });
+    else imageInputRef.current?.click();
+  }
+  async function useFigure() {
+    const { figure, frame } = figureOffer;
+    setFigureOffer((o) => ({ ...o, busy: true, error: "" }));
+    try {
+      const res = await fetch(figure.url);
+      if (!res.ok) throw new Error("the picture could not be read");
+      const asset = await apiUploadAsset(projectRef.current?.id, await res.blob());
+      const placed = await adapterRef.current?.setPicture(frame, { src: asset.src, alt: figure.caption });
+      if (!placed?.ok) throw new Error(placed?.message ?? "the frame is gone");
+      setFigureOffer(null);
+    } catch (err) { setFigureOffer((o) => o && { ...o, busy: false, error: `Picture not added: ${err.message}` }); }
+  }
   const [editedScenes, setEditedScenes] = useState(null);
   const [editStatus, setEditStatus] = useState({ rev: 0, error: null, preparing: false });
   // V2-6A durable projects: the bound project (id/title/durable
@@ -1253,7 +1280,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
         onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
-        onPictureWanted: () => imageInputRef.current?.click(),
+        onPictureWanted: wantPicture,
         onSync: (scenes) => {
           setTextState((t) => (t.overflow ? { ...t, overflow: null } : t));
           setEditedScenes(scenes);
@@ -1512,7 +1539,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
       onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
-        onPictureWanted: () => imageInputRef.current?.click(),
+        onPictureWanted: wantPicture,
       onSync: (scenes) => {
         setTextState((t) => (t.overflow ? { ...t, overflow: null } : t));
         setEditedScenes(scenes);
@@ -1616,7 +1643,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   const sharePresenters = (people) => restyle((p) => apiSetPresenters(p.id, { baseRevision: p.revision, share: people }), setPresenterState);
   // The deck this was written from has new words: its next import brings them
   // in around the person's own work, as one revision.
-  const takeRewritten = (mode) => restyle((p) => api.importProject(p.sourceDeck, { requestId: EDITOR_IMPORT_REQUEST_ID, mode }));
+  const takeRewritten = (mode) => restyle((p) => server.importProject(p.sourceDeck, { requestId: EDITOR_IMPORT_REQUEST_ID, mode }));
   const [download, setDownload] = useState({ busy: null, error: null });
   async function downloadAs(format) {
     setDownload({ busy: format, error: null });
@@ -2891,6 +2918,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
             />
           </div>
         </div>
+        {figureOffer && <FigureOffer {...figureOffer} onUse={useFigure} onClose={() => setFigureOffer(null)} onOther={() => { setFigureOffer(null); imageInputRef.current?.click(); }} />}
         {stageMenu && (
           <StageMenu at={stageMenu} count={stageMenu.count} overflowing={stageMenu.overflowing} grouped={stageMenu.grouped} canPaste={!!adapterRef.current?.canPaste?.()} onAction={stageAction} onClose={closeStageMenu} />
         )}
@@ -3013,7 +3041,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                   <div><span className="text-fg-faint">Objects </span>{slideProps.elements}{slideProps.hidden > 0 ? ` (${slideProps.hidden} hidden)` : ""}{slideProps.locked > 0 ? ` (${slideProps.locked} locked)` : ""}</div>
                   {!editOn && <div className="text-fg-faint">Read-only — press Edit in the toolbar to change this slide.</div>}
                   {editOn && project && !project.recoverable && (
-                    <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} onKeepLook={(name) => api.keepProjectLook(project.id, name)} />
+                    <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} onKeepLook={(name) => server.keepProjectLook(project.id, name)} />
                   )}
                   {editOn && project?.id && !project.recoverable && <SlidePresenter projectId={project.id} revision={project.revision} slideId={currentSlide.id} busy={presenterState.busy} error={presenterState.error} onChoose={choosePresenter} onShare={sharePresenters} />}
                   {editOn && project?.sourceDeck && !project.recoverable && <ProjectSource slug={project.sourceDeck} busy={themeState.busy} onRewritten={takeRewritten} />}

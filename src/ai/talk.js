@@ -13,6 +13,7 @@ import { unsourcedInText } from "./chartfacts.js";
 import { subjectTerms } from "./research.js";
 import { partShares } from "./share.js";
 import { documentHeadings } from "./subtopics.js";
+import { captionIn, namesFigure } from "../../packages/brief/captions.js";
 
 // The whole talk, thought through once. Every call to a model starts blank:
 // an outline that passes on one line a slide loses what was worked out from
@@ -61,27 +62,21 @@ export function slideTypeFor(point) {
   return KINDS[kind][1](point.facts ?? []);
 }
 
-const FIGURE_LINE = /^\W{0,3}((?:fig(?:ure)?|diagram|plate|chart|image)\.?\s*(\d+(?:[.\-\u2013]\d+)*|[IVX]+))\s*[:.)\u2013\u2014-]*\s*(\S.{2,140})$/i;
-
 /** The figures a person's document captions, by number. A list of figures and the caption itself name one twice. */
 export function documentFigures(text) {
   const found = new Map();
   const lines = String(text ?? "").split("\n");
   // Where the section around a line begins: the words before its heading are
   // about something else.
-  const opens = lines.map((l) => /^\s*(?:#{1,4}\s+\S|(?:chapter\s+)?\d+(?:\.\d+)*[.):]?\s+[A-Z].{0,78}$)/i.test(l) && !FIGURE_LINE.test(l.trim()) && !/[.;,]\s*$/.test(l));
+  const opens = lines.map((l) => /^\s*(?:#{1,4}\s+\S|(?:chapter\s+)?\d+(?:\.\d+)*[.):]?\s+[A-Z].{0,78}$)/i.test(l) && !namesFigure(l) && !/[.;,]\s*$/.test(l));
   for (const [at, raw] of lines.entries()) {
-    const m = FIGURE_LINE.exec(raw.trim());
-    if (!m) continue;
-    const caption = m[3].replace(/[\s.\u2026]*\d*\s*$/, "").trim();
-    // "Figure 3 shows that..." is a sentence about it, not its caption.
-    if (!/[a-z]{3}/i.test(caption) || /^(?:shows?|illustrates?|depicts?|presents?|and|is|are|below|above|gives?|describes?)\b/i.test(caption)) continue;
-    const name = `Figure ${m[2]}`;
+    const figure = captionIn(raw);
+    if (!figure) continue;
     // The words it stands among say which point it belongs to. In a list of
     // figures those are other captions, so the last place it is named counts.
     const from = Math.max(0, at - 6, opens.lastIndexOf(true, at));
-    const near = lines.slice(from, at + 1).filter((l) => l === raw || !FIGURE_LINE.test(l.trim())).join(" ").slice(-900);
-    found.set(name, { name, caption: caption.slice(0, 120), near });
+    const near = lines.slice(from, at + 1).filter((l) => l === raw || !namesFigure(l)).join(" ").slice(-900);
+    found.set(figure.name, { ...figure, near });
   }
   return [...found.values()].slice(0, 40);
 }

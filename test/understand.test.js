@@ -11,7 +11,7 @@ process.env.FORGE_DECKS_DIR = path.join(scratch, "decks");
 await copyFile(new URL("../config/models.yaml", import.meta.url), path.join(scratch, "models.yaml"));
 
 const { understand, minutesSaid, stagedDocuments, themeChoices } = await import("../src/ai/understand.js");
-const { briefingText, openQuestions, pipelineArgs, ready, setField, withAnswers } = await import("../src/ai/brief.js");
+const { briefingText, openQuestions, pipelineArgs, ready, setField, withAnswers } = await import("../packages/brief/brief.js");
 const { ownersAsked, partsByPerson } = await import("../src/ai/subtopics.js");
 const { resolveResearchSource } = await import("../src/ai/pipeline.js");
 const { ModelStopError } = await import("../src/ai/stops.js");

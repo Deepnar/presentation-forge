@@ -7,7 +7,7 @@ import { estimateTokens, meterTotal, newMeter, withMeter } from "../../src/usage
 import { settleAuto } from "../../src/limits.js";
 import { getUserId } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
-import { openQuestions } from "../../src/ai/brief.js";
+import { openQuestions } from "../../packages/brief/brief.js";
 import { stagedDocuments, themeChoices, understand } from "../../src/ai/understand.js";
 import { briefingDefaults } from "../../src/briefing-defaults.js";
 import { failure, ok, wrap } from "./http.js";
