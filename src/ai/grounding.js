@@ -15,6 +15,15 @@ const NAME_STOP = new Set([
   "conclusion", "how", "why", "what",
 ]);
 
+// "[3]" after a sentence is this app's own source mark, not something it says.
+const MARK = /\s*\[\d{1,2}(?:,\s?\d{1,2})*\]/g;
+export const withoutMarks = (text) => String(text ?? "").replace(MARK, "");
+
+// The numbers a source uses for its own references, copied along with its
+// words. `rows[0]` is code, not a citation, so the mark has to stand apart.
+const COPIED = /(?:\s+|(?<=[.,;%)]))\[\d{1,3}(?:\s?[,;\u2013-]\s?\d{1,3})*\]/g;
+export const withoutCopiedMarks = (text) => String(text ?? "").replace(COPIED, "");
+
 const COMMON = new Set(["about", "above", "after", "also", "been", "between", "both", "from", "have", "into", "more", "most", "over", "than", "that", "their", "them", "there", "these", "they", "this", "were", "when", "which", "will", "with", "would"]);
 
 /** The words of a text that say what it is about, cut to a form their inflections share. */
@@ -39,7 +48,9 @@ export function extractClaims(text, { names = true } = {}) {
 
   const toks = words(t);
   toks.forEach((tok, i) => {
-    const num = tok.match(/\d[\d,]*(?:\.\d+)?/)?.[0];
+    // "ESP32" and "COVID-19" are names, not figures.
+    if (/^(?!(?:usd|inr|eur|gbp|rs)\.?\d)[a-z]{2,}-?\d/i.test(tok)) return;
+    const num = tok.match(/\d+(?:,\d+)*(?:\.\d+)?/)?.[0];
     if (num) {
       const unit = unitAfter(toks, i);
       claims.add(unit ? `${num} ${unit}` : num);
@@ -63,7 +74,7 @@ export function extractClaims(text, { names = true } = {}) {
 export function flattenSlide(slide, { relativeChart = false } = {}) {
   const out = [];
   const walk = (v, key) => {
-    if (typeof v === "string") out.push(v);
+    if (typeof v === "string") out.push(withoutMarks(v));
     else if (typeof v === "number" && key !== "depends_on") {
       if (relativeChart && key === "values" && v === 100) return; // baseline origin
       out.push(relativeChart && key === "values" ? String(Math.round(Math.abs(100 - v) * 100) / 100) : String(v));

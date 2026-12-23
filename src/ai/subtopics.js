@@ -76,12 +76,17 @@ export function ownersFor(subtopics, members) {
 const OUTLINE_CHARS = 3000;
 const OPENING_CHARS = 7000;
 
+const documentLines = (text) => String(text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+
+export function documentHeadings(text) {
+  const heading = (l) => /^#{1,4}\s+\S/.test(l) || (/^(?:chapter\s+)?\d+(?:\.\d+)*[.):]?\s+[A-Z]/i.test(l) && l.length <= 80 && !/[.;,]$/.test(l));
+  return [...new Set(documentLines(text).filter(heading).map((l) => l.replace(/^#+\s*/, "")))].join("\n").slice(0, OUTLINE_CHARS);
+}
+
 /** What a split needs of a person's document: its headings, then how it opens. */
 export function documentOutline(text) {
-  const lines = String(text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-  const heading = (l) => /^#{1,4}\s+\S/.test(l) || (/^(?:chapter\s+)?\d+(?:\.\d+)*[.):]?\s+[A-Z]/i.test(l) && l.length <= 80 && !/[.;,]$/.test(l));
-  const headings = [...new Set(lines.filter(heading).map((l) => l.replace(/^#+\s*/, "")))].join("\n").slice(0, OUTLINE_CHARS);
-  return [headings && `Headings:\n${headings}`, `Opening:\n${lines.join("\n").slice(0, OPENING_CHARS)}`].filter(Boolean).join("\n\n");
+  const headings = documentHeadings(text);
+  return [headings && `Headings:\n${headings}`, `Opening:\n${documentLines(text).join("\n").slice(0, OPENING_CHARS)}`].filter(Boolean).join("\n\n");
 }
 
 export async function planSubtopics({ brief, briefing = "", document = "", identity, count, model, signal, chat = chatJSON }) {

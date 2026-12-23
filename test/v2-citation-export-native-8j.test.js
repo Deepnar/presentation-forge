@@ -45,7 +45,7 @@ test('notes native: complete editable mapping preserves visual scene XML and lim
     for(const privateValue of ['SECRET_EXCERPT_NOT_EXPORTED',f.sources[0].id,'group-private-id','placeholder-private-id','fixture-search','retrievedAt','anchor','digest','startByte','cit_000'])assert.equal(notes.includes(privateValue),false);
     const rels=await zip.file(`ppt/notesSlides/_rels/notesSlide${i}.xml.rels`).async('string');assert.equal(rels.includes('TargetMode="External"'),false);
     if(i===1){assert.match(xml,/<a:tbl>/);assert.match(xml,/<c:chart/);assert.match(notes,/C1 — Slide 1 \/ S1-O1/);assert.match(notes,/C2 — Slide 1 \/ S1-O2/);assert.match(notes,/C3 — Slide 1 \/ S1-O3/);}
-    if(i===2){assert.match(notes,/C4 — Slide 2 \/ S2-O1, S2-O2, S2-O3/);assert.equal(notes.includes('S2-O4'),false);}
+    if(i===2){assert.match(notes,/C4 — Slide 2 \/ S2-O1, S2-O2\n/);assert.equal(notes.includes('S2-O3'),false);}
     if(i===3)assert.match(notes,/C5 — Slide 3\nTitle:/);
   }
   if(process.env.FORGE_J6_ARTIFACT_DIR) {

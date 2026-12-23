@@ -142,6 +142,24 @@ export function selectResearch(text, query, { budget = CALL_RESEARCH_CHARS, minC
   return out.join("\n\n");
 }
 
+/** The passages of several pages that speak of a query most, each under its page's label. */
+export function passagesFor(pages, labels, query, { budget = 16_000 } = {}) {
+  const chunks = pages.flatMap((page, at) => chunkResearch(page.text, { target: 700, max: 1400 }).map((c) => ({ ...c, at })));
+  const scores = scoreChunks(chunks, query);
+  const picked = [];
+  let used = 0;
+  for (const { c } of chunks.map((c, i) => ({ c, score: scores[i] })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score)) {
+    const cost = Math.min(c.body.length, 2600);
+    if (used + cost > budget) continue;
+    picked.push(c);
+    used += cost;
+  }
+  return pages.map((page, at) => {
+    const own = picked.filter((c) => c.at === at).sort((a, b) => a.order - b.order);
+    return own.length ? `[${labels[at]}] ${page.title || page.url || "Notes"}\n${own.map((c) => c.body.slice(0, 2600)).join("\n...\n")}` : "";
+  }).filter(Boolean).join("\n\n");
+}
+
 export function slideQuery({ spec, plan }) {
   const label = spec?.section != null ? plan?.sections?.[spec.section] : null;
   return [label, spec?.purpose].filter(Boolean).join(" ");

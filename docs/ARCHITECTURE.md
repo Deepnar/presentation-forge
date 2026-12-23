@@ -718,19 +718,79 @@ box is shortened by rule (`shortFigure`, `trim.js`), and a text cut to its cap
 keeps what it said in the run file (`uncut`) for the length pass to rewrite.
 
 **The deck carries its own source map.** `research/pages.json` keeps every
-source's full text beside the merged `notes.md` (same bytes the writer drew
-from, per-page attribution the merge forgets). After presenters are assigned,
-`finalizeDeck` maps each content slide's grounded claims back to the pages
-that ground them (`src/ai/provenance.js` — numeric claims only, so a shared
-name cannot false-link two sources) and inserts one `references` slide
-second-to-last: each source with the slides that drew on it, capped at ten
-220-char items. A deck that already carries a references-family slide keeps
-it; a deck with nothing mappable gets no slide rather than an empty one.
+source's full text beside the merged `notes.md`. For a deck built from a talk
+(below), `citeTalk` in `src/ai/provenance.js` looks every sentence up in the
+pages read, those its point was proved from first, and puts the number of the
+one it stands on after it: `[3]`. A sentence no page holds carries none, and a
+mark that would crowd a slide is left off. The references slides stand before
+the closing, seven to a slide, numbered by first use, each with an address that
+opens from the `.pptx`. Marks are read past (`withoutMarks`) by grounding, the
+script and the score. A deck with no talk, from an older run, keeps the earlier
+mapping by figures (`citeDeckSources`).
 
 **A model never writes a citation.** The slide writers are not offered the
-`cites` field; `citeDeckSources` fills it from the same mapping, and keeps one a
-slide already had only if its address was read or stands in a page that was.
-A project's report builds its References from the sources its slides cite.
+`cites` field, and a source a model names for a fact is only a first guess:
+`sourceOf` (`src/ai/standing.js`) decides, by the words a sentence shares with
+one passage of a page, rare words counting more, and every figure in the
+sentence has to stand there too. A project's report and a deck's are marked the
+same way (`citeReport`).
+
+## The talk: thought through once, before anything is written
+
+Every call to a model starts blank. An outline that passes on one line a slide
+loses what was worked out from the research, and slides written from such lines
+repeat each other and lead nowhere. So between research and outline the whole
+talk is thought through (`thinkTalk`, `src/ai/talk.js`) and kept as
+`talk.yaml`. Deck, report and script are all built from it.
+
+```
+pages read → judged → story → second look → proof per point → placed → outline
+                         ↑                        │
+                         └── search again for ────┘ a part nothing proves
+```
+
+1. **Judged** (`pagesOnTopic`): a model says of each page what it is about and
+   whether it is any use; the others go to `research/set-aside.json`. Pages the
+   person gave are never judged. Too few left, and the topic is searched again.
+2. **Story**: the question the talk answers, its answer, the parts that lead to
+   it, and one claim per slide. A plan that shares no subject word with the
+   brief is asked for again: notes that lean elsewhere take a small model along.
+3. **Second look**: the same model lists what is wrong with the plan (two points
+   that say one thing, parts that overlap, something the brief names and no part
+   covers) and puts it right. Used only when it found a fault.
+4. **Proof**: a few claims at a time, each against the passages that speak of
+   it. A part left mostly unproven is searched for by its own claims
+   (`pagesForClaims`) and tried again. What nothing proves is left out, unless a
+   length the person chose needs it.
+5. **Placed**: `kind` says what a point's facts are, and code turns that into a
+   slide type, the same one each time (`KINDS`). Figures captioned in the
+   person's document go to the point told by the text around them
+   (`placeFigures`).
+
+`outlineFromTalk` makes the plan that goes to the human gate; each slide carries
+only its point's id, so what the browser sends back cannot change a fact. The
+slide writer gets the argument, the point's facts, the previous slide in full
+and the next point. Dividers are written by code. If no plan comes of the
+thinking, `planDeck` makes the outline as before.
+
+A person's own report has two sections no plan may leave out: how the thing was
+built and what came of it (`mustTell`). They are found by their headings, looked
+for in what the points *say*, and asked for if missing.
+
+**Sources.** `citeTalk` looks every sentence up in the pages read and numbers
+the sources by first use. A person's document is never a reference itself: a
+sentence that stands on it is credited to whatever the document cites there
+(`src/ai/document-refs.js` reads its reference list, numbered or author and
+year, without a model), and one the document cites nothing for carries no mark.
+Numbers a model copied along from a source are removed first; they count
+another list. The report uses the same (`citeReport`).
+
+**Pictures.** A slide that needs one is `illustrated-points`. What is not found
+(or what only the person has) stays as an empty frame saying what goes in it:
+"Put Figure 3.1 from your document here: …" (`frameUnfilled`). The editor and
+the `.pptx` draw the same dashed frame; double-click, Enter, paste or a drop
+fills it where it stands (`element.setImage`), and the picture stays through a
+change of layout or theme.
 
 ## The report generator
 
@@ -1185,13 +1245,13 @@ with no link to the deck's point, and a presenter could not voice the "so what".
 `src/ai/coherence.js` is the post-generation review that catches this. After
 generation (`generateFromPlan`) and after a density sweep (`sweepDensity`) it:
 
-1. **Reviews** the finished deck against its title and sections with one
-   bounded call (the critic's small-schema lesson): each slide is flagged for
-   either *topical drift* (headline and content do not serve the deck's central
-   topic or this section) or *framing* (data without a point — no implied "so
-   what" a presenter can voice).
-2. **Rewrites** every flagged slide through `runTurn` with a per-slide fix
-   instruction naming the exact reframe, capped at two rounds like the critic.
+1. **Reviews** the finished deck, every slide in full and in order, beside the
+   argument it was planned to make. A slide is flagged for *topical drift*,
+   *framing* (data without a point), *repetition*, or a *break* (it uses what is
+   not yet explained, or its items do not prove its headline). Repeated
+   headlines and sentences are also found by code (`repetitionFindings`).
+2. **Rewrites** each flagged slide by itself through `runTurn`, so one bad
+   rewrite does not cost the others, capped at two rounds.
 3. **Re-grounds and re-trims** the fixed deck, so a fix never trades a
    coherence problem for an ungrounded claim or an overfull slide.
 
@@ -1210,7 +1270,8 @@ speaker script is where that voice lives. `src/ai/script.js` writes
 60–90 seconds of spoken prose per content slide, in the presenter's voice,
 bridging the slide's bullets to the deck's argument and voicing the connection
 the slide only points at, grounded in the same `research/notes.md` the deck was
-written from. It rides the same decomposition as every other writer — one
+written from, and given the talk's argument and the line that leads into each
+slide. It rides the same decomposition as every other writer — one
 small-grammar call per slide (a single `words` string capped at 1999 chars) —
 and is deliberately a button, never automatic: the user asked for it "at the
 end if I want", so Export's "Speaker script" item and the deck-detail Script

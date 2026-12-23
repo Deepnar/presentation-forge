@@ -169,7 +169,19 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
       if (r.family) options.fontFace = r.family;
       if (r.tracking) options.charSpacing = r.tracking;
       if (r.line) options.lineSpacing = Math.round(size * r.line * 10) / 10;
-      runs.push({ text: visibleText(r), options });
+      // The address in a numbered reference opens from the slide.
+      const said = visibleText(r);
+      const pieces = /^\[\d+\]\s/.test(said) ? said.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:)\]])/) : [said];
+      const last = pieces.findLastIndex((t) => t !== "");
+      pieces.forEach((text, i) => {
+        if (text === "" && pieces.length > 1) return;
+        runs.push({ text, options: {
+          ...options,
+          ...(i === 0 || (i === 1 && pieces[0] === "") ? {} : { align: undefined, bullet: undefined }),
+          breakLine: options.breakLine && i === (last < 0 ? 0 : last),
+          ...(i % 2 ? { hyperlink: { url: text } } : {}),
+        } });
+      });
     });
   });
   if (!runs.length) return;
@@ -239,8 +251,10 @@ function addImageElement(slide: PptxSlide, el: SceneElement): void {
   // An `asset:` reference the caller did not inline has no bytes here;
   // drawing the placeholder keeps the gap visible instead of failing the deck.
   if (!el.image?.src || /^asset:/.test(el.image.src)) {
-    slide.addShape("rect", { x: el.x, y: el.y, w: el.w, h: el.h, fill: { color: "D8D8D2" }, line: { type: "none" } });
-    slide.addText([{ text: "[image]", options: { align: "center", color: "5C5C59" } }], { x: el.x, y: el.y + el.h / 2 - 0.2, w: el.w, h: 0.4 });
+    slide.addText([{ text: el.image?.alt || "Put a picture here", options: { align: "center", color: "4A4A47", fontSize: 14 } }], {
+      shape: "rect", x: el.x, y: el.y, w: el.w, h: el.h, valign: "middle", margin: 18,
+      fill: { color: "E9E9E4" }, line: { color: "8A8A84", width: 1.5, dashType: "dash" },
+    });
     return;
   }
   // Renderer-ready asset seam: the scene carries what the adapter
