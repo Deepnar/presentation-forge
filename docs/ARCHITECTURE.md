@@ -1016,13 +1016,9 @@ socket aborts the turn via the shared `AbortController`, exactly like
 generation. The `forge chat <slug> "<instruction>"` CLI command is the same
 orchestrator headless.
 
-**Inline editing is a separate, model-free surface.** `SlideEditor.jsx` edits
-one slide's content through the same validated `PUT /api/decks/:slug` and
-re-renders; it shares no code with the turn path. The two layers are
-deliberate: chat is structural, inline is precision. Every mutation the deck
-detail performs — edit, presenter assign, reorder, delete, duplicate — goes
-through the immutable ops in `app/web/src/lib/slides.js`, persists deck.yaml
-immediately, and re-renders on a short debounce.
+**Editing by hand happens in the editor**, on the project the deck became. A
+chat turn still rewrites `deck.yaml`; the project takes the new words in the
+next time it is opened (see *A project follows its deck*).
 
 ### Admin — RBAC, analytics and hosted toggle
 
@@ -1317,11 +1313,10 @@ way. `assets/auto/credits.json` is the machine record the cache reads back from;
 `src/credits.js` is the shared vocabulary — it lives in `src/` rather than beside
 the supply because `src/ai/report.js` already imports `src/report.js`, and a
 renderer reaching back into the model layer would close that loop. It is read by
-four surfaces, and they are not alternatives:
+three surfaces, and they are not alternatives:
 
 | Seat | What it carries | Why it is not enough alone |
 |---|---|---|
-| Deck page (`DeckDetail`) | every credit, short form | lives in the app |
 | Research view (`ResearchView`) | every credit, full table, with the report's omissions marked | lives in the app |
 | Report (`src/report.js`) | an `Image Credits` appendix, citable sources only | nothing if the deck is presented without its report |
 | The deck (`attribution` slide) | only what owes attribution | — the only copy that survives the `.pptx` leaving the app |
@@ -1390,8 +1385,7 @@ Three ways in:
 - **An optional seat** (`illustrated-points`, `testimonial`) is filled in
   place. `imageSeat` derives these from the schema, so a new image-carrying
   type is seated the day it is added.
-- **Otherwise the slide is promoted to `image-text`** — the same conversion
-  `DeckDetail` performs on a manual upload — but only when its list fits that
+- **Otherwise the slide is promoted to `image-text`** — but only when its list fits that
   type's four-line body. This one runs without a human watching, so it may not
   drop a point the writer meant to make.
 - **An EMPTY SEAT is itself a request.** Waiting for the writer to say
@@ -2058,6 +2052,22 @@ slide type, identity, images (as `asset:<sha256>` project assets), speaker
 notes and citations. Re-importing a regenerated deck updates the same project
 and carries the person's edits (`carryEdits`), detached slides untouched.
 
+**A project follows its deck.** Opening a deck that was rewritten since
+(`updateImportedProject`) saves one new revision of its project.
+`deck-pairs.js` matches old slides to new by content, then title, then order,
+and keeps their ids; a new slide gets an id never used before. The project
+stays the person's: its theme, slide order, deletions, layouts, presenters and
+Assistant rewrites are kept, and only changed slides bring new references. A
+deleted project returns only when asked for.
+
+**Choices about a slide live on its scene** (`layoutChoice`, `contentVersion`,
+`presenter`), so History takes them back and every recompile applies them
+again (`slide-choices.js`). `presenters.js` names one slide's presenter or
+shares the slides out, as one revision. `downloads.js` makes the PDF, Markdown
+and zip; the PowerPoint in the zip carries no source notes, and research and a
+report come from the source deck only when the same account owns it. Routes:
+`app/server/v2-output-routes.js`.
+
 **The project keeps its structure (F3).** `v2_project_intents` holds the
 compiled `DeckIntent`, the chrome recipe and the style server-side — never
 sent to the browser — plus `added` (the intent of each slide the Assistant
@@ -2144,8 +2154,7 @@ over the active view; the old `#/identity` hash resolves to chat.
 Route views are loaded through React `lazy`, so the shell does not download the
 chat, deck, admin, legal and tour surfaces at startup. Large surfaces keep their
 state machines in the route module and move independently reusable panels into
-`ChatPanels`, `DeckDetailControls`, `AdminPanels` and `SettingsSections`.
-`SlideEditor` reads its schema-shaped descriptors from `slideEditorFields.js`.
+`ChatPanels`, `AdminPanels` and `SettingsSections`.
 
 **Entry flow — landing-first.** The `#/home` landing page is the front door, now with a pinned scroll tour (GSAP `ScrollTrigger` pin `2000%`, `scrub 1.2`) and a `fixed` header that auto-hides on scroll down and reappears at the footer. An unauthenticated visitor normally sees it; explicit `#/projects` exposes the signed-out workspace/sign-in state. The landing carries ONE strong CTA — "Start a chat" leads to sign-up — with the rest as quiet links. The `AuthModal` is split screen. Login retains explicit routes such as projects; the default chat entry is a **pending New chat** (lazy, not in sidebar until first prompt) — `pendingChat` in `App.jsx` holds it, `handleChatChanged` saves on `topic`.
 
@@ -2203,35 +2212,19 @@ state machines in the route module and move independently reusable panels into
   the applied changes and the fresh slide thumbnails landing back in the thread
   as a persistent turn log (`chat.turns`). A produced *report* chat keeps its
   readable record instead — input disabled with a hint.
-- **`DeckDetail`** — theme/style selects, a **Density select + Re-sweep** that
-  rewrites every content slide's body at the chosen density (`sweepDeck`, one
-  scoped call per slide, grounding still applied), render + `.pptx` download,
-  the slide grid with lightbox/inline-editor/presenter ops, a per-slide "make
-  it punchier" bolt, a per-slide **type swap** opening a gallery of all 75
-  types rendered in the current theme (specimens in `src/specimens.js`, cached
-  per theme; compatible types remap locally, the rest get a scoped rewrite),
-  per-slide **image upload** to `decks/<slug>/assets/` that sets the slide to
-  an image type with the real asset, the Report panel (generate when no
-  `report.yaml` exists, otherwise render `.docx`, download, thumbnail strip and
-  an "Open report view" door), and the Research card — a compact coverage line
-  that opens the full Research view. The density select reads
-  `meta.density` (persisted at planning, overwritten by a sweep), so the deck
-  reflects the briefing's choice instead of always defaulting to balanced.
-  `lib/time.js` supplies the relative timestamps used everywhere.
-- **The lightbox is the same slide with the same actions.** The enlarged view
-  carries the full per-slide toolbar (edit, punch-up, swap type, add image,
-  move, duplicate, delete) for the current slide — no feature exists on the
-  small card that vanishes at full size. The swap gallery's 75 tiles render at
-  ~200px+ and add a hover dock plus a click-through full-size preview (the same
-  cached specimen PNG, no re-render) with the commit happening on the enlarged
-  view; the filter box and the current type's "now" badge stay.
-- **The chat rail is gone; the thread continues instead.** The old right-rail
-  chat on the deck view is deleted, but the deck detail's only whole-deck
-  changes are not limited to the theme selector and the Density Re-sweep: once
-  a deck is produced, its originating chat becomes the editor (see `ChatView`)
-  and every message is a deck-edit turn. The per-deck thread files
-  (`chat.jsonl`, `decisions.md`) keep no standalone UI; the deck page stays
-  full-width.
+- **`DeckGate`** — a deck's address, `#/deck/<slug>`. A deck lives in the
+  editor, so this finishes what the deck still needs and goes there, replacing
+  its own history entry so Back does not open the editor again. It stays on
+  screen only while a deck is being written (progress, Stop), was stopped
+  partway (*Write the rest*), had its project deleted (*Make it again*, which
+  sends `again: true`), or cannot be converted: then it says why and offers
+  the PowerPoint, research, report and script.
+- **In the editor**, with nothing selected, the side panel carries what the
+  old deck page did: who presents the slide and *Share the slides between
+  people* (`SlidePresenter`), and for a project written from a brief the
+  amount of text and links to its research, report and script
+  (`ProjectSource`). *More* beside *Export* downloads the PDF, the words as
+  Markdown, or everything as a zip.
 - **`ReportView`** — the full-document view of a report: a cover block (title,
   subtitle, subject, guide, team from the merged identity), then every section
   in the fixed graded order with paragraphs and tables rendered as prose, never

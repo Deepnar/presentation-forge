@@ -123,7 +123,7 @@ export function Tooltip({ label, children, side = "top", className = "" }) {
   );
 }
 
-export function ConfirmModal({ title, body, confirmLabel = "Confirm", danger, onCancel, onConfirm, busy = false, error }) {
+export function ConfirmModal({ title, body, children = null, confirmLabel = "Confirm", danger, onCancel, onConfirm, busy = false, error }) {
   const dialog = useRef(null), failure = useRef(null), titleId = useId(), bodyId = useId();
   const latest = useRef({ busy, onCancel }); latest.current = { busy, onCancel };
   useEffect(() => {
@@ -133,7 +133,7 @@ export function ConfirmModal({ title, body, confirmLabel = "Confirm", danger, on
     const onKey = event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!latest.current.busy) latest.current.onCancel(); return; }
       if (event.key !== 'Tab') return;
-      const buttons = [...root.querySelectorAll('button:not(:disabled)')], first = buttons[0], last = buttons.at(-1);
+      const buttons = [...root.querySelectorAll('button:not(:disabled), input:not(:disabled)')], first = buttons[0], last = buttons.at(-1);
       if (!first) { event.preventDefault(); root.focus(); return; }
       if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && (document.activeElement === last || document.activeElement === root)) { event.preventDefault(); first.focus(); }
@@ -156,6 +156,7 @@ export function ConfirmModal({ title, body, confirmLabel = "Confirm", danger, on
         className="max-h-full w-full max-w-sm overflow-y-auto rounded-card border border-line bg-panel p-5" onClick={event => event.stopPropagation()}>
         <div id={titleId} className="text-[14px] font-semibold text-fg">{title}</div>
         {body && <div id={bodyId} className="mt-1.5 text-[12px] leading-relaxed text-fg-muted">{body}</div>}
+        {children}
         {error && <p ref={failure} role="alert" tabIndex={-1} className="mt-3 rounded border border-danger/30 bg-danger/5 p-2 text-xs text-danger">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>Cancel</Button>

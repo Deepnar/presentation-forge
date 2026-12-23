@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers } from "../src/ai/coherence.js";
+import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers, sameSlide } from "../src/ai/coherence.js";
 
 const DECK = {
   title: "First Impressions and Networking Behaviour Among College Students",
@@ -53,7 +53,7 @@ function fakeChat(round) {
           slide: {
             type: "chart",
             section: 0,
-            headline: "Stereotypes bias a first impression before you speak",
+            headline: "A stereotype about age bends a first meeting",
             standfirst: "A stereotype is a shortcut the mind applies in the first seconds of contact.",
             chart: { kind: "bar", categories: ["16-24", "45+"], series: [{ name: "Share", values: [4.9, 21.4] }], unit: "%" },
             aside: ["Age skews older; expectation, not evidence, shapes the first read."],
@@ -89,7 +89,7 @@ test("coherencePass rewrites a flagged slide and converges on round two", async 
   assert.ok(r.findings.length >= 1, "found the drift");
   // The fix turn replaced slide 2's headline to serve the deck's topic.
   const fixed = r.deck.slides.find((s) => s.type === "chart");
-  assert.ok(fixed.headline.includes("Stereotypes bias a first impression"), "headline re-framed to the deck's topic");
+  assert.ok(fixed.headline.includes("A stereotype about age"), "headline re-framed to the deck's topic");
   assert.equal(r.problems.length, 0);
 });
 
@@ -239,6 +239,18 @@ test("a new headline over the old text is used only when it suits that text", ()
   assert.match(said(after("Urban heat drives preventable mortality")), /^Rising/);
   assert.match(said(after("Air-conditioning demand in higher temperatures strains electricity grids")), /^Air-con/);
   assert.match(said(after("Urban heat drives preventable mortality", ["Heat deaths rose by a third."])), /^Urban/, "with text of its own it stands");
+});
+
+test("a rewrite that says another slide again is not used", () => {
+  const constrained = { type: "bullets", headline: "Pumped hydro is mature but tied to its geography", bullets: ["Eight years pass before a site opens.", "Flooded valleys harm river ecosystems.", "Turbines answer within minutes."] };
+  const costs = { type: "bullets", headline: "Building one costs a great deal", bullets: ["Dams and tunnels need heavy civil works.", "Investors wait a decade for returns."] };
+  const before = { slides: [constrained, costs] };
+  const used = (next) => keepOutline(before, { slides: [constrained, next] }, new Set([1])).slides[1];
+  assert.equal(used({ ...constrained }), costs, "the other slide written out again");
+  assert.equal(used({ ...constrained, headline: "What building one costs" }), costs, "its text under another headline");
+  const own = { type: "bullets", headline: "Money goes in long before power comes out", bullets: ["Tunnels and dams are paid for first.", "Returns follow over fifty years."] };
+  assert.deepEqual(used(own), own);
+  assert.equal(sameSlide({ type: "closing", headline: "Pumped hydro is mature but tied to its geography" }, constrained), false, "a closing may say it again");
 });
 
 test("a divider that repeats the slide after it gives its part's name instead", () => {

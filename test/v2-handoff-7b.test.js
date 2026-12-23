@@ -72,12 +72,12 @@ test("source conflicts and deleted copies refuse rather than rotating identity o
   for (const code of ["import-source-changed", "import-target-deleted"]) {
     const seen = []; const f = fixture({ request: async (slug, body) => { seen.push(body); throw Object.assign(new Error("conflict"), { code }); } });
     await f.handoff.open(); await f.handoff.open(); assert.deepEqual(seen[0], seen[1]); assert.deepEqual(f.navigation, []);
-    assert.equal(f.states.at(-1).status, "error"); assert.match(f.states.at(-1).message, /changed|deleted/);
+    assert.equal(f.states.at(-1).status, "error"); assert.match(f.states.at(-1).message, /rewritten|deleted/);
   }
 });
 test("refusals retain structured diagnostics and distinguish recovery paths", () => {
   const unsupported = handoffError({ status: 422, errors: [{ path: "slides[1].notes", reason: "notes are unsupported" }, "fit exceeds capacity", null, {}] });
-  assert.match(unsupported.message, /original deck is unchanged/); assert.deepEqual(unsupported.details, ["slides[1].notes: notes are unsupported", "fit exceeds capacity"]);
+  assert.match(unsupported.message, /deck is unchanged/); assert.deepEqual(unsupported.details, ["slides[1].notes: notes are unsupported", "fit exceeds capacity"]);
   for (const [error, match] of [[{ status: 401 }, /Sign in/], [{ status: 403, message: "confirm your email" }, /confirm/], [{ status: 404 }, /unavailable to this account/], [{ status: 503 }, /storage is unavailable/], [{ code: "source-incomplete" }, /finalized/]]) assert.match(handoffError(error).message, match);
 });
 test("HTTP handoff sends bearer identity and preserves service diagnostics", async t => {

@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { projectStore } from "./backend.js";
 import { compileInPlace, slideInLayout } from "./slide-layouts.js";
 import { storePlates } from "./import-generated.js";
+import { withPresenter } from "./slide-choices.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 
 const MAX_REWRITES = 40;
@@ -38,13 +39,14 @@ export async function compileSlide(binding, { slide, index, total, replaces = nu
   };
   // The chrome a content slide of this deck carries, numbered where the
   // slide will land.
-  const chrome = { surface: "content", suppressPresenter: false, presenterText: stored?.chrome?.fallback };
+  const chrome = withPresenter({ surface: "content", suppressPresenter: false, presenterText: stored?.chrome?.fallback }, prev?.presenter);
   const compiled = await compileInPlace({ doc, stored, slide: intentSlide, chrome, index, total });
   let [scene] = compiled.scenes;
   if (prev) {
     const kept = structuredClone(prev);
     for (const el of kept.elements) for (const k of ["contentCustomized", "formatCustomized", "dataCustomized", "tableCustomized"]) delete el[k];
     scene = carryEdits(scene, kept, compiled.design, id, []);
+    if (prev.presenter) scene.presenter = prev.presenter;
   }
   // Kept so a later theme change recompiles it like any imported slide. This
   // is still only a proposal: a new slide is kept under its own new id, and a

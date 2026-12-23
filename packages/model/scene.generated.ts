@@ -34,6 +34,10 @@ export interface SlideScene {
    */
   contentVersion?: string;
   /**
+   * Who presents this slide, named in its footer in place of the deck's own. Absent: the deck's.
+   */
+  presenter?: string;
+  /**
    * The arrangement a person picked for a compiled slide. A recompile (a theme change) applies it to the slide's intent; absent means the compiler's own pick.
    */
   layoutChoice?: {

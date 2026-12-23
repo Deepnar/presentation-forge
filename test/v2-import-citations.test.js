@@ -74,3 +74,26 @@ test("plain project creation still refuses citations without their sources", asy
     source: { projectId: "p", id: "src_" + "b".repeat(64), generation: 0 }, anchor: { kind: "content-sha256-v1", digest: "c".repeat(64) } }];
   await assert.rejects(store.createProject({ owner, title: "x", scenes: [scene] }), e => e.code === "invalid-document");
 });
+
+test("a rewritten deck brings its references with it, and the untouched slide keeps its own", async () => {
+  const slug = `cited-${++serial}`, dir = path.join(process.env.FORGE_DECKS_DIR, slug);
+  const write = async (slides) => {
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "deck.yaml"), YAML.stringify({ title: "Cited", slides }));
+    await writeFile(path.join(dir, "meta.yaml"), YAML.stringify({ owner, status: "ready" }));
+    return (await importGeneratedProject({ slug, requestId: "request-rewrite", principal: { email: owner } })).project;
+  };
+  const a = { url: "https://example.test/a", title: "A" }, b = { url: "https://example.test/b", title: "B" };
+  const first = await write([{ type: "title", headline: "Cited" }, bullets("Kept", [a]), bullets("Rewritten", [{ ...a }])]);
+  const project = await write([{ type: "title", headline: "Cited" }, bullets("Kept", [a]), { ...bullets("Rewritten", [b]), bullets: ["New one", "New two", "New three", "New four"] }]);
+  assert.equal(project.id, first.id);
+  assert.deepEqual(project.scenes[1].citations, first.scenes[1].citations);
+  const binding = { id: project.id, owner }, { catalog } = await createSourceRegistry(store).inspect(binding);
+  assert.equal(catalog.count, 2, "the new source is retained");
+  const view = await createProjectCitations(store).inspect(binding, {
+    projectRevision: project.revision, citationIds: project.scenes.flatMap((s) => (s.citations ?? []).map((c) => c.id)),
+    sourceGeneration: catalog.generation, sourceRevision: catalog.revision,
+  });
+  assert.equal(view.citations.length, 2);
+  assert.ok(view.citations.every((c) => c.content === "current" && c.source === "retained"), JSON.stringify(view.citations));
+});

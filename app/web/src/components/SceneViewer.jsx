@@ -20,7 +20,7 @@ import { chartFromText } from "../../../../packages/editor/chart-table.js";
 import { LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene } from "../../../../packages/editor/layout-templates.js";
 import { ensureDeckFonts } from "../fonts.js";
 import { createLiveDeckLoader } from "../lib/liveDeck.js";
-import { apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
+import { apiSetPresenters, apiDownloadProject, apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
 import { useNarrow } from "../lib/viewport.js";
 import SlideNotes from "./SlideNotes.jsx";
 import StageMenu from "./StageMenu.jsx";
@@ -28,6 +28,11 @@ import ThemePicker from "./ThemePicker.jsx";
 import IconPicker from "./IconPicker.jsx";
 import LayoutPicker from "./LayoutPicker.jsx";
 import ProjectFiles from "./ProjectFiles.jsx";
+import ProjectSource from "./ProjectSource.jsx";
+import SlidePresenter from "./SlidePresenter.jsx";
+import ActionMenu from "./ActionMenu.jsx";
+import { api } from "../api.js";
+import { EDITOR_IMPORT_REQUEST_ID } from "../lib/editorHandoff.js";
 import ProjectReport, { ProjectScript } from "./ProjectReport.jsx";
 
 // Restores focus to the opener when a dialog closes. Dialogs trap
@@ -1527,7 +1532,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     docRef.current = fresh;
     adapterRef.current = adapter;
     setEditedScenes(structuredClone(loaded.scenes));
-    projectRef.current = { id: loaded.id, title: loaded.title, revision: loaded.revision, updatedAt: loaded.updatedAt, ...(loaded.theme ? { theme: loaded.theme } : {}) };
+    projectRef.current = { id: loaded.id, title: loaded.title, revision: loaded.revision, updatedAt: loaded.updatedAt, ...(loaded.theme ? { theme: loaded.theme } : {}), ...(loaded.origin?.sourceDeck ? { sourceDeck: loaded.origin.sourceDeck } : {}) };
     setProject(projectRef.current);
     savedEngineRevRef.current = 0;
     setSaveState("saved");
@@ -1572,25 +1577,46 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // Every whole-project restyle — a theme, a PowerPoint's look, removing
   // it — saves pending edits first, runs on the server as one revision,
   // then reloads the project.
-  async function restyle(change) {
-    const proj = projectRef.current;
-    if (!proj || proj.recoverable) return;
-    setThemeState({ busy: true, error: null });
-    try {
-      if (adapterRef.current?.hasPendingEdit?.()) {
-        const r = await adapterRef.current.commitPendingEdit();
-        if (!r.ok) throw new Error("Finish the text you are editing first.");
-      }
-      const saved = await saveNow();
-      if (saved && saved.ok === false) throw new Error(saved.message ?? "Couldn't save your latest edits first.");
-      const current = projectRef.current;
-      await change(current);
-      await attachLoadedProject(await apiLoad(current.id));
-      setLook(await apiGetLook(current.id).catch(() => null));
-      setThemeState({ busy: false, error: null });
-    } catch (err) {
-      setThemeState({ busy: false, error: err.message });
+  async function saveFirst() {
+    if (adapterRef.current?.hasPendingEdit?.()) {
+      const r = await adapterRef.current.commitPendingEdit();
+      if (!r.ok) throw new Error("Finish the text you are editing first.");
     }
+    const saved = await saveNow();
+    if (saved && saved.ok === false) throw new Error(saved.message ?? "Couldn't save your latest edits first.");
+    return projectRef.current;
+  }
+  async function restyle(change, report = setThemeState) {
+    const proj = projectRef.current;
+    if (!proj || proj.recoverable) return false;
+    const at = viewerRef.current?.api.snapshot?.()?.slideId ?? null;
+    report({ busy: true, error: null });
+    try {
+      const current = await saveFirst();
+      await change(current);
+      const loaded = await apiLoad(current.id);
+      await attachLoadedProject(loaded);
+      setLook(await apiGetLook(current.id).catch(() => null));
+      const index = loaded.scenes.findIndex((s) => s.id === at);
+      if (index >= 0) viewerRef.current?.api.goTo(index);
+      report({ busy: false, error: null });
+      return true;
+    } catch (err) {
+      report({ busy: false, error: err.message });
+      return false;
+    }
+  }
+  const [presenterState, setPresenterState] = useState({ busy: false, error: null });
+  const choosePresenter = (slideId, name) => restyle((p) => apiSetPresenters(p.id, { baseRevision: p.revision, slides: { [slideId]: name } }), setPresenterState);
+  const sharePresenters = (people) => restyle((p) => apiSetPresenters(p.id, { baseRevision: p.revision, share: people }), setPresenterState);
+  // The deck this was written from has new words: its next import brings them
+  // in around the person's own work, as one revision.
+  const takeRewritten = (mode) => restyle((p) => api.importProject(p.sourceDeck, { requestId: EDITOR_IMPORT_REQUEST_ID, mode }));
+  const [download, setDownload] = useState({ busy: null, error: null });
+  async function downloadAs(format) {
+    setDownload({ busy: format, error: null });
+    try { await apiDownloadProject((await saveFirst()).id, format); setDownload({ busy: null, error: null }); }
+    catch (err) { setDownload({ busy: null, error: err.message }); }
   }
   const applyTheme = (name, mode) => restyle((p) => apiChangeTheme(p.id, { theme: name, mode, baseRevision: p.revision }));
   const takeLook = (file) => restyle((p) => apiTakeLook(p.id, file, p.revision));
@@ -2385,6 +2411,16 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         {project && !project.recoverable && (
           <ProjectExportButton data-topbar-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-[12px] text-fg-muted transition hover:bg-hover hover:text-fg">Export</ProjectExportButton>
         )}
+        {project && !project.recoverable && (
+          <>
+            <ActionMenu label="Other downloads" disabled={Boolean(download.busy)} data-other-downloads className={shellBtn} items={[
+              { key: "pdf", label: "PDF", attrs: { "data-download": "pdf" }, onSelect: () => downloadAs("pdf") },
+              { key: "md", label: "Words only (Markdown)", attrs: { "data-download": "md" }, onSelect: () => downloadAs("md") },
+              { key: "zip", label: "Everything, with its sources (zip)", attrs: { "data-download": "zip" }, onSelect: () => downloadAs("zip") },
+            ]}>{download.busy ? "Preparing…" : "More ▾"}</ActionMenu>
+            {download.error && <span role="alert" className="max-w-[16rem] truncate text-[12px] text-danger" title={download.error}>{download.error}</span>}
+          </>
+        )}
         <button type="button" aria-label="Present" title="Present from the current slide" onClick={openPresent} className={shellBtn}>Present</button>
         <button type="button" aria-label="Assistant" title={embedded ? "Open Assistant" : "AI assistant (not available in standalone viewer)"} aria-pressed={rightTab === "assistant" && rightOpen} onClick={() => chooseRightTab("assistant")} className={shellBtn}>Assistant</button>
         <button type="button" aria-label={rightOpen && rightTab === "inspector" ? "Hide inspector rail" : "Show inspector rail"} title={rightOpen && rightTab === "inspector" ? "Hide inspector rail" : "Show inspector rail"} aria-pressed={rightOpen && rightTab === "inspector"} onClick={() => rightTab !== "inspector" ? chooseRightTab("inspector") : setRightOpen((v) => !v)} className={shellBtn}>Inspector</button>
@@ -2949,6 +2985,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                   {editOn && project && !project.recoverable && (
                     <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} />
                   )}
+                  {editOn && project?.id && !project.recoverable && <SlidePresenter projectId={project.id} revision={project.revision} slideId={currentSlide.id} busy={presenterState.busy} error={presenterState.error} onChoose={choosePresenter} onShare={sharePresenters} />}
+                  {editOn && project?.sourceDeck && !project.recoverable && <ProjectSource slug={project.sourceDeck} busy={themeState.busy} onRewritten={takeRewritten} />}
                   {editOn && project?.id && !project.recoverable && <ProjectFiles projectId={project.id} />}
                   {editOn && project?.id && !project.recoverable && <ProjectReport projectId={project.id} revision={project.revision} insertAt={() => ({ index: (snap?.slideIndex ?? -1) + 1, total: shownScenes.length })} onInsert={(scenes, at) => adapterRef.current?.insertScenes(scenes, at)} />}
                   {editOn && project?.id && !project.recoverable && <ProjectScript projectId={project.id} getScenes={() => shownScenes} onWritten={(entries) => adapterRef.current?.setScriptNotes(entries)} />}
