@@ -1,82 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
 import ThemeOptions from "./ThemeOptions.jsx";
-import { Button, Badge, Field, Spinner, inputCls } from "./ui.jsx";
+import { Button, ConfirmModal, Empty, Field, IconButton, Segmented, Select, inputCls } from "./ui.jsx";
+import { CloseIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons.jsx";
 import { presetsStore } from "../lib/presets.js";
 
-const DENSITIES = ["sparse", "balanced", "dense"];
-const BRANDINGS = [
-  { value: "full", label: "Full branding", note: "banner + crest + footer marks" },
-  { value: "minimal", label: "Minimal", note: "crest and slide numbers, no banner" },
-  { value: "none", label: "No branding", note: "just slide numbers" },
-];
+const DENSITIES = [{ value: "sparse", label: "Less" }, { value: "balanced", label: "Normal" }, { value: "dense", label: "More" }];
+const BRANDINGS = [{ value: "full", label: "Full" }, { value: "minimal", label: "Crest only" }, { value: "none", label: "None" }];
 const SLIDE_COUNTS = [0, 8, 12, 16, 20];
 const PER_MEMBER = [null, 1, 2, 3];
-const BRAND_ASSETS = ["crest", "banner", "watermark"];
-
-export function AppearanceSection() {
-  const [mode, setMode] = useState(getAppearance());
-  useEffect(() => subscribeAppearance((m) => setMode(m)), []);
-
-  const options = [
-    { value: "light", label: "Light", hint: "The default." },
-    { value: "dark", label: "Dark", hint: "Same ink, inverted." },
-    { value: "system", label: "System", hint: "Follows your OS." },
-  ];
-
-  return (
-    <section className="rounded-card border border-line bg-panel p-5">
-      <div className="mb-3">
-        <h2 className="text-[13px] font-semibold tracking-tight text-fg">Appearance</h2>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-fg-faint">
-          How the app looks. This is the interface only — a deck's own colours
-          come from its theme and are unaffected.
-        </p>
-      </div>
-      <div role="radiogroup" aria-label="Appearance" className="grid grid-cols-3 gap-2">
-        {options.map((o) => {
-          const on = mode === o.value;
-          return (
-            <button
-              key={o.value}
-              role="radio"
-              aria-checked={on}
-              onClick={() => setAppearance(o.value)}
-              className={`rounded-card border p-3 text-left transition ${
-                on
-                  ? "border-accent bg-accent-tint"
-                  : "border-line bg-panel hover:border-line-strong hover:bg-hover"
-              }`}
-            >
-              <ModeSwatch mode={o.value} />
-              <div className={`mt-2 text-[12px] font-medium ${on ? "text-accent" : "text-fg"}`}>{o.label}</div>
-              <div className="text-[10.5px] leading-snug text-fg-faint">{o.hint}</div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function ModeSwatch({ mode }) {
-  const light = { page: "#F7F3EC", panel: "#FFFFFF", line: "#E8E1D5", ink: "#1A1612" };
-  const dark = { page: "#191919", panel: "#202020", line: "#303030", ink: "#F2F0ED" };
-  const bar = (p, key) => (
-    <span key={key} className="flex-1 overflow-hidden rounded-[3px]" style={{ background: p.page, boxShadow: `inset 0 0 0 1px ${p.line}` }}>
-      <span className="block h-1/2 w-full" style={{ background: p.panel }} />
-      <span className="mx-auto mt-[3px] block h-[3px] w-2/3 rounded-full" style={{ background: p.ink }} />
-    </span>
-  );
-  const panes = mode === "system" ? [bar(light, "l"), bar(dark, "d")] : [bar(mode === "dark" ? dark : light, "s")];
-  return <span className="flex h-8 gap-1">{panes}</span>;
-}
+const MARKS = [{ id: "crest", label: "Crest" }, { id: "banner", label: "Banner" }, { id: "watermark", label: "Watermark" }];
 
 export function PresetsSection() {
   const [presets, setPresets] = useState(presetsStore.get());
   const [editing, setEditing] = useState(null); // null | "new" | preset
-  const [confirming, setConfirming] = useState(null); // preset id awaiting confirm
+  const [removing, setRemoving] = useState(null), [failed, setFailed] = useState(null);
 
   useEffect(() => presetsStore.subscribe(setPresets), []);
 
@@ -98,80 +36,34 @@ export function PresetsSection() {
     try {
       await api.deletePreset(id);
       await refresh();
-    } catch (err) {
-      window.alert(`Could not delete preset: ${err.message}`);
-    }
-    setConfirming(null);
+      setRemoving(null); setFailed(null);
+    } catch (err) { setFailed(err.message); }
   }
 
+  if (editing) return <PresetEditor preset={editing === "new" ? null : editing} onSave={save} onCancel={() => setEditing(null)} />;
   return (
-    <section className="rounded-card border border-line bg-panel p-5">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[13px] font-semibold tracking-tight text-fg">Saved formats</h2>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-fg-faint">
-            Reusable briefing presets — a new chat's "Use a saved format?" offers exactly these.
-          </p>
-        </div>
-        {!editing && (
-          <Button variant="outline" size="sm" onClick={() => setEditing("new")}>
-            + New format
-          </Button>
+    <div>
+      {presets.length === 0
+        ? <Empty title="No saved formats" hint="A format keeps your team, slide count and theme, so the next presentation starts filled in." action={<Button variant="ink" onClick={() => setEditing("new")}>New format</Button>} />
+        : (
+          <>
+            <ul className="rows">
+              {presets.map((p) => (
+                <li key={p.id} className="flex items-center gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-medium text-fg">{p.name}</div>
+                    <div className="truncate text-ui text-fg-muted">{presetSummary(p)}</div>
+                  </div>
+                  <IconButton label={`Edit ${p.name}`} icon={PencilIcon} onClick={() => setEditing(p)} />
+                  <IconButton label={`Delete ${p.name}`} icon={TrashIcon} onClick={() => setRemoving(p)} />
+                </li>
+              ))}
+            </ul>
+            <Button variant="outline" className="mt-4" onClick={() => setEditing("new")}>New format</Button>
+          </>
         )}
-      </div>
-
-      {editing ? (
-        <PresetEditor
-          preset={editing === "new" ? null : editing}
-          onSave={save}
-          onCancel={() => setEditing(null)}
-        />
-      ) : (
-        <div className="mt-3 space-y-1.5">
-          {presets.length === 0 && (
-            <div className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-[11.5px] leading-relaxed text-fg-faint">
-              No saved formats yet — create one here, or from a briefing's summary
-              card with "Save as preset…".
-            </div>
-          )}
-          {presets.map((p) => (
-            <div key={p.id} className="group flex items-center gap-2 rounded-lg border border-line bg-sunken/40 px-3 py-2">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12.5px] font-medium text-fg">{p.name}</div>
-                <div className="truncate text-[10.5px] text-fg-faint">{presetSummary(p)}</div>
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                <button
-                  onClick={() => setEditing(p)}
-                  className="rounded p-1 text-fg-faint transition hover:bg-hover hover:text-fg"
-                  title="Edit this format"
-                  aria-label={`Edit ${p.name}`}
-                >
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
-                </button>
-                {confirming === p.id ? (
-                  <button
-                    onClick={() => remove(p.id)}
-                    className="rounded px-1.5 py-1 text-[11px] font-medium text-danger transition hover:bg-danger/10"
-                  >
-                    Delete?
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setConfirming(p.id)}
-                    className="rounded p-1 text-fg-faint transition hover:bg-hover hover:text-amber"
-                    title="Delete this format"
-                    aria-label={`Delete ${p.name}`}
-                  >
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+      {removing && <ConfirmModal title={`Delete “${removing.name}”?`} body="Presentations already made with it stay as they are." confirmLabel="Delete" danger error={failed} onCancel={() => { setRemoving(null); setFailed(null); }} onConfirm={() => remove(removing.id)} />}
+    </div>
   );
 }
 
@@ -179,10 +71,8 @@ function presetSummary(p) {
   const members = (p.team?.members ?? []).filter((m) => m.name?.trim()).length;
   return [
     p.maxSlides ? `${p.maxSlides} slides` : "auto slides",
-    `${members} people`,
-    `${p.density} density`,
-    p.theme || "default theme",
-    p.branding && p.branding !== "full" ? `${p.branding} branding` : null,
+    `${members} ${members === 1 ? "person" : "people"}`,
+    p.theme ? (p.theme.startsWith("my:") ? "your own theme" : p.theme.replaceAll("-", " ")) : null,
   ].filter(Boolean).join(" · ");
 }
 
@@ -228,137 +118,50 @@ function PresetEditor({ preset, onSave, onCancel }) {
   }
 
   return (
-    <div className="mt-3 space-y-3 rounded-lg border border-line bg-sunken/40 p-3.5">
-      <Field label="Format name" placeholder="e.g. IE preset" value={name} onChange={setName} />
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <Field label="Name" placeholder="Database seminar" value={name} onChange={setName} autoFocus />
 
-      <div>
-        <div className="mb-1.5 text-[12px] font-medium text-fg-faint">Team</div>
-        <div className="grid grid-cols-[1fr_4.5rem_5rem_2rem] items-center gap-2 px-1 pb-1 text-[10px] font-medium uppercase tracking-wider text-fg-faint">
-          <div>Name</div><div>Roll</div><div>Presents</div><div />
-        </div>
-        <div className="space-y-1.5">
+      <fieldset>
+        <legend className="mb-1.5 text-ui font-medium text-fg-muted">Team</legend>
+        <div className="space-y-2">
           {team.members.map((m, i) => (
-            <div key={i} className="grid grid-cols-[1fr_4.5rem_5rem_2rem] items-center gap-2">
-              <input
-                value={m.name ?? ""}
-                onChange={(e) => editMember(i, { name: e.target.value })}
-                placeholder="Full name"
-                className={`${inputCls} py-1.5 text-[12.5px]`}
-              />
-              <input
-                value={m.roll ?? ""}
-                onChange={(e) => editMember(i, { roll: e.target.value })}
-                placeholder="21"
-                className={`${inputCls} py-1.5 text-[12.5px] tabular-nums`}
-              />
-              <label className="flex cursor-pointer items-center justify-center gap-1 text-[11px] text-fg-muted">
-                <input
-                  type="checkbox"
-                  checked={Boolean(m.presenting)}
-                  onChange={(e) => editMember(i, { presenting: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-[--accent]"
-                />
-                presents
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <input aria-label={`Name of person ${i + 1}`} value={m.name ?? ""} onChange={(e) => editMember(i, { name: e.target.value })} placeholder="Full name" className={`${inputCls} min-w-40 flex-1`} />
+              <input aria-label={`Roll number of person ${i + 1}`} value={m.roll ?? ""} onChange={(e) => editMember(i, { roll: e.target.value })} placeholder="Roll no." className={`${inputCls} w-24! tabular-nums`} />
+              <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
+                <input type="checkbox" checked={Boolean(m.presenting)} onChange={(e) => editMember(i, { presenting: e.target.checked })} className="h-4 w-4 accent-[var(--color-ember)]" />Presents
               </label>
-              <button
-                onClick={() => setTeam((t) => ({ ...t, members: t.members.filter((_, j) => j !== i) }))}
-                className="rounded p-1 text-fg-faint transition hover:bg-hover hover:text-amber"
-                title="Remove member"
-              >
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </button>
+              <IconButton label={`Remove person ${i + 1}`} icon={CloseIcon} onClick={() => setTeam((t) => ({ ...t, members: t.members.filter((_, j) => j !== i) }))} />
             </div>
           ))}
+          <Button variant="ghost" size="sm" onClick={addMember}><PlusIcon className="h-4 w-4" />Add a person</Button>
         </div>
-        <button
-          onClick={addMember}
-          className="mt-1.5 w-full rounded-lg border border-dashed border-line py-1.5 text-[12px] text-fg-faint transition hover:border-accent/50 hover:text-accent"
-        >
-          + Add member
-        </button>
-        <div className="mt-1.5">
-          <input
-            value={team.label}
-            onChange={(e) => setTeam((t) => ({ ...t, label: e.target.value }))}
-            placeholder="Group label (optional)"
-            className={`${inputCls} py-1.5 text-[12.5px]`}
-          />
-        </div>
-      </div>
+      </fieldset>
+      <Field label="Group name (optional)" value={team.label} onChange={(v) => setTeam((t) => ({ ...t, label: v }))} />
 
-      <div className="grid grid-cols-2 gap-3">
-        <SettingSelect
-          label="Slides"
-          value={maxSlides}
-          onChange={(v) => setMaxSlides(v)}
-          options={SLIDE_COUNTS.map((n) => ({ value: n, label: n === 0 ? "Auto" : `${n}` }))}
-        />
-        <SettingSelect
-          label="Slides per presenting member"
-          value={slidesPerMember}
-          onChange={(v) => setSlidesPerMember(v)}
-          options={PER_MEMBER.map((n) => ({ value: n, label: n === null ? "Auto" : `${n} each` }))}
-        />
-        <SettingSelect
-          label="Density"
-          value={density}
-          onChange={(v) => setDensity(v)}
-          options={DENSITIES.map((d) => ({ value: d, label: d[0].toUpperCase() + d.slice(1) }))}
-        />
-        <label className="block">
-          <div className="mb-1.5 text-[12px] font-medium text-fg-faint">Theme</div>
-          <select
-            value={theme}
-            onChange={(e) => setTheme(e.target.value)}
-            className={`${inputCls} appearance-none py-1.5 text-[12.5px]`}
-          >
-            <option value="">Default (warm-humanist)</option>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Choice label="Slides"><Segmented label="Slides" value={maxSlides} onChange={setMaxSlides} className="w-full" options={SLIDE_COUNTS.map((n) => ({ value: n, label: n === 0 ? "Auto" : `${n}` }))} /></Choice>
+        <Choice label="Slides for each person"><Segmented label="Slides for each person" value={slidesPerMember} onChange={setSlidesPerMember} className="w-full" options={PER_MEMBER.map((n) => ({ value: n, label: n === null ? "Auto" : `${n}` }))} /></Choice>
+        <Choice label="Amount of text"><Segmented label="Amount of text" value={density} onChange={setDensity} className="w-full" options={DENSITIES} /></Choice>
+        <Choice label="College branding"><Segmented label="College branding" value={branding} onChange={setBranding} className="w-full" options={BRANDINGS} /></Choice>
+        <Choice label="Theme">
+          <Select label="Theme" value={theme} onChange={setTheme}>
+            <option value="">Your default</option>
             <ThemeOptions themes={themes} value={theme} />
-          </select>
-        </label>
-        <SettingSelect
-          label="Branding"
-          value={branding}
-          onChange={(v) => setBranding(v)}
-          options={BRANDINGS}
-          className="col-span-2"
-        />
+          </Select>
+        </Choice>
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-        {error && <span className="mr-auto text-[11.5px] text-danger">{error}</span>}
-        <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>Cancel</Button>
-        <Button variant="primary" size="sm" onClick={submit} disabled={!canSave || busy}>
-          {busy ? <Spinner /> : null}
-          {preset ? "Save changes" : "Create format"}
-        </Button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {error && <span role="alert" className="mr-auto text-sm text-danger">{error}</span>}
+        <Button variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button type="submit" variant="ink" disabled={!canSave} loading={busy}>Save format</Button>
       </div>
-    </div>
+    </form>
   );
 }
 
-function SettingSelect({ label, value, onChange, options, className = "" }) {
-  return (
-    <label className={`block ${className}`}>
-      <div className="mb-1.5 text-[12px] font-medium text-fg-faint">{label}</div>
-      <select
-        value={value ?? ""}
-        onChange={(e) => {
-          const raw = e.target.value;
-          const match = options.find((o) => String(o.value ?? "") === raw);
-          onChange(match ? match.value : value);
-        }}
-        className={`${inputCls} appearance-none py-1.5 text-[12.5px]`}
-      >
-        {options.map((o) => (
-          <option key={String(o.value ?? "null")} value={o.value ?? ""}>
-            {o.label}{o.note ? ` — ${o.note}` : ""}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+const Choice = ({ label, children }) => <div><div className="mb-1.5 text-ui font-medium text-fg-muted">{label}</div>{children}</div>;
 
 export function IdentitySection({ identity, onIdentityChanged }) {
   const [draft, setDraft] = useState(null);
@@ -369,7 +172,7 @@ export function IdentitySection({ identity, onIdentityChanged }) {
   const [donor, setDonor] = useState(null);
   const [donorBusy, setDonorBusy] = useState(false);
   const [donorState, setDonorState] = useState({ status: "idle", message: "" });
-  const donorRef = useRef(null);
+  const donorRef = useRef(null), [removing, setRemoving] = useState(null);
   const fileRefs = { crest: useRef(null), banner: useRef(null), watermark: useRef(null) };
 
   useEffect(() => {
@@ -401,7 +204,7 @@ export function IdentitySection({ identity, onIdentityChanged }) {
       delete next.academic;
       delete next.team;
       await api.saveIdentity(next);
-      setState({ status: "saved", message: "Saved to config/identity.yaml" });
+      setState({ status: "saved", message: "Saved" });
       onIdentityChanged?.(next);
     } catch (err) {
       setState({ status: "error", message: err.message });
@@ -416,12 +219,12 @@ export function IdentitySection({ identity, onIdentityChanged }) {
       await api.brandUpload(name, file);
       const r = await api.brand();
       setBrand(r.brand);
-      setBrandState({ status: "saved", message: `${name} uploaded and normalised.` });
+      setBrandState({ status: "saved", message: "Added. New slides carry it." });
     } catch (err) {
       setBrandState({ status: "error", message: err.message });
     } finally {
       setBrandBusy(false);
-      if (fileRefs[name]) fileRefs[name].value = "";
+      if (fileRefs[name]?.current) fileRefs[name].current.value = "";
     }
   }
 
@@ -432,7 +235,7 @@ export function IdentitySection({ identity, onIdentityChanged }) {
     try {
       await api.donorUpload(file);
       setDonor(await api.donor());
-      setDonorState({ status: "saved", message: "Template stored — your reports are drawn on it from now on." });
+      setDonorState({ status: "saved", message: "Your reports use it from now on." });
     } catch (err) {
       setDonorState({ status: "error", message: err.message });
     } finally {
@@ -441,13 +244,12 @@ export function IdentitySection({ identity, onIdentityChanged }) {
   }
 
   async function removeDonor() {
-    if (!window.confirm("Remove your report template? Reports fall back to this server's default.")) return;
     setDonorBusy(true);
     setDonorState({ status: "busy", message: "Removing…" });
     try {
       await api.donorRemove();
       setDonor(await api.donor());
-      setDonorState({ status: "saved", message: "Removed — back to the server default." });
+      setDonorState({ status: "saved", message: "Removed." });
     } catch (err) {
       setDonorState({ status: "error", message: err.message });
     } finally {
@@ -456,13 +258,12 @@ export function IdentitySection({ identity, onIdentityChanged }) {
   }
 
   async function removeBrand(name) {
-    if (!window.confirm(`Remove the ${name} mark? It falls back to a placeholder.`)) return;
     setBrandBusy(true);
     setBrandState({ status: "busy", message: `Removing ${name}…` });
     try {
       const r = await api.brandRemove(name);
       setBrand(r.brand);
-      setBrandState({ status: "saved", message: `${name} removed.` });
+      setBrandState({ status: "saved", message: "Removed." });
     } catch (err) {
       setBrandState({ status: "error", message: err.message });
     } finally {
@@ -471,167 +272,58 @@ export function IdentitySection({ identity, onIdentityChanged }) {
   }
 
   if (!draft) return null;
+  const said = (note) => note.status === "idle" || !note.message ? null
+    : <p role={note.status === "error" ? "alert" : "status"} className={`mt-2 text-sm ${note.status === "error" ? "text-danger" : "text-fg-muted"}`}>{note.message}</p>;
 
   return (
-    <section className="rounded-card border border-line bg-panel p-5">
-      <div className="mb-3">
-        <h2 className="text-[13px] font-semibold tracking-tight text-fg">Identity</h2>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-fg-faint">
-          The long-term facts every deck starts from — institution and guide.
-          Per-submission details (subject, year, semester, exam type, team) are
-          asked in the briefing, which starts from the names you gave last time.
-        </p>
-      </div>
-
-      {/* Three columns rather than two, because the fields are not the same
-          size: "EIT" and "Department of Computer Engineering" were given
-          identical halves, and the department clipped mid-word while the short
-          form sat in a field five times wider than its content. The long fields
-          take two thirds; Name keeps Short beside it, since one is the other's
-          abbreviation. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="sm:col-span-3">
-          <div className="mb-1 text-[10.5px] font-medium uppercase tracking-wider text-fg-faint">Institution</div>
+    <div className="space-y-8">
+      <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field className="sm:col-span-2" label="Institution" value={draft.institution?.name} onChange={(v) => set("institution.name", v)} />
+          <Field label="Short name" value={draft.institution?.short} onChange={(v) => set("institution.short", v)} />
+          <Field className="sm:col-span-2" label="Department" value={draft.institution?.department} onChange={(v) => set("institution.department", v)} />
+          <Field label="University" value={draft.institution?.university} onChange={(v) => set("institution.university", v)} />
+          <Field className="sm:col-span-2" label="Guide" value={draft.guide?.name} onChange={(v) => set("guide.name", v)} />
+          <Field label="Their designation" value={draft.guide?.designation} onChange={(v) => set("guide.designation", v)} />
         </div>
-        <Field className="sm:col-span-2" label="Name" value={draft.institution?.name ?? ""} onChange={(v) => set("institution.name", v)} />
-        <Field label="Short" value={draft.institution?.short ?? ""} onChange={(v) => set("institution.short", v)} />
-        <Field className="sm:col-span-2" label="Department" value={draft.institution?.department ?? ""} onChange={(v) => set("institution.department", v)} />
-        <Field label="University" value={draft.institution?.university ?? ""} onChange={(v) => set("institution.university", v)} />
-
-        <div className="mt-2 sm:col-span-3">
-          <div className="mb-1 text-[10.5px] font-medium uppercase tracking-wider text-fg-faint">Guide</div>
+        <div className="mt-4 flex items-center gap-3">
+          <Button type="submit" variant="ink" loading={state.status === "saving"} disabled={state.status !== "dirty" && state.status !== "error"}>Save</Button>
+          {state.status === "saved" && <span role="status" className="text-sm text-success">Saved</span>}
+          {state.status === "error" && <span role="alert" className="text-sm text-danger">{state.message}</span>}
         </div>
-        <Field className="sm:col-span-2" label="Name" value={draft.guide?.name ?? ""} onChange={(v) => set("guide.name", v)} />
-        <Field label="Designation" value={draft.guide?.designation ?? ""} onChange={(v) => set("guide.designation", v)} />
-      </div>
+      </form>
 
-      <div className="mt-4 border-t border-line pt-3">
-        <div className="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-fg-faint">Brand marks</div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {BRAND_ASSETS.map((name) => {
-            const file = brand?.sources?.[name];
-            const label = name === "crest" ? "Crest" : name === "banner" ? "Banner" : "Watermark";
+      <section>
+        <h3 className="text-body font-medium text-fg">Pictures on every slide</h3>
+        <ul className="rows mt-2">
+          {MARKS.map(({ id, label }) => {
+            const has = Boolean(brand?.sources?.[id]);
             return (
-              <div key={name} className="rounded-lg border border-line bg-sunken/40 p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[12px] font-medium text-fg">{label}</div>
-                  {file
-                    ? <Badge className="bg-accent/10 text-accent">set</Badge>
-                    : <Badge className="bg-transparent text-fg-faint">missing</Badge>}
-                </div>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <Button size="sm" variant="outline" disabled={brandBusy} onClick={() => fileRefs[name].click()}>
-                    Upload
-                  </Button>
-                  {file && (
-                    <Button size="sm" variant="outline" disabled={brandBusy} onClick={() => removeBrand(name)}>
-                      Remove
-                    </Button>
-                  )}
-                  <input
-                    ref={fileRefs[name]}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/tiff,image/gif"
-                    className="hidden"
-                    onChange={(e) => uploadBrand(name, e.target.files?.[0])}
-                  />
-                </div>
-              </div>
+              <li key={id} className="flex items-center gap-2 py-2.5">
+                <span className="flex-1 text-sm text-fg">{label}</span>
+                {brand && !has && <span className="mr-1 text-ui text-fg-faint">Not added</span>}
+                <Button size="sm" variant="outline" disabled={brandBusy} onClick={() => fileRefs[id].current?.click()}>{has ? "Replace" : "Upload"}</Button>
+                {has && <IconButton size="sm" label={`Remove the ${label.toLowerCase()}`} icon={TrashIcon} disabled={brandBusy} onClick={() => setRemoving({ what: "brand", id, label })} />}
+                <input ref={fileRefs[id]} type="file" accept="image/png,image/jpeg,image/webp,image/tiff,image/gif" hidden onChange={(e) => uploadBrand(id, e.target.files?.[0])} />
+              </li>
             );
           })}
+        </ul>
+        {said(brandState)}
+      </section>
+
+      <section>
+        <h3 className="text-body font-medium text-fg">Report template</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line py-2.5">
+          <span className="min-w-0 flex-1 truncate text-sm text-fg">{donor?.own?.ok ? donor.own.detail : donor?.effective?.ok ? "This site's own" : "None yet, so reports cannot be made"}</span>
+          <Button size="sm" variant="outline" disabled={donorBusy} onClick={() => donorRef.current?.click()}>{donor?.own?.ok ? "Replace" : "Upload a Word file"}</Button>
+          {donor?.own?.ok && <IconButton size="sm" label="Remove your report template" icon={TrashIcon} disabled={donorBusy} onClick={() => setRemoving({ what: "donor", label: "Your report template" })} />}
+          <input ref={donorRef} type="file" accept=".docx" hidden onChange={(e) => uploadDonor(e.target.files?.[0])} />
         </div>
-        {brand?.placeholder && (
-          <div className="mt-2 text-[11px] text-amber">No real marks found — the renderer is using neutral placeholders.</div>
-        )}
-        {brandState.status === "busy" && (
-          <div className="mt-2 flex items-center gap-2 text-[11.5px] text-fg-faint"><Spinner /> {brandState.message}</div>
-        )}
-        {brandState.status === "saved" && <div className="mt-2 text-[11.5px] text-accent">{brandState.message}</div>}
-        {brandState.status === "error" && <div className="mt-2 text-[11.5px] text-danger">{brandState.message}</div>}
-      </div>
-
-      <div className="mt-4 border-t border-line pt-3">
-        <div className="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-fg-faint">Report template</div>
-        <p className="mb-2 text-[11px] leading-relaxed text-fg-faint">
-          The .docx your reports are drawn on — its headers, margins and
-          watermark become theirs. Upload your own only if this server's default
-          is not your institution's.
-        </p>
-        <div className="rounded-lg border border-line bg-sunken/40 p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 text-[12px] font-medium text-fg">
-              {donor?.own?.ok
-                ? <span className="font-mono text-[11.5px]">{donor.own.detail}</span>
-                : donor?.effective?.ok
-                  ? "This server's default"
-                  : "None installed"}
-            </div>
-            {donor?.own?.ok
-              ? <Badge className="bg-accent/10 text-accent">yours</Badge>
-              : donor?.effective?.ok
-                ? <Badge className="bg-transparent text-fg-faint">server default</Badge>
-                : <Badge className="bg-transparent text-amber">missing</Badge>}
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <Button size="sm" variant="outline" disabled={donorBusy} onClick={() => donorRef.current?.click()}>
-              {donor?.own?.ok ? "Replace" : "Upload yours"}
-            </Button>
-            {donor?.own?.ok && (
-              <Button size="sm" variant="outline" disabled={donorBusy} onClick={removeDonor}>Remove</Button>
-            )}
-            <input ref={donorRef} type="file" accept=".docx" className="hidden"
-              onChange={(e) => uploadDonor(e.target.files?.[0])} />
-          </div>
-        </div>
-        {donor && !donor.effective?.ok && (
-          <div className="mt-2 text-[11px] text-amber">{donor.message}</div>
-        )}
-        {donorState.status === "busy" && (
-          <div className="mt-2 flex items-center gap-2 text-[11.5px] text-fg-faint"><Spinner /> {donorState.message}</div>
-        )}
-        {donorState.status === "saved" && <div className="mt-2 text-[11.5px] text-accent">{donorState.message}</div>}
-        {donorState.status === "error" && <div className="mt-2 text-[11.5px] text-danger">{donorState.message}</div>}
-      </div>
-
-      <div className="mt-4 flex items-center gap-2 border-t border-line pt-3">
-        <Button variant="primary" onClick={save} disabled={state.status === "saving"}>
-          {state.status === "saving" && <Spinner />}
-          Save identity
-        </Button>
-        {state.status === "dirty" && <span className="text-xs text-fg-faint">Unsaved changes</span>}
-        {state.status === "saved" && <span className="text-xs text-accent">{state.message}</span>}
-        {state.status === "error" && <span className="text-xs text-danger">{state.message}</span>}
-      </div>
-    </section>
-  );
-}
-
-export function HostedSection() {
-  const [hosted, setHosted] = useState(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api.adminHosted().then((r) => setHosted(Boolean(r.hosted))).catch(() => setHosted(false));
-  }, []);
-  const toggle = async () => {
-    if (hosted == null) return;
-    setBusy(true);
-    try {
-      const r = await api.adminSetHosted(!hosted);
-      setHosted(Boolean(r.hosted));
-      window.dispatchEvent(new CustomEvent("forge:hostedChanged", { detail: { hosted: r.hosted } }));
-      setTimeout(() => window.location.reload(), 500);
-    } catch (e) { window.alert(e.message); }
-    finally { setBusy(false); }
-  };
-  return (
-    <section className="rounded-card border border-line bg-panel p-5">
-      <h2 className="text-[13px] font-semibold tracking-tight text-fg">Deployment mode</h2>
-      <p className="mt-0.5 text-[11px] leading-relaxed text-fg-faint">Hosted = Forge + BYOK only (no Ollama). Local = Ollama fallback on. Same repo, one switch — also available in Admin → System.</p>
-      <div className="mt-3 flex items-center gap-3">
-        <span className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${hosted ? "bg-amber/15 text-amber" : "bg-emerald-500/10 text-emerald-600"}`}>{hosted == null ? "…" : hosted ? "HOSTED" : "LOCAL"}</span>
-        <Button size="sm" variant="outline" onClick={toggle} disabled={busy || hosted == null}>{busy ? <Spinner /> : hosted ? "Switch to local" : "Switch to hosted"}</Button>
-        <span className="text-[11px] text-fg-faint">Writes <code className="font-mono">config/hosted.json</code></span>
-      </div>
-    </section>
+        {said(donorState)}
+      </section>
+      {removing && <ConfirmModal title={removing.what === "donor" ? "Remove your report template?" : `Remove the ${removing.label.toLowerCase()}?`} body={removing.what === "donor" ? "Reports go back to this site's own template." : "New slides are made without it."} confirmLabel="Remove" danger
+        onCancel={() => setRemoving(null)} onConfirm={() => { const r = removing; setRemoving(null); if (r.what === "donor") removeDonor(); else removeBrand(r.id); }} />}
+    </div>
   );
 }

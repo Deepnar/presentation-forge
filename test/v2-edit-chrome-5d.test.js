@@ -58,8 +58,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -161,7 +162,7 @@ describe("v2-5d chrome text editing", () => {
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${ids[0]}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return ta.value.length; })()`);
       await page.screenshot(`${OUT}/overlay-in-progress.png`);
       await page.insertText(" — typed");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       assert.ok(commit, "Commit button present");
       await page.click(commit[0], commit[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
@@ -238,7 +239,7 @@ describe("v2-5d chrome text editing", () => {
     const page = await open(PROSE);
     try {
       await enterEdit(page);
-      const addText = await page.evaluate(clickText("+ Text"));
+      const addText = await page.evaluate(clickText("Text"));
       assert.ok(addText, "Add Text present");
       await page.click(addText[0], addText[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
@@ -259,9 +260,7 @@ describe("v2-5d chrome text editing", () => {
       await page.click(undo[0], undo[1]);
       await waitFor(page, `(${EDIT}).rev === 3`, 60000);
       // The shape lands over the text, both being placed at the centre.
-      const addRect = await page.evaluate(clickText("+ Rect"));
-      assert.ok(addRect, "Add Rect present");
-      await page.click(addRect[0], addRect[1]);
+      await page.evaluate(`document.querySelector('[data-insert-shape]').click(); document.querySelector('[data-shape="rect"]').click()`);
       await waitFor(page, `(${EDIT}).rev === 4`, 60000);
       sel = (await page.evaluate(STATE)).selectedIds;
       assert.equal(sel.length, 1, "inserted shape selected");

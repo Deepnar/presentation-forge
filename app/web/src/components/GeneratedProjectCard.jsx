@@ -11,11 +11,11 @@ export default function GeneratedProjectCard({ project, onOpen, onDelete, disabl
     const observer = new IntersectionObserver(entries => setNear(entries.some(entry => entry.isIntersecting)), { rootMargin: '200px' });
     observer.observe(node.current); return () => observer.disconnect();
   }, []);
-  const kind = project.deck ? project.report ? 'Generated deck and report' : 'Generated deck' : 'Report';
+  const kind = project.deck ? project.report ? 'Draft with a report' : 'Draft' : 'Report';
   const cover = <div ref={node}>
     <button type="button" aria-label={`Open ${project.title}`} onClick={() => onOpen(project)} disabled={disabled}
-      className="slide-frame relative flex aspect-video w-full items-center justify-center overflow-hidden text-fg-faint focus-visible:outline-2">
-      {project.deck && near ? <DeckThumb slug={project.slug} title={project.title} theme={project.theme} alt="" className="h-full w-full" /> : <span aria-hidden="true"><DocIcon className="h-8 w-8" /></span>}
+      className="lift block w-full">
+      <span className="thumb grid aspect-video w-full place-items-center bg-sunken text-fg-faint">{project.deck && near ? <DeckThumb slug={project.slug} title={project.title} theme={project.theme} alt="" className="h-full w-full" /> : <DocIcon aria-hidden="true" className="h-9 w-9" />}</span>
     </button>
   </div>;
   const meta = [kind, project.deck ? `${project.slides ?? 0} slides` : null, relative(project.updated)].filter(Boolean).join(' \u00b7 ');

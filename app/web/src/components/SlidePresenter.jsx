@@ -2,6 +2,7 @@
 // between the people presenting it.
 import { useEffect, useId, useState } from "react";
 import { apiPresenters } from "../lib/v2project.js";
+import { Button, PanelSection, inputCls } from "./ui.jsx";
 
 const names = (text) => [...new Set(text.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean))];
 
@@ -19,35 +20,33 @@ export default function SlidePresenter({ projectId, revision, slideId, busy, err
   useEffect(() => { setDraft(slide?.name ?? ""); }, [slideId, slide?.name]);
   if (!known?.slides.some((s) => s.can)) return null;
   const commit = () => { const name = draft.trim(); if (slide?.can && name !== (slide.name ?? "")) onChoose(slideId, name || null); };
-  const button = "rounded border border-line px-2 py-1 text-[12.5px] text-fg hover:bg-raised disabled:opacity-40";
   return (
-    <div data-slide-presenter className="flex flex-col gap-1.5 border-t border-line pt-2">
+    <PanelSection data-slide-presenter title="Who presents what">
       {slide?.can && (
         <>
-          <label className="text-[12px] text-fg-faint" htmlFor={field}>Presented by</label>
-          <input id={field} list={list} value={draft} maxLength={120} disabled={busy} placeholder="Nobody named"
+          <label className="block text-ui font-medium text-fg-muted" htmlFor={field}>Presented by</label>
+          <input id={field} list={list} value={draft} maxLength={120} disabled={busy} placeholder="Name"
             onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setDraft(slide.name ?? ""); }}
-            className="min-w-0 rounded border border-line bg-panel px-1.5 py-1 text-[12.5px] text-fg" />
+            className={inputCls} />
           <datalist id={list}>{known.people.map((p) => <option key={p} value={p} />)}</datalist>
         </>
       )}
       {people === null ? (
-        <button type="button" data-share-open disabled={busy} onClick={() => setPeople(known.people.join("\n"))}
-          className="self-start text-[12px] text-fg-muted hover:text-fg disabled:opacity-40">Share the slides between people…</button>
+        <Button size="sm" variant="outline" data-share-open disabled={busy} onClick={() => setPeople(known.people.join("\n"))}>Share the slides out…</Button>
       ) : (
-        <form className="flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); onShare(names(people)).then((ok) => { if (ok) setPeople(null); }); }}>
-          <label className="text-[12px] text-fg-faint" htmlFor={sharing}>One name on each line, in speaking order</label>
-          <textarea id={sharing} autoFocus rows={4} value={people} disabled={busy} onChange={(e) => setPeople(e.target.value)}
+        <form className="arrive space-y-2 rounded-md bg-sunken p-3" onSubmit={(e) => { e.preventDefault(); onShare(names(people)).then((ok) => { if (ok) setPeople(null); }); }}>
+          <label className="block text-ui font-medium text-fg-muted" htmlFor={sharing}>Names, in speaking order</label>
+          <textarea id={sharing} autoFocus rows={4} value={people} disabled={busy} placeholder="One on each line" onChange={(e) => setPeople(e.target.value)}
             onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setPeople(null); }}
-            className="resize-y rounded border border-line bg-panel px-1.5 py-1 text-[12.5px] text-fg" />
-          <div className="flex gap-2">
-            <button type="submit" data-share-apply disabled={busy || !names(people).length} className={button}>{busy ? "Sharing out…" : "Share out"}</button>
-            <button type="button" disabled={busy} onClick={() => setPeople(null)} className="px-2 py-1 text-[12.5px] text-fg-muted hover:text-fg">Cancel</button>
+            className={`${inputCls} h-auto! resize-y py-2`} />
+          <div className="flex justify-end gap-1">
+            <Button size="sm" disabled={busy} onClick={() => setPeople(null)}>Cancel</Button>
+            <Button size="sm" variant="ink" type="submit" data-share-apply loading={busy} disabled={!names(people).length}>Share out</Button>
           </div>
         </form>
       )}
-      {error && <div role="alert" className="text-[12px] text-danger">{error}</div>}
-    </div>
+      {error && <p role="alert" className="text-ui text-danger">{error}</p>}
+    </PanelSection>
   );
 }

@@ -3,8 +3,9 @@
 // written, was stopped partway, or cannot be opened.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { Button, Spinner } from "../components/ui.jsx";
-import { ProjectHeader, useProject } from "../components/ProjectNav.jsx";
+import { Button, Empty } from "../components/ui.jsx";
+import Making from "../components/Making.jsx";
+import ProjectPage, { Notice, useProject } from "../components/ProjectNav.jsx";
 import { HandoffError } from "../components/OpenInEditor.jsx";
 import { useEditorHandoff } from "../lib/useEditorHandoff.js";
 import { withBudgetRetry } from "../lib/budget.js";
@@ -12,7 +13,7 @@ import { progressLabel } from "../lib/progress.js";
 
 const POLL_MS = 3000;
 
-export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNavigate, onOpenProject, onDeckChanged, onOpenAccount }) {
+export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNavigate, onOpenProject, onDeckChanged, onOpenAccount, onOpenChat = null }) {
   const project = useProject(slug, refreshToken);
   const [data, setData] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -59,45 +60,41 @@ export default function DeckGate({ slug, accountKey, refreshToken, onBack, onNav
   const settled = missing || failed || error || writing || working || run?.resumable;
   if (!settled) {
     return (
-      <div role="status" data-deck-gate="opening" className="flex h-full items-center justify-center gap-2 text-sm text-fg-muted">
-        <Spinner />{state.message || "Opening your presentation…"}
-      </div>
+      <div data-deck-gate="opening" className="grid h-full"><Making large kind="slide" label={state.message || "Opening your presentation…"} /></div>
     );
   }
+  const stop = () => api.stopGenerate(slug).catch((err) => setError(err.message));
   return (
-    <div data-deck-gate className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-10">
-      <ProjectHeader project={project} active="deck" onNavigate={onNavigate} onBack={onBack} />
-      <div className="mt-6 max-w-xl space-y-3 text-[14px] text-fg">
-        {missing ? <p>There are no slides here yet. What this project has is under the headings above.</p>
+    <ProjectPage project={project} active="deck" onNavigate={onNavigate} onBack={onBack} data-deck-gate>
+      <div className="mx-auto max-w-xl space-y-4 text-body leading-relaxed text-fg">
+        {missing ? <Empty title="No slides here yet" hint={onOpenChat ? "The outline is waiting for your yes in its chat." : null} action={onOpenChat && <Button variant="primary" data-deck-chat onClick={onOpenChat}>Open the chat</Button>} />
           : failed ? (
             <HandoffError state={state}>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 {state.code === "import-target-deleted"
                   ? <Button variant="primary" data-deck-again onClick={() => open({ again: true })}>Make it again</Button>
                   : state.code !== "unsupported-content" && <Button variant="outline" onClick={() => open()}>Try again</Button>}
-                <a className="rounded px-2 py-1.5 text-sm underline underline-offset-4" href={`/api/decks/${encodeURIComponent(slug)}/download/deck.pptx`} download>Download the PowerPoint</a>
+                <a className="text-sm underline underline-offset-4" href={`/api/decks/${encodeURIComponent(slug)}/download/deck.pptx`} download>Download the PowerPoint</a>
               </div>
             </HandoffError>
           ) : working || writing ? (
             <>
-              <p role="status" className="flex items-center gap-2"><Spinner />{label || (working === "finalize" ? "Finishing the last checks…" : run.total ? `Writing slides: ${run.written} of ${run.total} done` : "Working on it…")}</p>
-              <p className="text-fg-muted">It opens in the editor when it is done. You can leave this page and come back.</p>
-              {(writing || working === "resume") && <Button variant="outline" onClick={() => api.stopGenerate(slug).catch((err) => setError(err.message))}>Stop</Button>}
+              <Making kind="slide" share={run?.total ? Math.min(1, run.written / run.total) : null} onStop={writing || working === "resume" ? stop : null} label={label || (working === "finalize" ? "Finishing the last checks…" : run?.total ? `Writing slide ${Math.min(run.total, run.written + 1)} of ${run.total}…` : "Working on it…")} />
+              <p className="text-sm text-fg-muted">It opens by itself when it is done. You can leave and come back.</p>
             </>
           ) : run?.resumable ? (
             <>
-              <p>This presentation stopped partway: {run.written} of {run.total} slides are written.</p>
+              <h2 className="text-title font-semibold">{run.written} of {run.total} slides are written</h2>
               {run.stop && !error && <p data-deck-stop={run.stop.code}>{run.stop.message}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button variant="primary" data-deck-continue onClick={() => carryOn("resume")}>Write the rest</Button>
-                {run.written > 0 && <Button variant="outline" data-deck-open-part onClick={() => open({ partial: true })}>Open what is written</Button>}
+                {run.written > 0 && <Button variant="outline" data-deck-open-part title="The rest can still be written later, around your changes." onClick={() => open({ partial: true })}>Open what is written</Button>}
                 {["credit", "key", "limit"].includes(run.stop?.code) && <Button variant="outline" onClick={onOpenAccount}>Open your account</Button>}
               </div>
-              {run.written > 0 && <p className="text-fg-muted">You can edit it and add slides of your own now; the rest can still be written later, around them.</p>}
             </>
           ) : run?.needsFinalize ? <Button variant="primary" onClick={() => carryOn("finalize")}>Finish it</Button> : null}
-        {error && <p role="alert" className="text-danger">{error}</p>}
+        {error && <Notice>{error}</Notice>}
       </div>
-    </div>
+    </ProjectPage>
   );
 }

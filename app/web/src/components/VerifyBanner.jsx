@@ -21,7 +21,7 @@ export default function VerifyBanner({ email }) {
   }
 
   return (
-    <div className="border-b border-amber/30 bg-amber/10 px-4 py-2 text-[12.5px] leading-relaxed text-fg">
+    <div className="border-b border-amber/30 bg-amber/10 px-4 py-2 text-ui leading-relaxed text-fg">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1.5">
         <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-amber" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2" y="4" width="20" height="16" rx="2" /><path d="m2 7 10 6 10-6" />

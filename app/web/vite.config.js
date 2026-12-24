@@ -25,6 +25,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // A file read while it is still being saved comes back empty, and the
+    // server keeps that empty copy: the page then fails until a restart.
+    watch: { awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 20 } },
     // The API runs as a separate process so the CLI and the UI share one
     // implementation; proxying keeps the browser on a single origin.
     proxy: {

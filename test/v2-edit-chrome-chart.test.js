@@ -57,8 +57,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -249,11 +250,8 @@ describe("chart editing in real chrome", () => {
       await page.screenshot(`${OUT}/added.png`);
       // Unsafe conversion: two series to pie must refuse explicitly.
       await page.evaluate(`(() => {
-        const sel = document.querySelector('[data-chart-editor] select[aria-label="Chart type"]');
-        sel.focus();
-        sel.value = 'pie';
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-        return sel.value;
+        document.querySelector('[data-chart-editor] [data-chart-kind="pie"]').click();
+        return 'pie';
       })()`);
       await new Promise((r) => setTimeout(r, 400));
       const apply2 = await page.evaluate(clickText("Apply"));

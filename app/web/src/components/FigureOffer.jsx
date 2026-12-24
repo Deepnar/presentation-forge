@@ -5,8 +5,8 @@ export default function FigureOffer({ figure, busy, error, onUse, onOther, onClo
   return (
     <ConfirmModal title={`${figure.name} from your document`} body={figure.caption} confirmLabel={busy ? "Adding…" : "Use this picture"} busy={busy} error={error} onCancel={onClose} onConfirm={onUse}>
       <div data-figure-offer className="mt-3">
-        <img src={figure.url} alt={figure.caption} width={figure.width} height={figure.height} className="max-h-64 w-full rounded-lg border border-line bg-white object-contain" />
-        <button type="button" disabled={busy} onClick={onOther} className="mt-3 text-[12.5px] font-medium text-ember underline-offset-2 hover:underline disabled:opacity-40">Choose another picture</button>
+        <img src={figure.url} alt={figure.caption} width={figure.width} height={figure.height} className="max-h-64 w-full rounded-md border border-line bg-white object-contain" />
+        <button type="button" disabled={busy} onClick={onOther} className="mt-3 text-ui font-medium text-ember underline-offset-2 hover:underline disabled:opacity-40">Choose another picture</button>
       </div>
     </ConfirmModal>
   );
