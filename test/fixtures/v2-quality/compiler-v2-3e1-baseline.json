@@ -135,17 +135,17 @@
             0.7,
             0.62,
             11.93,
-            0.68
+            0.55
           ],
           "fitPolicy": "wrap",
           "runs": [
             {
-              "role": "display",
+              "role": "heading",
               "family": "Merriweather",
-              "weight": 900,
-              "size": 40,
-              "tracking": -0.5,
-              "line": 1.12,
+              "weight": 700,
+              "size": 30,
+              "tracking": -0.3,
+              "line": 1.18,
               "bold": true
             }
           ]
@@ -155,7 +155,7 @@
           "kind": "shape",
           "geom": [
             0.7,
-            1.45,
+            1.32,
             5.77,
             1.51
           ],
@@ -168,7 +168,7 @@
             1,
             1.65,
             5.17,
-            1.11
+            1.04
           ],
           "semanticRef": "s3left",
           "fitPolicy": "wrap",
@@ -197,7 +197,7 @@
           "kind": "shape",
           "geom": [
             6.87,
-            1.45,
+            1.32,
             5.77,
             1.51
           ],
@@ -210,7 +210,7 @@
             7.17,
             1.65,
             5.17,
-            1.11
+            1.04
           ],
           "semanticRef": "s3right",
           "fitPolicy": "wrap",
@@ -239,7 +239,7 @@
           "kind": "text",
           "geom": [
             0.7,
-            3.52,
+            3.39,
             11.93,
             0.68
           ],
@@ -261,7 +261,7 @@
           "kind": "shape",
           "geom": [
             0.7,
-            3.36,
+            3.23,
             11.93,
             0.06
           ],
@@ -379,17 +379,17 @@
             0.7,
             0.62,
             11.93,
-            0.68
+            0.55
           ],
           "fitPolicy": "wrap",
           "runs": [
             {
-              "role": "display",
+              "role": "heading",
               "family": "Merriweather",
-              "weight": 900,
-              "size": 40,
-              "tracking": -0.5,
-              "line": 1.12,
+              "weight": 700,
+              "size": 30,
+              "tracking": -0.3,
+              "line": 1.18,
               "bold": true
             }
           ]
@@ -399,9 +399,9 @@
           "kind": "chart",
           "geom": [
             0.7,
-            1.45,
+            1.32,
             11.93,
-            4.48
+            4.61
           ],
           "semanticRef": "s5c"
         },
@@ -440,17 +440,17 @@
             0.7,
             0.62,
             11.93,
-            0.68
+            0.55
           ],
           "fitPolicy": "wrap",
           "runs": [
             {
-              "role": "display",
+              "role": "heading",
               "family": "Merriweather",
-              "weight": 900,
-              "size": 40,
-              "tracking": -0.5,
-              "line": 1.12,
+              "weight": 700,
+              "size": 30,
+              "tracking": -0.3,
+              "line": 1.18,
               "bold": true
             }
           ]
@@ -460,7 +460,7 @@
           "kind": "shape",
           "geom": [
             0.7,
-            2.84,
+            2.77,
             3.78,
             2.11
           ],
@@ -471,7 +471,7 @@
           "kind": "text",
           "geom": [
             0.9,
-            2.99,
+            2.92,
             0.4,
             0.4
           ],
@@ -494,7 +494,7 @@
           "kind": "text",
           "geom": [
             0.9,
-            3.44,
+            3.37,
             3.38,
             1.31
           ],
@@ -525,7 +525,7 @@
           "kind": "shape",
           "geom": [
             4.78,
-            2.84,
+            2.77,
             3.78,
             2.11
           ],
@@ -536,7 +536,7 @@
           "kind": "text",
           "geom": [
             4.98,
-            2.99,
+            2.92,
             0.4,
             0.4
           ],
@@ -559,7 +559,7 @@
           "kind": "text",
           "geom": [
             4.98,
-            3.44,
+            3.37,
             3.38,
             1.31
           ],
@@ -590,7 +590,7 @@
           "kind": "shape",
           "geom": [
             8.86,
-            2.84,
+            2.77,
             3.78,
             2.11
           ],
@@ -601,7 +601,7 @@
           "kind": "text",
           "geom": [
             9.06,
-            2.99,
+            2.92,
             0.4,
             0.4
           ],
@@ -624,7 +624,7 @@
           "kind": "text",
           "geom": [
             9.06,
-            3.44,
+            3.37,
             3.38,
             1.31
           ],
@@ -668,12 +668,12 @@
           "fitPolicy": "wrap",
           "runs": [
             {
-              "role": "display",
+              "role": "heading",
               "family": "Merriweather",
-              "weight": 900,
-              "size": 28,
-              "tracking": -0.5,
-              "line": 1.12,
+              "weight": 700,
+              "size": 22,
+              "tracking": -0.3,
+              "line": 1.18,
               "bold": true
             }
           ]
@@ -683,7 +683,7 @@
           "kind": "text",
           "geom": [
             0.7,
-            3.4,
+            2.37,
             11.93,
             1.76
           ],
@@ -715,9 +715,9 @@
     {
       "slideId": "s7",
       "elementId": "s7:title:heading",
-      "role": "display",
+      "role": "heading",
       "kind": "floor-hit",
-      "message": "display would need 24.8pt — floor 28pt (cut text, don't shrink)"
+      "message": "heading would need 19.2pt — floor 22pt (cut text, don't shrink)"
     }
   ]
 }
