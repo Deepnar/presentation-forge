@@ -7,7 +7,7 @@ import { projectStore } from "./backend.js";
 import { compileSceneDeck } from "../v2-compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
-import { keepChoices, withPresenter } from "./slide-choices.js";
+import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
 import { LAYOUT_CHOICES, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
 
 // The theme of a presentation begun blank: black on white, as its slides are.
@@ -91,7 +91,7 @@ async function variantScene({ prev, place, source, owned }, v) {
   const sink = [...compiled.fitDiagnostics];
   const scene = carryEdits(fresh, base, compiled.design, prev.id, sink);
   scene.background = structuredClone(prev.background);
-  keepChoices(scene, prev);
+  keepNotes(keepChoices(scene, prev), prev);
   if (v.choice) scene.layoutChoice = structuredClone(v.choice);
   else delete scene.layoutChoice;
   return { scene, fits: sink.length === 0 };
