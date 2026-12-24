@@ -252,6 +252,7 @@ test('a guide pulled out of the ruler stays for next time, catches what is moved
   try {
     await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(82, 'R', { modifiers: 8, text: 'R' });
     await wait(page, "document.querySelectorAll('[data-ruler]').length===2 && !document.querySelector('[data-glide]')");
+    await wait(page, "(()=>{const x=document.querySelector('[data-stage-live]').getBoundingClientRect(),k=[x.x,x.width].join();const still=window.__k===k;window.__k=k;return still&&document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity)})()");
     const at = await page.evaluate("(()=>{const r=document.querySelector('[data-ruler=y]').getBoundingClientRect(),s=document.querySelector('[data-stage-live]').getBoundingClientRect();return {from:[r.x+10,r.y+r.height/2],to:[s.x+s.width*.3,r.y+r.height/2],off:[s.x-60,r.y+r.height/2]}})()");
     await page.drag(...at.from, ...at.to); await wait(page, "document.querySelectorAll('[data-guide=x]').length===1");
     const value = Number(await page.evaluate("document.querySelector('[data-guide=x]').getAttribute('aria-valuenow')")); assert.ok(value > 9 && value < 11, `guide at ${value} cm`);

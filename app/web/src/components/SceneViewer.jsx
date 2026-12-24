@@ -2025,6 +2025,9 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
   // deck, falling back to the active slide. No separate slide
   // collection anywhere — ids resolve against shownScenes.
   const activeSlideId = snap?.slideId ?? shownScenes[snap?.slideIndex ?? 0]?.id ?? null;
+  // Turned to with a key or the wheel, the slide on show is the one chosen:
+  // what is deleted next must never be the one just left.
+  useEffect(() => { if (activeSlideId) setSlideSel((sel) => (sel.length > 1 || sel[0] === activeSlideId ? sel : [activeSlideId])); }, [activeSlideId]);
   const effSlideSel = (() => {
     const valid = slideSel.filter((id) => shownScenes.some((s) => s.id === id));
     if (valid.length > 0) return valid;
