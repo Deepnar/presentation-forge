@@ -98,7 +98,7 @@ describe("v2-5j layer tree", () => {
     const cases = [
       [{ kind: "text", paragraphs: [{ runs: [{ text: "Hello world", role: "body" }] }] }, "Text — Hello world"],
       [{ kind: "text", paragraphs: [] }, "Text"],
-      [{ kind: "shape", shape: { form: "roundRect" } }, "Rounded rectangle"],
+      [{ kind: "shape", shape: { form: "roundRect" } }, "Rounded"],
       [{ kind: "shape", shape: {} }, "Rectangle"],
       [{ kind: "chart", chart: {} }, "Chart chart"],
       [{ kind: "image", image: { alt: "cell stack" } }, "Image — cell stack"],
@@ -234,14 +234,13 @@ describe("v2-5j lock", () => {
     assert.equal(elOf(r, "s:mid").locked, undefined);
   });
 
-  it("never unlocks system chrome through the panel path", async () => {
+  it("a person unlocks the header, and it is then theirs to move", async () => {
     const r = await rig(layerDeck());
-    const result = await r.editor.setElementLocked("s:chrome", false);
-    assert.equal(result.ok, false);
-    assert.equal(result.code, "locked");
-    assert.match(result.message, /system chrome/);
-    assert.equal(elOf(r, "s:chrome").locked, true, "chrome stays locked");
-    assert.equal(r.doc.status().historyLength, 0);
+    assert.equal((await r.editor.setElementLocked("s:chrome", false)).ok, true);
+    assert.equal(elOf(r, "s:chrome").locked, undefined);
+    assert.equal(isSystemChrome(elOf(r, "s:chrome")), false);
+    await r.editor.undo();
+    assert.equal(isSystemChrome(elOf(r, "s:chrome")), true, "undo makes it the institution's again");
   });
 
   it("no-ops on identical state and rejects bad input", async () => {

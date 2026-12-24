@@ -24,6 +24,7 @@
 // builders; until then this sampler is the whole policy and no
 // palette resolver lives in the UI.
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
+import { chartSeries } from "../core/chartpalette.ts";
 
 // Safe content frame: the compiler's own margins (0.7 sides, 0.6
 // top, 0.6 bottom reserve) minus nothing. Template slides carry no
@@ -230,10 +231,10 @@ function lineEl(newId, hint, x, y, x2, y2, stroke) {
   };
 }
 
-function chartEl(newId, hint, box, chartKind, categories, series, labels) {
+function chartEl(newId, hint, box, chartKind, categories, series, labels, colors = null) {
   return {
     id: newId(hint), kind: "chart", ...box, z: 0, provenance: "human",
-    chart: { chartKind, categories: [...categories], series: series.map((s) => ({ name: s.name, values: [...s.values] })), labels: { ...labels } },
+    chart: { chartKind, categories: [...categories], series: series.map((s) => ({ name: s.name, values: [...s.values] })), labels: { ...labels }, ...(colors ? { colors: [...colors] } : {}) },
   };
 }
 
@@ -269,6 +270,13 @@ function tableEl(newId, hint, box, rows, ctx, { header = true } = {}) {
       },
     },
   };
+}
+
+// A new chart wears the colours of one already on the slide, else a set made
+// from the slide's own accent.
+function chartColoursFor(ctx, sibling) {
+  const worn = (sibling?.elements ?? []).find((e) => e.chart?.colors?.length)?.chart.colors;
+  return worn ?? chartSeries({ palette: { accent: `#${bare(ctx.style.accent)}`, bg: `#${bare(ctx.background?.fill ?? "FFFFFF")}` } }).map((c) => bare(c).toUpperCase());
 }
 
 function chartLabelsFor(ctx) {
@@ -599,16 +607,26 @@ const builders = {
 // A single chart, table or rule the author inserts onto an existing slide,
 // styled from that slide the way a new layout slide is. Placed centrally and
 // cascaded by `index` so repeated inserts never stack exactly.
-export function buildInsertElement(kind, sibling, { newId, index = 0 } = {}) {
+export function buildInsertElement(kind, sibling, { newId, index = 0, center = null, chartKind = "bar", rows = null, chart = null } = {}) {
   const ctx = layoutContextFromSibling(sibling);
   const step = 0.4 * (Math.max(0, Math.floor(index)) % 6);
-  const at = (w, h) => ({ x: Math.min(SCENE_W - w, (SCENE_W - w) / 2 + step), y: Math.min(SCENE_H - h, (SCENE_H - h) / 2 + step), w, h });
+  const within = (v, hi) => Math.round(Math.min(Math.max(v, 0), hi) * 1000) / 1000;
+  const at = (w, h) => center
+    ? { x: within(center.x - w / 2, SCENE_W - w), y: within(center.y - h / 2, SCENE_H - h), w, h }
+    : { x: Math.min(SCENE_W - w, (SCENE_W - w) / 2 + step), y: Math.min(SCENE_H - h, (SCENE_H - h) / 2 + step), w, h };
   const id = () => newId();
   switch (kind) {
-    case "chart":
-      return chartEl(id, "chart", at(6, 3.5), "bar", ["First", "Second", "Third"], [{ name: "Series 1", values: [3, 5, 4] }], chartLabelsFor(ctx));
+    case "chart": {
+      const first = { name: "Series 1", values: [3, 5, 4] }, second = { name: "Series 2", values: [2, 3, 5] };
+      const start = chart ?? (chartKind === "scatter" ? { categories: ["1", "2", "3", "4", "5"], series: [{ name: "Series 1", values: [2, 4, 3, 6, 5] }] }
+        : { categories: ["First", "Second", "Third"], series: chartKind === "stacked" ? [first, second] : [first] });
+      return chartEl(id, "chart", at(6, 3.5), chartKind, start.categories, start.series, chartLabelsFor(ctx), chartColoursFor(ctx, sibling));
+    }
     case "table":
-      return tableEl(id, "table", at(6, 1.8), [["Column 1", "Column 2", "Column 3"], ["", "", ""], ["", "", ""]], ctx);
+    {
+      const cells = rows ?? [["Column 1", "Column 2", "Column 3"], ["", "", ""], ["", "", ""]];
+      return tableEl(id, "table", at(Math.min(11, Math.max(6, cells[0].length * 1.7)), Math.min(5, cells.length * 0.6)), cells, ctx);
+    }
     case "line": {
       const box = at(4, 0.02);
       return lineEl(id, "line", box.x, box.y, box.x + box.w, box.y, ctx.style.accent);

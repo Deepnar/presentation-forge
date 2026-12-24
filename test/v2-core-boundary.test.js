@@ -53,6 +53,11 @@ const NODE_ALLOW = {
 // names the exact file and why it exists.
 const FILE_ALLOW = [
   {
+    file: "packages/renderer-pptx/finish.ts",
+    bare: ["jszip"],
+    why: "adds rounded, outlined pictures and round line ends to the generated archive; no filesystem or layout authority",
+  },
+  {
     file: "packages/renderer-pptx/shape-ids.ts",
     bare: ["jszip"],
     why: "accepted generated-archive identity normalization; no filesystem or layout authority",

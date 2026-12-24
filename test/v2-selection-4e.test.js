@@ -158,12 +158,13 @@ describe("v2-4e keyboard focus", () => {
 });
 
 describe("v2-4e locked exclusion", () => {
-  it("locked ids never select, programmatically or by click", () => {
+  it("a locked thing joins no selection, but a click on it chooses it alone, to be unlocked", () => {
     const { root, viewer } = mount(oneSlide([textEl("s:a"), shapeEl("s:l", { locked: true })]));
     assert.deepEqual(viewer.api.select("s:l").selectedIds, [], "programmatic locked select no-ops");
     viewer.api.select("s:a");
     click(root.querySelector('[data-el="s:l"]'));
-    assert.deepEqual(viewer.api.snapshot().selectedIds, [], "locked hit clears like background");
+    assert.deepEqual(viewer.api.snapshot().selectedIds, ["s:l"]);
+    assert.deepEqual(viewer.api.selectMany(["s:a", "s:l"]).selectedIds, ["s:a"]);
   });
 
   it("chromed-fixture locks stay unselectable", () => {
@@ -231,7 +232,7 @@ describe("v2-4e group-aware selection", () => {
     m2.viewer.api.select("s:g");
     m2.root.querySelector('[data-el="s:g:kid1"]').setAttribute("data-locked", "true");
     click(m2.root.querySelector('[data-el="s:g:kid1"]'));
-    assert.deepEqual(m2.viewer.api.snapshot().selectedIds, [], "locked hit clears");
+    assert.deepEqual(m2.viewer.api.snapshot().selectedIds, ["s:g"], "its group, which is not locked");
   });
 });
 

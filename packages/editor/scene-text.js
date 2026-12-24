@@ -11,6 +11,8 @@
 // editing exists. Plain-text flattening is never presented as a
 // fidelity-preserving transformation.
 import { lineCount, measure } from "../core/fit.ts";
+import { SHAPE_FORMS } from "../core/shapes.ts";
+import { ICON_NAMES, iconLabel } from "../core/icons.ts";
 import { runBold } from "../core/text-run.ts";
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 
@@ -129,6 +131,7 @@ export function buildUpdatedParagraphs(template, draftText) {
     const para = { runs: [{ ...style, text: line }] };
     if (src.align !== undefined) para.align = src.align;
     if (src.bullet !== undefined) para.bullet = src.bullet;
+    if (src.numbered !== undefined) para.numbered = src.numbered;
     if (src.spaceBefore !== undefined) para.spaceBefore = src.spaceBefore;
     return para;
   });
@@ -196,6 +199,7 @@ export function buildRichParagraphs(template, draftText) {
     const para = { runs: merged.length ? merged.map((r) => ({ ...r.st, text: r.text })) : [{ ...(firstOf(pi)?.st ?? {}), text: "" }] };
     if (src?.align !== undefined) para.align = src.align;
     if (src?.bullet !== undefined) para.bullet = src.bullet;
+    if (src?.numbered !== undefined) para.numbered = src.numbered;
     if (src?.spaceBefore !== undefined) para.spaceBefore = src.spaceBefore;
     paras.push(para);
     cur = [];
@@ -250,8 +254,8 @@ export function elementLabel(el) {
       return words ? `${kind} — ${words.slice(0, 32)}${words.length > 32 ? "…" : ""}` : kind;
     }
     case "shape": {
-      const form = el.shape?.form ?? "rect";
-      return form === "roundRect" ? "Rounded rectangle" : form === "ellipse" ? "Ellipse" : "Rectangle";
+      if (el.shape?.icon) return `Icon — ${iconLabel(el.shape.icon)}`;
+      return SHAPE_FORMS[el.shape?.form ?? "rect"]?.label ?? "Shape";
     }
     case "chart":
       return `${el.chart?.series?.[0]?.name ?? "Chart"} chart`;
@@ -287,14 +291,15 @@ export function applyCollapse(rows, collapsed) {
   });
 }
 // Flat layer rows for the panel, parents before children, in draw
-// order (z rank). Each row carries its depth and parent id; the
+// order (z rank), or with what lies in front first. Each row carries its depth and parent id; the
 // panel renders indentation and expand/collapse from that. No
 // parallel ids — every row IS the authoritative element id.
-export function flattenLayers(elements, depth = 0, parentId = null, out = []) {
+export function flattenLayers(elements, depth = 0, parentId = null, out = [], frontFirst = false) {
   const ordered = [...(elements ?? [])].sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
+  if (frontFirst) ordered.reverse();
   for (const el of ordered) {
     out.push({ id: el.id, kind: el.kind, depth, parentId, locked: el.locked === true, hidden: el.hidden === true, label: elementLabel(el) });
-    if (el.kind === "group") flattenLayers(el.group?.children, depth + 1, el.id, out);
+    if (el.kind === "group") flattenLayers(el.group?.children, depth + 1, el.id, out, frontFirst);
   }
   return out;
 }
@@ -385,17 +390,26 @@ export function cascadeIndex(slide) {
   return (slide?.elements ?? []).filter((e) => e.provenance === "human").length;
 }
 
+// A heading looks like the slide's own largest words, a subheading stands
+// between those and its plain text.
+function titleRun(slide, kind) {
+  const plain = sampleRun(slide), runs = (slide?.elements ?? []).flatMap((e) => (e.paragraphs ?? []).flatMap((p) => p.runs ?? []));
+  const top = runs.reduce((a, r) => ((r.size ?? 0) > (a?.size ?? 0) ? r : a), null) ?? plain, low = plain?.size ?? 18;
+  const size = Math.max(kind === "heading" ? low * 1.6 : low * 1.2, kind === "heading" ? top?.size ?? 0 : (low + (top?.size ?? low)) / 2);
+  return { ...top, size: Math.min(60, Math.round(size)), ...(top?.weight === undefined && top?.bold === undefined ? { bold: true } : {}) };
+}
+
 // Canonical text-element input for `element.add`: kind text,
 // valid geometry, human provenance (the engine stamps provenance
 // and z), wrap policy, and theme-aware-by-sampling styling.
 export function defaultTextElement(slide, opts = {}) {
   // Explicit boxes win; default placement cascades so repeated
   // inserts stop stacking directly atop each other (§9).
-  const box = opts.box ?? cascadeBox(defaultTextBox(), cascadeIndex(slide));
-  const run = sampleRun(slide);
+  const box = opts.box ?? (opts.center ? placedBox(slide, defaultTextBox(), opts.center) : cascadeBox(defaultTextBox(), cascadeIndex(slide)));
+  const run = opts.kind ? titleRun(slide, opts.kind) : sampleRun(slide);
   const bg = slide?.background?.fill;
   const first = {
-    text: opts.text ?? "New text",
+    text: opts.text ?? { heading: "Heading", subheading: "Subheading" }[opts.kind] ?? "New text",
     role: run?.role ?? "body",
     size: run?.size ?? 18,
     color: (run?.color ?? contrastInk(bg)).replace(/^#/, ""),
@@ -421,37 +435,40 @@ export function defaultTextElement(slide, opts = {}) {
 // forms the Layer-C contract defines (rect, roundRect, ellipse).
 // Fill samples a sibling shape when one exists, else a deterministic
 // mid blue readable on light and dark grounds.
+// Where a new thing goes: about the point it was dropped on, wholly on the
+// slide, or stepped from the middle so repeated inserts never stack exactly.
+export function placedBox(slide, { w, h }, center = null) {
+  const r3 = (n) => Math.round(n * 1000) / 1000, W = slide?.width ?? SCENE_W, H = slide?.height ?? SCENE_H;
+  if (!center) return cascadeBox({ x: r3((W - w) / 2), y: r3((H - h) / 2), w, h }, cascadeIndex(slide));
+  const inside = (v, hi) => r3(Math.min(Math.max(v, 0), Math.max(0, hi)));
+  return { x: inside(center.x - w / 2, W - w), y: inside(center.y - h / 2, H - h), w, h };
+}
+
 export function defaultShapeElement(slide, form = "rect", opts = {}) {
-  if (!["rect", "roundRect", "ellipse"].includes(form)) {
+  const known = SHAPE_FORMS[form];
+  if (!known) {
     throw new Error(`scene-text: unsupported shape form ${form}`);
   }
-  const box = opts.box ?? cascadeBox(defaultShapeBox(), cascadeIndex(slide));
+  const usual = defaultShapeBox();
+  const size = known.stroke ? { w: 3.6, h: 0.3 } : known.aspect ? { w: Math.round(2 * known.aspect * 1000) / 1000, h: 2 } : usual;
+  const box = opts.box ?? placedBox(slide, known.stroke || known.aspect ? size : usual, opts.center);
+  const ink = (opts.fill ?? sampleShapeFill(slide) ?? "3B82C4").replace(/^#/, "");
   return {
     id: opts.id ?? mintHumanId(),
     kind: "shape",
     ...box,
     provenance: "human",
-    shape: { form, fill: (opts.fill ?? sampleShapeFill(slide) ?? "3B82C4").replace(/^#/, "") },
+    shape: known.stroke ? { form, stroke: ink, strokeWidth: 2.5 } : { form, fill: ink },
   };
 }
 
 // A picture the author inserts: its own aspect, at most 6in x 4in, cascaded
 // like shapes so repeated inserts never stack exactly.
-// An icon is a glyph in a square text box, centred both ways — the same
-// emoji icons generated feature cards carry, so an inserted one matches
-// them and exports as editable text. Ink follows the slide's own text.
-export function defaultIconElement(slide, glyph, { id, center } = {}) {
-  const g = String(glyph ?? "").trim();
-  if (!g || [...g].length > 4) throw new Error("scene-text: an icon is one glyph");
-  const size = 0.9;
+// An icon is lines in the slide's own ink, so it reads on any theme.
+export function defaultIconElement(slide, name, { id, center } = {}) {
+  if (!ICON_NAMES.includes(name)) throw new Error(`scene-text: no icon is called ${name}`);
   const ink = (slide?.elements ?? []).flatMap((e) => e.paragraphs ?? []).flatMap((p) => p.runs ?? []).find((r) => r.color)?.color ?? "111111";
-  const at = center
-    ? { x: Math.round((center.x - size / 2) * 1000) / 1000, y: Math.round((center.y - size / 2) * 1000) / 1000, w: size, h: size }
-    : cascadeBox({ x: (SCENE_W - size) / 2, y: (SCENE_H - size) / 2, w: size, h: size }, cascadeIndex(slide));
-  return {
-    id: id ?? mintHumanId(), kind: "text", ...at, provenance: "human", valign: "middle",
-    paragraphs: [{ runs: [{ text: g, size: 40, color: ink }], align: "center" }],
-  };
+  return { id: id ?? mintHumanId(), kind: "shape", ...placedBox(slide, { w: 1, h: 1 }, center), provenance: "human", shape: { icon: name, stroke: ink } };
 }
 
 // `center`, in scene inches, places the picture where it was dropped —
@@ -568,7 +585,7 @@ function mixedLineCount(p, w) {
 // largest run — 12pt only when no run says.
 export function measureText(el, w = el?.w, paragraphs = el?.paragraphs) {
   if (!el || el.kind !== "text" || !Array.isArray(paragraphs) || !w) return null;
-  let lines = 0, height = 0, pitch = 0;
+  let lines = 0, height = 0, pitch = 0, letters = 0;
   for (const p of paragraphs) {
     const runs = p.runs ?? [];
     if (!runs.length) continue;
@@ -586,8 +603,9 @@ export function measureText(el, w = el?.w, paragraphs = el?.paragraphs) {
     lines += n;
     height += n * lineH;
     pitch = Math.max(pitch, lineH);
+    letters = Math.max(letters, (best.size ?? 12) / 72);
   }
-  return { lines, lineH: pitch || (12 / 72) * 1.35, height };
+  return { lines, lineH: pitch || (12 / 72) * 1.35, height, letters };
 }
 
 // Whether committed paragraphs still fit their box. Advisory: text is
@@ -599,14 +617,29 @@ export function overflowEstimate(el, paragraphs = el?.paragraphs) {
   if (!m) return null;
   if (m.lines === 0) return { lines: 0, capacity: 0, fits: true, message: null };
   const capacity = Math.max(1, Math.floor(el.h / m.lineH + 1e-6));
-  // Paragraphs can differ in pitch, so the height decides, not a count.
-  const fits = m.height <= el.h + 1e-6;
+  const empty = !paragraphs.some((p) => p.runs?.some((r) => r.text?.trim()));
+  // Paragraphs can differ in pitch, so the height decides, not a count. The
+  // room above and below a single line is not ink: a number in its circle fits
+  // when its letters do.
+  const fits = empty || (m.lines === 1 ? Math.min(m.height, m.letters) : m.height) <= el.h + 1e-6;
   return {
     lines: m.lines,
     capacity,
     fits,
     message: fits ? null : "The text is longer than its box. Make the box bigger or the text smaller.",
   };
+}
+
+// Empty picture frames in even columns and rows, below the slide's heading.
+export const FRAME_GRIDS = { one: [1, 1], two: [2, 1], three: [3, 1], four: [2, 2], six: [3, 2] };
+export function frameGrid(slide, name, center = null) {
+  const [cols, rows] = FRAME_GRIDS[name], gap = 0.25;
+  const w = cols === 1 ? 4.8 : 11.3, h = rows === 1 ? (cols === 1 ? 3.2 : 3.6) : 4.6, box = placedBox(slide, { w, h }, center);
+  const cw = (w - gap * (cols - 1)) / cols, ch = (h - gap * (rows - 1)) / rows, r3 = (n) => Math.round(n * 1000) / 1000;
+  return Array.from({ length: cols * rows }, (_, i) => ({
+    id: mintHumanId(), kind: "image", x: r3(box.x + (i % cols) * (cw + gap)), y: r3(box.y + Math.floor(i / cols) * (ch + gap)), w: r3(cw), h: r3(ch),
+    provenance: "human", image: { src: "", alt: "", fit: "cover" },
+  }));
 }
 
 // The editable elements on a slide whose content does not fit their box —

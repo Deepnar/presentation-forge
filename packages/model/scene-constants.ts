@@ -10,7 +10,7 @@ export const SCENE_H = 7.5;
 // behind it (branding, headers, footers, structural marks — see
 // packages/compiler/chrome.ts, which emits exactly this triple).
 // ONE shared definition for the browser adapter, the engine, and
-// tests: no normal user command may unlock it, from any path.
+// tests. A person may unlock it, and it is then theirs, not chrome.
 // Lives here (not in commands.ts or scene-text.js) so light
 // browser modules import it without the AJV validator.
 export function isSystemChrome(el: unknown): boolean {

@@ -9,8 +9,11 @@
 //
 // Selection ownership stays with the viewer at all times; the
 // adapter reads it, never stores its own copy.
+import { runBold } from "../core/text-run.ts";
+import { ICON_NAMES } from "../core/icons.ts";
+import { replaceOps } from "./scene-find.js";
 import { SCENE_W, SCENE_H, isSystemChrome } from "../model/scene-constants.ts";
-import { styleParagraphs } from "../model/commands.ts";
+import { CHART_KINDS, styleParagraphs, textStyleError } from "../model/commands.ts";
 import { SNAP_PX, PASTE_STEP, unionBox, snapTargets, snapMove, snapResize, constrainAxis, keepAspect, copyElements, alignMoves, distributeMoves, groupElements, ungroupElement, visualBox, toLocal, toWorld, rotatedResize, slideFromLayout } from "./scene-arrange.js";
 import {
   isEditableText,
@@ -18,7 +21,7 @@ import {
   buildUpdatedParagraphs,
   buildRichParagraphs,
   defaultTextElement,
-  defaultShapeElement, defaultImageElement, defaultIconElement,
+  defaultShapeElement, defaultImageElement, defaultIconElement, frameGrid,
   overflowEstimate,
   measureText,
   tableOverflowEstimate,
@@ -185,6 +188,8 @@ export function attachEditor(viewer, doc, opts = {}) {
   // The stage around the slide: a selection box can start in its margin,
   // as in PowerPoint and Google Slides, where a sweep usually begins.
   const surface = opts.surface ?? null;
+  // The guides and margins on show: () => { xs, ys } in inches, or null.
+  const snapLines = typeof opts.snapLines === "function" ? opts.snapLines : null;
   const notice = (n) => { if (onNotice) onNotice(n); };
   const slideHeight = (slideId) => doc.snapshot().scenes.find((sc) => sc.id === slideId)?.height ?? SCENE_H;
   // The ops that commit a text change and, when the text no longer fits,
@@ -291,10 +296,26 @@ export function attachEditor(viewer, doc, opts = {}) {
     return report(result);
   }
 
+  // An icon or a drawn shape stands where its own transform puts it. A preview
+  // goes in front of that one, and leaves it as it was.
+  const standing = new Map();
+  function moveNode(node, by) {
+    if (!node) return;
+    if (!standing.has(node)) standing.set(node, node.getAttribute("transform"));
+    const own = standing.get(node);
+    node.setAttribute("transform", own ? `${by} ${own}` : by);
+  }
+  function settleNode(node) {
+    if (!standing.has(node)) return;
+    const own = standing.get(node);
+    standing.delete(node);
+    if (own) node.setAttribute("transform", own); else node.removeAttribute("transform");
+  }
+
   function clearPreview() {
     if (!drag) return;
     drawGuides([]);
-    for (const node of drag.nodes) node.removeAttribute("transform");
+    for (const node of drag.nodes) settleNode(node);
     drag = null;
     api.reposition();
   }
@@ -366,7 +387,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       // move has to be expressed in its own frame or it slides sideways.
       const deg = drag.rotations.get(node) ?? 0;
       const t = deg ? toLocal(dx, dy, deg) : { dx, dy };
-      node.setAttribute("transform", `translate(${(t.dx * IN).toFixed(1)} ${(t.dy * IN).toFixed(1)})`);
+      moveNode(node, `translate(${(t.dx * IN).toFixed(1)} ${(t.dy * IN).toFixed(1)})`);
     }
     api.reposition();
     drawGuides(guides);
@@ -412,9 +433,10 @@ export function attachEditor(viewer, doc, opts = {}) {
       }
     }
     const id = api.resolveNode(ev.target);
-    if (id === null) {
+    if (id === null || besideWords(id, ev)) {
       // A press on empty canvas starts a selection box, as in every slide
-      // editor; a plain click there still clears the selection.
+      // editor; a plain click there still clears the selection. The empty
+      // part of a text box looks the same, so it does the same.
       marquee = { pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, additive: !!ev.shiftKey, base: api.snapshot().selectedIds, moved: false };
       return;
     }
@@ -442,7 +464,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     drag = {
       pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY,
       slideId, origins, nodes, rotations, moved: false,
-      box: unionBox(selected), targets: snapTargets(docScene, selected.map((e) => e.id)),
+      box: unionBox(selected), targets: snapTargets(docScene, selected.map((e) => e.id), snapLines?.()),
       collapseTo: !ev.shiftKey && snap.selectedIds.includes(id) && snap.selectedIds.length > 1 ? id : null,
     };
     ev.preventDefault();
@@ -499,12 +521,29 @@ export function attachEditor(viewer, doc, opts = {}) {
     ev.preventDefault();
   }
 
-  // Every unit wholly inside the box — PowerPoint's rule, which keeps a
-  // full-slide panel behind the content from joining every sweep.
+  const NEAR_WORDS_PX = 12;
+  // Whether a press on a text box that is not selected missed its words.
+  function besideWords(id, ev) {
+    if (api.snapshot().selectedIds.includes(id)) return false;
+    const seen = api.seenRect?.(id);
+    return Boolean(seen) && (ev.clientX < seen.left - NEAR_WORDS_PX || ev.clientX > seen.right + NEAR_WORDS_PX || ev.clientY < seen.top - NEAR_WORDS_PX || ev.clientY > seen.bottom + NEAR_WORDS_PX);
+  }
+
+  // Every unit the box touches, as Canva and Figma have it — by what is seen
+  // of it, since a heading's box runs the width of the slide. What the whole
+  // box lies on (the card behind these words) is the ground, not a choice,
+  // and what fills the slide has to be taken in whole.
   function unitsInside(r) {
+    const svg = root.querySelector("svg")?.getBoundingClientRect?.(), scales = svgScales(root);
+    const slideArea = SCENE_W * IN * slideHeight(api.snapshot().slideId) * IN;
     return api.selectableIds().filter((id) => {
-      const b = api.bounds(id);
-      return b && b.x >= r.x - 0.5 && b.y >= r.y - 0.5 && b.x + b.w <= r.x + r.w + 0.5 && b.y + b.h <= r.y + r.h + 0.5;
+      const seen = svg && scales ? api.seenRect?.(id) : null;
+      const b = seen ? { x: (seen.left - svg.left) / scales.kx, y: (seen.top - svg.top) / scales.ky, w: (seen.right - seen.left) / scales.kx, h: (seen.bottom - seen.top) / scales.ky } : api.bounds(id);
+      if (!b) return false;
+      const right = b.x + b.w, bottom = b.y + b.h, across = r.x + r.w, down = r.y + r.h;
+      if (b.x >= r.x - 0.5 && b.y >= r.y - 0.5 && right <= across + 0.5 && bottom <= down + 0.5) return true;
+      if (b.w * b.h >= slideArea * 0.85 || (b.x <= r.x && b.y <= r.y && right >= across && bottom >= down)) return false;
+      return b.x < across && right > r.x && b.y < down && bottom > r.y;
     });
   }
 
@@ -536,7 +575,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (!drag || (ev.pointerId !== undefined && ev.pointerId !== drag.pointerId)) return;
     const d = drag;
     drag = null;
-    for (const node of d.nodes) node.removeAttribute("transform");
+    for (const node of d.nodes) settleNode(node);
     api.reposition();
     if (!d.moved) {
       if (d.collapseTo) api.select(d.collapseTo);
@@ -639,6 +678,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     }
     const snap = api.snapshot();
     if (snap.selectedIds.length === 0) return { ok: true, revision: doc.snapshot().revision, noop: true };
+    if (heldInPlace(snap)) return report({ ok: false, code: "locked", message: "This is locked in place. Unlock it first." });
     const step = shift ? NUDGE_LARGE_STEP : NUDGE_STEP;
     const dx = key === "ArrowRight" ? step : key === "ArrowLeft" ? -step : 0;
     const dy = key === "ArrowDown" ? step : key === "ArrowUp" ? -step : 0;
@@ -656,6 +696,8 @@ export function attachEditor(viewer, doc, opts = {}) {
     return track(submitMoveLike(ops, doc.snapshot().revision));
   }
 
+  const heldInPlace = (snap) => snap.selectedIds.some((id) => findIn(doc.snapshot().scenes, snap.slideId, id)?.locked);
+
   async function deleteSelected() {
     if (textSession) {
       return report({ ok: false, code: "op-rejected", message: "finish the open text edit first (commit or cancel)" });
@@ -665,6 +707,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     }
     const snap = api.snapshot();
     if (snap.selectedIds.length === 0) return { ok: true, revision: doc.snapshot().revision, noop: true };
+    if (heldInPlace(snap)) return report({ ok: false, code: "locked", message: "This is locked in place. Unlock it first." });
     const missing = snap.selectedIds.filter((id) => !originsFor([id], snap.slideId).length);
     if (missing.length > 0) {
       return report({ ok: false, code: "unknown-element", message: `selection left the document: ${missing.join(",")}` });
@@ -679,7 +722,7 @@ export function attachEditor(viewer, doc, opts = {}) {
   // references that only this project's store can resolve, so they are
   // never offered to another project. Locked institutional chrome is not
   // copyable — it belongs to the slide, not to the person.
-  let clipboard = null;
+  let clipboard = null, copiedLook = null;
   const pasteCount = new Map();
 
   function selectedTopLevel() {
@@ -705,6 +748,87 @@ export function attachEditor(viewer, doc, opts = {}) {
     return { ok: true, revision: doc.snapshot().revision, copied: els.length };
   }
 
+  // A whole slide: pasted after the one being looked at, as it was when it
+  // was copied. Its source notes stay behind, tied to the slide they are on.
+  function copySlide(id = null) {
+    const slide = doc.snapshot().scenes.find((s) => s.id === (id ?? activeSlideId()));
+    if (!slide) return report({ ok: false, code: "op-rejected", message: "no slide to copy" });
+    clipboard = { slide: structuredClone(slide) };
+    return { ok: true, revision: doc.snapshot().revision, copied: 1 };
+  }
+  async function pasteSlide() {
+    const { citations: _notes, ...slide } = structuredClone(clipboard.slide);
+    const fresh = (el) => { el.id = mintHumanId(); if (!el.locked) el.provenance = "human"; el.group?.children?.forEach(fresh); };
+    slide.elements.forEach(fresh);
+    return insertScenes([{ ...slide, id: mintSlideId() }], doc.snapshot().scenes.findIndex((s) => s.id === activeSlideId()) + 1);
+  }
+
+  // Everything on a slide held in place, or let go again, in one step.
+  async function lockSlide(id, locked) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const slide = doc.snapshot().scenes.find((s) => s.id === id);
+    const ops = (slide?.elements ?? []).filter((el) => !isSystemChrome(el) && (el.locked === true) !== locked).map((el) => ({ slideId: id, op: { type: "element.setLocked", id: el.id, locked } }));
+    if (!ops.length) return { ok: true, revision: doc.snapshot().revision, noop: true };
+    const result = await submitOps(ops, doc.snapshot().revision);
+    if (result.ok) { api.clearSelection(); sync(); }
+    return report(result);
+  }
+
+  // A picture as the slide's ground: over all of it, behind everything, and
+  // held there so that what stands on it can be worked with.
+  async function pictureBehind(id, ratio) {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { slideId } = api.snapshot(), slide = doc.snapshot().scenes.find((s) => s.id === slideId), el = slide?.elements.find((e) => e.id === id);
+    if (el?.kind !== "image") return report({ ok: false, code: "op-rejected", message: "choose a picture first" });
+    const { radius: _r, stroke: _s, strokeWidth: _w, ...image } = el.image;
+    const ops = [
+      { slideId, op: { type: "element.setImage", id, image: { ...image, crop: image.crop ?? { x: 0, y: 0, w: 1, h: 1, ratio } } } },
+      { slideId, op: { type: "element.setGeometry", id, x: 0, y: 0, w: slide.width, h: slide.height } },
+      ...(el.rotation ? [{ slideId, op: { type: "element.setRotation", id, rotation: 0 } }] : []),
+      ...(slide.elements[0].id === id ? [] : [{ slideId, op: { type: "element.reorder", id, toIndex: 0 } }]),
+      { slideId, op: { type: "element.setLocked", id, locked: true } },
+    ];
+    const result = await submitOps(ops, doc.snapshot().revision);
+    if (result.ok) { api.clearSelection(); sync(); }
+    return report(result);
+  }
+
+  // How one thing looks, to be given to others: a text's first letters, a
+  // shape's fill and outline.
+  const lookOf = (el) => {
+    if (el?.kind === "shape") return { kind: "shape", style: Object.fromEntries(["fill", "stroke", "strokeWidth"].map((k) => [k, el.shape?.[k] ?? null])) };
+    const p = el?.kind === "text" ? el.paragraphs?.[0] : null, r = p?.runs?.[0];
+    if (!r) return null;
+    return { kind: "text", style: { ...Object.fromEntries(["color", "size", "italic", "underline", "strike", "family", "transform", "tracking", "line"].map((k) => [k, r[k] ?? null])), bold: runBold(r), align: p.align ?? null } };
+  };
+  function copyStyle() {
+    const { els } = selectedTopLevel(), look = els.length === 1 ? lookOf(els[0]) : null;
+    if (!look) return report({ ok: false, code: "op-rejected", message: "choose one text or shape to copy the style of" });
+    copiedLook = look;
+    return { ok: true, revision: doc.snapshot().revision };
+  }
+  async function pasteStyle() {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { snap, els } = selectedTopLevel(), like = els.filter((el) => el.kind === copiedLook?.kind && !el.locked);
+    if (!like.length) return report({ ok: false, code: "op-rejected", message: copiedLook ? `that style is for a ${copiedLook.kind}` : "copy a style first" });
+    const type = copiedLook.kind === "text" ? "element.setTextStyle" : "element.setStyle";
+    const result = await submitOps(like.map((el) => ({ slideId: snap.slideId, op: { type, id: el.id, style: { ...copiedLook.style } } })), doc.snapshot().revision);
+    if (result.ok) { sync(); for (const el of like) noticeOverflow(snap.slideId, el.id); }
+    return report(result);
+  }
+
+  // What a picture shows, for people who cannot see it.
+  async function describePicture(id, alt) {
+    const { slideId } = api.snapshot(), el = findIn(doc.snapshot().scenes, slideId, id);
+    if (el?.kind !== "image") return report({ ok: false, code: "op-rejected", message: "choose a picture first" });
+    const result = await doc.apply({ id: newEditId(), slideId, op: { type: "element.setImage", id, image: { ...el.image, alt } }, baseRevision: doc.snapshot().revision, actor: "human" });
+    if (result.ok) sync();
+    return report(result);
+  }
+
   async function addCopies(slideId, elements, offset) {
     const copies = copyElements(elements, mintHumanId, offset, offset);
     const ops = copies.map((element) => ({ slideId, op: { type: "element.add", element } }));
@@ -719,6 +843,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     const blocked = busy();
     if (blocked) return blocked;
     if (!clipboard) return { ok: true, revision: doc.snapshot().revision, noop: true };
+    if (clipboard.slide) return pasteSlide();
     const slideId = api.snapshot().slideId;
     // Pasted onto the slide it came from, each copy steps down and right
     // of the last; onto another slide, the first lands in place.
@@ -1207,7 +1332,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       const slideId = opts.slideId ?? api.snapshot().slideId;
       const slide = doc.snapshot().scenes.find((x) => x.id === slideId);
       if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      const { z: _templateZ, ...element } = buildInsertElement(kind, slide, { newId: mintHumanId, index: cascadeIndex(slide) });
+      const { z: _templateZ, ...element } = buildInsertElement(kind, slide, { ...opts, newId: mintHumanId, index: cascadeIndex(slide) });
       const result = await doc.apply({
         id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
       });
@@ -1220,7 +1345,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     }
   }
 
-  async function addIconElement(glyph, opts = {}) {
+  async function addIconElement(name, opts = {}) {
     if (textSession) {
       return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
     }
@@ -1228,7 +1353,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       const slideId = opts.slideId ?? api.snapshot().slideId;
       const slide = doc.snapshot().scenes.find((x) => x.id === slideId);
       if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      const element = defaultIconElement(slide, glyph);
+      const element = defaultIconElement(slide, name, { center: opts.center });
       const result = await doc.apply({
         id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
       });
@@ -1249,6 +1374,50 @@ export function attachEditor(viewer, doc, opts = {}) {
     return el && el.kind === "image" && !el.image?.src && !el.locked ? el : null;
   }
 
+  // What a frame keeps when another picture goes into it.
+  const dress = (image) => Object.fromEntries(["radius", "stroke", "strokeWidth"].filter((k) => image?.[k] !== undefined).map((k) => [k, image[k]]));
+
+  /** Frames for pictures yet to come, added and undone together. */
+  async function addFrames(name, opts = {}) {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { slideId } = api.snapshot(), slide = doc.snapshot().scenes.find((x) => x.id === slideId), frames = frameGrid(slide, name, opts.center);
+    const result = await submitOps(frames.map((element) => ({ slideId, op: { type: "element.add", element } })), doc.snapshot().revision);
+    if (result.ok) { sync(); api.selectMany(frames.map((f) => f.id)); }
+    return report(result);
+  }
+
+  /** Changes how a picture is shown. null takes a setting away. A crop brings its box along, so the kept part is not cut again. */
+  async function changePicture(id, patch) {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { slideId } = api.snapshot(), el = findIn(doc.snapshot().scenes, slideId, id);
+    if (el?.kind !== "image") return report({ ok: false, code: "op-rejected", message: "choose a picture first" });
+    const image = { ...el.image };
+    for (const [k, v] of Object.entries(patch)) if (v === null) delete image[k]; else image[k] = v;
+    const ops = [{ slideId, op: { type: "element.setImage", id, image } }];
+    if (patch.crop) {
+      const c = patch.crop, shape = (c.w * c.ratio) / c.h, area = el.w * el.h;
+      let w = Math.min(Math.sqrt(area * shape), SCENE_W), h = w / shape;
+      if (h > SCENE_H) { h = SCENE_H; w = h * shape; }
+      const at = (v, hi) => r3(Math.min(Math.max(v, 0), Math.max(0, hi)));
+      ops.push({ slideId, op: { type: "element.setGeometry", id, x: at(el.x + el.w / 2 - w / 2, SCENE_W - w), y: at(el.y + el.h / 2 - h / 2, SCENE_H - h), w: r3(w), h: r3(h) } });
+    }
+    const result = await submitOps(ops, doc.snapshot().revision);
+    if (result.ok) sync();
+    return report(result);
+  }
+
+  /** See-through, shadow, and the colours of a chart or a table. */
+  async function setElementLook(id, look) {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { slideId } = api.snapshot();
+    const result = await doc.apply({ id: newEditId(), slideId, op: { type: "element.setLook", id, look }, baseRevision: doc.snapshot().revision, actor: "human" });
+    if (result.ok) sync();
+    return report(result);
+  }
+
   /** Puts a picture into an image element where it stands, as one undoable edit. */
   async function setPicture(id, { src, alt = "" }) {
     if (textSession) {
@@ -1261,7 +1430,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       // What the frame asked for says what the picture shows better than a file name.
       const asked = el.image?.src ? "" : String(el.image?.alt ?? "").replace(/^put\b.*?\bhere:\s*/i, "");
       const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { src, alt: asked || alt, fit: "contain" } }, baseRevision: doc.snapshot().revision, actor: "human",
+        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { ...dress(el.image), src, alt: asked || alt, fit: el.image?.fit ?? "contain" } }, baseRevision: doc.snapshot().revision, actor: "human",
       });
       if (!result.ok) return track(report(result));
       sync();
@@ -1508,13 +1677,13 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (!s) return;
     s.moved = true;
     s.angle = rotationAt(s, clientX, clientY, mods);
-    root.querySelector(`[data-el="${s.id}"]`)?.setAttribute("transform", `rotate(${s.angle - s.from} ${s.pivot})`);
+    moveNode(root.querySelector(`[data-el="${s.id}"]`), `rotate(${s.angle - s.from} ${s.pivot})`);
   }
 
   async function commitRotate(ev) {
     const s = rotating;
     rotating = null;
-    root.querySelector(`[data-el="${s.id}"]`)?.removeAttribute("transform");
+    settleNode(root.querySelector(`[data-el="${s.id}"]`));
     if (!s.moved) { api.reposition(); return { ok: true, revision: doc.snapshot().revision, noop: true }; }
     const rotation = rotationAt(s, ev.clientX, ev.clientY, ev);
     if (rotation === s.from) { api.reposition(); return { ok: true, revision: doc.snapshot().revision, noop: true }; }
@@ -1526,7 +1695,7 @@ export function attachEditor(viewer, doc, opts = {}) {
 
   function cancelRotate() {
     if (!rotating) return;
-    root.querySelector(`[data-el="${rotating.id}"]`)?.removeAttribute("transform");
+    settleNode(root.querySelector(`[data-el="${rotating.id}"]`));
     rotating = null;
     api.reposition();
   }
@@ -1589,8 +1758,9 @@ export function attachEditor(viewer, doc, opts = {}) {
       handle,
       origin: { x: target.el.x, y: target.el.y, w: target.el.w, h: target.el.h },
       kind: target.el.kind,
+      icon: Boolean(target.el.shape?.icon),
       rotation: target.el.rotation ?? 0,
-      targets: snapTargets(doc.snapshot().scenes.find((sc) => sc.id === target.snap.slideId), [id]),
+      targets: snapTargets(doc.snapshot().scenes.find((sc) => sc.id === target.snap.slideId), [id], snapLines?.()),
       limits: target.el.kind === "text" ? textLimits(target.el, target.snap.slideId) : {},
       moved: false,
     };
@@ -1604,7 +1774,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     let { dx, dy } = clientToSvgDelta(clientX - s.startX, clientY - s.startY, scales);
     dx /= IN; dy /= IN;
     let guides = [];
-    const aspect = s.handle.length === 2 && (s.kind === "image" ? !mods.shiftKey : !!mods.shiftKey);
+    const aspect = s.handle.length === 2 && (s.kind === "image" || s.icon ? !mods.shiftKey : !!mods.shiftKey);
     if (s.rotation) {
       // A turned box resizes along its own axes; guides stay off, since its
       // edges are not the slide's.
@@ -1721,6 +1891,10 @@ export function attachEditor(viewer, doc, opts = {}) {
       }
       style[k] = s.toUpperCase();
     }
+    if (patch.icon !== undefined) {
+      if (!el.shape?.icon || !ICON_NAMES.includes(patch.icon)) return report({ ok: false, code: "bad-envelope", message: `no icon is called ${patch.icon}` });
+      style.icon = patch.icon;
+    }
     if (Object.keys(style).length === 0) {
       return report({ ok: false, code: "bad-envelope", message: "element.setStyle needs at least one changed key" });
     }
@@ -1755,7 +1929,7 @@ export function attachEditor(viewer, doc, opts = {}) {
   // splits runs here. Genuine no-ops return without engine contact.
   // The text toolbar's one write: the whole box, a paragraph, or a range
   // of characters in one paragraph (`range` { start, end }); keys color,
-  // size, bold, italic, underline, family and (whole paragraphs) align.
+  // the keys of TextStylePatch, of which align and list take whole paragraphs.
   function setTextStyle(id, paragraphIndex, patch, range = null) {
     if (textSession) {
       return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
@@ -1779,49 +1953,12 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (range && (whole || !Number.isInteger(range.start) || !Number.isInteger(range.end) || range.start < 0 || range.end <= range.start)) {
       return report({ ok: false, code: "bad-envelope", message: "a range needs a paragraph and integer start < end" });
     }
-    const style = {};
-    const hex = /^[0-9A-Fa-f]{6}$/;
-    if (patch.color !== undefined) {
-      if (patch.color === null) style.color = null;
-      else {
-        const s = String(patch.color).replace(/^#/, "");
-        if (!hex.test(s)) return report({ ok: false, code: "bad-envelope", message: "color must be a 6-digit hex color" });
-        style.color = s.toUpperCase();
-      }
-    }
-    if (patch.size !== undefined) {
-      if (patch.size === null) style.size = null;
-      else {
-        const n = typeof patch.size === "string" ? Number(patch.size) : patch.size;
-        if (typeof n !== "number" || !Number.isFinite(n) || n < 6 || n > 144) {
-          return report({ ok: false, code: "bad-envelope", message: "size must be a number from 6 to 144" });
-        }
-        style.size = n;
-      }
-    }
-    for (const k of ["bold", "italic", "underline"]) {
-      if (patch[k] === undefined) continue;
-      if (patch[k] === null) style[k] = null;
-      else if (typeof patch[k] !== "boolean") {
-        return report({ ok: false, code: "bad-envelope", message: `${k} must be a boolean` });
-      } else style[k] = patch[k];
-    }
-    if (patch.family !== undefined) {
-      if (patch.family !== null && (typeof patch.family !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 .'-]{0,62}$/.test(patch.family))) {
-        return report({ ok: false, code: "bad-envelope", message: "family must be a font family name" });
-      }
-      style.family = patch.family;
-    }
-    if (patch.align !== undefined) {
-      if (range) return report({ ok: false, code: "bad-envelope", message: "alignment applies to whole paragraphs" });
-      if (patch.align !== null && !["left", "center", "right"].includes(patch.align)) {
-        return report({ ok: false, code: "bad-envelope", message: "align must be left, center or right" });
-      }
-      style.align = patch.align;
-    }
-    if (Object.keys(style).length === 0) {
-      return report({ ok: false, code: "bad-envelope", message: "element.setTextStyle needs at least one changed key" });
-    }
+    const style = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    if (typeof style.color === "string") style.color = style.color.replace(/^#/, "").toUpperCase();
+    if (typeof style.size === "string") style.size = Number(style.size);
+    const wrong = style.size !== undefined && style.size !== null && !(style.size >= 6 && style.size <= 144) ? "size must be a number from 6 to 144" : textStyleError(style);
+    if (wrong) return report({ ok: false, code: "bad-envelope", message: wrong });
+    if (range && (style.align !== undefined || style.list !== undefined)) return report({ ok: false, code: "bad-envelope", message: "alignment and lists apply to whole paragraphs" });
     const op = { type: "element.setTextStyle", id, style };
     if (!whole) op.paragraphIndex = paragraphIndex;
     if (range) op.range = { start: range.start, end: range.end };
@@ -1853,7 +1990,6 @@ export function attachEditor(viewer, doc, opts = {}) {
   // Conversions that native OOXML cannot keep (multi-series pie /
   // doughnut) are rejected here with an explanation, ahead of the
   // export preflight that remains the last line of defense.
-  const CHART_KINDS = ["bar", "hbar", "line", "pie", "doughnut", "area"];
 
   function setChartData(id, payload) {
     if (textSession) {
@@ -2249,6 +2385,58 @@ export function attachEditor(viewer, doc, opts = {}) {
     return result;
   }
 
+  // One colour behind some slides, or (`fill: null`) the theme's own again,
+  // which only a slide that still wears it can say.
+  async function setSlideBackground(ids, fill) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const { scenes, revision } = doc.snapshot();
+    const own = scenes.filter((s) => !s.backgroundEdited);
+    const themed = (scene) => (own.find((s) => s.recipeId === scene.recipeId) ?? own[0])?.background;
+    const ops = scenes.filter((s) => ids.includes(s.id)).flatMap((s) => {
+      if (fill !== null) return !s.background.image && !s.background.decor?.length && s.background.fill === fill ? [] : [{ type: "slide.setBackground", id: s.id, background: { fill } }];
+      const background = s.backgroundEdited && themed(s);
+      return background ? [{ type: "slide.setBackground", id: s.id, background: structuredClone(background), edited: false }] : [];
+    }).map((op) => ({ slideId: null, op }));
+    if (!ops.length) return { ok: true, noop: true };
+    const result = await doc.applyBatch({ id: newEditId(), baseRevision: revision, actor: "human", ops });
+    if (!result.ok) return report(result);
+    sync();
+    return result;
+  }
+
+  async function setSlideHidden(ids, hidden) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const ops = [ids].flat().map((id) => ({ slideId: null, op: { type: "slide.setHidden", id, hidden } }));
+    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
+    if (!result.ok) return report(result);
+    sync();
+    return result;
+  }
+
+  /** How these slides take over from the one before; null is at once. */
+  async function setTransition(ids, transition) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const ops = [ids].flat().map((id) => ({ slideId: null, op: { type: "slide.setTransition", id, transition } }));
+    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
+    if (!result.ok) return report(result);
+    sync();
+    return result;
+  }
+
+  /** Several looks on this slide as one edit, `[[id, look], …]`: a new order of entrances touches each. */
+  async function setElementLooks(pairs) {
+    const blocked = busy();
+    if (blocked) return blocked;
+    const { slideId } = api.snapshot();
+    const ops = pairs.map(([id, look]) => ({ slideId, op: { type: "element.setLook", id, look } }));
+    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
+    if (result.ok) sync();
+    return report(result);
+  }
+
   // Slides compiled elsewhere (a report's sections) inserted together from
   // `at` on — one envelope, so one undo removes them all.
   async function insertScenes(scenes, at) {
@@ -2275,6 +2463,20 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (!result.ok) return report(result);
     sync();
     return result;
+  }
+
+  // Other words in place of the ones found, across every slide: one envelope,
+  // so one undo brings them all back.
+  async function replaceText(matches, words) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const locked = matches.filter((m) => m.locked).length, scenes = doc.snapshot().scenes;
+    const ops = replaceOps(scenes, matches, String(words ?? "")).flatMap(({ slideId, op, el }) => (op.type === "element.updateText" ? withGrowToFit(slideId, el, op.paragraphs, op) : [{ slideId, op }]));
+    if (!ops.length) return { ok: true, noop: true, replaced: 0, locked, scenes };
+    const result = await submitOps(ops, doc.snapshot().revision);
+    if (!result.ok) return report(result);
+    sync();
+    return { ...result, replaced: matches.length - locked, locked, scenes: doc.snapshot().scenes };
   }
 
   // ——— V2-5J layer operations ———
@@ -2352,11 +2554,6 @@ export function attachEditor(viewer, doc, opts = {}) {
     }
     const target = layerTarget(id);
     if (!target.ok) return report(target);
-    // System chrome stays locked: branding and structural marks
-    // are institutional, and the panel must never bypass that.
-    if (target.el.locked === true && locked === false && isSystemChrome(target.el)) {
-      return report({ ok: false, code: "locked", message: `element ${id} is system chrome — it cannot be unlocked` });
-    }
     if ((target.el.locked === true) === locked) {
       return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
     }
@@ -2420,6 +2617,8 @@ export function attachEditor(viewer, doc, opts = {}) {
     if (action.type === "cut") return track(cutSelected());
     if (action.type === "paste") return track(pasteClipboard());
     if (action.type === "duplicate") return track(duplicateSelected());
+    if (action.type === "copyStyle") return copyStyle();
+    if (action.type === "pasteStyle") return track(pasteStyle());
     if (action.type === "selectAll") return selectAll();
     if (action.type === "group") return track(groupSelected());
     if (action.type === "ungroup") return track(ungroupSelected());
@@ -2491,6 +2690,9 @@ export function attachEditor(viewer, doc, opts = {}) {
 
   root.addEventListener("pointerdown", onPointerDown);
   surface?.addEventListener("pointerdown", onSurfaceDown);
+  // The browser would mark the slide's words as text to copy while a box is
+  // drawn over them. Words are chosen in the text field that opens over them.
+  for (const node of [root, surface]) if (node?.style) node.style.userSelect = "none";
   root.addEventListener("pointermove", onPointerMove);
   root.addEventListener("pointerup", onPointerUp);
   root.addEventListener("pointercancel", onPointerCancel);
@@ -2524,8 +2726,13 @@ export function attachEditor(viewer, doc, opts = {}) {
     cutSelected: () => track(cutSelected()),
     paste: () => track(pasteClipboard()),
     canPaste: () => clipboard !== null,
+    holdsSlide: () => Boolean(clipboard?.slide),
     duplicateSelected: () => track(duplicateSelected()),
     selectAll: () => selectAll(),
+    copyStyle: () => copyStyle(),
+    pasteStyle: () => track(pasteStyle()),
+    copiedStyle: () => copiedLook?.kind ?? null,
+    describePicture: (id, alt) => track(describePicture(id, alt)),
     alignSelected: (how) => track(arrangeSelected("align", how)),
     groupSelected: () => track(groupSelected()),
     ungroupSelected: () => track(ungroupSelected()),
@@ -2549,7 +2756,10 @@ export function attachEditor(viewer, doc, opts = {}) {
     addTextElement: (opts = {}) => addTextElement(opts),
     addShapeElement: (form = "rect", opts = {}) => addShapeElement(form, opts),
     addImageElement: (image, opts = {}) => addImageElement(image, opts),
-    addIconElement: (glyph, opts = {}) => addIconElement(glyph, opts),
+    addFrames: (name, opts) => track(addFrames(name, opts)),
+    changePicture: (id, patch) => track(changePicture(id, patch)),
+    setElementLook: (id, look) => track(setElementLook(id, look)),
+    addIconElement: (name, opts = {}) => addIconElement(name, opts),
     insertSavedLayout: (layout, index = null) => insertSavedLayout(layout, index),
     replaceSlideLayout: (scene, basis) => replaceSlideLayout(scene, basis),
     addPresetElement: (kind, opts = {}) => addPresetElement(kind, opts),
@@ -2573,7 +2783,15 @@ export function attachEditor(viewer, doc, opts = {}) {
     deleteSlides: (ids) => track(deleteSlides(ids ?? [])),
     reorderSlide: (id, toIndex) => track(reorderSlide(id, toIndex)),
     detachSlide: (id = null) => track(detachSlide(id)),
+    setSlideBackground: (ids, fill) => track(setSlideBackground(ids, fill)),
+    setTransition: (ids, transition) => track(setTransition(ids, transition)),
+    setElementLooks: (pairs) => track(setElementLooks(pairs)),
+    setSlideHidden: (ids, hidden) => track(setSlideHidden(ids, hidden)),
     setNotes: (id, notes) => track(setNotes(id, notes)),
+    copySlide: (id = null) => copySlide(id),
+    lockSlide: (id, locked) => track(lockSlide(id, locked)),
+    pictureBehind: (id, ratio) => track(pictureBehind(id, ratio)),
+    replaceText: (matches, words) => track(replaceText(matches, words)),
     setScriptNotes: (entries) => track(setScriptNotes(entries)),
     insertScenes: (scenes, at) => track(insertScenes(scenes, at)),
     detach() {
@@ -2593,6 +2811,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       handleLayer = null;
       root.removeEventListener("pointerdown", onPointerDown);
       surface?.removeEventListener("pointerdown", onSurfaceDown);
+      for (const node of [root, surface]) if (node?.style) node.style.userSelect = "";
       root.removeEventListener("pointermove", onPointerMove);
       root.removeEventListener("pointerup", onPointerUp);
       root.removeEventListener("pointercancel", onPointerCancel);

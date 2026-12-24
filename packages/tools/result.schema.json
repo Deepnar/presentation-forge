@@ -1092,10 +1092,12 @@
                       "enum": [
                         "bar",
                         "hbar",
+                        "stacked",
                         "line",
+                        "area",
                         "pie",
                         "doughnut",
-                        "area"
+                        "scatter"
                       ]
                     },
                     "categories": {

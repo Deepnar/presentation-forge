@@ -14,6 +14,8 @@
 // replay), duplicate-envelope rejection, and input immutability
 // (caller payloads are cloned on entry). See
 // docs/V2-5A-EDITOR-ARCHITECTURE.md §§2–8 for the design record.
+import { TRANSITIONS, isEntrance, type Transition } from "./motion.ts";
+import { pictureError } from "./picture.ts";
 import {
   applyCommand,
   insertScene,
@@ -22,6 +24,9 @@ import {
   reorderScene,
   setSlideLayoutState,
   styleParagraphs,
+  CHART_KINDS,
+  TABLE_COLOURS,
+  textStyleError,
   type DeckCommand,
 } from "./commands.ts";
 import { citationMetadataError, sameCitationValue, type Citation } from "./citations.ts";
@@ -37,7 +42,11 @@ export type SlideOp =
   | { type: "slide.setLayoutState"; id: string; layoutState: SlideScene["layoutState"] }
   // `edited` is only ever supplied by an inverse, to restore whether the
   // previous notes were human-written; a forward edit always marks them so.
-  | { type: "slide.setNotes"; id: string; notes: string; edited?: boolean };
+  | { type: "slide.setNotes"; id: string; notes: string; edited?: boolean }
+  // `edited: false` puts a theme's own background back.
+  | { type: "slide.setBackground"; id: string; background: SlideScene["background"]; edited?: boolean }
+  | { type: "slide.setHidden"; id: string; hidden: boolean }
+  | { type: "slide.setTransition"; id: string; transition: Transition | null };
 
 export type CitationOp =
   | { type: "citation.put"; mode: "add" | "replace"; citation: Citation }
@@ -128,8 +137,8 @@ interface EngineState {
 
 export const MAX_HISTORY = 200;
 
-const ELEMENT_TYPES = new Set(["element.move", "element.resize", "element.setGeometry", "element.setStyle", "element.setTextStyle", "element.setChartData", "element.setTableData", "element.setImage", "element.reorder", "element.setLocked", "element.setRotation", "element.setVisibility", "element.updateText", "element.add", "element.delete"]);
-const SLIDE_TYPES = new Set(["slide.insert", "slide.delete", "slide.duplicate", "slide.reorder", "slide.setLayoutState", "slide.setNotes"]);
+const ELEMENT_TYPES = new Set(["element.move", "element.resize", "element.setGeometry", "element.setStyle", "element.setTextStyle", "element.setChartData", "element.setTableData", "element.setImage", "element.setLook", "element.reorder", "element.setLocked", "element.setRotation", "element.setVisibility", "element.updateText", "element.add", "element.delete"]);
+const SLIDE_TYPES = new Set(["slide.insert", "slide.delete", "slide.duplicate", "slide.reorder", "slide.setLayoutState", "slide.setNotes", "slide.setBackground", "slide.setHidden", "slide.setTransition"]);
 const MAX_NOTES = 20000;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -191,6 +200,22 @@ function checkOp(placed: unknown): string | null {
         return "element.reorder needs id and a non-negative toIndex";
       }
       return null;
+    case "element.setLook": {
+      if (!idStr(op.id) || !isRecord(op.look)) return "element.setLook needs id and a look object";
+      const look = op.look, given = Object.keys(look).filter((k) => look[k] !== undefined);
+      const hex = (v: unknown): boolean => typeof v === "string" && /^[0-9A-Fa-f]{6}$/.test(v);
+      if (!given.length) return "element.setLook needs something to change";
+      for (const k of given) {
+        const v = look[k];
+        const fine = k === "opacity" ? num(v) && v >= 0.05 && v <= 1
+          : k === "shadow" ? v === true
+            : k === "entrance" ? isEntrance(v)
+            : k === "colors" ? Array.isArray(v) && v.length > 0 && v.length <= 12 && v.every(hex)
+              : (TABLE_COLOURS as readonly string[]).includes(k) ? hex(v) : false;
+        if (v === null ? !["opacity", "shadow", "entrance", "colors", ...TABLE_COLOURS].includes(k) : !fine) return `element.setLook cannot set ${k} to that`;
+      }
+      return null;
+    }
     case "element.setRotation":
       if (!idStr(op.id) || !num(op.rotation)) return "element.setRotation needs id and a finite rotation";
       return null;
@@ -213,9 +238,12 @@ function checkOp(placed: unknown): string | null {
     }
     case "element.setStyle": {
       if (!idStr(op.id) || !isRecord(op.style)) return "element.setStyle needs id and a style object";
-      const { fill, stroke, strokeWidth } = op.style as Record<string, unknown>;
-      if (fill === undefined && stroke === undefined && strokeWidth === undefined) {
-        return "element.setStyle needs at least one of fill, stroke, strokeWidth";
+      const { fill, stroke, strokeWidth, icon } = op.style as Record<string, unknown>;
+      if (fill === undefined && stroke === undefined && strokeWidth === undefined && icon === undefined) {
+        return "element.setStyle needs at least one of fill, stroke, strokeWidth, icon";
+      }
+      if (icon !== undefined && (typeof icon !== "string" || icon.length > 40 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(icon))) {
+        return "element.setStyle icon must be the name of an icon";
       }
       const hex = /^[0-9A-Fa-f]{6}$/;
       const hexOrNull = (v: unknown): boolean => v === null || (typeof v === "string" && hex.test(v));
@@ -241,41 +269,19 @@ function checkOp(placed: unknown): string | null {
         return null;
       }
       if (!idStr(op.id) || !isRecord(op.style)) return "element.setTextStyle needs id and a style object";
-      const { color, size, bold, italic, underline, family, align } = op.style as Record<string, unknown>;
       if (op.paragraphIndex !== undefined && (!Number.isInteger(op.paragraphIndex) || (op.paragraphIndex as number) < 0)) {
         return "element.setTextStyle paragraphIndex must be a non-negative integer";
       }
-      if (Object.keys(op.style as object).some((k) => !["color", "size", "bold", "italic", "underline", "family", "align"].includes(k))) {
-        return "element.setTextStyle style has unknown keys";
-      }
-      if ([color, size, bold, italic, underline, family, align].every((v) => v === undefined)) {
-        return "element.setTextStyle needs at least one of color, size, bold, italic, underline, family, align";
-      }
+      const wrong = textStyleError(op.style as Record<string, unknown>);
+      if (wrong) return `element.setTextStyle ${wrong}`;
       if (op.range !== undefined) {
         const r = op.range as Record<string, unknown>;
         if (op.paragraphIndex === undefined) return "element.setTextStyle range needs a paragraphIndex";
         if (!isRecord(r) || !Number.isInteger(r.start) || !Number.isInteger(r.end) || (r.start as number) < 0 || (r.end as number) <= (r.start as number)) {
           return "element.setTextStyle range needs integer start < end";
         }
-        if (align !== undefined) return "element.setTextStyle align applies to whole paragraphs, not a range";
-      }
-      if (family !== undefined && family !== null && (typeof family !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 .'-]{0,62}$/.test(family))) {
-        return "element.setTextStyle family must be a font family name or null";
-      }
-      if (align !== undefined && align !== null && !["left", "center", "right"].includes(align as string)) {
-        return "element.setTextStyle align must be left, center, right or null";
-      }
-      const hex = /^[0-9A-Fa-f]{6}$/;
-      if (color !== undefined && color !== null && (typeof color !== "string" || !hex.test(color))) {
-        return "element.setTextStyle color must be a 6-digit hex color or null";
-      }
-      if (size !== undefined && size !== null && (typeof size !== "number" || !Number.isFinite(size) || size <= 0)) {
-        return "element.setTextStyle size must be a positive finite number or null";
-      }
-      for (const [k, v] of [["bold", bold], ["italic", italic], ["underline", underline]] as const) {
-        if (v !== undefined && v !== null && typeof v !== "boolean") {
-          return `element.setTextStyle ${k} must be a boolean or null`;
-        }
+        const { align, list } = op.style as Record<string, unknown>;
+        if (align !== undefined || list !== undefined) return "element.setTextStyle align and list apply to whole paragraphs, not a range";
       }
       return null;
     }
@@ -291,7 +297,7 @@ function checkOp(placed: unknown): string | null {
           return "element.setChartData restore needs id and a priorChart object";
         }
         const pc = prior as Record<string, unknown>;
-        if (typeof pc.chartKind !== "string" || !["bar", "hbar", "line", "pie", "doughnut", "area"].includes(pc.chartKind)) {
+        if (typeof pc.chartKind !== "string" || !(CHART_KINDS as readonly string[]).includes(pc.chartKind)) {
           return "element.setChartData restore needs a supported chartKind";
         }
         if (!Array.isArray(pc.categories) || (pc.categories as unknown[]).some((c) => typeof c !== "string")) {
@@ -317,7 +323,7 @@ function checkOp(placed: unknown): string | null {
       if (chartKind === undefined && categories === undefined && series === undefined) {
         return "element.setChartData needs at least one of chartKind, categories, series";
       }
-      if (chartKind !== undefined && !["bar", "hbar", "line", "pie", "doughnut", "area"].includes(chartKind as string)) {
+      if (chartKind !== undefined && !(CHART_KINDS as readonly string[]).includes(chartKind as string)) {
         return "element.setChartData chartKind must be a supported kind";
       }
       if (categories !== undefined) {
@@ -377,8 +383,8 @@ function checkOp(placed: unknown): string | null {
     case "element.setImage": {
       const image = "priorImage" in (op as Record<string, unknown>) ? (op as { priorImage: unknown }).priorImage : (op as { image?: unknown }).image;
       if (!idStr(op.id) || !isRecord(image) || typeof image.src !== "string") return "element.setImage needs id and an image with a src";
-      if (image.alt !== undefined && typeof image.alt !== "string") return "element.setImage alt must be text";
-      if (image.fit !== undefined && image.fit !== "cover" && image.fit !== "contain") return "element.setImage fit must be cover or contain";
+      const wrong = pictureError(image);
+      if (wrong) return `element.setImage ${wrong}`;
       if (!("priorImage" in (op as Record<string, unknown>)) && !image.src) return "element.setImage needs a picture";
       return null;
     }
@@ -431,6 +437,19 @@ function checkOp(placed: unknown): string | null {
       if (op.edited !== undefined && typeof op.edited !== "boolean") return "slide.setNotes edited must be a boolean";
       if (Object.keys(op).some((k) => !["type", "id", "notes", "edited"].includes(k))) return "slide.setNotes has unknown fields";
       return null;
+    case "slide.setBackground":
+      if (!idStr(op.id) || !isRecord(op.background)) return "slide.setBackground needs id and a background";
+      if (op.edited !== undefined && typeof op.edited !== "boolean") return "slide.setBackground edited must be a boolean";
+      if (Object.keys(op).some((k) => !["type", "id", "background", "edited"].includes(k))) return "slide.setBackground has unknown fields";
+      return null;
+    case "slide.setHidden":
+      if (!idStr(op.id) || typeof op.hidden !== "boolean") return "slide.setHidden needs id and hidden";
+      if (Object.keys(op).some((k) => !["type", "id", "hidden"].includes(k))) return "slide.setHidden has unknown fields";
+      return null;
+    case "slide.setTransition":
+      if (!idStr(op.id) || !(op.transition === null || (TRANSITIONS as readonly unknown[]).includes(op.transition))) return "slide.setTransition needs id and a transition or null";
+      if (Object.keys(op).some((k) => !["type", "id", "transition"].includes(k))) return "slide.setTransition has unknown fields";
+      return null;
     default:
       return `unknown op type ${(op as { type: string }).type}`;
   }
@@ -480,7 +499,8 @@ function walkIds(els: SceneElement[], out: string[] = []): string[] {
 // ID only. Locked elements never reach here (rejected earlier).
 function deletionTombstone(el: SceneElement | null): { id: string; semanticRef?: string } | null {
   if (!el) return null;
-  if (el.provenance === "human" && !el.semanticRef) return null;
+  // A header or an emblem somebody unlocked is still the compiler's to draw.
+  if (el.provenance === "human" && !el.semanticRef && !el.id.includes(":chrome:")) return null;
   const tombstone: { id: string; semanticRef?: string } = { id: el.id };
   if (el.semanticRef) tombstone.semanticRef = el.semanticRef;
   return tombstone;
@@ -539,9 +559,9 @@ function isEffectiveOp(scenes: SlideScene[], placed: PlacedOp): boolean {
         // Only mentioned keys count: unmentioned keys ride along, so
         // they can never make the op effective. null clears, so it is
         // effective exactly when the key is currently present.
-        const { style } = op as { style: { fill?: string | null; stroke?: string | null; strokeWidth?: number | null } };
-        const cur = (el as { shape?: { fill?: string; stroke?: string; strokeWidth?: number } }).shape ?? {};
-        return (["fill", "stroke", "strokeWidth"] as const).some((k) => {
+        const { style } = op as { style: { fill?: string | null; stroke?: string | null; strokeWidth?: number | null; icon?: string } };
+        const cur = (el as { shape?: { fill?: string; stroke?: string; strokeWidth?: number; icon?: string } }).shape ?? {};
+        return (["fill", "stroke", "strokeWidth", "icon"] as const).some((k) => {
           const v = style[k];
           if (v === undefined) return false;
           if (v === null) return cur[k] !== undefined;
@@ -629,8 +649,7 @@ function runPlaced(scenes: SlideScene[], placed: PlacedOp): PlacedOp {
     const el = findElement(scenes[i], (op as { id: string }).id);
     if (!el && (op as { type: string }).type !== "element.add") reject("unknown-element", `unknown element ${(op as { id: string }).id}`);
     // The lock toggle is the escape hatch and stays reachable on
-    // locked elements; system-chrome refusal lives at the adapter
-    // user-command boundary. Every other element op freezes.
+    // locked elements. Every other element op freezes.
     if (el?.locked && (op as { type: string }).type !== "element.setLocked") {
       reject("locked", `element ${el.id} is locked`);
     }
@@ -720,6 +739,34 @@ function runPlaced(scenes: SlideScene[], placed: PlacedOp): PlacedOp {
       if (!next.notesEdited) delete next.notesEdited;
       scenes[i] = next;
       return { slideId: null, op: { type: "slide.setNotes", id, notes: prev.notes ?? "", edited: prev.notesEdited === true } };
+    }
+    case "slide.setBackground": {
+      const { id, background, edited } = op as { id: string; background: SlideScene["background"]; edited?: boolean };
+      const i = scenes.findIndex((s) => s.id === id);
+      if (i < 0) reject("unknown-slide", `unknown slide ${id}`);
+      const prev = scenes[i];
+      const next: SlideScene = { ...prev, background: structuredClone(background), backgroundEdited: edited ?? true };
+      if (!next.backgroundEdited) delete next.backgroundEdited;
+      scenes[i] = next;
+      return { slideId: null, op: { type: "slide.setBackground", id, background: prev.background, edited: prev.backgroundEdited === true } };
+    }
+    case "slide.setTransition": {
+      const { id, transition } = op as { id: string; transition: Transition | null };
+      const i = scenes.findIndex((s) => s.id === id);
+      if (i < 0) reject("unknown-slide", `unknown slide ${id}`);
+      const { transition: before, ...rest } = scenes[i];
+      scenes[i] = transition ? { ...rest, transition } : rest;
+      return { slideId: null, op: { type: "slide.setTransition", id, transition: before ?? null } };
+    }
+    case "slide.setHidden": {
+      const { id, hidden } = op as { id: string; hidden: boolean };
+      const i = scenes.findIndex((s) => s.id === id);
+      if (i < 0) reject("unknown-slide", `unknown slide ${id}`);
+      const prev = scenes[i];
+      const next: SlideScene = { ...prev, hidden };
+      if (!hidden) delete next.hidden;
+      scenes[i] = next;
+      return { slideId: null, op: { type: "slide.setHidden", id, hidden: prev.hidden === true } };
     }
     case "slide.reorder": {
       const { id, toIndex } = op as { id: string; toIndex: number };

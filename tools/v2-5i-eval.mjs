@@ -88,7 +88,7 @@ try {
     const before = await slideOrder(page);
     manifest.notes.push(`starting order: ${before.join(",")}`);
     // Blank slide.
-    const add = await page.evaluate(clickText("+ Slide"));
+    const add = await page.evaluate(clickText("New slide"));
     await page.click(add[0], add[1]);
     await waitFor(page, `(${EDIT}).rev === 1`);
     const blankId = (await page.evaluate(STATE)).slideId;
@@ -105,11 +105,9 @@ try {
     const menu = await page.evaluate(`(() => { const b = document.querySelector('[data-thumb-menu="${blankId}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     await page.click(menu[0], menu[1]);
     await waitFor(page, `document.querySelector('[data-slide-menu="${blankId}"]') !== null`);
-    const del = await page.evaluate(clickText("Delete…"));
+    const del = await page.evaluate(`(() => { const b = document.querySelector('[data-bulk-delete]'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     await page.click(del[0], del[1]);
     await shot(page, "eval-delete-confirm.png", "two-step delete confirmation, no native dialog");
-    const confirm = await page.evaluate(clickText("Confirm delete"));
-    await page.click(confirm[0], confirm[1]);
     await waitFor(page, `(${EDIT}).rev === 3`);
     assertOrder(await slideOrder(page), before, "delete restored the starting order");
     // Detach the second slide.
@@ -118,7 +116,7 @@ try {
     const menu2 = await page.evaluate(`(() => { const b = document.querySelector('[data-thumb-menu="${target}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     await page.click(menu2[0], menu2[1]);
     await waitFor(page, `document.querySelector('[data-slide-menu="${target}"]') !== null`);
-    const detach = await page.evaluate(clickText("Detach from AI layout"));
+    const detach = await page.evaluate(clickText("Keep as I made it"));
     await page.click(detach[0], detach[1]);
     await waitFor(page, `(${EDIT}).rev === 4`);
     await shot(page, "eval-detached.png", "manual badge on the detached thumb");
