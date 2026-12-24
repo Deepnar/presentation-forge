@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { parseHash, hashFor } from "./lib/router.js";
+import { parseHash, hashFor, READING } from "./lib/router.js";
 import { createGuardedHashRouter } from "./lib/guarded-hash-router.js";
 import { projectSessionKey } from './lib/v2project.js';
 import HeaderBar from "./components/HeaderBar.jsx";
@@ -39,12 +39,12 @@ const Workspace = lazy(VIEWS.workspace);
 const SceneViewer = lazy(VIEWS.editor);
 const TourThemes = lazy(() => import("./views/TourThemes.jsx"));
 const Admin = lazy(() => import("./views/Admin.jsx"));
-const legalView = (name) => lazy(() => import("./views/Legal.jsx").then((module) => ({ default: module[name] })));
-const Privacy = legalView("Privacy");
-const Terms = legalView("Terms");
-const Contact = legalView("Contact");
-const Docs = legalView("Docs");
-const Usage = legalView("Usage");
+const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const legal = () => import("./views/Legal.jsx"), help = () => import("./views/Help.jsx");
+const PAGE = {
+  privacy: page(legal, "Privacy"), terms: page(legal, "Terms"), contact: page(legal, "Contact"), docs: page(legal, "Docs"), usage: page(legal, "Usage"),
+  faq: page(help, "Faq"), accessibility: page(help, "Accessibility"), news: page(help, "News"),
+};
 
 function AppContent() {
   const [user, setUser] = useState(undefined); // undefined = auth still checking
@@ -150,7 +150,7 @@ function AppContent() {
 
   const isAdminUser = Boolean(user && user.role === "admin");
 
-  const isTourView = view === "home" || ["privacy","terms","contact","docs","tour-themes","usage"].includes(view);
+  const isTourView = view === "home" || view === "tour-themes" || READING.includes(view);
   useEffect(() => {
     if (view !== "home") return;
     const header = document.querySelector("header");
@@ -295,16 +295,12 @@ function AppContent() {
       case "tour-themes":
       case "home":
       case "projects":
-      case "privacy":
-      case "terms":
-      case "contact":
-      case "docs":
-      case "usage":
       case "admin":
         setView(r.view);
         break;
       case "chat":
       default:
+        if (READING.includes(r.view)) { setView(r.view); break; }
         setView("chat");
         if (r.chatId) {
           let fresh = chats;
@@ -453,7 +449,8 @@ function AppContent() {
       setAuthOpen(true);
     };
     const tourView = parseHash(window.location.hash).view;
-    const tourExtra = ["privacy","terms","contact","docs","usage","tour-themes","themes","projects"].includes(tourView) ? tourView : null;
+    const tourExtra = [...READING, "tour-themes", "themes", "projects"].includes(tourView) ? tourView : null;
+    const Page = PAGE[tourExtra];
     return (
       <div className="relative min-h-screen bg-base">
         <div className="relative z-10 flex min-h-screen flex-col pt-14">
@@ -465,7 +462,7 @@ function AppContent() {
             onAuthClick={(mode) => openAuth(mode === "register" ? "register" : "login")}
           />
           <div className="flex-1">
-            {tourExtra === "privacy" ? <Privacy /> : tourExtra === "terms" ? <Terms /> : tourExtra === "contact" ? <Contact /> : tourExtra === "docs" ? <Docs /> : tourExtra === "usage" ? <Usage /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "projects" ? (
+            {Page ? <Page /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "projects" ? (
               <Workspace navigationStamp={navigationStamp}
                 onOpen={() => openAuth("login")}
                 onHistory={() => openAuth("login")}
@@ -496,6 +493,7 @@ function AppContent() {
     );
   }
 
+  const OpenPage = PAGE[view];
   return (
     <div className={`relative bg-base ${isTourView ? "min-h-screen" : "h-screen overflow-hidden overflow-x-hidden"}`}>
 
@@ -645,11 +643,7 @@ function AppContent() {
                 onBrowseThemes={() => navigate("tour-themes")}
               />
             )}
-            {view === "privacy" && <Privacy />}
-            {view === "terms" && <Terms />}
-            {view === "contact" && <Contact />}
-            {view === "docs" && <Docs />}
-            {view === "usage" && <Usage />}
+            {OpenPage && <OpenPage />}
             {view === "admin" && <Admin user={user} />}
             </Suspense>
           </main>

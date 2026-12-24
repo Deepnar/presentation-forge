@@ -4,20 +4,23 @@ import RetentionNotice from "../components/RetentionNotice.jsx";
 import Footer from "../components/Footer.jsx";
 import { CTA } from "../components/landing/parts.jsx";
 
-const REPO = "https://github.com/Deepnar/presentation-forge";
+export const REPO = "https://github.com/Deepnar/presentation-forge";
 
 const PAGES = [
   ["Guide", "#/docs"],
+  ["Questions", "#/faq"],
   ["Usage and limits", "#/usage"],
   ["Contact", "#/contact"],
   ["Privacy", "#/privacy"],
   ["Terms", "#/terms"],
+  ["Accessibility", "#/accessibility"],
+  ["What's new", "#/news"],
   ["Themes", "#/tour-themes"],
 ];
 
 // The frame every help and legal page shares: an Anton title sized to fit a
 // phone, a short list of the other pages, then the page itself.
-function FullShell({ eyebrow, title, here, subtitle, children }) {
+export function FullShell({ eyebrow, title, here, subtitle, children }) {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-base">
       <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
@@ -56,7 +59,7 @@ function FullShell({ eyebrow, title, here, subtitle, children }) {
 }
 
 // One part of a page: a numbered label, a heading, then its text.
-function Part({ n, id, title, children }) {
+export function Part({ n, id, title, children }) {
   return (
     <section id={id} className="scroll-mt-24 border-t border-line pt-8 first:border-t-0 first:pt-0">
       {n && <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-fg-faint">{String(n).padStart(2, "0")}</div>}
@@ -79,7 +82,7 @@ function Cards({ items, cols = "sm:grid-cols-2" }) {
   );
 }
 
-const link = "text-ember-ink underline decoration-1 underline-offset-2 hover:decoration-2";
+export const link = "text-ember-ink underline decoration-1 underline-offset-2 hover:decoration-2";
 
 export function Privacy() {
   return (
