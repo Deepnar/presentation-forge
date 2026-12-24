@@ -411,6 +411,7 @@ export async function coherencePass({
           deck: base,
           instruction: buildFixInstruction(findings.filter((f) => f.index === index), sections),
           onlySlides: [index],
+          inPlace: index,
           othersByName: true,
           // The outline is approved, so a slide keeps its type.
           onlyTypes: [base.slides[index].type],

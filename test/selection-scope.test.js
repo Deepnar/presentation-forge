@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scopeOpsToSelection } from "../src/ai/ops.js";
+import { buildOpsSchema, opsInPlace, scopeOpsToSelection } from "../src/ai/ops.js";
 
 /**
  * Holding a turn to the slides the user selected.
@@ -73,4 +73,16 @@ test("no selection means the whole deck, unchanged", () => {
   for (const empty of [null, undefined, []]) {
     assert.deepEqual(scopeOpsToSelection(given, empty).ops, given);
   }
+});
+
+test("one slide written again in place cannot be removed, moved or joined by another", async () => {
+  const slide = { type: "bullets", headline: "A new claim" };
+  assert.deepEqual(opsInPlace([{ op: "delete_slide", index: 4 }, { op: "insert_slide", index: 4, slide }], 4), [{ op: "replace_slide", index: 4, slide }], "taken out and put back is written again");
+  assert.deepEqual(opsInPlace([{ op: "append_slide", slide }], 4), [{ op: "replace_slide", index: 4, slide }]);
+  assert.deepEqual(opsInPlace([{ op: "update_slide", patch: { headline: "x" } }, { op: "move_slide", index: 4, to: 0 }], 4), [{ op: "update_slide", patch: { headline: "x" }, index: 4 }]);
+  assert.deepEqual(opsInPlace([{ op: "delete_slide", index: 4 }], 4), []);
+  assert.deepEqual(opsInPlace([{ op: "replace_slide", index: 2, slide }], 4), [], "a neighbour is not this slide");
+  const { deckSchema } = await import("../src/ai/catalog.js");
+  const { ops } = buildOpsSchema(await deckSchema(), { slideCount: 9, onlyTypes: ["bullets"], inPlace: 4 }).properties;
+  assert.deepEqual([ops.maxItems, ops.items.properties.op.enum, ops.items.properties.index.minimum, ops.items.properties.index.maximum], [1, ["replace_slide", "update_slide"], 4, 4]);
 });

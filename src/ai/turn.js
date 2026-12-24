@@ -1,13 +1,20 @@
 import YAML from "yaml";
 import { chatJSON, authorTransport } from "./ollama.js";
-import { buildOpsSchema, applyOps, diffDecks, stripForeignFields, scopeOpsToSelection } from "./ops.js";
+import { buildOpsSchema, applyOps, diffDecks, opsInPlace, stripForeignFields, scopeOpsToSelection } from "./ops.js";
 import { slideCatalog, catalogForType, deckSchema } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 
 const MAX_REPAIR_LOCAL = 2;
 const MAX_REPAIR_CLOUD = 4;
 
-function systemPrompt({ catalog, theme, identity, synthesis }) {
+const ONE_SLIDE = [
+  "Rewrite ONE slide where it stands. The ops array holds one operation:",
+  '- replace_slide {index, slide}           the whole slide, written again',
+  '- update_slide {index, patch}            patch merges over the slide; use for small edits',
+  "Every other slide stays as it is: none is added, removed or moved.",
+];
+
+function systemPrompt({ catalog, theme, identity, synthesis, inPlace = null }) {
   const voice = theme?.voice ?? {};
   const lines = [
     "You write presentation CONTENT. You never control layout.",
@@ -20,29 +27,31 @@ function systemPrompt({ catalog, theme, identity, synthesis }) {
     "You reply with a JSON object of edit operations against the current deck.",
     "Do not restate unchanged slides.",
     "",
-    "Emit EVERY operation the instruction requires, in one response. If it asks",
-    "for six slides, the ops array contains six append_slide operations. Stopping",
-    "after the first is the most common failure — the response is not a sample.",
-    "",
-    "Operations:",
-    '- set_meta {meta:{title,subtitle,sections}}',
-    '- append_slide {slide}                    add a slide at the end',
-    '- insert_slide {index, slide}             add a slide at a position; index is where it lands, 0-based',
-    '- replace_slide {index, slide}',
-    '- update_slide {index, patch}             patch merges over the slide; use for small edits',
-    '- delete_slide {index}                    remove a slide',
-    '- move_slide {index, to}                  reposition a slide; to is 0-based',
-    '- duplicate_slide {index}                 copy a slide right after itself',
-    "",
-    "Indices refer to the deck as it evolves: an insert shifts later slides.",
-    "",
-    "Structural requests must become ops, never a description of what you would do:",
-    "- \"add a slide at the end titled X\" -> append_slide with a real slide object.",
-    "- \"delete slide 4\" -> delete_slide {index: 3}. \"duplicate slide 2\" -> duplicate_slide {index: 1}.",
-    "- \"move slide 3 after slide 5\" -> move_slide {index: 2, to: 5}.",
-    "- \"add a slide titled X after slide 2\" -> insert_slide {index: 2, slide}.",
-    "Emit the op directly; do not refuse, do not ask for confirmation, do not",
-    "rephrase the request back as a plan.",
+    ...(inPlace != null ? ONE_SLIDE : [
+      "Emit EVERY operation the instruction requires, in one response. If it asks",
+      "for six slides, the ops array contains six append_slide operations. Stopping",
+      "after the first is the most common failure — the response is not a sample.",
+      "",
+      "Operations:",
+      '- set_meta {meta:{title,subtitle,sections}}',
+      '- append_slide {slide}                    add a slide at the end',
+      '- insert_slide {index, slide}             add a slide at a position; index is where it lands, 0-based',
+      '- replace_slide {index, slide}',
+      '- update_slide {index, patch}             patch merges over the slide; use for small edits',
+      '- delete_slide {index}                    remove a slide',
+      '- move_slide {index, to}                  reposition a slide; to is 0-based',
+      '- duplicate_slide {index}                 copy a slide right after itself',
+      "",
+      "Indices refer to the deck as it evolves: an insert shifts later slides.",
+      "",
+      "Structural requests must become ops, never a description of what you would do:",
+      "- \"add a slide at the end titled X\" -> append_slide with a real slide object.",
+      "- \"delete slide 4\" -> delete_slide {index: 3}. \"duplicate slide 2\" -> duplicate_slide {index: 1}.",
+      "- \"move slide 3 after slide 5\" -> move_slide {index: 2, to: 5}.",
+      "- \"add a slide titled X after slide 2\" -> insert_slide {index: 2, slide}.",
+      "Emit the op directly; do not refuse, do not ask for confirmation, do not",
+      "rephrase the request back as a plan.",
+    ]),
     "",
     catalog,
   ];
@@ -124,6 +133,8 @@ export async function runTurn({
   onlyTypes = null,
   // The other slides are named rather than quoted: enough to see where this one stands.
   othersByName = false,
+  // The one slide this may write again, and nothing else.
+  inPlace = null,
   chat = chatJSON,
 }) {
   // Kept to some types, the turn needs the guide to those and no others: all
@@ -141,12 +152,13 @@ export async function runTurn({
     patchTypes: selected?.length ? selected : null,
     // Citations come from the pages the research read (provenance.js).
     excludeProps: ["cites"],
+    inPlace,
   });
   const synthesis = (await authorTransport({ model })) === "cloud" ? "full" : "local";
   const MAX_REPAIR = synthesis === "full" ? MAX_REPAIR_CLOUD : MAX_REPAIR_LOCAL;
 
   const messages = [
-    { role: "system", content: systemPrompt({ catalog, theme, identity, synthesis }) },
+    { role: "system", content: systemPrompt({ catalog, theme, identity, synthesis, inPlace }) },
     {
       role: "user",
       content: [
@@ -173,6 +185,7 @@ export async function runTurn({
 
     const rawOps = res.data?.ops ?? [];
     let ops = rawOps.filter((o) => o && typeof o === "object" && typeof o.op === "string");
+    if (inPlace != null) ops = opsInPlace(ops, inPlace);
     attempts.push(
       rawOps.length !== ops.length
         ? { ops: ops.length, dropped: rawOps.length - ops.length, model: res.model }
@@ -215,7 +228,7 @@ export async function runTurn({
       }
     }
     const problems = malformed
-      ? ["all proposed operations were malformed (missing the `op` field)"]
+      ? [inPlace != null ? `write slide ${inPlace + 1} again with replace_slide or update_slide; it cannot be removed or moved` : "all proposed operations were malformed (missing the `op` field)"]
       : [...applied.errors];
 
     if (applied.ok && !malformed) {
