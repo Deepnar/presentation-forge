@@ -2,11 +2,11 @@
 
 Accepted baseline `f6487737557c20d481cbc3e84216d7144bb116e8` (J5). Frozen
 implementation `ecf82d3fa74bb7fcfc111e5cbeaf36bcb49fa47d`, branch v2. Human approved
-reviewed contract ae96d717 on2026-10-29; [direction](v2-8j-6-1-evidence/human-direction.json)
+reviewed contract ae96d717 on2026-10-29; direction
 was pinned91e06210 before runtime. [Contract](V2-8J-6-1-PLAN.md),
-[roadmap](ROADMAP.md#assistant-citation-notes-export) and
-[focused inventory](v2-8j-6-1-evidence/validation-plan.json) define scope.
-Exact source is independently [accepted](reviews/V2-8J-6-1-ecf82d3f.json) from J5.
+roadmap and
+focused inventory define scope.
+Exact source is independently accepted from J5.
 The stable separate decision was committed unchanged at68f8da17. No acceptance
 was supplied by the implementer.
 
@@ -37,11 +37,11 @@ No scene, history, source, chat or provider authority changes; no public UI/endp
 
 ## Exact focused execution
 
-[Manifest](v2-8j-6-1-evidence/manifest.json) indexes every invocation, exact argv,
+Manifest indexes every invocation, exact argv,
 HEAD, tested working-tree hashes/delta, watchdog, CPU/RSS samples and source
 applicability. Selected logs are explicit **unions of executed successful leaves**,
 not claims of one green whole-file process. Original failing runs remain intact.
-[Leaf lineage](v2-8j-6-1-evidence/leaf-lineage.json) checks33selected bodies. Four
+Leaf lineage checks33selected bodies. Four
 old test-file versions were reconstructed after execution by reversing only the
 recorded fixture edits/removing later appends, then matched byte-for-byte against
 the contemporaneous invocation SHA256 before comparing selected passing bodies.
@@ -81,7 +81,7 @@ one wrong evidence-kind value (three lightweight failed checks); final protocol
 
 ## Native, visual and performance evidence
 
-[Inspection](v2-8j-6-1-evidence/visual-inspection.md) records the three actual slide
+Inspection records the three actual slide
 PNGs and one short notes-page PNG viewed. Text/chart/table and nested group/image
 placeholder/chrome layout remain intact, with no new clipping/overlap. All three
 1067×600 cited/control rasters are pixel-identical:0changed channels/maxdelta0.
@@ -96,7 +96,7 @@ comparison; actual file92408bytes.
 These are fixture observations, not production latency guarantees.
 
 Checks ran serially at nice15/idle I/O on CPUs20,21 with finite watchdogs and owned
-process-group CPU/RSS samples. [Admission](v2-8j-6-1-evidence/resource-admission.json)
+process-group CPU/RSS samples. Admission
 records shared-machine context. The separately owned loopback PostgreSQL15 fixture
 is capped1CPU/512MiB with256MiB tmpfs; actual contract databases were dropped and
 pools closed. The reviewer released it unused. Root saved/fsynced the actual empty user
@@ -143,6 +143,6 @@ The review supplied acceptance; root commits/propagates its record unchanged.
 
 Final owned root checks used19.387user+2.171system CPU seconds, with maximum sampled
 live-group RSS508968960bytes (~485MiB). No unrelated process was changed; the owned
-fixture is absent. [Changed files](v2-8j-6-1-evidence/changed-files.json) records
+fixture is absent. Changed files records
 scoped source/tests and documentation/evidence from implementation entry4ebfbf05.
 J6-1 is complete. Stop at handoff; no browser/public export or next feature started.

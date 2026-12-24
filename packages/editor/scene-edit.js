@@ -42,7 +42,7 @@ import {
 } from "./layout-templates.js";
 
 // Documented keybinding contract (see the viewer toolbar hint and
-// docs/V2-5C-EVAL.md): arrows move selection, Shift+arrows move
+// docs/history/V2-5C-EVAL.md): arrows move selection, Shift+arrows move
 // further, Delete/Backspace removes, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
 // (or Ctrl+Y) undo and redo. Arrows navigate slides when nothing is
 // selected or the viewer is read-only.

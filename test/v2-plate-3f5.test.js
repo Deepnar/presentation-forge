@@ -355,7 +355,7 @@ describe("v2-3f-5 scene integration", () => {
     // V2-3F-7 seats both decision sides at nominal size through
     // capacity-aware allocation; the floor-hits this test used to
     // detect are gone on every theme. History in
-    // docs/V2-3F-EVAL-1.md; live expectation is L1-clean.
+    // docs/history/V2-3F-EVAL-1.md; live expectation is L1-clean.
     const intents = benchmarkIntents();
     const design = await designOf("warm-humanist");
     const analysis = await analyzeDeck(intents["decision-recommendation"], design);

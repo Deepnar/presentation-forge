@@ -2,7 +2,7 @@ import { useEffect, useRef, useId, useState, useLayoutEffect } from "react";
 import { CheckIcon, CloseIcon, SearchIcon } from "./icons.jsx";
 
 // Every part a screen is built from. The rules behind them are in
-// docs/design/workspace-redesign.md.
+// docs/history/workspace-redesign.md.
 
 const SIZES = {
   sm: "h-8 px-3 text-ui",

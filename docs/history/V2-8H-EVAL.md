@@ -6,13 +6,13 @@
 All validation gates and owned-service cleanup are complete. The 2026-10-22 continuation produced
 this prepared contract; the subsequent human reply approved it and requested
 an immediate stop before implementation. Approval and deferral authority are in
-[the roadmap](ROADMAP.md#assistant-turn-approval-contract). That policy approval
+the roadmap. That policy approval
 alone did not supply implementation acceptance; the separate decision below does.
 
 Branch/push: `v2` / `origin/v2`. Planning-entry HEAD:
 `2e0e40d4007be462c111bc2a0fe38398a048f7ba`. Task-entry accepted baseline:
 `45c2c4c84581f41d1b2ef4ca61d15c067b8562a9`, independently accepted in
-[the native-ID decision](reviews/V2-PPTX-ID-45c2c4c.json).
+the native-ID decision.
 The original planning phase made no product changes or validation runs. Implementation
 and offline validation were subsequently resumed below; prior accepted results remain
 historical and are never substituted for current-source execution.
@@ -21,8 +21,8 @@ historical and are never substituted for current-source execution.
 
 Frozen implementation/tests: **`22e7c9749865f3e7c2d62fb8724136e0f19048b0`**.
 Later commits contain documentation and evidence only. The separate
-[decision](reviews/V2-8H-22e7c97.json) accepts this exact source against the prior
-`45c2c4c` baseline; [supporting review](reviews/V2-8H-22e7c97.md) records its scope
+decision accepts this exact source against the prior
+`45c2c4c` baseline; supporting review records its scope
 and exclusions. Parent V2-8 is incomplete, and no dependent feature is authorized.
 
 | Check | Current result |
@@ -49,16 +49,16 @@ or local inference has been used. Two between-job coordinator interruptions reta
 their raw records; neither interrupted an active test or cancelled a leaf case.
 The separate standing BYOK locale probe ran10 cases:9pass,1standing failure,
 zero skips/cancellations. That known failure is not relabelled or included in the
-successful primary total. [Full matrix](v2-8h-evidence/full-matrix.json),
-[exact commands/raw logs](v2-8h-evidence/logs/coordinator.json),
-[visual inspection](v2-8h-evidence/VISUAL-REVIEW.md) and
-[performance](v2-8h-evidence/performance.json) supply the completed packet.
+successful primary total. Full matrix,
+exact commands/raw logs,
+visual inspection and
+performance supply the completed packet.
 
 Environment: Node24.16.0, Linux7.2.8 x86_64, temporary SQLite and owned isolated
 PostgreSQL15.18 at127.0.0.1:5544. The service identity is recorded and was rechecked
 before current-source reuse. All44 ordered jobs had two fresh ready samples totaling
 at least30 seconds immediately before launch; resource thresholds were unchanged.
-The [resource assessment](v2-8h-evidence/resource-assessment.json) retains298 samples,
+The resource assessment retains298 samples,
 including withheld busy windows, three observations of userspace blocked threads,
 and zero critical samples. The qualification window had no observed userspace
 blocked thread or memory pressure. Global I/O PSI/iowait provenance remains
@@ -85,7 +85,7 @@ differences, narrow inspector/toolbar/Fit behavior, capture/timeout limits and o
 original-archive provenance limitations remain. Interactive Microsoft PowerPoint,
 real-model quality, automatic cross-turn provider context, authenticated hosted
 Assistant routes/UI and search orchestration were not qualified by this slice.
-Future work remains only in the [roadmap](ROADMAP.md#v2-8-remaining). Stop afterH.
+Future work remains only in the roadmap. Stop afterH.
 
 ### Interrupted review and cleanup verification — 2026-10-24 continuation
 
@@ -110,9 +110,9 @@ Both original records remain unchanged. The next Docker read already showed the
 ID absent; the2026-10-24 read-only follow-up durably verifies exact-ID absence and
 5544refusal and links both original hashes. No second stop, replacement database or
 reconstruction of the saved count occurred. See
-[before stop](v2-8h-evidence/owned-postgres-before-removal.json),
-[initial failed verification](v2-8h-evidence/owned-postgres-cleanup.json) and
-[final read-only verification](v2-8h-evidence/owned-postgres-cleanup-verification.json).
+before stop,
+initial failed verification and
+final read-only verification.
 The future cleanup helper now permits bounded read-only post-stop polling; it was
 not rerun against the removed service. The initial observation is not a product
 test failure or an unexecuted backend gate.
@@ -368,7 +368,7 @@ are recorded after completion, distinct from implementation acceptance.
 Plan `9ead920004a6c6b83678ccc25852ad69d05395fe` was independently reviewed by
 `/root/native_id_review` (separate from author `/root`). Decision:
 **READY_FOR_POLICY_DECISION**, committed at `8599638` in
-[the review](reviews/V2-8H-plan-9ead920.json) and its supporting report.
+the review and its supporting report.
 No implementation or human policy approval was granted. No code or user data
 was changed by review; its test/provider/database/service/build/browser/benchmark
 execution counts are all zero.
@@ -441,7 +441,7 @@ limits do); the inherited provider limit of 32,000 UTF-16 units is unchanged.
 
 ### Independent source HOLD and cancellation correction
 
-The separate [source review](reviews/V2-8H-source-464c6d7.md) holds `464c6d7`:
+The separate source review holds `464c6d7`:
 a successful-publication AbortSignal guard also rolled back cancellation outcomes.
 A no-dispatch aborted turn could become submitted after lease expiry and call the
 provider on recovery. This is a product regression, independently reproduced with
@@ -456,10 +456,10 @@ corrected unit/SQLite/independent-process set passes **40/40**, zero failures/sk
 cancellations, with typecheck passing. These development checks do not substitute
 for the still-pending nine complete gates on the replacement source.
 
-Independent [correction review](reviews/V2-8H-source-b095bba.md) reports
+Independent correction review reports
 **READY_FOR_FULL_VALIDATION** on `b095bba`, with 5/5 standalone in-memory probes
 covering the three abort timings plus replacement generation/fence safety. It
-grants no final acceptance. The historical [HOLD JSON](reviews/V2-8H-source-464c6d7.json)
+grants no final acceptance. The historical HOLD JSON
 remains attached to its rejected source; current implementation acceptance is pending.
 
 ### First complete-matrix attempt and boundary correction
@@ -491,7 +491,7 @@ A fresh sustained window qualified on `cc3ed18`: 180.76 seconds, mean CPU14.99%,
 iowait9.71%, physical NVMe busy0.99%, weighted queue0.045, no observed userspace
 blocked thread or memory pressure, followed by nine ready samples. Raw global I/O
 PSI remains elevated with unresolved provenance; no cause is claimed. Before any
-replacement test, the [backend recheck](v2-8h-evidence/corrected-owned-backend.json)
+replacement test, the backend recheck
 verified the exact recorded PostgreSQL15.18 instance and zero leftover databases.
 Original pre-test snapshots were linked and preserved, not replaced.
 
@@ -513,12 +513,12 @@ fields at all seven public entries, before any await, and captures that private 
 throughout. Seven new both-backend contracts exercise immediate same-owner project
 reuse and preserve B's entire stored conversation/run rows. All seven SQLite cases
 fail on old product source. Corrected development unit/SQLite/process **47/47** and
-typecheck pass; [raw correction evidence](v2-8h-evidence/binding-correction.json)
+typecheck pass; raw correction evidence
 is separate from complete gates.
 
 The cc3 partial run retained76 focused,2474 bulk and73 serial leaves (nine of26
 files), all passing without skips/cancellations. It stopped between jobs before
-this correction; no job was cancelled. Its [raw records and fresh partial visuals](v2-8h-evidence/prior-attempt-cc3ed18/assessment.json)
+this correction; no job was cancelled. Its raw records and fresh partial visuals
 remain historical. All5725 historical files (including164 PPTXs) and five canonical
 output originals were restored/hash-verified before the replacement run. All nine
 current gates are reset to unexecuted until fresh exact-source execution, and the
@@ -532,7 +532,7 @@ instead of succeeded with its2slease. CPUbusy rose from12% admission to73.3%, wi
 CPU PSI13.18; the exact refusal stage was unlogged and causal attribution remains
 inferred. The unchanged runtime file in isolation ran26/27; original recovery now
 passed, but admission of a150msdeadline failed correctly after it elapsed. All
-raw runs are [retained](v2-8h-evidence/prior-attempt-ac87496/assessment.json).
+raw runs are retained.
 
 A narrow controlled-time fixture correction then ran60/61 across SQLite/PG;
 all53 in-process contracts passed, but an inherited PGprocess recovery's3slease
@@ -573,7 +573,7 @@ are retained separately, never added to these totals.
 ### Complete browser regression and partial visual inspection
 
 All26 final-source serial files passed **208/208**, zero failure/skip/cancel. The
-[current browser packet](v2-8h-evidence/browser-captures.json) preserves76 fresh
+current browser packet preserves76 fresh
 screenshots with hashes. Root inspected all via13 contact sheets and15 selected
 full-size images, including narrow dialogs, dark project cards, toolbar overflow,
 read-only, history/conflict/restart and imported chart/table states. No new overlap

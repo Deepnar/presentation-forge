@@ -5,7 +5,7 @@
 The2026-10-27 continuation authorizes preparing the immediate dependency after
 acceptedI4. EntryHEAD360c44554a57ab1961374dc2b13bea6ac0df5c08; accepted source
 8378a20a819de569ef7b10b747d7ba6c481f529e, separately accepted in
-[the decision](reviews/V2-8I-4-8378a20.json). Branch/push v2/origin/v2.
+the decision. Branch/push v2/origin/v2.
 The human explicitly approved “Approve Auto-only (Recommended)” on2026-10-27
 for this contract: default-disabled owner-bound account budgets, no fallback,
 explicit edit approval and offline fixtures only. Independent plan review at

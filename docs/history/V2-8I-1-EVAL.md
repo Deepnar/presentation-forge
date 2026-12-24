@@ -4,7 +4,7 @@
 
 Frozen product/test source: `5170adcec56e65e08f4ec5c1e5067c127f1c4c9d`.
 Compared with previous accepted H `22e7c97`, the separate reviewer issued
-[ACCEPT for exact source5170adc](reviews/V2-8I-1-5170adc.json). All nine required
+ACCEPT for exact source5170adc. All nine required
 validation gates passed, independent execution passed231/231 primary repeats and
 typecheck, and exact owned-service cleanup is independently verified. The decision
 accepts only this bounded transport; parent V2-8 and the Assistant remain incomplete.
@@ -24,10 +24,10 @@ repeats, earlier50/50development run, or overlapping PostgreSQL gate subsets.
 Unexecuted required cases:0. Production build, typecheck and all50canonical
 benchmark cells exited0. The known locale assertion still expects `5,000,000`
 while the actual Indian locale formats `50,00,000`; no assertion was weakened.
-See [full matrix](v2-8i-1-evidence/full-matrix.json),
-[coordinator/raw logs](v2-8i-1-evidence/logs/coordinator.json),
-[performance](v2-8i-1-evidence/performance.json) and
-[visual report](v2-8i-1-evidence/VISUAL-REVIEW.md).
+See full matrix,
+coordinator/raw logs,
+performance and
+visual report.
 
 Actual backend: exclusive PostgreSQL15.18, exact saved container ID
 `22f3b4ef8c918b6ef3a218dba1fd896159028dddc9d6b1d193ef15146574cc94`,
@@ -36,7 +36,7 @@ working delta after5170adc. Later documentation/evidence commits are distinct.
 Every job had fresh30-second resource admission, bounded serial isolation and a
 process-group watchdog. The retained180.42-second qualification averaged8.22%CPU
 and1.74%backing-storage busy; all258 resource samples and exact job admissions are
-[retained](v2-8i-1-evidence/resource-assessment.json). Global I/O PSI/iowait provenance
+retained. Global I/O PSI/iowait provenance
 remains unresolved; timings retain that environment limitation.
 
 All119 current images were manually inspected and15exact original PPTXs retained.
@@ -60,7 +60,7 @@ loading/transition debt, SVG mixed-run styling and native chart-consumer differe
 standing BYOK locale failure, next-request session revocation without an in-flight
 logout fence, no live-provider qualification or interactive Microsoft PowerPoint
 execution. This slice adds neither a browser Assistant nor public worker execution.
-The next dependencies live only in [the roadmap](ROADMAP.md#assistant-surface-integration).
+The next dependencies live only in the roadmap.
 Review/cleanup are complete. Stop after I1; no dependent feature is authorized.
 
 ## Authority and entry state
@@ -70,10 +70,10 @@ dependency ordering. The recorded sequence after acceptedH selects authenticated
 transport before worker orchestration and the existing-deck Assistant surface.
 This contract implements the transport dependency only. It does not claim that the
 Assistant or parentV2-8 is complete. Future scope lives only in
-[the roadmap](ROADMAP.md#assistant-surface-integration).
+the roadmap.
 
 Accepted baseline: `22e7c9749865f3e7c2d62fb8724136e0f19048b0`, with separate
-[H acceptance](reviews/V2-8H-22e7c97.json). Entry checkout:
+H acceptance. Entry checkout:
 `01f8717e7f8be98d777789424bbb72c5d1802ee2`; branch/push `v2`/`origin/v2`.
 The original three untracked paths are preserved. Implementation has not started
 at contract preparation; no tests, services, model calls or inference have run.
@@ -163,7 +163,7 @@ or a material scope/authorization blocker; no dependent implementation is implie
 
 Source checkpoint `6af5a5f` contains the five routes, shared both-store HTTP tests,
 complete-inventory governance and the parameter error correction. The independent
-[plan review](reviews/V2-8I-1-plan-e24a281.md) was READY_FOR_IMPLEMENTATION. Exact-source
+plan review was READY_FOR_IMPLEMENTATION. Exact-source
 implementation review and all final gates remain pending.
 
 The first SQLite development run executed 16 cases: 14 pass, 2 fail, zero skips or
@@ -242,7 +242,7 @@ visually inspected for I1. The SQLite development case exercised actual HTTP PPT
 export and OOXML assertions in memory; it did not rasterize or preserve that export. The standing BYOK locale failure remains separate
 and was not rerun; historical H locale counts are not current execution.
 
-The [resource checkpoint](v2-8i-1-evidence/environment-held.json) retains31 samples
+The resource checkpoint retains31 samples
 over466.87seconds, duration-weighted CPU31.51%, peak87.30%. Required180-second
 sustained admission was not achieved. Earlier development admission sampled18.82
 minutes separately. A brief quiet window admitted the50-case development check;
@@ -258,7 +258,7 @@ production-latency or provider-quality result. New benchmark/large-deck/canvas
 measurements remain unexecuted. Existing accepted editor/fit/native-consumer and
 locale limitations remain recorded in the roadmap. No real model APIs or local
 inference ran.
-The [runbook](v2-8i-1-evidence/RUNBOOK.md) preserves exact continuation commands;
+The runbook preserves exact continuation commands;
 stop at I1 until the required gates and independent ACCEPT/HOLD are available.
 
 
@@ -294,7 +294,7 @@ The review ran no tests, services, generators or snapshot mutations and supplied
 no acceptance. Full execution still requires measured resource admission.
 
 
-The separate [tooling readiness review](reviews/V2-8I-1-tooling-readiness.md) inspected
+The separate tooling readiness review inspected
 the pushed8e64c83 safeguards and reports READY_FOR_BOUNDED_VALIDATION with no
 remaining material tooling blocker. It distinguishes inspected negative probes
 from reviewer execution and issues no implementation acceptance. Frozen product/
@@ -303,7 +303,7 @@ test source remains5170adc; the resource prerequisite is still enforced.
 
 ## Continuation result — resource prerequisite remains unavailable
 
-The fresh [resource checkpoint](v2-8i-1-evidence/environment-held-continuation.json)
+The fresh resource checkpoint
 retains58samples over872.97seconds (14.55minutes), mean CPU24.36%, peak81.75%,
 backing-storage busy peak21.30%. Nineteen individually ready samples did not form
 the required sustained admission. No I1 backend, snapshot, complete-matrix job,
@@ -330,7 +330,7 @@ with H22e7c97 as accepted baseline and the complete I1 validation as next action
 Continuation3 recovered3176580 and attempted fresh qualification:27samples over
 406.39seconds, meanCPU29.43%, peak75.94%, storage busy peak18.37%. It did not qualify,
 started no backend/snapshot/full job, and stopped its waiting driver with no child
-or test active. Its raw [checkpoint](v2-8i-1-evidence/environment-held-continuation-3.json)
+or test active. Its raw checkpoint
 is retained separately. No product test leaves ran and no gate passed.
 
 The separate reviewer reported continued environment hold after auditing the
@@ -345,7 +345,7 @@ window, and a new resource observation is not current-source validation.
 Existing CI was inspected read-only. Its default concurrent tests, trigger and
 missing isolated PostgreSQL/evidence collection cannot replace the approved I1
 acceptance run. No remote workflow was dispatched or changed. Future parity work
-is recorded only in [the roadmap](ROADMAP.md#v2-acceptance-ci-parity).
+is recorded only in the roadmap.
 
 
 ## Fresh window admitted; owned preparation recovered
@@ -414,8 +414,8 @@ remain explicit; final native rasters and measured canvas deltas still await rev
 
 ## Final independent decision and cleanup
 
-The [separate review](reviews/V2-8I-1-5170adc.md) and corrected
-[JSON decision](reviews/V2-8I-1-5170adc.json) ACCEPT exact source5170adc against H22e7c97.
+The separate review and corrected
+JSON decision ACCEPT exact source5170adc against H22e7c97.
 Independent execution passed231/231:34HTTP,90turn/approval,6boundary,69runtime/process
 and32protocol cases, plus typecheck0. All231 repeat11primary files and are not added
 to2937distinct primary/headless successes. The remaining2702primary leaves and220files
@@ -436,8 +436,8 @@ catalog/count0 BEFORE stopping the exact owned ID once. Its first two read-only
 absence checks were false while5544already refused connections; the bounded third
 check proved exact-ID absence. Original count/cleanup records remain unchanged,
 and both root and reviewer independently rechecked absence/port refusal. See
-[cleanup](v2-8i-1-evidence/owned-postgres-cleanup.json) and
-[independent verification](v2-8i-1-evidence/independent/cleanup-verification.json).
+cleanup and
+independent verification.
 No unrelated service, production database or deployment was changed.
 
 The initial review JSON incorrectly used a formal waiver for the separate locale

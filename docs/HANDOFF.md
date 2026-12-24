@@ -33,7 +33,7 @@ Work follows the **Finish line** at the top of
 - **Workspace.** Rebuilt on 2026-12-22 (roadmap F5/F6): every way to start,
   projects as slides, one menu each, one entry per project.
 - **Identity.** It will be replaced, **last**. The owner finds the site looks
-  like every other generated site; [the review](design/identity-review.md)
+  like every other generated site; [the review](history/identity-review.md)
   agrees and proposes a direction, not yet approved. Until then build plain:
   hairlines, no card shadows, `variant="ink"`. Corners are the soft ones of the
   older screens (owner, 2026-12-23); the projects page and the editor still

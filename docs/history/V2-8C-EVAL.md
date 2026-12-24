@@ -2,12 +2,12 @@
 
 Implementation is frozen and independently accepted at
 `e41d509c20fca21a70b9a0c587ccb83684aee7e6` by the separate
-[2026-10-20 ACCEPT decision](reviews/V2-8C-e41d509.json). Required validation,
+2026-10-20 ACCEPT decision. Required validation,
 review and owned cleanup are complete. The task entered from accepted baseline
 `1fb39ff75cd473ecaf2884232d5d7465d50a9af2`, entry checkout
 `405a062a9c1bbc9e2358457913f87907cf6b1bb7`, branch `v2`, push `origin/v2`.
 The current continuation and standing recommended-choice direction authorize the
-[bounded exchange contract](ROADMAP.md#v2-8c-provider-boundary). Acceptance covers
+bounded exchange contract. Acceptance covers
 that slice only; the parent V2-8 milestone remains incomplete.
 
 ## Validation contract
@@ -58,8 +58,8 @@ The complete7A shell suite passed28/28, and current handoff11/11 passed without 
 previous isolated restore timeout. No test assertion or timeout was weakened.
 
 Exact commands/watchdogs, per-file exits/totals, source and backend are in
-[v2-8c-evidence/logs/coordinator.json](v2-8c-evidence/logs/coordinator.json) and
-[full-matrix.json](v2-8c-evidence/full-matrix.json). Eight machine-readable gate reports
+v2-8c-evidence/logs/coordinator.json and
+full-matrix.json. Eight machine-readable gate reports
 and the separate visual report index raw logs. Four native supplements exercised
 both real storage backends and both actual local HTTP wire fixtures; they are not
 mocked editing engines. Live commercial provider endpoints, hosted Auto content
@@ -83,7 +83,7 @@ ran PostgreSQL15.18 on127.0.0.1:5544 with1CPU/512MiB and192MiB data tmpfs. Both
 identities and the restart are recorded in this evidence namespace. After review,
 a fresh zero project-database observation was saved and fsynced before stopping
 this exact service. Auto-removal and port5544closure were verified in
-[cleanup.json](v2-8c-evidence/cleanup.json). The initial removal probe matched Docker
+cleanup.json. The initial removal probe matched Docker
 error capitalization incorrectly; the corrected inspect/identity check confirmed
 absence. That harness error did not affect the saved count or port observation.
 No unrelated service was used or stopped.
@@ -112,7 +112,7 @@ reason fields were initially omitted; the validator caught this metadata error,
 
 All115 final images were inspected through20 contact sheets and full-resolution
 narrow-dialog/native risk cases:76 browser PNGs,23 native and16 SVG rasters. See
-[VISUAL-REVIEW.md](v2-8c-evidence/VISUAL-REVIEW.md), images.json and original archive
+VISUAL-REVIEW.md, images.json and original archive
 manifests. No new foreground overlap, clipped dialog or canvas regression was found.
 Native OOXML and visible output retain real text/chart/table editing, human styling,
 geometry, unrelated scenes and history restoration. The120-slide deck opened in1543ms
@@ -129,8 +129,8 @@ measurements are in performance.json and the50-cell benchmark artifact.
 
 The separate reviewer compared accepted V2-8B to exact source e41d509 and reviewed
 packet edf318b. Its evidence commit is d43ada7 and decision commit is 4c61e38.
-[The report](reviews/V2-8C-e41d509.md),
-[execution summary](v2-8c-evidence/independent/execution-summary.json) and runs.json
+The report,
+execution summary and runs.json
 supply commands, exits, overlap, exclusions, audit and inspection methods.
 
 | Independent execution | Pass | Fail | Skip | Cancelled |
@@ -183,7 +183,7 @@ service's unavailable pre-removal count remain explicit environmental limitation
 The independent decision accepts this bounded slice with these residual limits;
 no blocking finding remains. No Assistant UI, autonomous provider loop, common search,
 credential storage, deployment or migration follows. Future work remains only in
-the [roadmap](ROADMAP.md#v2-8-remaining). Stop after the completed review, owned
+the roadmap. Stop after the completed review, owned
 cleanup and handoff.
 
 ## Protocol sources

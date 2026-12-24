@@ -5,14 +5,14 @@
 The 2026-10-27 continuation authorizes recovering accepted state and preparing the
 immediate dependency. Entry HEAD is be0e1afe0ce4b28daced56e3f465027234cea86c;
 accepted source is 5cf5b5cff53c781291ba094163c68eb189bfbc66, independently accepted
-in [the I5 decision](reviews/V2-8I-5-5cf5b5c.json). Branch/push: v2/origin/v2.
+in the I5 decision. Branch/push: v2/origin/v2.
 Runtime/test/governance bytes match that accepted source. The three unrelated
 untracked paths remain untouched. There is no pending I5 validation or review.
 
 The human explicitly chose “Explicit wake endpoint (Recommended)” on 2026-10-27,
 authorizing this bounded contract. I5's Auto-only policy remains binding; no
 activation, real model use or Assistant UI is authorized. Independent plan review
-[814b89c](reviews/V2-8I-6-plan-814b89c.json) found two clarifications, pinned here
+814b89c found two clarifications, pinned here
 before runtime code: exact private bearer session/account identity and rejection
 of pending admission after close/abort/deadline. It is not source acceptance.
 

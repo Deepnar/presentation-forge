@@ -1628,7 +1628,7 @@ paths yet, `packages/` holds the first agent-native primitive:
   unchanged; an ambiguous connector/animation shape target refuses export.
   Already-unique archives retain their original bytes. This is generated-output
   correction, not an imported-PPTX repair service; source `45c2c4c` is
-  [independently accepted](reviews/V2-PPTX-ID-45c2c4c.json), with
+  independently accepted, with
   [native/visual preservation evidence](history/V2-PPTX-ID-EVAL.md). The scene remains
   the only document authority.
 - `packages/renderer-docx/` — `renderDocx(report, donorBytes, options)
@@ -1893,22 +1893,22 @@ will bind commands to the same stable `data-el` identities.
 The shared projection converts scene points at `pt × 96/72`
 with the first baseline at box top + 0.05in PPTX margin +
 0.8em ascent (V2-4B calibration; the pre-4B fixed `+14px`
-baseline and `×1.1` scale are recorded in `docs/V2-4B-EVAL.md`).
+baseline and `×1.1` scale are recorded in `docs/history/V2-4B-EVAL.md`).
 Chart geometry lives in `packages/editor/scene-chart.js`, a
 pure Layer-C-to-SVG projector covering all six scene kinds
 with deterministic nice-tick axes spanning zero, grouped
 multi-series, signed bars, gapped lines, zero-baseline areas,
-and exact-share pies (V2-4C; `docs/V2-4C-EVAL.md`). Multi-series
+and exact-share pies (V2-4C; `docs/history/V2-4C-EVAL.md`). Multi-series
 pie/doughnut cannot survive native export, so Layer B falls
 back to editable tables with a `chart-fallback-table`
 diagnostic instead of dropping data (V2-4C-2;
-`docs/V2-4C2-EVAL.md`). Series
+`docs/history/V2-4C2-EVAL.md`). Series
 colors are an explicitly interim ramp pending the
 theme-resolved contract (`chartSeries` in
 `packages/core/chartpalette.ts` carried as `series[].color`).
 Known projection gaps are recorded in the eval docs with
 owning layers, not corrected by compiler floors. Browser
-fonts are local and scene-driven (V2-4D; `docs/V2-4D-EVAL.md`):
+fonts are local and scene-driven (V2-4D; `docs/history/V2-4D-EVAL.md`):
 `app/web/src/fonts.js` loads only the faces compiled scenes
 reference (Fontsource woff2, code-split per face; Inter and
 IBM Plex Mono ride static imports), the viewer mounts after
@@ -1919,7 +1919,7 @@ with no network dependency and no scene mutation. The ~4.8px
 left-text difference against PPTX is the native 0.05in
 text-box margin against box-exact SVG, accepted as a
 documented renderer difference. Selection is read-only and
-scene-driven (V2-4E; `docs/V2-4E-EVAL.md`): `selectedIds` in
+scene-driven (V2-4E; `docs/history/V2-4E-EVAL.md`): `selectedIds` in
 `scene-dom.js` with outermost-unit resolution (group children
 resolve to their parent; locked elements and locked
 descendants never resolve), pointer-transparent overlay rings
@@ -1940,8 +1940,8 @@ refreshes moved text from the compiler. Transactions
 serialize FIFO per document with checks inside the turn
 (V2-5B-1); undo/redo restore exact state images including
 ownership metadata, with semantic inverses retained for
-audit (`docs/V2-5B1-EVAL.md`). Live compilation is
-stateless and transport-thin (V2-4F; `docs/V2-4F-EVAL.md`):
+audit (`docs/history/V2-5B1-EVAL.md`). Live compilation is
+stateless and transport-thin (V2-4F; `docs/history/V2-4F-EVAL.md`):
 `POST /api/v2/scenes` runs the fixture-driver pipeline
 (theme allowlist, plates, planned compile, scene validation)
 and the viewer swaps returned scenes through the same mount
@@ -1949,14 +1949,14 @@ and the viewer swaps returned scenes through the same mount
 scaled slide gives zoomed content real scrollbars without
 touching scene coordinates. The compile endpoint is public
 for local development and denied on hosted deployments
-unless `FORGE_V2_LIVE=1` (V2-4 gate; `docs/V2-4-FINAL-EVAL.md`
+unless `FORGE_V2_LIVE=1` (V2-4 gate; `docs/history/V2-4-FINAL-EVAL.md`
 §6). Editing runs through one adapter (`packages/editor/
 scene-edit.js`) over the revisioned engine: pointer drags
 preview by node transform and commit single moves or atomic
 batches, arrows nudge by documented increments, Delete
 removes with slide-scoped tombstones, and Ctrl/Cmd+Z/Y walk
 snapshot history — the viewer re-renders from engine
-snapshots without remounting (`docs/V2-5C-EVAL.md`). Inline
+snapshots without remounting (`docs/history/V2-5C-EVAL.md`). Inline
 text editing opens from double-click or Enter into a textarea
 overlay over the text box; typing stays draft-only and each
 session commits exactly one `element.updateText` (D2 per
@@ -1965,7 +1965,7 @@ refused rather than flattened. `+ Text` / `+ Rect` / `+ Round`
 insert native human-owned elements at deterministic
 scene-center through `element.add`, reusing the same history,
 tombstone, regeneration-carry, and native PPTX projection
-(`docs/V2-5D-EVAL.md`). Resize handles reshape single text,
+(`docs/history/V2-5D-EVAL.md`). Resize handles reshape single text,
 shape, image, and chart units through one atomic
 `element.setGeometry` per gesture under a dashed preview, and a
 shape inspector commits fill/stroke/width through
@@ -1973,32 +1973,32 @@ shape inspector commits fill/stroke/width through
 mirroring the content-ownership contract; repeated inserts
 cascade diagonally from content-derived indices, and text
 commits share one in-flight submission with layout-stable
-double-click (`docs/V2-5E-EVAL.md`). Uniform multi-paragraph
+double-click (`docs/history/V2-5E-EVAL.md`). Uniform multi-paragraph
 text (every paragraph exactly one run) edits in place with
 slot-attached per-paragraph styles, and paragraph-scoped
 `element.setTextStyle` recolors/resizes/emphasizes whole runs
 under a `formatCustomized` rule that keeps human paint over
 fresh compiler wording; multi-run input stays honestly refused
-(`docs/V2-5F-EVAL.md`). Chart data edits through atomic
+(`docs/history/V2-5F-EVAL.md`). Chart data edits through atomic
 `element.setChartData` with fail-closed pie/doughnut conversion
 and `dataCustomized` preservation (label typography stays
 compiler-owned), edited in a dock grid panel and verified down
-to the inline OOXML chart caches (`docs/V2-5G-EVAL.md`). Table
+to the inline OOXML chart caches (`docs/history/V2-5G-EVAL.md`). Table
 cells edit through atomic `element.setTableData` as verbatim
 full matrices with `tableCustomized` preservation, ragged input
 refused before commit, and native `<a:tbl>` verification
-(`docs/V2-5H-EVAL.md`). Slides manage through the same engine:
+(`docs/history/V2-5H-EVAL.md`). Slides manage through the same engine:
 blank insert, deep duplication with deck-wide identity, atomic
 delete, id-based reorder, multiselect, and a revisioned detach
 transition, all behind a filmstrip that owns no slide
-collection (`docs/V2-5I-EVAL.md`). Layers arrange through the
+collection (`docs/history/V2-5I-EVAL.md`). Layers arrange through the
 same engine: an authoritative panel tree, `element.reorder`
 under a z-is-the-rank contract both projections share, user
 locks with system-chrome protection, and truthful hide/show
-with native PPTX parity (`docs/V2-5J-EVAL.md`). New slides are chosen from
+with native PPTX parity (`docs/history/V2-5J-EVAL.md`). New slides are chosen from
 every slide type (*Every slide type by its picture*, below); the 15 skeletons
 of `packages/editor/layout-templates.js` remain for a document that is not a
-project. The editor's contracts (V2-5A; `docs/V2-5A-EDITOR-ARCHITECTURE.md`): command
+project. The editor's contracts (V2-5A; `docs/history/V2-5A-EDITOR-ARCHITECTURE.md`): command
 envelope with revision log and history, copy-on-write
 atomicity, (slideId, elementId) addressing, batch entries,
 two-layer provenance, and regeneration-suppression rules
@@ -2022,10 +2022,10 @@ history is in-memory only (deferred explicitly). Routes
 (`app/server/v2-projects-routes.js`) are a thin transport with hosted
 session gating and exact-match ownership (`canAccessProject` —
 ownerless rows are never public); renames carry `baseRevision` under
-the same no-lost-update contract as saves (`docs/V2-6A1-EVAL.md`);
+the same no-lost-update contract as saves (`docs/history/V2-6A1-EVAL.md`);
 the viewer binds Save/list/rename/delete, refresh recovery, and a
 coalesced autosave lane behind confirmed-save states
-(`docs/V2-6-PERSISTENCE-ARCHITECTURE.md`, `docs/V2-6A-EVAL.md`).
+(`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md`, `docs/history/V2-6A-EVAL.md`).
 
 ## V2 durable history (V2-6B)
 
@@ -2048,7 +2048,7 @@ history routes reuse the session owner and `canAccessProject`; the
 viewer adds a Version History dialog (list, headline preview,
 guarded restore) and `attachEditor` seats viewer scenes silently on
 attach so reopened and restored documents paint immediately
-(`docs/V2-6B-EVAL.md`).
+(`docs/history/V2-6B-EVAL.md`).
 
 ## V2 hosted persistence (V2-6C)
 
@@ -2062,8 +2062,8 @@ never a per-process queue; misconfiguration answers an honest
 audit, retention, and ownership logic by import and satisfy one
 contract suite unmodified; DDL stays outside write transactions
 and checked-out pg clients carry an error handler so backend
-death maps instead of crashing (`docs/V2-6C-EVAL.md`,
-`docs/V2-6C-HOSTED-STORAGE.md`).
+death maps instead of crashing (`docs/history/V2-6C-EVAL.md`,
+`docs/history/V2-6C-HOSTED-STORAGE.md`).
 
 ## V2 unified workspace (V2-7A)
 
@@ -2083,7 +2083,7 @@ with the editor's authoritative leave policy; Done retains unsaved documents.
 Save & leave awaits all confirmed revisions, discard suppresses follow-up saves,
 and failed replacement loading restores editing/guard ownership. Embedded
 binding waits for the font-gated viewer. The top bar scrolls to keep narrow
-controls reachable (`docs/V2-7A-EVAL.md`, `docs/V2-7-FRONTEND-ARCHITECTURE.md`).
+controls reachable (`docs/history/V2-7A-EVAL.md`, `docs/history/V2-7-FRONTEND-ARCHITECTURE.md`).
 
 The V2-7C-2 Projects page consolidates generated originals and saved editable
 documents through a typed read projection over their canonical metadata APIs.
@@ -2128,7 +2128,7 @@ document without compilation; changed sources conflict and deleted targets
 cannot resurrect through the same request. PostgreSQL cold schema setup uses a
 short advisory-locked DDL transaction outside document transactions. The full
 contracts, audited limits and current review status are in
-`docs/V2-7-FRONTEND-ARCHITECTURE.md` §7 and `docs/V2-7B-1-EVAL.md`.
+`docs/history/V2-7-FRONTEND-ARCHITECTURE.md` §7 and `docs/history/V2-7B-1-EVAL.md`.
 
 Browser scene validation is standalone code generated from the same canonical
 schema at Vite build/dev time, through a narrowly targeted module boundary.
@@ -2138,7 +2138,7 @@ uses the accepted import route from completed deck chats and finalized deck
 pages, with one stable owner/source retry identity, structured refusal recovery
 and guarded navigation. It preserves original-deck access and current human-edited
 projects. It does not synchronize the two copies or extend converter coverage.
-See frontend architecture §8 and `docs/V2-7B-2-EVAL.md` for validation/review state.
+See frontend architecture §8 and `docs/history/V2-7B-2-EVAL.md` for validation/review state.
 
 ### V2-7C-1 saved-project cover projection
 
@@ -2303,7 +2303,7 @@ and only clears the session when departure is allowed. Settings remains a modal
 over the active view; the old `#/identity` hash resolves to chat.
 
 Route views are loaded through React `lazy`. How every screen should look and
-behave is in [`design/workspace-redesign.md`](design/workspace-redesign.md);
+behave is in [`design/workspace-redesign.md`](history/workspace-redesign.md);
 this is what is built. The landing page, the themes tour and the footer pages
 (guide, usage, contact, legal) keep their own header and design; everything
 below is the signed-in workspace.
@@ -3093,7 +3093,7 @@ per-slice records are kept in `docs/history/` as explanation, not procedure.
 The accepted tools/agent/skill foundation binds scoped semantic content tools to
 the existing live command engine and compose bounded model input from filtered
 reads. No provider, Assistant UI, durable run or new document/store is introduced.
-[The as-built boundary](V2-8-AGENT-ARCHITECTURE.md) records schemas, authority,
+[The as-built boundary](history/V2-8-AGENT-ARCHITECTURE.md) records schemas, authority,
 projection, preservation, error and budget contracts. Current validation/review
 state is recorded in the roadmap.
 
@@ -3103,7 +3103,7 @@ The backend-injected run core and headless CLI extend the accepted tool boundary
 with project-scoped persisted plans, attempts, leases/fencing, cancellation and
 checkpoints. Project scenes, existing history and concise edit receipts share one
 SQLite/PostgreSQL transaction. No browser lifetime, live provider or new UI owns
-execution. The [as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8b-durable-run-core)
+execution. The [as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8b-durable-run-core)
 describes distinct revisions, exact ownership, recovery and limits. Source1fb39ff
 is independently accepted; exact review/validation remain indexed in
 the roadmap.
@@ -3115,15 +3115,15 @@ The typed provider profile/preparation/parser in packages/agent is separate from
 credential-owning HTTP transport in src/agent/model-provider.js. Distinct Chat
 Completions and Anthropic Messages protocols produce validated semantic proposals;
 canonical tools and durable project transactions retain editing authority. See
-[the as-built exchange contract](V2-8-AGENT-ARCHITECTURE.md#v2-8c-provider-exchange-boundary)
+[the as-built exchange contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8c-provider-exchange-boundary)
 and [evidence](history/V2-8C-EVAL.md). Source `e41d509` is independently
-[accepted](reviews/V2-8C-e41d509.json). No Assistant or provider loop is introduced
+accepted. No Assistant or provider loop is introduced
 by this boundary.
 
 V2-8G hardens that same model HTTP adapter with response-byte-bounded storage,
 monotonic deadlines, periodic yielding and cancellation before reader release.
 Both protocols and their authority/privacy/usage/configuration contracts remain
-unchanged. Exact source `f3e784a` is [independently accepted](reviews/V2-8G-f3e784a.json);
+unchanged. Exact source `f3e784a` is independently accepted;
 [the evaluation](history/V2-8G-EVAL.md) records complete fixture/native/visual validation,
 sampled retained-memory bounds and the live-quality/peak-memory limitations.
 
@@ -3136,9 +3136,9 @@ transactions. Canonical atomic preflight produces opaque immutable proposals;
 an explicit host action queues their private semantic plan through the accepted
 run core with fresh revision and commit-time cancellation/deadline guards.
 No prompt/transcript store, public route or new UI is introduced.
-[The as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8d-provider-backed-run-preparation)
+[The as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8d-provider-backed-run-preparation)
 and [evaluation](history/V2-8D-EVAL.md) identify exact source8c1e5c4 and its independent
-[acceptance](reviews/V2-8D-8c1e5c4.json).
+acceptance.
 
 
 ### V2-8E bounded tool-conversation preparation
@@ -3147,9 +3147,9 @@ The provider runner's `converse` operation reuses the accepted scoped preparatio
 explicit queue path, adding bounded read-result exchanges and metadata-only traces.
 Provider adapters translate canonical read rounds into their own message protocols;
 network work remains outside project transactions. No public surface or durable
-conversation store is added. [The as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8e-bounded-tool-conversation-preparation)
+conversation store is added. [The as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8e-bounded-tool-conversation-preparation)
 and [evaluation](history/V2-8E-EVAL.md) identify source `c71d65e` and its independent
-[acceptance](reviews/V2-8E-c71d65e.json). Its historical exports retain the inherited
+acceptance. Its historical exports retain the inherited
 [nonvisual shape-ID limitation](ROADMAP.md#native-pptx-shape-id-uniqueness), now
 addressed separately by V2-PPTX-ID above. Interactive Microsoft PowerPoint
 consumer behavior remains unverified.
@@ -3172,10 +3172,10 @@ preparation leases, atomic approval plus the existing run queue, and conservativ
 provider recovery make cross-host decisions durable. Clear preserves committed deck
 history while fencing preparations and cancelling linked nonterminal runs.
 `agent-chat` provides CLI parity; no Assistant surface or HTTP route is added.
-Exact source `22e7c97` is [independently accepted](reviews/V2-8H-22e7c97.json)
+Exact source `22e7c97` is independently accepted
 for this headless boundary. Saved visible chat is not automatic cross-turn provider
 context; later authenticated orchestration and the visible Assistant retain their roadmap gates.
-The [as-built boundary](V2-8-AGENT-ARCHITECTURE.md#v2-8h-durable-visible-conversations-and-approval)
+The [as-built boundary](history/V2-8-AGENT-ARCHITECTURE.md#v2-8h-durable-visible-conversations-and-approval)
 and [evaluation](history/V2-8H-EVAL.md) distinguish implemented behavior from executed evidence.
 
 
@@ -3195,7 +3195,7 @@ queries are strict; export names derive from validated project IDs. No transport
 accepts client edits, provider configuration or worker execution. Queueing/replay,
 revision conflicts, cancellation and clear remain H domain operations with CLI
 parity. The [I1 evaluation](history/V2-8I-1-EVAL.md) and
-[separate exact-source acceptance](reviews/V2-8I-1-5170adc.json) record complete
+separate exact-source acceptance record complete
 validation and cleanup. Public orchestration and the visible Assistant retain
 their separate roadmap scope.
 
@@ -3225,7 +3225,7 @@ persisted run success wins a completion race. Waiting for explicit approval and
 settled observation return0. A shutdown after an entered one-batch commit can
 therefore report success; shutdown does not invent user cancellation.
 
-Exact source `58662ec` is [independently accepted](reviews/V2-8I-2-58662ec.json).
+Exact source `58662ec` is independently accepted.
 [I2's contract/evaluation](history/V2-8I-2-EVAL.md) records completed validation, native
 inspection, cleanup and remaining qualification limits. Later integration lives
 only in the roadmap.
@@ -3250,7 +3250,7 @@ and storage admission map to409. No provider, queue, scene or history authority 
 added; existing CLI submission remains the headless equivalent.
 
 Source `2ba82cb` is implemented, behaviorally validated and independently
-[accepted](reviews/V2-8I-3-2ba82cb.json); exact evidence and limits are in
+accepted; exact evidence and limits are in
 [the I3 evaluation](history/V2-8I-3-EVAL.md). It leaves the visible
 Assistant and host execution policy at their roadmap boundaries.
 
@@ -3276,7 +3276,7 @@ resolution, dispatch, approval or execution. Existing runtime-table initializati
 is retained without new DDL/indexes. Existing indexes may require physical scans
 and sorting; row/output bounds are not a hard database work/time guarantee.
 Returned hints must re-enter I2 for current ownership/generation/lease/approval
-checks. Exact source8378a20 is [independently accepted](reviews/V2-8I-4-8378a20.json);
+checks. Exact source8378a20 is independently accepted;
 [the evaluation](history/V2-8I-4-EVAL.md) records actual validation, focused independent
 review and the unavailable pre-removal service-count provenance. Hosted/UI policy
 remains in the roadmap.
@@ -3303,7 +3303,7 @@ FORGE_AGENT_HOST_ENABLED=1 and hosted mode are required; this slice created no
 activation configuration. Operator agent-chat pickup exposes the headless boundary
 with truthful bounded continuation/failure exits. No server auto-start, HTTP/UI, queue/schema or renderer
 change. [The evaluation](history/V2-8I-5-EVAL.md) records focused execution and the separate
-[exact-source acceptance](reviews/V2-8I-5-5cf5b5c.json). The bridge stays disabled.
+exact-source acceptance. The bridge stays disabled.
 
 
 ### V2-8I-6 authenticated finite wake (accepted at dce5628)
@@ -3329,7 +3329,7 @@ if necessary. HTTP close notification uses that helper; existing global signals 
 other jobs remain unchanged. Restart requires another explicit wake, with canonical
 ambiguity/replay fences. Approved terminal history can consume the finite prefix
 before later work; wake does not guarantee owner-wide progress.
-[Evaluation](history/V2-8I-6-EVAL.md) and [independent acceptance](reviews/V2-8I-6-dce5628.json)
+[Evaluation](history/V2-8I-6-EVAL.md) and independent acceptance
 record exact source, focused tests and limitations. No production activation or
 live model qualification occurred.
 
@@ -3361,7 +3361,7 @@ overrides are refused. Independent CLI processes rely on canonical leases and
 shared account admission, not HTTP-local caps. No schema/query, UI or renderer
 change; owner-wide wake remains finite. [Evaluation](history/V2-8I-7-EVAL.md) records focused
 execution, earlier harness/timing uncertainty and the separate
-[independent acceptance](reviews/V2-8I-7-3da0801.json).
+independent acceptance.
 
 
 ### V2-8I-8 existing-deck browser Assistant (accepted at b9c2d20)
@@ -3409,7 +3409,7 @@ changed. Contract/evidence and independent review status are indexed in
 
 ### V2-8J-2 immutable project web-source registry
 
-Independently [accepted](reviews/V2-8J-2-6d51cd4.json) at frozen source
+Independently accepted at frozen source
 `6d51cd409945e94266e23596b57f925553e62e31`.
 
 `src/projects/sources.js` exposes headless inspect/register/resolve/list/clear over
@@ -3452,7 +3452,7 @@ project deletion, with existing backup/media limits. [Contract](history/V2-8J-2-
 
 ### V2-8J-3 headless citation-reference observations
 
-Independently [accepted](reviews/V2-8J-3-edda5ec.json) at frozen source
+Independently accepted at frozen source
 `edda5ec7c2105bebff4a429a04b3fbe5b09048b4`.
 
 `src/projects/citation-references.js` exposes `createCitationReferenceChecker(backend)`
@@ -3494,7 +3494,7 @@ a new deadline or cancellation guarantee. [Contract](history/V2-8J-3-PLAN.md),
 
 ### V2-8J-4 revisioned scene citation lifecycle
 
-Independently [accepted](reviews/V2-8J-4-665cd04.json) at exact source
+Independently accepted at exact source
 `665cd0459b0f267b32e808a59046e3d0b914e74f`, after explicit bounded metadata/history
 and copy/export containment approval. Validation/review evidence is in
 [evaluation](history/V2-8J-4-EVAL.md).
@@ -3575,7 +3575,7 @@ Assistant/grid/title drafts, viewport/navigation/session drift defer or suppress
 adoption. The committed copy remains available independently. Generic cited create/
 import and central native export refusal remain; no provider/research authority or
 host activation is added. Exact source `f6487737` is independently
-[accepted](reviews/V2-8J-5-f6487737.json); [evaluation](history/V2-8J-5-EVAL.md) retains
+accepted; [evaluation](history/V2-8J-5-EVAL.md) retains
 focused execution, visual/response limits and cleanup. Later direction/authority
 remains solely in the [roadmap](ROADMAP.md#assistant-citation-native-presentation).
 

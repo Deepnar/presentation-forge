@@ -1,19 +1,19 @@
 # V2-8J-6-1 — owner-qualified citation notes export
 
 Status: **implemented and independently accepted at ecf82d3f**.
-[Implementation decision](reviews/V2-8J-6-1-ecf82d3f.json) and
+Implementation decision and
 [evaluation](V2-8J-6-1-EVAL.md) record the completed bounded result.
 Human approved “Approve notes-only foundation (Recommended)” on2026-10-29 after
 the explicit full-URL/private-query, independent-retention and print-limit question.
-[Direction record](v2-8j-6-1-evidence/human-direction.json) pins reviewed ae96d717.
+Direction record pins reviewed ae96d717.
 Exact reviewed contract `ae96d71755114c9dbdbfc209d5c81763a4aa5e3b` is
-[READY_FOR_DIRECTION](reviews/V2-8J-6-1-plan-3b6bf65f.json); the stable separate
+READY_FOR_DIRECTION; the stable separate
 review was committed unchanged at78ed0744. Readiness alone supplied no disclosure permission; the later human direction
 authorizes only the bounded contract below.
 Accepted baseline: `f6487737557c20d481cbc3e84216d7144bb116e8` (J5), independently
-[accepted](reviews/V2-8J-5-f6487737.json). Planning entry:
+accepted. Planning entry:
 `2fb36ad0e2694abfd953722fe5605dfa9e674a62`; branch v2, push origin/v2 only.
-[The roadmap](ROADMAP.md#assistant-citation-native-presentation) owns scope and
+The roadmap owns scope and
 sequence. The approved implementation contract follows; historical planning-only authority
 and its stop are preserved below. Current acceptance is indexed in development-state.json.
 

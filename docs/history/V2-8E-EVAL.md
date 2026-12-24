@@ -3,11 +3,11 @@
 Accepted baseline: `8c1e5c4e193340dd64ef3e68cd27bfe8ac55e23c`.
 Entry checkout: `15e357c93bf301fd61867dd10e06a8921286568f`, branch `v2`;
 authorized push `origin/v2`. The current continuation authorizes the bounded
-[roadmap contract](ROADMAP.md#v2-8e-bounded-tool-conversation). Implementation is
+roadmap contract. Implementation is
 frozen at `c71d65e189387684aac89ca9994acf8a9ff865c1`. Complete final-source
 validation and visual inspection passed across the retained/resumed executions
 below. **Independently accepted on 2026-10-21** in the separate exact-source
-[decision](reviews/V2-8E-c71d65e.json) and [review](reviews/V2-8E-c71d65e.md).
+decision and review.
 The accepted source remains c71d65e; later documentation commits are not a new
 implementation. Parent V2-8 remains incomplete; this decision authorizes no further
 feature implementation.
@@ -52,8 +52,8 @@ execution and acceptance are recorded below without adding overlapping repeats.
 | Separate resumption qualification |1|17|0|0|0|
 | Separate standing en_IN locale probe |1|9|1|0|0|
 
-[Full matrix](v2-8e-evidence/full-matrix.json), the221-file plan and raw
-[coordinator](v2-8e-evidence/logs/coordinator.json) retain commands, UTC exits,
+Full matrix, the221-file plan and raw
+coordinator retain commands, UTC exits,
 actual backends, leaf counts and retained-log hashes. The designated PostgreSQL
 contract23 and process/fault19 are overlapping subsets of the complete166cases.
 Twenty-five acknowledged complete jobs were retained from the paused exact-source
@@ -71,12 +71,12 @@ separate committed ACCEPT decision.
 Production build/typecheck passed in0.667163s/1.468993s command wall time.
 The actual50-cell benchmark completed in410ms compiler/ZIP time (0.566052s wall).
 Its recorded documentation HEAD is c628912; later source matches exactc71d65e.
-All115 final hashed images were inspected; [visual report](v2-8e-evidence/VISUAL-REVIEW.md)
+All115 final hashed images were inspected; visual report
 and reconciliation distinguish actual retained/resumed captures. No new foreground
 overlap or clipped dialog was found.120slides opened in1540ms with120thumbnails;
 maximum canvas movement across6cases was0.10284423828125px, under1px.
 
-[Performance](v2-8e-evidence/performance.json) retains4local protocol/backend samples:
+Performance retains4local protocol/backend samples:
 conversation preparation15.671–36.043ms, queue0.803–4.535ms, worker commit2.297–11.213ms,
 reopen0.354–8.671ms. Each uses3actual local HTTP exchanges (2.040–14.576ms each),
 2canonical read-result rounds and1edit proposal. Each reserves6144output tokens;
@@ -102,7 +102,7 @@ and historical archive/service provenance limits, remain separate roadmap items.
 Live providers/Auto quality, parent common-search/Assistant qualification and
 interactive Microsoft PowerPoint are unexecuted/outside this bounded contract.
 The separate reviewer accepted this bounded slice with no blocking finding.
-An inherited [native shape-ID collision](ROADMAP.md#native-pptx-shape-id-uniqueness)
+An inherited native shape-ID collision
 was identified in accepted8D/current8E originals; interactive consumer behavior
 remains unverified. The parent V2-8 milestone is incomplete and no further feature
 is authorized.
@@ -115,7 +115,7 @@ product/test/tools changes are permitted without updating the source pointer and
 rerunning affected checks. The full221-file matrix and inspected native/browser
 evidence above are complete; the separate exact-source ACCEPT is linked below.
 
-[Development attempts](v2-8e-evidence/attempts/development/assessment.json) retain
+Development attempts retain
 expected fail-first cases and the trace-accounting defect: SQLite passed 28/30;
 known response usage was lost when the tool-call budget refused a batch. Accounting
 now precedes that refusal; unchanged tests passed 46/46. Source `db93d7e` then
@@ -126,7 +126,7 @@ retains bounded stage/code without driver bodies; original assertions/timeouts s
 
 One separate high-effort reviewer performed a read-only plan audit, found no scope
 blocker and identified lifetime/budget/correlation seams. Its subsequent
-[source audit](v2-8e-evidence/preliminary-source-review.md) inspected all 14
+source audit inspected all 14
 product/test/governance changes and canonical dependencies with no confirmed
 blocking defect. It ran 0 tests, changed 0 files and supplied no implementation
 acceptance. This was preliminary source inspection; final independent execution
@@ -146,7 +146,7 @@ in the focused group;55of93focused executions overlap the bulk. Development276
 is historical and is not added to those totals. Complete7A28/28, generated import5/5
 and handoff11/11 passed. Assertions and timeouts were not weakened.
 
-[Paused assessment](v2-8e-evidence/paused-2026-10-21/assessment.json) and its raw
+Paused assessment and its raw
 coordinator/logs retain exact commands, source/backend, counts and unexecuted files.
 The coordinator received TERM during its pre-job quiet-window sleep and exited254
 (child KeyboardInterrupt/-2); no test process was running or cancelled. This is
@@ -179,9 +179,9 @@ remain in the roadmap and prior evaluations.
 
 All4067historical evidence files, including78original PPTXs, and5separate canonical
 out/ originals were restored/hash-verified. No archive bytes were reconstructed.
-The [actual zero-database observation](v2-8e-evidence/paused-2026-10-21/pre-removal-observation.json)
+The actual zero-database observation
 was saved/fsynced before stopping the exact owned service; the
-[cleanup proof](v2-8e-evidence/paused-2026-10-21/owned-postgres-cleanup.json) confirms
+cleanup proof confirms
 container absence and5544closure. No unrelated service/process was touched.
 No validation process remains running. All three original untracked paths remain.
 
@@ -193,13 +193,13 @@ coordinator or run finish-evidence.py against restored canonical originals.
 ## Authorized resumed validation
 
 The human resumed the task on2026-10-21 after a host restart. Product/test source
-still matches exactc71d65e. [The resumed environment](v2-8e-evidence/environment-resumed-2026-10-21.json)
+still matches exactc71d65e. The resumed environment
 records actual matching tool versions; prior observations are retained separately.
 The committed recovery harness uses a fresh output/snapshot namespace, verifies
 complete paused records and hashes, and merges actual saved captures/PPTXs before
 executing remaining jobs. It does not relax any product assertion or timeout.
 The same required matrix completed without weakened assertions. A new single
-high-effort reviewer completed [read-only source inspection](v2-8e-evidence/resumed-source-audit.md)
+high-effort reviewer completed read-only source inspection
 with no confirmed blocker,0tests/0edits/noacceptance. After the complete packet was
 pushed at bc8a6ed, the exclusive heavy slot was released for the independent
 execution and explicit decision below.
@@ -207,7 +207,7 @@ execution and explicit decision below.
 ## Independent acceptance and final cleanup
 
 Reviewer `/root/v28e_independent_review`, separate from implementer `/root`,
-[accepted exact c71d65e](reviews/V2-8E-c71d65e.json) against accepted V2-8D source
+accepted exact c71d65e against accepted V2-8D source
 8c1e5c4. Pushed packet bc8a6ed was reviewed; independent evidence is committed at
 1b0c8a8 and the decision at 8dc691d. No product correction was required by final
 review.
@@ -230,8 +230,8 @@ The 504 include 494 leaves from 21 inventory files plus 4 packet native scenario
 (498 overlapping cases) and 6 new probes. The remaining 200 inventory files /
 2,239 leaves were inspected in the complete packet, not independently rerun. Do
 not add 504 to the 2,737 distinct primary cases.
-[Execution](v2-8e-evidence/independent/execution.json) and the
-[review](reviews/V2-8E-c71d65e.md) retain exact commands, hashes and overlap.
+Execution and the
+review retain exact commands, hashes and overlap.
 
 Independent build/typecheck/protocol passed. All 50 benchmark cells completed in
 584 ms compiler/ZIP time with exact packet cell/counterfactual/invariance results.
@@ -245,21 +245,21 @@ capture and mixed-run SVG limits remain.
 All 4,443 evidence files, including 96 PPTXs, plus 5 canonical originals were
 restored and hash-verified; 14 evidence and 2 canonical paths had changed. Eight
 fresh headless and 2 fresh authenticated shell original PPTXs were preserved before
-restoration. [Restoration](v2-8e-evidence/independent/restoration.json) retains proof;
+restoration. Restoration retains proof;
 no original archive bytes were reconstructed. The 3 unrelated untracked paths
 remain untouched.
 
-The independent [native audit](v2-8e-evidence/independent/native-audit.json) found
+The independent native audit found
 nonvisual IDs `[1,2,3,2]` in slide 1 of accepted V2-8D/current V2-8E before/after
 originals: Text 0 and Table 0 share ID 2. This predates V2-8E and does not block the
 bounded conversation slice. The
-[separate roadmap item](ROADMAP.md#native-pptx-shape-id-uniqueness) records correction
+separate roadmap item records correction
 scope; raster success does not qualify interactive PowerPoint.
 
 After review restored evidence and released the slot, root verified the resumed
 owned service's exact identity and saved/fsynced the fresh actual count of 0 project
-databases before removal. [Observation](v2-8e-evidence/pre-removal-observation.json)
-and [cleanup proof](v2-8e-evidence/owned-postgres-cleanup.json) confirm removal of
+databases before removal. Observation
+and cleanup proof confirm removal of
 only f9cf7b71e1dabc410944a90d81e9b30d4d42de1ab6a0dd47ae230fbac134b8c9 and
 closed 127.0.0.1:5544. No unrelated service was stopped. No validation job remains.
 Future missing PostgreSQL still means unexecuted tests, not historical green.

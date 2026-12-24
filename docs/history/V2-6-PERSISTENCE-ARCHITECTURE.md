@@ -234,4 +234,4 @@ single-instance SQLite-on-volume (restart-durable, not
 volume-loss-proof); multi-instance needs the pg compose profile;
 no read replicas or failover; backups are operator `pg_dump`;
 filesystem state (decks, previews, brand) is not covered by the
-database. See `docs/V2-6C-HOSTED-STORAGE.md`.
+database. See `docs/history/V2-6C-HOSTED-STORAGE.md`.

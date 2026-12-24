@@ -176,7 +176,7 @@ mechanics and selection; every commit crosses the engine.
 ## 16. V2-5B-1 corrections (accepted baseline `8e863f5`)
 
 Two review findings, fixed without architecture change
-(`docs/V2-5B1-EVAL.md`): C1 concurrent stale-base
+(`docs/history/V2-5B1-EVAL.md`): C1 concurrent stale-base
 acceptance → per-document FIFO transaction boundary with
 checks inside the turn; C2 incomplete undo ownership →
 snapshot history restoring exact metadata beside retained

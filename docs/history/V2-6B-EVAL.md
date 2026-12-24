@@ -9,7 +9,7 @@ PPTX import, redesign, or template work.
 Drivers: headless `test/v2-projects-6b.test.js` (29/29);
 browser `test/v2-edit-chrome-6b.test.js` (4/4, isolated API +
 built dist). Evidence: `docs/v2-6b-evidence/` + README.
-Architecture deltas: `docs/V2-6-PERSISTENCE-ARCHITECTURE.md` §10.
+Architecture deltas: `docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md` §10.
 
 ## Verdict
 

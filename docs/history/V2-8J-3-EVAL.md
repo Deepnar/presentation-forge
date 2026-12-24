@@ -3,9 +3,9 @@
 Frozen source **edda5ec7c2105bebff4a429a04b3fbe5b09048b4**, branch `v2`, from accepted
 J2 **6d51cd409945e94266e23596b57f925553e62e31**. Human approved the reviewed
 read-only foundation on2026-10-28, pinned8a01b6c before runtime changes. The
-[contract](V2-8J-3-PLAN.md), separate [readiness](reviews/V2-8J-3-plan-7321c5f.json)
-and [roadmap](ROADMAP.md#assistant-citation-reference-checks) bound this work.
-Independent [ACCEPT](reviews/V2-8J-3-edda5ec.json) names this exact source after
+[contract](V2-8J-3-PLAN.md), separate readiness
+and roadmap bound this work.
+Independent ACCEPT names this exact source after
 auditing pushed packetfd720ba. No blocking finding or required unexecuted gate
 remains for this bounded slice.
 
@@ -44,8 +44,8 @@ No new retained content or source/document/history/chat counter write is added.
 ## Exact focused execution
 
 Node24.16.0, serial nice10/idle-I/O checks through the
-[retained runner](v2-8j-3-evidence/run-focused.py),55sec process-group watchdogs,
-15sec new storage cases. [Inventory](v2-8j-3-evidence/validation-plan.json) was
+retained runner,55sec process-group watchdogs,
+15sec new storage cases. Inventory was
 committed before execution. Actual temporary SQLite files and actual isolated
 PostgreSQL temporary databases were used; no unavailable backend was counted green.
 
@@ -63,7 +63,7 @@ Required test leaves **50/50**; selected including governance **52/52**, all
 product test or successful product-test repeat occurred. Typecheck exited0 in
 1367ms. These are fixture process durations, not production latency or a benchmark.
 Actual file identities/counts are retained in the TAP reporter markers and
-[execution summary](v2-8j-3-evidence/execution-summary.json).
+execution summary.
 
 Storage contracts exercise exact owner/local/foreign isolation; stale document and
 catalog tokens; reopen and history restoration; nested/hidden/locked/ambiguous/
@@ -78,8 +78,8 @@ unchanged clear/rollback/capacity and canonical-delete behavior.
 
 ## Source applicability and non-product corrections
 
-[Collector](v2-8j-3-evidence/collect-evidence.py) and
-[source manifest](v2-8j-3-evidence/source-manifest.json) bind every retained new
+Collector and
+source manifest bind every retained new
 runtime/test hash to frozen source. Pure/governance/typecheck invocation904cd67,
 SQLite/boundary invocation4d592c8 and PostgreSQL/affected invocationedda5ec are
 preserved in original attempt records. Canonical gate records distinguish actual
@@ -104,8 +104,8 @@ issues are retained separately from test counts:
   attempt2:5/5. SQLite5/5 was retained without repeating it; the affected27/27
   subsequently ran once. No URL/credential was printed or stored in evidence.
 
-[Initial observations](v2-8j-3-evidence/initial-observations.json) and the explicit
-[unexecuted launcher attempt](v2-8j-3-evidence/citation-postgres-attempt-1.json)
+Initial observations and the explicit
+unexecuted launcher attempt
 record these limitations without labeling preparation failures as passing tests.
 
 ## Resources and lifecycle
@@ -120,12 +120,12 @@ model/server process was stopped, reused or controlled. Pure/governance/type/bou
 checks were short and light while waiting.
 
 The exact owned localhost-only postgres:15-alpine fixture has1CPU/512MiB and256MiB
-private tmpfs limits. [Identity](v2-8j-3-evidence/owned-postgres.json) records the
+private tmpfs limits. Identity records the
 actual container/image/port and initial empty user-database catalog. This supplies
 real backend behavior, not a hardware/power-loss durability qualification. Root
 storage databases and pools closed/dropped; SQLite files were removed. After the reviewer released its slot, root saved/fsynced the actual empty user-
 database catalog, removed the one exact owned ID once, verified absence and deleted
-the temporary private credentials. [Cleanup](v2-8j-3-evidence/owned-postgres-cleanup.json)
+the temporary private credentials. Cleanup
 records actual0, separately from historical I4's unavailable count. A scoped scan
 found no fixture credential in retained evidence. No owned service remains and no
 production migration or persistent infrastructure is authorized.
@@ -140,10 +140,10 @@ requests then refused stale-project and current requests saw the deleted target.
 A real two-slide10001-element traversal refused the complete result; exact10000
 succeeded, with unchanged catalog. Its unique database/pools were dropped/closed;
 actual initial/final user catalogs were empty. The
-[independent evidence](v2-8j-3-evidence/independent/) retains actual invocation
+independent evidence retains actual invocation
 bd14e39392c2c2b3b1be979a3af20d5aeec21669, a docs-only descendant of frozenedda5ec.
 Runtime/test bytes match; no result is relabeled as a different execution SHA.
-Final independent [ACCEPT](reviews/V2-8J-3-edda5ec.json) follows the complete
+Final independent ACCEPT follows the complete
 pushed packet/cleanup audit; the actual challenge invocation remains unchanged.
 Acceptance covers only this read-only slice;
 target/source observations are not saved

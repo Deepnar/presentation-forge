@@ -5,7 +5,7 @@ on2026-10-28, after independent readiness review of plan51652e6. No production
 migration, public activation or dependent implementation is authorized. Accepted baseline f161901cf29bd7ebd2c12ef634a86cacf5f90ea3 (J1),
 entry HEADf84c0158886d4fa513c5a2d583dcaf6dea8f300c, branchv2/origin/v2.
 The2026-10-28 continuation authorizes preparing the next contract. The roadmap is
-[the sole work registry](ROADMAP.md#assistant-project-source-registry).
+the sole work registry.
 
 ## Problem and inspected prerequisites
 

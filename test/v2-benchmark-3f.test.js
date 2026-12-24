@@ -4,7 +4,7 @@
 // truth (representation, chart fidelity, takeaway realization,
 // determinism, invariance, sensitivity) and pins harness DETECTION
 // of known defects — never the defects themselves. Qualitative
-// judgment lives in docs/V2-3F-EVAL-1.md, not here.
+// judgment lives in docs/history/V2-3F-EVAL-1.md, not here.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { loadThemeDocument } from "../src/theme-loader.js";
@@ -106,7 +106,7 @@ describe("v2-3f benchmark matrix", () => {
     // V2-3F-1 fixed the defect this test used to detect (trailing
     // takeawayEls calls duplicated headline takeaways in unguarded
     // families). The historical failure is preserved in
-    // docs/V2-3F-EVAL-1.md; the live expectation is now L1-clean.
+    // docs/history/V2-3F-EVAL-1.md; the live expectation is now L1-clean.
     const intents = benchmarkIntents();
     const design = await themeDesign("warm-humanist");
     for (const benchId of BENCHMARK_IDS) {
@@ -123,7 +123,7 @@ describe("v2-3f benchmark matrix", () => {
     // family measured side demand before dividing space, so the two
     // side cards now seat their authored copy at nominal size. The
     // historical failure (two text-fit-floor-hits, 0.43in carriers)
-    // is preserved in docs/V2-3F-EVAL-1.md; the live expectation is
+    // is preserved in docs/history/V2-3F-EVAL-1.md; the live expectation is
     // L1-clean with byte-complete text.
     const intents = benchmarkIntents();
     const design = await themeDesign("warm-humanist");

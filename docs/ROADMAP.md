@@ -265,7 +265,7 @@ designed twice, and the old deck page is deleted, not restyled.
   front end"), all but item 6 and sharing (item 5, step 11). How it works now
   is in ARCHITECTURE, *The web shell* and *The editor*. The
   audit, the scope and the rules every screen follows are in
-  [`design/workspace-redesign.md`](design/workspace-redesign.md). The landing
+  [`design/workspace-redesign.md`](history/workspace-redesign.md). The landing
   page and its footer pages stay; every working screen is redesigned. From the
   owner, 2026-12-23: the menu is closed on arrival, explanations leave the
   working area, and the admin screen, never touched before, is cut to what an
@@ -753,7 +753,7 @@ designed twice, and the old deck page is deleted, not restyled.
    tooltips, no internal vocabulary), and the workspace, chat, settings and
    admin pages to the same standard, each checked by looking at it.
    A new identity was planned
-   ([`docs/design/identity-review.md`](design/identity-review.md)) and is not
+   ([`docs/history/identity-review.md`](history/identity-review.md)) and is not
    needed: the owner keeps the one the redesign ended with.
    **The workspace is rebuilt** (2026-12-22): every way to start is in view
    (a topic, a document, a PowerPoint, a layout with real previews, blank);
@@ -1233,7 +1233,7 @@ Slides/Layers tabs, and only in edit mode. Adding a slide is the most common
 thing after typing; it needs the prominence Google Slides and PowerPoint
 give it (a clear New slide control, and a "+" after the last thumbnail).
 
-**The study** is written up in [`docs/design/editor-study.md`](design/editor-study.md):
+**The study** is written up in [`docs/history/editor-study.md`](history/editor-study.md):
 Canva and Google Slides done 2026-11-25 (contextual toolbar, ranges,
 keyboard reach and command search, hideable notes, drag onto a thumbnail,
 layers as a list); PowerPoint and Excalidraw 2026-11-26 (New Slide and
@@ -1701,8 +1701,8 @@ visible focus, screen-reader labels, contrast, reduced motion). In order:
 5. **Settings.**
 6. **Then admin:** the same treatment for the operator's pages.
 
-The study (`docs/design/editor-study.md`) and the before-audit
-(`docs/design/before-audit.md`) are the inputs. Each screen is rebuilt
+The study (`docs/history/editor-study.md`) and the before-audit
+(`docs/history/before-audit.md`) are the inputs. Each screen is rebuilt
 whole, checked in light and dark, at desktop and phone width, by
 keyboard and with a screen reader.
 
@@ -4064,7 +4064,7 @@ real work:
 - **The 75-type layout audit.** Every type was rendered from the specimen deck
   in three themes (warm-humanist, swiss-international, dark-neon), rasterised,
   and read by `mimo-v2.5` for density, zoning and text fit. The verdict list
-  (75 rows: OK / fixed) is committed as `docs/slide-type-audit.md`; the pass
+  (75 rows: OK / fixed) is committed as `docs/history/slide-type-audit.md`; the pass
   itself is reproducible via `tools/slideqa.mjs` (per-type PNGs + labelled
   contact sheets + the renderer's own problems). **Ten layouts were genuinely
   broken** and reworked: vertical `flow` was six thin full-width stripes with
@@ -8287,7 +8287,7 @@ to continue development. The repository-native procedure is
   > **Learned.** Repeating every historical suite per small slice made validation
   > dominate delivery. A change-specific gate inventory preserves meaningful
   > checks while allowing scoped work to finish; exact exclusions keep its limits
-  > visible. [The protocol](DEVELOPMENT-PROTOCOL.md#focused-validation-policy)
+  > visible. The protocol
   > governs later plans and current review.
 
 Rules that govern this section: `docs/ARCHITECTURE.md` describes only what
@@ -8810,7 +8810,7 @@ schema, renderer, or mechanism changes.
 
 Dependency: V2-3A → V2-3B → V2-3C → V2-3D → V2-3E → V2-3F → V2-4.
 
-First-slice evidence: `docs/V2-3F-EVAL-1.md` (runner
+First-slice evidence: `docs/history/V2-3F-EVAL-1.md` (runner
 `tools/v2-benchmark.mjs`, intents `test/v2-benchmark-intents.js`,
 assertions `test/v2-benchmark-3f.test.js`). Five hand-authored decks
 × five themes × {plain, chromed}: representation, chart fidelity,
@@ -8886,7 +8886,7 @@ Ranked backlog (defects first, then weaknesses, then capabilities):
   resolves cardFill, native decor, and per-surface plate assets
   with a divider surface-ink rule; `src/v2-plates.js` rasterizes
   plates outside the deterministic packages; PPTX/SVG project the
-  same contract. Evidence: `docs/V2-3F-EVAL-2.md` (35-cell scene
+  same contract. Evidence: `docs/history/V2-3F-EVAL-2.md` (35-cell scene
   diff, benchmark parity, rasters, OOXML reads).
 
 > **Learned.** Background fidelity loss was three independent drops,
@@ -8909,7 +8909,7 @@ Ranked backlog (defects first, then weaknesses, then capabilities):
   real decision copy. Accepted head: `2816389`. Sides measured
   first at nominal demand with peer-row alignment, support shares
   the remainder instead of the fixed 1.2in reserve; fitting
-  verifies after final geometry. Evidence: `docs/V2-3F-EVAL-3.md`
+  verifies after final geometry. Evidence: `docs/history/V2-3F-EVAL-3.md`
   (50 cells L1 20 → 0, no new findings, rasters read).
 
 > **Learned.** A fixed reservation for variable content is a
@@ -8927,7 +8927,7 @@ Ranked backlog (defects first, then weaknesses, then capabilities):
   (carried boundary from 3E-1). Accepted head: `e542479`.
   Per-cell capacity evaluation with honest overflow diagnostics;
   bounded native chart-typography contract shared by PPTX/SVG.
-  Evidence: `docs/V2-3F-EVAL-4.md` (50 cells L1/L2 zero,
+  Evidence: `docs/history/V2-3F-EVAL-4.md` (50 cells L1/L2 zero,
   stress rasters, OOXML reads).
 
 > **Learned.** Unmeasured internals fail silently in both
@@ -8950,7 +8950,7 @@ Ranked backlog (defects first, then weaknesses, then capabilities):
   Accepted head: `3033193`. Block-level `status` intent
   (`implemented`/`planned`/unspecified) with deterministic status
   treatments emitted as native editable scene elements. Evidence:
-  `docs/V2-3F-EVAL-5.md` (50 cells L1/L2 zero, counterfactuals,
+  `docs/history/V2-3F-EVAL-5.md` (50 cells L1/L2 zero, counterfactuals,
   rasters read on four themes plain+chromed).
 
 > **Learned.** A visual distinction with two independent readings
@@ -8975,7 +8975,7 @@ Ranked backlog (defects first, then weaknesses, then capabilities):
 > insufficient.
 
 - [x] V2-3F final gate — comprehensive quality evaluation
-  (accepted). Evidence: `docs/V2-3F-FINAL-EVAL.md` (~300 slides
+  (accepted). Evidence: `docs/history/V2-3F-FINAL-EVAL.md` (~300 slides
   inspected across 12 families, 8 themes, plain+chromed;
   semantic fidelity machine-clean; diagnostics probed honest;
   zero P0s, one P1, six P2s). Recommendation was CONDITIONAL
@@ -9006,7 +9006,7 @@ yet, and no PPTX-to-PNG dependency for the interactive canvas.
 LibreOffice/Poppler stay as export QA only. The earlier
 "moveable/selecto first, Konva fallback" direction stands or
 falls on the V2-4A architecture audit: the decision record
-(`docs/V2-4A-RENDERER.md`) will confirm, refine, or supersede
+(`docs/history/V2-4A-RENDERER.md`) will confirm, refine, or supersede
 it with explicit rationale before any renderer code lands.
 
 Done when: the browser scene visually matches the exported PPTX for the
@@ -9014,7 +9014,7 @@ golden fixtures without LibreOffice in the loop.
 
 ### [x] V2-4A browser renderer foundation and read-only viewer (accepted at `c5b564a`)
 
-Implemented on this branch: ADR (`docs/V2-4A-RENDERER.md`,
+Implemented on this branch: ADR (`docs/history/V2-4A-RENDERER.md`,
 native inline-SVG DOM, no canvas framework), shared-projection
 additions (opt-in text wrap, image sources, locked/semantic
 identity, byte-stable defaults), framework-free mount module
@@ -9022,7 +9022,7 @@ identity, byte-stable defaults), framework-free mount module
 filmstrip/zoom/keyboard/deep-links, four committed fixture
 decks (drift-checked), 25 linkedom contract tests + 3
 real-Chrome smoke tests green. Visual eval
-(`docs/V2-4A-EVAL.md`, `docs/v2-4a-evidence/`, driver
+(`docs/history/V2-4A-EVAL.md`, `docs/v2-4a-evidence/`, driver
 `tools/v2-4a-eval.mjs`): geometry/chrome/tables/plates agree
 with PPTX; two projection-calibration findings scoped to
 V2-4B (F1 display-type first baseline, F2 preview type
@@ -9034,14 +9034,14 @@ scale); charts structurally exact without axes (V2-4C).
   `packages/editor/scene-svg.js`
   (`pt2px`, margin+ascent anchor); 10 new contract tests, 7
   proven to fail on the V2-4A baseline; eval
-  `docs/V2-4B-EVAL.md` + `docs/v2-4b-evidence/`; PPTX
+  `docs/history/V2-4B-EVAL.md` + `docs/v2-4b-evidence/`; PPTX
   reference unchanged.
 - [~] V2-4C chart fidelity — per-kind SVG geometry, axes,
   signed/multi-series/pie honesty, data-exactness tests (in
   review). Pure projector `packages/editor/scene-chart.js`
   over the unchanged scene contract; 24 invariant tests, kind
   cases proven to fail on the V2-4B baseline; eval
-  `docs/V2-4C-EVAL.md` + `docs/v2-4c-evidence/`. Series colors
+  `docs/history/V2-4C-EVAL.md` + `docs/v2-4c-evidence/`. Series colors
   explicitly interim; theme-resolved `series[].color`
   carriage tracked as follow-up.
 - [~] V2-4C-1 chart-integrity correction — truthful micro-scale
@@ -9049,30 +9049,30 @@ scale); charts structurally exact without axes (V2-4C).
   review). Step-exact decimals with scientific fallback,
   finite-mapping guard, hollow "(not shown)" legend entries;
   13 tests, 6 proven to fail on the V2-4C baseline; eval
-  `docs/V2-4C1-EVAL.md` + `docs/v2-4c1-evidence/`. V2-4C stays
+  `docs/history/V2-4C1-EVAL.md` + `docs/v2-4c1-evidence/`. V2-4C stays
   pending alongside it.
 - [~] V2-4C-2 multi-series pie preservation — Layer-B fallback
   to editable tables (in review). `renderBlockPrimary` swaps
   pie/doughnut with 2+ series (same id/ref,
   `chart-fallback-table` diagnostic + QA code); 11 tests, 7
   proven to fail on the V2-4C-1 baseline; eval
-  `docs/V2-4C2-EVAL.md` + `docs/v2-4c2-evidence/`. No schema
+  `docs/history/V2-4C2-EVAL.md` + `docs/v2-4c2-evidence/`. No schema
   change.
 - [x] V2-4D browser fonts — bundle the display faces themes
   reference; document residual fallback (accepted at
-  `2509968`: `docs/V2-4D-EVAL.md` + `docs/v2-4d-evidence/`,
+  `2509968`: `docs/history/V2-4D-EVAL.md` + `docs/v2-4d-evidence/`,
   7 inventory tests + 3 gated Chrome smoke tests green, 48/48
   gated captures with no missing faces, full suite 1489/1490
   with only the known BYOK locale failure).
 - [x] V2-4E selection model — read-only multiselect,
   hit-testing, overlays, keyboard focus, inspector (accepted
-  at `1a52170`: `docs/V2-4E-EVAL.md` + `docs/v2-4e-evidence/`;
+  at `1a52170`: `docs/history/V2-4E-EVAL.md` + `docs/v2-4e-evidence/`;
   includes the pending/failed font-gate race correction).
 - [x] V2-4F live scenes — stateless DeckIntent compilation
   over the accepted pipeline, viewer Live panel over the
   shared mount path, zoom-pan spacer (accepted at `c45a473`:
-  `docs/V2-4F-EVAL.md` + `docs/v2-4f-evidence/`; gate report
-  `docs/V2-4-FINAL-EVAL.md` + `docs/v2-4-final-evidence/`).
+  `docs/history/V2-4F-EVAL.md` + `docs/v2-4f-evidence/`; gate report
+  `docs/history/V2-4-FINAL-EVAL.md` + `docs/v2-4-final-evidence/`).
 - [x] V2-4E selection model — multi-select, focus,
   overlays, bounds inspection; still no mutation. (Landed as
   the V2-4E slice entry above.)
@@ -9160,8 +9160,8 @@ scale); charts structurally exact without axes (V2-4C).
   `element.reorder` under a z-is-the-rank contract, user locks
   with system-chrome protection enforced at the canonical
   primitive, truthful hide/show, and native PPTX parity
-  (`docs/V2-5J-EVAL.md` + `docs/layers-evidence/`;
-  lock-boundary correction `docs/V2-5J1-EVAL.md`, same head).
+  (`docs/history/V2-5J-EVAL.md` + `docs/layers-evidence/`;
+  lock-boundary correction `docs/history/V2-5J1-EVAL.md`, same head).
 - [x] V2-5K new-slide layout gallery — manual slide creation
   from editable Layer-C skeletons, independent of the AI
   composition selector. Small deterministic template registry
@@ -9173,10 +9173,10 @@ scale); charts structurally exact without axes (V2-4C).
   `customized` ownership, sibling-sampled theme fallback, and
   native PPTX export. Layout switching on existing slides is
   explicitly out of scope (future item below). Accepted at
-  `fa557c4`: `docs/V2-5K-EVAL.md` +
+  `fa557c4`: `docs/history/V2-5K-EVAL.md` +
   `docs/layout-gallery-evidence/` (headless 31/31, Chrome 9/9,
   fail-first proven on `dd4ab9b`, benchmark 50 cells L1 zero);
-  legacy audit `docs/V2-LAYOUT-CATALOG-MAP.md` (74 types counted
+  legacy audit `docs/history/V2-LAYOUT-CATALOG-MAP.md` (74 types counted
   from the schema: 17 direct, 27 alias, 5 partial, 25 omitted
   with mechanics recorded).
 - [x] V2-6A durable project storage and revision-safe save/load —
@@ -9187,15 +9187,15 @@ scale); charts structurally exact without axes (V2-4C).
   optimistic concurrency, engine-revision vs durable-revision
   binding, confirmed-save UI with refresh recovery and a coalesced
   autosave lane, hosted session gating, and native export from
-  stored documents (`docs/V2-6-PERSISTENCE-ARCHITECTURE.md`,
-  `docs/V2-6A-EVAL.md`, `docs/v2-6a-evidence/`; headless 17/17,
+  stored documents (`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md`,
+  `docs/history/V2-6A-EVAL.md`, `docs/v2-6a-evidence/`; headless 17/17,
   Chrome 5/5, fail-first proven on `fa557c4`).
 - [x] V2-6A-1 ownership isolation and revision-safe renaming —
   accepted at `af812ad` (independent review clean): exact-match
   ownership through one canonical predicate (ownerless rows are
   never public, no silent claiming), and renames gated on
   `baseRevision` with transactional stale/noop outcomes carried
-  through HTTP, client, and dialog (`docs/V2-6A1-EVAL.md`;
+  through HTTP, client, and dialog (`docs/history/V2-6A1-EVAL.md`;
   `test/v2-projects-6a1.test.js` 18/18, fail-first proven on
   `a5fa83b`).
 - [x] V2-6B durable project history, audit trail, and recovery —
@@ -9206,7 +9206,7 @@ scale); charts structurally exact without axes (V2-4C).
   refuses, pruned answers 410), baseline migration for pre-history
   projects, owner-scoped history endpoints, and a restrained
   Version History dialog with preview and guarded restore
-  (`docs/V2-6B-EVAL.md`, `docs/v2-6b-evidence/`;
+  (`docs/history/V2-6B-EVAL.md`, `docs/v2-6b-evidence/`;
   `test/v2-projects-6b.test.js` 29/29,
   `test/v2-edit-chrome-6b.test.js` 4/4, fail-first proven on
   `af812ad`).
@@ -9235,7 +9235,7 @@ scale); charts structurally exact without axes (V2-4C).
   misconfiguration (never silent fallback), a shared contract
   suite run unmodified on both backends, multi-process races,
   fault injection, and browser flows against Postgres
-  (`docs/V2-6C-EVAL.md`, `docs/V2-6C-HOSTED-STORAGE.md`,
+  (`docs/history/V2-6C-EVAL.md`, `docs/history/V2-6C-HOSTED-STORAGE.md`,
   `docs/v2-6c-evidence/`; contract 17/17 × 2, concurrency 11/11,
   faults 8/8, Chrome 3/3, fail-first proven on `0ec8aa4`).
   V2-6 parent stays `[ ]` until hosted readiness is verified.
@@ -9267,7 +9267,7 @@ scale); charts structurally exact without axes (V2-4C).
   `#/projects` + `#/project/:id[/history]` routes, and the editor
   unified into a top-bar / rails / contextual-inspector shell with
   present mode, leave guards, and an honest assistant placeholder
-  (`docs/V2-7A-EVAL.md`, `docs/V2-7-FRONTEND-ARCHITECTURE.md`,
+  (`docs/history/V2-7A-EVAL.md`, `docs/history/V2-7-FRONTEND-ARCHITECTURE.md`,
   `docs/v2-7a-evidence/`; creation builders 4/4 headless and complete
   final validation recorded below; independent decision in
   `docs/reviews/V2-7A-fe749fb.json`). No engine, adapter, or command
@@ -9285,7 +9285,7 @@ scale); charts structurally exact without axes (V2-4C).
   and complete-suite evidence coverage. No assertions are relaxed. Shell
   chart/table, redo/discard, pending drafts and narrow inspector behavior receive
   actual browser checks. Exact attempts and measurements are retained in
-  `docs/V2-7A-EVAL.md`; the separate final review accepted `fe749fb` against
+  `docs/history/V2-7A-EVAL.md`; the separate final review accepted `fe749fb` against
   pushed evidence `1888c6b`, independently rerunning 81 primary cases plus command
   gates and inspecting all 15 images. The prior HOLD is preserved as history. The separate BYOK
   locale probe still fails under en-IN; the existing Fit padding issue below is
@@ -9307,7 +9307,7 @@ scale); charts structurally exact without axes (V2-4C).
   was independently accepted at `662f7d6`. Human direction approved the V2-7B-2
   explicit **Open in editor** action on 2026-10-16. That browser implementation
   is independently accepted at `03cc89e` with complete validation and a separate
-  [decision](reviews/V2-7B-2-03cc89e.json), for conversions admitted by B1.
+  decision, for conversions admitted by B1.
   "Create with AI" opens legacy chat, whose completed presentations now offer
   the editor action while retaining legacy access. Conditional conversion and
   whole-deck refusals remain the B1 boundary; no full legacy parity is claimed.
@@ -9332,7 +9332,7 @@ scale); charts structurally exact without axes (V2-4C).
 
   - **Baseline/dependencies:** independently accepted source
     `662f7d6a08647d431eded1ea17c5d13e7ca1c591`, separate decision
-    [V2-7B-1-662f7d6](reviews/V2-7B-1-662f7d6.json); planning checkout
+    V2-7B-1-662f7d6; planning checkout
     `924f157cad244d0c3888627e8f3ee5c97e51058a` on `v2`. Accepted imports,
     project stores/history, editor commands, authenticated downloads and guarded
     router are prerequisites to reuse, not replacements to build.
@@ -9394,7 +9394,7 @@ scale); charts structurally exact without axes (V2-4C).
     stop after review/handoff without starting V2-8 or other feature work.
 
   **V2-7B-2 independently accepted (2026-10-16).** Exact source `03cc89e`,
-  [separate decision/report](reviews/V2-7B-2-03cc89e.md). Final 199-file matrix:
+  separate decision/report. Final 199-file matrix:
   2233 passing plus distinct hosted PostgreSQL double-click/CLI/export 1; no
   required skips/cancellations/unexecuted cases. Build/typecheck/50 cells pass;
   30 final images inspected. Independent 57/57 successful primary reruns and
@@ -9505,7 +9505,7 @@ scale); charts structurally exact without axes (V2-4C).
     scope/security-policy change, or after the bounded slice's review/handoff.
     Acceptance permits planning V2-7B-2, not automatic coding of that next slice.
   **V2-7B-1 independently accepted (2026-10-16).** Exact source
-  Decision: [V2-7B-1-662f7d6](reviews/V2-7B-1-662f7d6.json), supplied by a
+  Decision: V2-7B-1-662f7d6, supplied by a
   separate reviewer context. Independent execution: 80/80 plus build, typecheck,
   protocol, 50-cell benchmark and native checks.
   `662f7d6`: all 197 required files / 2207 leaf cases pass, plus one distinct actual
@@ -9580,7 +9580,7 @@ scale); charts structurally exact without axes (V2-4C).
 
   - **Baseline/task entry:** independently accepted C2 source
     `bf1bd8f7dbce827be04ed530b2e7330b385e8baa`,
-    [decision](reviews/V2-7C-2-bf1bd8f.json), checkout
+    decision, checkout
     `abadb9ec3177cf265e578505c13dd829c0845a89`, branch `v2`.
     Source/evidence spot-checks confirm that checkout has no app/package/src/test/tool
     delta after accepted source. C1/C2 discovery and B2 explicit handoff remain
@@ -9633,7 +9633,7 @@ scale); charts structurally exact without axes (V2-4C).
     hosted case; focused37/37 and54 repeated backend cases pass; build/typecheck/
     all50cells pass;123 final images and7 native pages inspected. BYOK remains
     separate9/1; prior B2 timeout did not recur. [Exact evaluation](history/V2-7C-3-EVAL.md).
-    [Separate ACCEPT](reviews/V2-7C-3-484875f.json) names exact source
+    Separate ACCEPT names exact source
     `484875ff5c826a34028889ed2fc6118bfdc407ad`; independent69/69, build/type/
     protocol/50cells and8 native pages verified. Both existing and fresh visual
     evidence were inspected. Owned test container removed and5544closed; pre-removal
@@ -9662,7 +9662,7 @@ scale); charts structurally exact without axes (V2-4C).
 
   - **Baseline/task entry:** independently accepted source
     `f79ae07d6ad1696da3106a2a1148ae0ce7f58f51`,
-    [C1 decision](reviews/V2-7C-1-f79ae07.json); planning checkout
+    C1 decision; planning checkout
     `aa309357166e091eb008643eef2134e43964d2d1` on `v2`. Runtime/tests are
     unchanged from that accepted source. C1 cover lifecycle and B2 explicit
     conversion/reopening are prerequisites, not work to recreate.
@@ -9717,7 +9717,7 @@ scale); charts structurally exact without axes (V2-4C).
     after this slice's review/handoff without starting toolbar or agent work.
 
   **Completion.** Exact source `bf1bd8f7dbce827be04ed530b2e7330b385e8baa`,
-  [separate ACCEPT](reviews/V2-7C-2-bf1bd8f.json),
+  separate ACCEPT,
   [evaluation](history/V2-7C-2-EVAL.md). All approved entry/navigation/search/lifecycle and
   copy-scoped deletion behavior is implemented. Selected 205-file matrix 2320 plus
   distinct hosted 1 pass, zero final skips/cancellations/required unexecuted cases;
@@ -9748,7 +9748,7 @@ scale); charts structurally exact without axes (V2-4C).
 
   - **Baseline/task entry:** accepted source
     `03cc89ef233db5469066599391cbaac68c2fc646`, separate
-    [B2 decision](reviews/V2-7B-2-03cc89e.json); planning checkout
+    B2 decision; planning checkout
     `b8dc42504d28eec63269cffa55a86ec1fca003c1` on `v2`. Existing project API,
     stores/history, saved scene SVG projection and font loader are prerequisites.
   - **Scope/behavior:** a real first-saved-slide preview above each saved-project
@@ -9807,7 +9807,7 @@ scale); charts structurally exact without axes (V2-4C).
     resource; cloud artifact lifecycle and asset adapters remain independent.
 
   **Completed and independently accepted.** Exact source `f79ae07`, compared
-  with accepted B2 `03cc89e`; [decision/report](reviews/V2-7C-1-f79ae07.md).
+  with accepted B2 `03cc89e`; decision/report.
   The approved surface, bounded read/cache lifecycle, real saved revision updates,
   failure recovery, account invalidation and actual dev StrictMode are implemented.
   The complete 202-file matrix passes 2278/2278 plus one distinct hosted supplement
@@ -9841,8 +9841,8 @@ its confirmation dialog prevents immediate deletion. Agree a bounded frontend
 polish contract for keeping card actions stable as source loading settles, while
 retaining truthful partial/error states. The V2-8B correction waits for settled
 reads/stable hit targets in the remount test; it does not fix this product layout.
-Evidence: [controlled trace](v2-8b-evidence/independent/remount-controlled-images/trace.json)
-and [HOLD review](reviews/V2-8B-501f2f8.md). The original untraced sequence remains
+Evidence: controlled trace
+and HOLD review. The original untraced sequence remains
 unexplained beyond its observed wrong Delete action; controlled evidence is distinct.
 
 <a id="viewer-fit-content-box"></a>
@@ -9862,7 +9862,7 @@ unexplained beyond its observed wrong Delete action; controlled evidence is dist
   bounded reproduction; determine product failure versus harness dispatch/timing
   before changing either. Successful canonical PostgreSQL 11 and instrumented
   reruns do not establish the first timeout's cause. Evidence is retained in the
-  [independent B2 review](reviews/V2-7B-2-03cc89e.md); no product regression has
+  independent B2 review; no product regression has
   been established. During C2 source `bf1bd8f` validation the unchanged SQLite
   file reproduced the restore wait timeout (10 pass/1 fail); one unchanged bounded
   complete-file retry passed11/11. Both logs and exact per-file selection are
@@ -9887,7 +9887,7 @@ unexplained beyond its observed wrong Delete action; controlled evidence is dist
   stable action and one dark import200. Full refrozen 209-file matrix2393/2393 plus
   distinct headless 1 and independent 148/148 accepted at `d4f446c`; no product code or
   assertion changed. The older restore timeout above
-  remains unexplained. [Retained attempts/traces](v2-8a-evidence/attempts.json).
+  remains unexplained. Retained attempts/traces.
 
   > **Learned.** An enabled hit-tested button can move between separate trusted
   > press/release calls; stable visible geometry is a prerequisite for dispatch,
@@ -9901,7 +9901,7 @@ unexplained beyond its observed wrong Delete action; controlled evidence is dist
   resize occlusion, not persistent layout failure, and supplied a separate passing
   RAF/hit-target diagnostic and settled main capture. Consolidate that evidence
   gate into the canonical harness without a fixed sleep or weakened bounds.
-  [Exact review/provenance](reviews/V2-7C-1-f79ae07.md#narrow-capture-timing-investigation).
+  Exact review/provenance.
   The same canonical evidence cleanup should wait for completed C2 search requests
   before no-match capture and scroll the B2 handoff action above its fixed composer.
   Supplemental settled captures already exist in prior reviews; C3 preserves the
@@ -9930,13 +9930,13 @@ unexplained beyond its observed wrong Delete action; controlled evidence is dist
   references refuse export. Scene geometry/styles/native content and relationships
   remain exact. Already-valid archives retain their bytes; old exports are not
   silently rewritten. [Contract/results](history/V2-PPTX-ID-EVAL.md),
-  [independent ACCEPT](reviews/V2-PPTX-ID-45c2c4c.json).
+  independent ACCEPT.
   Required 376/376 across 19 files, typecheck and 50 cells passed; independent 271/271
   plus 5 overlapping repeats, 54-part audit, 161 original hashes and nine fresh raster
   pages/six pixel-identical comparisons establish the bounded correction.
   Interactive Microsoft PowerPoint remains unexecuted; no full interactive-
   fidelity claim. Legacy generation retains its separate audit below.
-  [Original discovery](v2-8e-evidence/independent/native-audit.json),
+  Original discovery,
   [Open XML identifier reference](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.presentation.nonvisualdrawingproperties.id?view=openxml-3.0.1).
 
   > **Learned.** Independent table and ordinary-shape counters can collide despite
@@ -9967,7 +9967,7 @@ Editor capability boundaries (planning only for the remaining scope):
 - **New slide from layout library** — accepted in V2-5K
   above (gallery of editable slide skeletons; the legacy 74
   slide-type vocabulary maps to it via
-  `docs/V2-LAYOUT-CATALOG-MAP.md`). AI generation must NOT be
+  `docs/history/V2-LAYOUT-CATALOG-MAP.md`). AI generation must NOT be
   rigidly constrained to those 75 types: the flexible
   composition architecture remains the generation path. Both
   systems produce Layer-C scenes.
@@ -10025,7 +10025,7 @@ Phase one (V2-6A, accepted at `af812ad`) binds the durable
 project locally first: versioned scene documents over the existing
 SQLite database behind the `ProjectStore` seam, with revision-safe
 save/load proven — see the V2-6A entry under V2-5 above and
-`docs/V2-6-PERSISTENCE-ARCHITECTURE.md`. Phase two (V2-6B, accepted
+`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md`. Phase two (V2-6B, accepted
 at `0ec8aa4`) adds bounded history and restore. Phase three (V2-6C,
 accepted at `97a12de`) supplies PostgreSQL behind the same seam.
 The remaining cloud lifecycle work concerns other metadata/artifacts, migration
@@ -10060,7 +10060,7 @@ needs direction on scope before building.*
   The human selected **Tool/context foundation first** on2026-10-18 after the
   continuation request. Accepted
   baseline `484875ff5c826a34028889ed2fc6118bfdc407ad`
-  ([C3 decision](reviews/V2-7C-3-484875f.json)); planning checkout
+  (C3 decision); planning checkout
   `7f3b276eba6ea709b8002002e742fb3f3c1d13bd`, branch `v2`.
 
   **Approved direction: validated tool/context foundation first.** Deliver a
@@ -10148,7 +10148,7 @@ needs direction on scope before building.*
   unrelated work and quiet-window constraints. Stop after the approved slice's
   review/handoff; later slices need their own direction/authorization. This
   approval authorizes only this foundation slice. C3 was the task-entry baseline;
-  the separate [V2-8A ACCEPT](reviews/V2-8A-d4f446c.json) now advances it to `d4f446c`.
+  the separate V2-8A ACCEPT now advances it to `d4f446c`.
   Do not start the next runtime/UI slice.
 
   Completed at `d4f446c`, reviewed in `2c82f86`. The 209-file matrix 2393/2393 plus 1 distinct
@@ -10176,7 +10176,7 @@ needs direction on scope before building.*
 - [x] **V2-8B durable run core — independently accepted on 2026-10-19.**
   Continuation resumes from accepted implementation
   `d4f446c7b2fcae851c37d1a46288cf91317c38b4`
-  ([independent decision](reviews/V2-8A-d4f446c.json)), planning checkout
+  (independent decision), planning checkout
   `c8d6fafca67836369c6e8cf4a4b88d1391a1405a`, branch `v2`.
   The human selected the recommended durable-core direction on 2026-10-19.
   This contract is approved for implementation, verification and independent review.
@@ -10286,7 +10286,7 @@ needs direction on scope before building.*
 
   **Completed and independently accepted.** Exact source
   `1fb39ff75cd473ecaf2884232d5d7465d50a9af2`, compared with accepted V2-8A;
-  [independent decision/report](reviews/V2-8B-1fb39ff.md). Shared headless APIs/CLI,
+  independent decision/report. Shared headless APIs/CLI,
   immutable scoped semantic plans, database-time leases/fencing, durable attempt
   budgets, cancellation and atomic project/history/receipt checkpoints are built
   on both existing backends. Restart preserves committed cursors and human edits.
@@ -10382,7 +10382,7 @@ needs direction on scope before building.*
   replacement PG execution and later cleanup require their own exact identity.
 
   **Completion:** exact source `e41d509c20fca21a70b9a0c587ccb83684aee7e6`
-  received separate [ACCEPT](reviews/V2-8C-e41d509.json). The 215-file inventory
+  received separate ACCEPT. The 215-file inventory
   passed 2529/2529 plus 4 distinct persisted provider/native cases: 2533/2533
   primary checks, with 137 repeats separate. Independent execution passed 320/320:
   308 inventory leaves, 4 overlapping native cases and 8 additional probes.
@@ -10479,7 +10479,7 @@ needs direction on scope before building.*
   Complete current-source validation passed2643distinct checks plus134separate
   repeats, build/type/50cells and115inspected images. A preliminary source audit
   found no confirmed blocker; separate final execution passed358/358 and
-  [accepted exact8c1e5c4](reviews/V2-8D-8c1e5c4.json). Independent repeats352inventory
+  accepted exact8c1e5c4. Independent repeats352inventory
   leaves and4native cases plus2new probes; do not add358 to2643distinct primary
   checks. Independent build/type/protocol/50cells passed. All115packet and45fresh
   images were inspected;3898snapshot files restored/hash-verified and10new
@@ -10578,7 +10578,7 @@ needs direction on scope before building.*
   PostgreSQL files (the new38-casePG conversation contract already ran focused),
   planned final build/type/50cells, native supplements, full visual inspection,
   separate locale probe and independent execution/decision. None is waived.
-  [Paused evidence](v2-8e-evidence/paused-2026-10-21/assessment.json) retains raw
+  Paused evidence retains raw
   results,38fresh screenshots and5actual fresh original PPTXs;11shell captures
   have recorded inspection. Historical4067files/78PPTX and5canonical originals
   were restored/hash-verified. The owned service was removed after a saved/fsynced
@@ -10591,7 +10591,7 @@ needs direction on scope before building.*
   **2026-10-21 continuation:** the human resumed the same approved slice. Retain
   complete frozen-source results and merge the hash-verified paused captures/actual
   PPTXs using a fresh full-current-evidence snapshot and a newly recorded owned
-  service. [The runbook](v2-8e-evidence/RUNBOOK.md) gives the bounded recovery command;
+  service. The runbook gives the bounded recovery command;
   no product source change, acceptance or parent milestone advance is implied.
 
   **Complete validation:** exactc71d65e passed the221-file2733/2733matrix plus
@@ -10599,7 +10599,7 @@ needs direction on scope before building.*
   Focused93 and resumption17 are separate repeats. Build/type/actual50cells and
   inspection of115hashed images passed; the separate locale probe remains9pass/1fail.
   All9evidence gates passed with0required implementer cases unexecuted. The separate
-  reviewer [accepted exact c71d65e](reviews/V2-8E-c71d65e.json), executing504/504
+  reviewer accepted exact c71d65e, executing504/504
   successful checks and separately9pass/1standing locale failure. Its498packet
   repeats and6additional probes are not added to2737distinct primary cases.
   Build/type/50cells,115packet images and54fresh images were independently checked.
@@ -10674,7 +10674,7 @@ needs direction on scope before building.*
   All166PostgreSQL cases, build/type/all50cells and115hash-reconciled images passed;
   separate locale9pass/1standingfail remains. All4653evidence files/106PPTXs plus
   5canonical originals were restored/hash-verified;13fresh actual originals retained.
-  Exact source `0cab854` was independently [accepted](reviews/V2-8F-0cab854.json)
+  Exact source `0cab854` was independently accepted
   on 2026-10-21. The reviewer executed 595/595 primary leaves: 588 inventory repeats,
   4 native repeats and 3 additional probes; 592 overlap the packet and are not added
   to 2,786. Locale independently remains 9 pass / 1 standing failure. An initial
@@ -10685,7 +10685,7 @@ needs direction on scope before building.*
   and actual 50 cells (409 ms) passed independently. Exact owned-service cleanup
   saved/fsynced a fresh actual zero-project-DB observation before removal;
   exact-ID absence and port 5544 closure are
-  [verified](v2-8f-evidence/owned-postgres-cleanup.json). No parent completion,
+  verified. No parent completion,
   next feature or deployment is authorized.
 
   **Initial source audit:** the separate reviewer ran0tests/edited0files and found
@@ -10712,7 +10712,7 @@ needs direction on scope before building.*
 **2026-10-22 architecture gap audit — documentation-only assessment completed.**
 Entry checkout `ee52b50bac2ce5704eda39a89ae959259497f331`; accepted source at audit entry was
 `0cab854bce04b862060829812a9ab6ff0b765fd9`. The
-[audit](V2-8-ARCHITECTURE-GAP-AUDIT.md) inspected current source, schemas, test
+[audit](history/V2-8-ARCHITECTURE-GAP-AUDIT.md) inspected current source, schemas, test
 contracts and retained evaluation/review records. It executed zero tests/evaluations,
 made no live API/inference/search calls, started no services or subagents, rendered
 nothing and changed no product code, dependencies, runtime state or accepted state.
@@ -10753,7 +10753,7 @@ local inference. Only that separate transport correction is authorized; this aud
   queue/cancel seams, recovery behavior and required evidence are prepared in
   [the bounded contract](history/V2-8H-EVAL.md).
   Plan `9ead920` passed a separate read-only
-  [readiness review](reviews/V2-8H-plan-9ead920.json) at `8599638`; this grants
+  readiness review at `8599638`; this grants
   no implementation acceptance or human data-policy approval by itself.
   **Human approval received on 2026-10-22:** the prepared V2-8H contract and
   recommended project-linked owner-only visible chat until explicit clear/project
@@ -10781,7 +10781,7 @@ local inference. Only that separate transport correction is authorized; this aud
   Owned-service cleanup is complete: saved/fsynced actual0DB count before stop,
   initial immediate identity check retained as failed, later read-only absence and
   5544refusal verified. On2026-10-24 the same reviewer recovered the acknowledged
-  checks, reverified source/cleanup and issued [ACCEPT](reviews/V2-8H-22e7c97.json)
+  checks, reverified source/cleanup and issued ACCEPT
   for this exact source. Parent V2-8 remains incomplete. No dependent feature,
   API/local inference, deployment or migration is authorized; stop afterH.
   Independent source review held `464c6d7` for cancellation rollback permitting
@@ -10801,7 +10801,7 @@ local inference. Only that separate transport correction is authorized; this aud
   seven new SQLite regressions fail on old product source; corrected development
   unit/SQLite/process47/47 and typecheck pass. The prior cc3 matrix's76 focused,
   2474 bulk and73 browser cases remain historical in the
-  [partial assessment](v2-8h-evidence/prior-attempt-cc3ed18/assessment.json).
+  partial assessment.
   All nine gates must execute afresh on the correction before acceptance.
   The ac87496 full attempt passed90 focused, then bulk2480/2481. An isolated
   unchanged runtime file passed26/27 with a different150ms admission failure;
@@ -10811,7 +10811,7 @@ local inference. Only that separate transport correction is authorized; this aud
   process workers before unchanged short leases;69 affected both-store/process
   cases pass. All assertions, realprocesskills/expiry and actual storage remain.
   Complete229-file validation restarts with bulkconcurrency1. See the
-  [retained timing assessment](v2-8h-evidence/prior-attempt-ac87496/assessment.json).
+  retained timing assessment.
   The browser remains the primary editor; native PowerPoint qualification concerns
   exported files and is not a requirement to edit a project in the browser.
   Existing low-level `converse` histories and WeakMap proposals remain deliberately
@@ -10827,7 +10827,7 @@ local inference. Only that separate transport correction is authorized; this aud
   automatic rebilling. The approved bounded retention/clear/export/access policy
   stores no raw wire messages, read results or hidden reasoning. The human approved
   that policy explicitly; the architecture audit supplied no approval. See the
-  [minimum-state analysis](V2-8-ARCHITECTURE-GAP-AUDIT.md#critical-seams-and-minimum-durable-state).
+  [minimum-state analysis](history/V2-8-ARCHITECTURE-GAP-AUDIT.md#critical-seams-and-minimum-durable-state).
 
   **Look-ahead.** Authenticated routes and the Assistant must reuse this accepted
   turn/run authority, saved generation/revisions, expiry and explicit decisions.
@@ -10876,7 +10876,7 @@ local inference. Only that separate transport correction is authorized; this aud
   - [x] **V2-8J-1 bounded canonical web research preparation — independently accepted.**
     Human approved scoped implementation/query disclosure on2026-10-27, pinned
     a9edeba before code. Frozen sourcef161901 is separately
-    [accepted](reviews/V2-8J-1-f161901.json), from accepted I8b9c2d20 and entry
+    accepted, from accepted I8b9c2d20 and entry
     HEAD2e6bf40. [Contract](history/V2-8J-1-PLAN.md) and [evaluation](history/V2-8J-1-EVAL.md)
     record the distinct granted inspect-only entry, canonical schemas/history,
     bounded injected search/model continuation and accumulated ephemeral sources.
@@ -10909,8 +10909,8 @@ local inference. Only that separate transport correction is authorized; this aud
   - [x] **V2-8J-2 immutable project web-source registry — independently accepted.**
     Human approved scoped retention and implementation on2026-10-28, pinned6416e1b
     before runtime, after the separate technical
-    [readiness review](reviews/V2-8J-2-plan-84e1582.json). Frozen source6d51cd4 is
-    independently [accepted](reviews/V2-8J-2-6d51cd4.json) from J1f161901 and entry
+    readiness review. Frozen source6d51cd4 is
+    independently accepted from J1f161901 and entry
     HEADf84c015. [Contract](history/V2-8J-2-PLAN.md) and [evaluation](history/V2-8J-2-EVAL.md)
     record explicit selected-source registration, immutable owner-bound identity/
     resolution, bounded snapshot paging and atomic storage/clear/delete on actual
@@ -10947,9 +10947,9 @@ local inference. Only that separate transport correction is authorized; this aud
 
   - [x] **V2-8J-3 headless citation-reference and snippet locator checks — independently accepted.**
     Human approved the read-only foundation first on2026-10-28, pinned8a01b6c before
-    runtime, after separate [readiness](reviews/V2-8J-3-plan-7321c5f.json) of exact
+    runtime, after separate readiness of exact
     plan31ac753. Frozen source `edda5ec` is independently
-    [accepted](reviews/V2-8J-3-edda5ec.json) from J2 `6d51cd4` and planning entry
+    accepted from J2 `6d51cd4` and planning entry
     HEAD `14aabf6`. [Contract](history/V2-8J-3-PLAN.md) and [evaluation](history/V2-8J-3-EVAL.md)
     record exact saved slide/element, retained source and optional snippet-relative
     UTF-8 quote checks in one owner/document/catalog snapshot. Target/source/locator
@@ -10987,7 +10987,7 @@ local inference. Only that separate transport correction is authorized; this aud
     Human approved bounded metadata/history and cited-copy/export containment
     on2026-10-28, pinned b0cb7aa before runtime after separate plan readiness.
     Frozen source `665cd04` is independently
-    [accepted](reviews/V2-8J-4-665cd04.json) on2026-10-29 from J3 `edda5ec`, after
+    accepted on2026-10-29 from J3 `edda5ec`, after
     pushed packet ef1d11ac audit. Root committed the stable decision unchanged
     at452bc61e. [Contract](history/V2-8J-4-PLAN.md) and [evaluation](history/V2-8J-4-EVAL.md)
     record scene-owned unverified IDs, source generations, optional ranges and
@@ -11026,10 +11026,10 @@ local inference. Only that separate transport correction is authorized; this aud
 
   - [x] **V2-8J-5 source-aware project copy and safe live-editor adoption — independently accepted.**
     [Concrete contract](history/V2-8J-5-PLAN.md), from accepted J4 `665cd04`, is independently
-    [ready for direction](reviews/V2-8J-5-plan-a20ae631.json) at `1b37cdd6`;
+    ready for direction at `1b37cdd6`;
     Human approved the bounded retention/editor-handoff contract on2026-10-29
     (“ok continue” after the concrete approval question); implementation is authorized,
-    exact implementationf6487737 is independently [accepted](reviews/V2-8J-5-f6487737.json).
+    exact implementationf6487737 is independently accepted.
     Five source-inspected contract gaps were resolved: mutable-input capture,
     commit uncertainty, dirty-copy router authority, save dispatch/publication and
     Assistant drafts. Those were planning corrections. Frozen candidatef6487737 has
@@ -11089,7 +11089,7 @@ local inference. Only that separate transport correction is authorized; this aud
     - [x] **V2-8J-6-1 headless owner-qualified citation notes export — independently accepted.**
       Human approved reviewed ae96d717 on2026-10-29, pinned91e06210 before runtime.
       Corrected source `ecf82d3f` is independently
-      [accepted](reviews/V2-8J-6-1-ecf82d3f.json); stable decision committed unchanged
+      accepted; stable decision committed unchanged
       at68f8da17. [Contract](history/V2-8J-6-1-PLAN.md) and
       [evaluation](history/V2-8J-6-1-EVAL.md) record exact-owner saved snapshot qualification,
       explicit consent for full retained title/URL speaker notes, literal control
@@ -11130,10 +11130,10 @@ local inference. Only that separate transport correction is authorized; this aud
       private source override; recheck session/route/revision through download and
       bound private response/Blob lifetime. Reuse the accepted headless authority.
       Revised contract063e46d2 is independently
-      [ready for direction](reviews/V2-8J-6-2-plan-087819d3.json); stable record
+      ready for direction; stable record
       committed unchanged at518d0060 after five bounded contract corrections.
       The human replied “ok continue” to the concrete implementation question
-      on2026-10-29; [direction](v2-8j-6-2-evidence/human-direction.json) authorizes
+      on2026-10-29; direction authorizes
       only this bounded implementation and focused offline evidence. No activation
       or real provider/model call is authorized. Initial source65430f9b and corrected6068a2a7 are pushed;
       [evaluation](history/V2-8J-6-2-EVAL.md) records selected22/22, retained35attempts
@@ -11142,7 +11142,7 @@ local inference. Only that separate transport correction is authorized; this aud
       disclosure at effective200% zoom in a short viewport. Narrow dialog scroll
       correction at6068a2a7 passed its affected independent replay1/1 across
       normal320/short/emulated200%/actual unmount phases. Independent selected3/3
-      is complete; separate [ACCEPT](reviews/V2-8J-6-2-6068a2a7.json) names6068a2a7
+      is complete; separate ACCEPT names6068a2a7
       after423/0 packet audit. Stable decision committed unchanged at9a66f6fc.
       No required gate/service blocker remains. Look-ahead preserves J6-1 authority
       and leaves visible/printed citation policy and semantic proposals on their
@@ -11163,7 +11163,7 @@ local inference. Only that separate transport correction is authorized; this aud
       approved reviewed contract65287b61 on2026-10-30; direction pinnedec2bb489
       before runtime. Exact implementation/tests8d34c95f from accepted J6-2
       source6068a2a7 is independently
-      [accepted](reviews/V2-8J-6-3-8d34c95f.json); separate record committed unchanged
+      accepted; separate record committed unchanged
       ate96c9ba1 after pushed packet25ca0f92 and715/0 independent audit.
       Explicitly opened read-only Sources in the existing Inspector shows saved
       slide/single-object associations, full literal owner-private titles/URLs and
@@ -11195,7 +11195,7 @@ local inference. Only that separate transport correction is authorized; this aud
     - [ ] **V2-8J-6-4 editable References appendix — validated, review pending.**
       Human explicitly approved appendix-first reviewed36146428, pinned5b2c9e0b
       before runtime. [Contract](history/V2-8J-6-4-PLAN.md),
-      [direction](v2-8j-6-4-evidence/human-direction.json),
+      direction,
       [evaluation](history/V2-8J-6-4-EVAL.md) and
       [manifest](v2-8j-6-4-evidence/manifest.json) resolve scope/evidence.
       Frozen031ed503 is pushed. Exact-owner metadata preview and consented CLI apply
@@ -11260,7 +11260,7 @@ local inference. Only that separate transport correction is authorized; this aud
   9pass/1standing failure separately.15original archives were preserved;6102prior
   evidence files and5canonical originals are restored/hash-verified. Independent
   execution passed231/231primary repeats plus typecheck; the exact source is
-  [accepted](reviews/V2-8I-1-5170adc.json). The owned backend was removed only after
+  accepted. The owned backend was removed only after
   saved/fsynced actual0catalog and independent exact-ID absence/5544refusal checks.
   Earlier resource holds are historical. Fresh admission/owned
   preparation succeeded without relaxing thresholds; the initial setup race and
@@ -11288,13 +11288,13 @@ local inference. Only that separate transport correction is authorized; this aud
     stateless preparation/approved-run orchestration and operator CLI parity.
     Preserve all existing leases/approvals/accounting, copy authority before awaits,
     return private metadata only and validate both stores/process recovery with
-    offline fixtures. [Plan review](reviews/V2-8I-2-plan-3ffebec.md) preceded
+    offline fixtures. Plan review preceded
     implementation. Source58662ec completes all234primary files3015/3015 plus
     4distinct persisted/native cases, focused79/development120overlapping repeats,
     build/type/50cells and119-image inspection. Initial106passes/2invalid-H-fixture
     failures, the CLI status correction and reviewed helper guards remain retained.
     All prior6488files/5canonical originals are restored and15new originals pass
-    native identity audit. Separate [ACCEPT](reviews/V2-8I-2-58662ec.json) records
+    native identity audit. Separate ACCEPT records
     313primary+4native overlapping successful repeats, typecheck and119-image
     inspection. The25packet/fresh original PPTXs pass177part/595property native
     identity checks. All6847files/211PPTXs in the independent snapshot still match.
@@ -11333,10 +11333,10 @@ local inference. Only that separate transport correction is authorized; this aud
     scene write or automatic approval occurs on submission. The separate 256 KiB
     POST parser preserves 8 KiB lifecycle/unsupported-path admission and accepted
     retention/owner policy. Existing unsupported `/submit` assertions stay intact.
-    [Plan review](reviews/V2-8I-3-plan-a20ebad.json) is ready; its required UTF-8/
+    Plan review is ready; its required UTF-8/
     identity-only parser clarification was committed before implementation.
     Source/tests/governance `2ba82cb` are independently
-    [accepted](reviews/V2-8I-3-2ba82cb.json), against I2baseline58662ec and packet8666ab0.
+    accepted, against I2baseline58662ec and packet8666ab0.
     All234primary files pass3048/3048 (bulk2545,serial208,PG295), plus4distinct
     authenticated/native flows; focused66 and designated23/19/47subsets overlap.
     All9gates/build/typecheck/50cells and119-image inspection pass. Independent
@@ -11385,7 +11385,7 @@ local inference. Only that separate transport correction is authorized; this aud
     body/scene reads, provider selection/spend, automatic claims/reconciliation,
     scheduler or public UI/HTTP surface is included. This is a prerequisite within
     the host entry, not a substitute lower-priority task or completion of hosted
-    orchestration. [Conditional plan readiness](reviews/V2-8I-4-plan-2dbbc3b.json)
+    orchestration. Conditional plan readiness
     was followed by the pinned byte/Unicode/response/query-cost clarifications at7215b97
     and separate exact-delta readiness. The service/adapters/operator command and
     four test entries now exist. Development unit/SQLite/CLI probes pass; source-only
@@ -11397,7 +11397,7 @@ local inference. Only that separate transport correction is authorized; this aud
     15native archives are complete. Failed source175 and criticalCPU-cancelled5K
     attempts remain retained; unchanged full5Kretry passed9/9 after fresh quiet
     qualification. Historical7659files/253PPTXs+5canonical originals restored.
-    [Independent ACCEPT](reviews/V2-8I-4-8378a20.json) accepts exact8378a20 with
+    Independent ACCEPT accepts exact8378a20 with
     30/30focused overlapping repeats and inspected full evidence. The ownedID is
     absent/5544refused; pre-removal count/cause remain unavailable, not inferred0.
     Review accepts this operational provenance limit for source correctness and
@@ -11430,11 +11430,11 @@ local inference. Only that separate transport correction is authorized; this aud
     single-account-database deployment is the initial operational boundary; broader
     distributed account admission remains in its named entry below.
     Human “Approve Auto-only (Recommended)” explicitly approves this contract.
-    [Plan review](reviews/V2-8I-5-plan-f67bab6.json) is ready with pinned canonical
+    Plan review is ready with pinned canonical
     recovery, unfinished-cursor and atomic/account-estimation clarifications before
     code. Source5cf5b5c is implemented with32/32new unit/SQLite/CLI tests,
     typecheck and36/36directly affected governance checks passing.
-    [Independent ACCEPT](reviews/V2-8I-5-5cf5b5c.json) names exact5cf5b5c and
+    Independent ACCEPT names exact5cf5b5c and
     inspected packetb0fa687, adding3/3new narrow concurrency/cancellation/signal
     challenges without repeating prior suites. All final checks0fail/skip/cancelled.
     [Evaluation](history/V2-8I-5-EVAL.md) retains every failure/correction and actual result.
@@ -11465,7 +11465,7 @@ local inference. Only that separate transport correction is authorized; this aud
     authority. No new durable queue or browser-owned worker. Owner-wide wake is a
     bounded hint, not a guaranteed drain, automatic retry or approval.
     The human chose “Explicit wake endpoint (Recommended)” on 2026-10-27.
-    [Plan readiness review](reviews/V2-8I-6-plan-814b89c.json) performed0tests and
+    Plan readiness review performed0tests and
     supplied private sessions.user_id snapshot and pending-admission lifecycle
     clarifications, pinned before code. This approves scoped implementation and
     offline validation, not activation, real-model spend or UI. Four focused new
@@ -11473,7 +11473,7 @@ local inference. Only that separate transport correction is authorized; this aud
     accepted evidence. Source dce5628 implements the contract;26/26 new tests,
     typecheck and37/37 affected governance pass. [Evaluation](history/V2-8I-6-EVAL.md)
     retains exact working-byte/source provenance and exclusions. Separate exact-source
-    [independent ACCEPT](reviews/V2-8I-6-dce5628.json) names exact dce5628 and
+    independent ACCEPT names exact dce5628 and
     packet fd2eed8, with3/3 new timer/close/context challenges passing. The reviewer
     retained its own import-load failure before challenge execution; no product
     correction or broad rerun was needed. Stop after I6 handoff.
@@ -11510,7 +11510,7 @@ local inference. Only that separate transport correction is authorized; this aud
     [evaluation](history/V2-8I-7-EVAL.md) retains33/33 selected product leaves, typecheck0
     and4/4 affected governance cases. Earlier watchdog/harness attempts and the
     initial SQLite7/1 timing uncertainty remain explicit. Source hashes bind
-    working execution to frozen bytes. Separate [ACCEPT](reviews/V2-8I-7-3da0801.json)
+    working execution to frozen bytes. Separate ACCEPT
     reviews exact3da0801 and packeta1beb50, adding2/2 new independent deadline/
     account-recreation challenges without repeating the primary suites. It accepts
     the original SQLite timing uncertainty explicitly. No product correction,
@@ -11535,7 +11535,7 @@ local inference. Only that separate transport correction is authorized; this aud
     Human approved the existing right-rail tab on2026-10-27; the concrete
     [surface contract](history/V2-8I-8-PLAN.md) and separate plan review preceded code.
     Exact source b9c2d2075da21608a92a458c1395ede0bbe67297 is
-    [independently accepted](reviews/V2-8I-8-b9c2d20.json) from I7 baseline3da0801.
+    independently accepted from I7 baseline3da0801.
     Freeform current-slide/selection chat, saved visible turns and labeled semantic
     proposals reuse H approval/history and I7 exact wake. Mounted grid drafts,
     title/inline/save/session barriers and guarded authoritative attachment preserve
@@ -11631,7 +11631,7 @@ local inference. Only that separate transport correction is authorized; this aud
 <a id="assistant-live-qualification"></a>
 
 - [ ] **Assistant offline correctness and real-model qualification — design only.**
-  Use the [audit's scenario/oracle/resource design](V2-8-ARCHITECTURE-GAP-AUDIT.md#future-evaluation-design).
+  Use the [audit's scenario/oracle/resource design](history/V2-8-ARCHITECTURE-GAP-AUDIT.md#future-evaluation-design).
   P0: deterministic privacy, stale/replay/approval, preservation, source integrity,
   cancellation/recovery and malformed-tool coverage plus an explicitly budgeted
   real-model pilot before usefulness claims. P1: actual advertised-provider flows,
@@ -11811,7 +11811,7 @@ separately authorized V2-8G correction reproduced12failures/14injected cases and
 corrected the transport at `ec67315`; unchanged assertions then passed14/14.
 No live-model failure is claimed. Full regression and independent acceptance are
 complete in [the correction evaluation](history/V2-8G-EVAL.md) and
-[exact-source decision](reviews/V2-8G-f3e784a.json).
+exact-source decision.
 Preserve both real HTTP protocols, normalized usage, canonical result/privacy gates
 and existing assertions. Any correction needs its own bounded contract, unchanged
 regression coverage and exact-source independent review. Do not absorb provider
@@ -11902,6 +11902,6 @@ need this diagnostic treatment. [The V2-8D evaluation](history/V2-8D-EVAL.md) re
 ### [ ] Standing BYOK locale assertion
 
 `test/byok-budget.test.js` expects `5,000,000` while the response uses Indian
-number grouping (`50,00,000`). Recorded before V2-7A in `docs/V2-6C-EVAL.md`
+number grouping (`50,00,000`). Recorded before V2-7A in `docs/history/V2-6C-EVAL.md`
 §14. Preserve it as a separate known failure during this validation; changing
 locale behaviour or weakening its assertion is outside this task.

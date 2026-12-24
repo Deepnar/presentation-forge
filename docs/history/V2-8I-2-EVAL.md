@@ -10,7 +10,7 @@ surface direction nor approved retention/provider-context policy. No human decis
 about infrastructure, credentials, data egress or the visible interface is made.
 
 Accepted source baseline: `5170adcec56e65e08f4ec5c1e5067c127f1c4c9d`, independently
-accepted in [the I1 decision](reviews/V2-8I-1-5170adc.json). Entry checkout:
+accepted in the I1 decision. Entry checkout:
 `d8f1de6fec61eb0eb980fbfdafaa59fb4446ada8`; branch/push `v2`/`origin/v2`.
 Original three untracked paths remain untouched. I1 validation and cleanup are
 complete historical prerequisites, not execution of this new source. The previous
@@ -135,9 +135,9 @@ or scheduling implementation follows automatically.
 
 Source `58662ecc074f7cc29bf29a0dd410d581ffca0eef`, compared with accepted I1
 source5170adc, is now independently accepted. Product/test working delta is empty.
-The [source manifest](v2-8i-2-evidence/source-manifest.json) names
+The source manifest names
 all17changed source/test/governance files and helper hashes. Exact source/helper
-[readiness review](reviews/V2-8I-2-58662ec-source-harness.md) found no remaining
+readiness review found no remaining
 material source blocker; it did not execute tests or supply acceptance.
 
 | Executed group | Files/cases | Pass | Fail | Skip | Cancelled |
@@ -161,25 +161,25 @@ retained separately and is neither green nor a required-gate waiver.
 
 All nine gates pass. Production build/typecheck exit0 and canonical benchmark
 passes50cells (616ms compiler/ZIP; recorded documentation HEAD9be96f0, unchanged
-implementation58662ec). The [full matrix](v2-8i-2-evidence/full-matrix.json),
-[coordinator](v2-8i-2-evidence/logs/coordinator.json), gate JSON/TAP and
-[runbook](v2-8i-2-evidence/RUNBOOK.md) retain exact commands, ordering and source.
+implementation58662ec). The full matrix,
+coordinator, gate JSON/TAP and
+runbook retain exact commands, ordering and source.
 All48ordered jobs ran through watchdogs and bounded serial isolation. Actual
 backends were temporary SQLite and the new owned PostgreSQL15.18 instance at
-loopback5544; [identity](v2-8i-2-evidence/owned-postgres.json) is exact and exclusive.
+loopback5544; identity is exact and exclusive.
 No live model API/local inference, deployment or migration ran.
 
 ## Corrections and failed attempts
 
 Initial sourceb07052c development executed108leaves:106pass/2fail/0skip/0cancelled;
-[raw evidence](v2-8i-2-evidence/development/checks.json) is retained. Both were
+raw evidence is retained. Both were
 incorrect fixtures: B parsePlan/digest validity does not satisfy H's one-batch
 proposal invariant. H stayed strict. A negative test now retains its rejection;
 actual multistep B runtime transactions exercise the extracted internal loop's
 cap, between-step shutdown, renewal and recovery. Current H work cannot reach
 the eight-call cap; no multistep H or reachable CLI-cap execution is claimed.
 The reviewer corrected its initial mistaken fixture assessment in the retained
-[initial source review](reviews/V2-8I-2-b07052c-source.md).
+initial source review.
 
 Source review also found a product CLI status defect: unfinished busy/lost-lease/
 aborted/capped work could exit0. Corrected code returns1 for unsuccessful/refused,
@@ -197,11 +197,11 @@ leave its supervisor exiting0, and preparation could create a container before
 rejecting existing snapshots/coordinator artifacts. The corrected supervisor
 propagates failure/skip/cancel after preserving records. Preparation rejects
 stale artifacts/--resume before creation; only guarded same-ID pre-snapshot
-recovery is permitted. Two [negative guard probes](v2-8i-2-evidence/harness-guards/results.json)
+recovery is permitted. Two negative guard probes
 actually refused before backend creation. The original failed child always remained
 failed evidence despite its old supervisor exit defect. One admission-only
 coordinator was stopped to repair it: zero child jobs/leaves started/cancelled;
-[the exact attempt](v2-8i-2-evidence/correction-admission-attempt-1/record.json)
+the exact attempt
 is retained. A transitional governance pointer error was corrected before testing;
 it is not a product regression. Final governance also rejected an unsupported
 state enum and a combined47-case report at the designated19-case gate. The existing
@@ -211,15 +211,15 @@ are retained. No further product failure appeared in the final run.
 
 ## Resources, performance and visual evidence
 
-The [qualification provenance](v2-8i-2-evidence/qualification-provenance.json)
+The qualification provenance
 retains actual recent same-source180-second samples followed by fresh30-second
 admission before preparation and every job. Resource thresholds were unchanged;
 intermittent CPU/storage contention delayed jobs between executions. The
-[resource assessment](v2-8i-2-evidence/resource-assessment.json) validates all job
+resource assessment validates all job
 admissions over205samples, with0critical samples and no cancelled leaf. Elevated
 global I/O PSI/iowait provenance remains unresolved; no unrelated process was stopped.
 
-[Performance](v2-8i-2-evidence/performance.json) records120slides/120thumbnails
+Performance records120slides/120thumbnails
 opening in1540ms, maximum canvas delta0.0694122314453125px, fixture
 worker preparation45.9–103.0ms, approved execution9.9–28.1ms, reopen0.46–8.88ms,
 and1306-byte bounded runtime traces. Each protocol/backend sample used three
@@ -228,7 +228,7 @@ quality or production percentiles. Existing process-recovery measurements retain
 their stated clock/bootstrap/lease-wait limitations.
 
 All119indexed images (76browser,43native/SVG/export) were visually inspected and
-hash-verified in [the visual review](v2-8i-2-evidence/VISUAL-REVIEW.md). Fifteen
+hash-verified in the visual review. Fifteen
 exact original PPTXs (8headless/5browser/2HTTP) pass per-part nonvisual identity
 checks:107OOXML parts,365properties, no duplicate IDs. No interactive Microsoft
 PowerPoint consumer session was executed. Before generators all6488historical
@@ -238,8 +238,8 @@ snapshotted; all were restored/hash-verified. No original bytes were reconstruct
 ## Independent acceptance and cleanup
 
 Separate reviewer `/root/turn_contract_review` issued
-[ACCEPT](reviews/V2-8I-2-58662ec.json) for exact source58662ec against I1 source5170adc.
-The [review report](reviews/V2-8I-2-58662ec.md) is committed at0417fbb; independent
+ACCEPT for exact source58662ec against I1 source5170adc.
+The review report is committed at0417fbb; independent
 evidence is committed at190bce3. It reviews primary packetb0b3bed and independently
 executes313/313 primary repeats across14files plus4/4 supplemental native repeats,
 with0fail/skip/cancelled and typecheck exit0. These317 successes repeat the3019
@@ -259,15 +259,15 @@ decision. The same reviewer resumed, reverified evidence and completed its remai
 read-only audits without rerunning completed checks.
 
 After explicit reviewer DB/TEST release, actual0projectDBs were saved/fsynced
-[before removal](v2-8i-2-evidence/owned-postgres-before-removal.json). One exact-ID
+before removal. One exact-ID
 stop exited0. The first two absence observations were false while port refusal was
 true; bounded final absence/5544refusal passed. Both the original
-[cleanup record](v2-8i-2-evidence/owned-postgres-cleanup.json) and
-[fresh read-only verification](v2-8i-2-evidence/owned-postgres-cleanup-verification.json)
+cleanup record and
+fresh read-only verification
 are retained and independently hash-verified/re-probed. No count was reconstructed,
 no replacement service was created and no unrelated service was modified. No
 validation process or owned service remains. The preserved packet-summary describes
-the pre-review checkpoint; [the closeout record](v2-8i-2-evidence/acceptance-closeout.json)
+the pre-review checkpoint; the closeout record
 attaches final acceptance and cleanup without changing those reviewed bytes.
 
 ## Limitations and disposition
@@ -281,7 +281,7 @@ or automatic retry/refund is claimed. Saved chat does not become provider contex
 
 The bounded worker adds no public submission/execution route, provider resolver/
 default/fallback, daemon, hosted scheduler or Assistant UI. Remaining parent work
-lives only in [the roadmap](ROADMAP.md#assistant-surface-integration). Offline
+lives only in the roadmap. Offline
 correctness is not live Auto usefulness or full native PowerPoint qualification.
 
 The implementation recommendation to accept is resolved by the separate exact-source
