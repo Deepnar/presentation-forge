@@ -616,6 +616,14 @@ A slide's one list then gets space between its points out of what room is left
 smaller, and none is drawn above the first paragraph of a box. The fitter, the
 editor's drawing, the PowerPoint export and the PowerPoint import all read it.
 
+Room that is left over stays at the foot of a slide. Every content slide starts
+under its title, whose style is the same however little the slide says; the
+display face is for covers and section slides, which alone stand in the middle.
+A card is as tall as what it holds (`snug`: its need and some air), the cards of
+a row as tall as the fullest one, and what is spare stands above the text as
+well as below (`cardInset`). When the parts of a slide lack a little, they give
+up their planning slack before any text is set smaller.
+
 **The same fit question against the V2 compiler: `npm run v2fit -- --deck
 decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures
 the legacy renderer; decks now live in the editor, compiled by
@@ -2373,6 +2381,19 @@ thumbnail), `SlideNotes` (with how long the words take to say).
   content goes into the project's intent under `added`, which is what lets a
   change of theme and the Layout picker treat it like any other slide.
   `freeform`, a picture drawn once by the browser, is the one type left out.
+- **Words that did not fit.** Making a deck shortens lines in three places (to
+  the type's cap as they are written, to their box by the model, to their box
+  without it) and may drop a list's last point. `src/ai/kept.js` folds every
+  such change into one record, a line's first wording against its last, kept
+  beside the deck (`kept-text.json`; in the run file while it is written) and
+  held to the same check for made-up figures as the slide. The import puts it on
+  the scene as `held`, which recompiling, a change of theme and undo carry.
+  `packages/model/held.ts` says what still waits: a shorter wording nobody can
+  find on the slide any more was rewritten, so it is settled. In the editor
+  `HeldWords` marks the box and the thumbnail and offers the full text: back in
+  its place, on a slide of its own, or left as it is. A line the model said
+  again in fewer words has no warning; its longer version shows when its box is
+  chosen.
 - **Only what is asked for is made.** `makes` in the brief says slides, a
   report, a script or several; nothing else is written until it is asked for.
 - **Locked chrome can be chosen.** A press on the header or emblem selects it

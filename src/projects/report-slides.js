@@ -44,6 +44,15 @@ export function sectionSlide(report, name) {
   return { title: String(name).slice(0, 120), purpose: `${String(report.title ?? "").slice(0, 150)} — ${name}`.slice(0, 300), blocks };
 }
 
+// The points that had to be cut mid-sentence, with the sentence in full.
+function heldPoints(report, name, slide) {
+  const said = [...(report.content[name].paragraphs ?? []), ...(report.content[name].entries ?? [])].map((p) => String(p).replace(/\s+/g, " ").trim());
+  return slide.blocks.flatMap((b) => b.items ?? []).filter((item) => item.endsWith("…")).flatMap((shown) => {
+    const from = said.find((p) => p.startsWith(shown.slice(0, -1)));
+    return from ? [{ shown, text: leadSentence(from, 4000), cut: true }] : [];
+  }).map((h, i) => ({ id: `held-${i + 1}`, ...h }));
+}
+
 // The chosen sections compiled as slides that will sit from `index` on, in
 // a deck that will then hold `total` slides. Returns the scenes for the
 // editor to insert (one undo), in the sections' report order.
@@ -53,13 +62,15 @@ export async function reportSlides({ owner = null, admin = false, id, documentId
   if (!document || document.kind !== "report") throw refuse("not-found", "no such report");
   const order = document.body.order ?? Object.keys(document.body.content ?? {});
   const wanted = order.filter((n) => sections.includes(n));
-  const slides = wanted.map((n) => sectionSlide(document.body, n)).filter(Boolean);
+  const made = wanted.map((n) => [n, sectionSlide(document.body, n)]).filter(([, slide]) => slide), slides = made.map(([, slide]) => slide);
   if (!slides.length) throw refuse("empty", "those sections have nothing to put on a slide");
   const deckTotal = total ?? index + slides.length;
   const scenes = [];
   for (const [i, slide] of slides.entries()) {
     const scene = await compileSlide({ owner, id }, { slide, index: index + i, total: deckTotal });
     if (!scene) throw refuse("not-found", "no such project");
+    const held = heldPoints(document.body, made[i][0], slide);
+    if (held.length) scene.held = held;
     scenes.push(scene);
   }
   return scenes;

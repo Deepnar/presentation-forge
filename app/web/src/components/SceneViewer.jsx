@@ -24,7 +24,7 @@ import { ensureDeckFonts } from "../fonts.js";
 // Not `api`: in here that is the viewer.
 import { api as server } from "../api.js";
 import { createLiveDeckLoader } from "../lib/liveDeck.js";
-import { apiSetPresenters, apiDownloadProject, apiDownloadSlide, apiGetLook, apiTakeLook, apiRemoveLook, apiSlideLayouts, apiSlideOfType, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
+import { apiSetPresenters, apiDownloadProject, apiDownloadSlide, apiGetLook, apiTakeLook, apiRemoveLook, apiSlideLayouts, apiSlideOfType, apiSlideOfWords, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
 import { useNarrow } from "../lib/viewport.js";
 import SlideNotes from "./SlideNotes.jsx";
 import StageMenu from "./StageMenu.jsx";
@@ -44,6 +44,8 @@ import { nudge, pushes, turnSlide } from "../lib/slideTurn.js";
 import { deckColours, hexFrom } from "../lib/colours.js";
 import { SelectionBar, SlideGrid, StagePage } from "./EditorStage.jsx";
 import FindBar from "./FindBar.jsx";
+import HeldWords from "./HeldWords.jsx";
+import { heldNow } from "../../../../packages/model/held.ts";
 import EditorGuides, { RULER } from "./EditorGuides.jsx";
 import { keepGuides, marginsOf, readGuides } from "../lib/guides.js";
 import ColourInput, { ColourSources } from "./ColourPanel.jsx";
@@ -88,17 +90,17 @@ const DECKS = [mechPlain, mechChromed, sourceOfTruth, decision];
 // The rail's mark for a slide with text that does not fit: a small amber
 // triangle on the thumbnail, its count in the tooltip — a glance, not a
 // sentence.
-function OverflowMark({ count }) {
-  const label = `Text doesn't fit in ${count} ${count === 1 ? "box" : "boxes"}`;
+function OverflowMark({ count, cut }) {
+  const label = [count && `Text doesn't fit in ${count} ${count === 1 ? "box" : "boxes"}`, cut && `Words were left out in ${cut} ${cut === 1 ? "place" : "places"}`].filter(Boolean).join(". ");
   return (
-    <span data-overflow-mark={count} title={label} aria-label={label} role="img"
+    <span data-overflow-mark={count || undefined} data-held-thumb={cut || undefined} title={label} aria-label={label} role="img"
       style={{ position: "absolute", top: 4, right: 4, zIndex: 1, display: "grid", placeItems: "center", width: 18, height: 18, borderRadius: 9, background: "var(--color-panel)", boxShadow: "0 1px 2px rgba(0,0,0,0.35)", pointerEvents: "auto" }}>
       <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="#d97706" /><path d="M8 6v4" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="12" r="0.9" fill="#fff" /></svg>
     </span>
   );
 }
 
-function Thumb({ scene, number, displayLabel, active, selected, fresh = false, overflow = 0, onPick, onMenu, onDragStart, onDragOver, onDrop, onDragEnd, onMoveKey, menu }) {
+function Thumb({ scene, number, displayLabel, active, selected, fresh = false, overflow = 0, cut = 0, onPick, onMenu, onDragStart, onDragOver, onDrop, onDragEnd, onMoveKey, menu }) {
   // The drawing is remade only when its slide changes, not on every zoom.
   const svg = useMemo(() => ({ __html: sceneToSvg(scene, { wrapText: true }) }), [scene]);
   const node = useRef(null);
@@ -107,7 +109,7 @@ function Thumb({ scene, number, displayLabel, active, selected, fresh = false, o
     <div ref={node} data-row className={`film-row ${fresh ? "film-new" : ""}`}>
       <span aria-hidden="true" className={`w-6 shrink-0 pt-0.5 text-right text-caption tabular-nums transition-colors ${active ? "font-semibold text-fg" : "text-fg-faint"}`}>{number}</span>
       <div className="relative min-w-0 flex-1">
-        {overflow > 0 && <OverflowMark count={overflow} />}
+        {overflow + cut > 0 && <OverflowMark count={overflow} cut={cut} />}
         {scene.hidden && <span title="Hidden when presenting" data-hidden-slide className="absolute left-1.5 top-1.5 z-10 grid h-6 w-6 place-items-center rounded-full bg-fg text-panel"><I.EyeOffIcon className="h-3.5 w-3.5" /></span>}
         <button type="button" draggable={onDragStart ? true : undefined}
           onClick={onPick} onContextMenu={(e) => { e.preventDefault(); onMenu?.(); }}
@@ -1987,21 +1989,44 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // Live, from the scenes as they are now: an edit that makes the text fit
   // takes its slide's mark away, one that overflows adds it.
   const overflowBySlide = useMemo(() => new Map(shownScenes.map((sc) => [sc.id, sceneOverflow(sc)]).filter(([, ids]) => ids.length > 0)), [shownScenes]);
+  // What the making of the deck shortened or left out, until it is settled.
+  const heldBySlide = useMemo(() => new Map(shownScenes.filter((sc) => sc.held).map((sc) => [sc.id, heldNow(sc)])), [shownScenes]);
+  const cutOn = (id) => heldBySlide.get(id)?.filter((h) => h.cut).length ?? 0;
+  const toCheck = shownScenes.filter((sc) => overflowBySlide.has(sc.id) || cutOn(sc.id)).length;
+  const checkWord = overflowBySlide.size === 0 ? "Words left out" : shownScenes.some((sc) => cutOn(sc.id)) ? "Text to check" : "Text too long";
+  const [heldOpen, setHeldOpen] = useState(null);
+  useEffect(() => { setHeldOpen(null); }, [snap?.slideId]);
+  const restoreHeld = async (item) => { const id = viewerRef.current?.api.snapshot().slideId; const r = await adapterRef.current?.restoreHeld(id, item.id); if (r?.ok) { setHeldOpen(null); if (item.elementId) viewerRef.current?.api.select(item.elementId); } };
+  const settleHeld = async (item) => { const r = await adapterRef.current?.settleHeld(viewerRef.current?.api.snapshot().slideId, [item.id]); if (r?.ok) setHeldOpen(null); };
+  // The full text gets a slide of its own; one undo takes both steps back.
+  const heldToSlide = async (item) => {
+    const id = projectRef.current?.id, from = viewerRef.current?.api.snapshot(), scene = shownScenes.find((sc) => sc.id === from?.slideId);
+    if (!id || !scene) return;
+    try {
+      const heading = scene.elements.filter((e) => e.kind === "text" && e.paragraphs?.length).sort((a, b) => (b.paragraphs[0].runs[0]?.size ?? 0) - (a.paragraphs[0].runs[0]?.size ?? 0))[0];
+      const made = await apiSlideOfWords(id, { title: heading?.paragraphs.map((p) => p.runs.map((r) => r.text).join("")).join(" "), text: item.text, index: from.slideIndex + 1, total: shownScenes.length + 1 });
+      if (projectRef.current?.id !== id) return;
+      const r = await adapterRef.current?.settleHeld(scene.id, [item.id], [{ slideId: null, op: { type: "slide.insert", scene: made, index: from.slideIndex + 1 } }]);
+      if (!r?.ok) return;
+      setHeldOpen(null); followSlideId(made.id); setSlideSel([made.id]); setSlideAnchor(made.id);
+    } catch (err) { setLayoutNotice(err.message); }
+  };
   // The next slide after this one with text that does not fit, wrapping,
   // with its first such box selected so Shrink text to fit is one click.
   const jumpToOverflow = useCallback(() => {
     const api = viewerRef.current?.api;
-    if (!api || overflowBySlide.size === 0) return;
+    if (!api || toCheck === 0) return;
     const at = api.snapshot().slideIndex ?? 0;
     const order = shownScenes.map((sc, i) => [sc, i]);
-    const next = [...order.slice(at + 1), ...order.slice(0, at + 1)].find(([sc]) => overflowBySlide.has(sc.id));
+    const next = [...order.slice(at + 1), ...order.slice(0, at + 1)].find(([sc]) => overflowBySlide.has(sc.id) || cutOn(sc.id));
     if (!next) return;
     api.goTo(next[1]);
-    const [first] = overflowBySlide.get(next[0].id);
+    const missing = heldBySlide.get(next[0].id)?.find((h) => h.cut);
+    const first = overflowBySlide.get(next[0].id)?.[0];
     // After the stage settles on the new slide: selecting in the same tick
     // is undone by the re-render the slide change triggers.
-    setTimeout(() => { const v = viewerRef.current?.api; if (v?.snapshot().slideIndex === next[1]) v.select(first); }, 120);
-  }, [overflowBySlide, shownScenes]);
+    setTimeout(() => { const v = viewerRef.current?.api; if (v?.snapshot().slideIndex !== next[1]) return; if (first) v.select(first); else setHeldOpen(missing.id); }, 120);
+  }, [overflowBySlide, heldBySlide, shownScenes]);
   // Effective filmstrip selection: tracked ids filtered to the live
   // deck, falling back to the active slide. No separate slide
   // collection anywhere — ids resolve against shownScenes.
@@ -2152,12 +2177,12 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // The list of slides and what is done with it, along the bottom or at the left.
   const tools = (
     <>
-      {editOn && overflowBySlide.size > 0 && (
+      {editOn && toCheck > 0 && (
         <button type="button" data-overflow-next onClick={jumpToOverflow}
-          aria-label={`${overflowBySlide.size} ${overflowBySlide.size === 1 ? "slide has" : "slides have"} text that doesn't fit. Go to the next one.`}
-          title="Go to the next slide whose text does not fit" className="film-warn press tap arrive">
+          aria-label={`${checkWord} on ${toCheck} ${toCheck === 1 ? "slide" : "slides"}. Go to the next one.`}
+          title={`${checkWord}: go to the next such slide`} className="film-warn press tap arrive">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0"><path d="M8 1.5 15 14H1z" fill="currentColor" /><path d="M8 6v4" stroke="var(--color-panel)" strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="12" r="0.9" fill="var(--color-panel)" /></svg>
-          <span className="film-word flex-1">Text too long</span><span className="tabular-nums">{overflowBySlide.size}</span>
+          <span className="film-word flex-1">{checkWord}</span><span className="tabular-nums">{toCheck}</span>
         </button>
       )}
       {editOn && (
@@ -2207,6 +2232,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           displayLabel={embedded ? `Slide ${i + 1}` : undefined}
           active={i === snap?.slideIndex}
           overflow={editOn ? (overflowBySlide.get(s.id)?.length ?? 0) : 0}
+          cut={editOn ? cutOn(s.id) : 0}
           selected={editOn && effSlideSel.includes(s.id)}
           onPick={(e) => thumbPick(e, s.id, i)}
           onMenu={editOn ? () => { setMenuFor((m) => (m === s.id ? null : s.id)); } : undefined}
@@ -2630,6 +2656,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
             onAsk={embedded && onDisk ? (what) => { chooseRightTab("assistant"); setAskAbout({ ...what }); } : null}
             onAction={stageAction} onLock={async (ids, on) => { for (const id of ids) await adapterRef.current?.setElementLocked(id, on); if (!on) viewerRef.current?.api.selectMany(ids); }}
             onMore={(at) => openStageMenu({ ...at, preventDefault() {}, target: null })} />}
+          {editOn && !textState.editing && currentSlide && heldBySlide.has(currentSlide.id) && <HeldWords slide={currentSlide} held={heldBySlide.get(currentSlide.id)} selectedIds={snap?.selectedIds ?? []} scale={scale}
+            open={heldOpen} onOpen={setHeldOpen} onRestore={restoreHeld} onSettle={settleHeld} onNewSlide={onDisk ? heldToSlide : null} />}
           {(measured || edges) && <EditorGuides width={13.333} height={7.5} scale={scale} rulers={measured} margins={edges} guides={measured ? guides : { x: [], y: [] }} onGuides={changeGuides} span={reached} />}
           </div>))}
         </div>

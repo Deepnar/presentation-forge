@@ -192,6 +192,8 @@ export async function apiSlideTypes({ id = null, theme = "" } = {}, fetchFn = fe
 }
 export const apiSlideOfType = (id, type, { index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/slide-types/${encodeURIComponent(type)}`, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ index, total }) }, fetchFn).then((b) => b.scene);
+export const apiSlideOfWords = (id, { title, text, index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/slides/from-words`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, text, index, total }) }, fetchFn).then((b) => b.scene);
 export const apiStartFromType = ({ title, type, theme }, fetchFn = fetch) => filesCall("/api/v2/projects/from-slide-type", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, type, theme }) }, fetchFn).then((b) => b.project);
 export const apiListDocuments = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/documents`, {}, fetchFn).then((b) => b.documents);

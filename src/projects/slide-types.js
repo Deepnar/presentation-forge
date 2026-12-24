@@ -10,6 +10,7 @@ import { compileSceneDeck } from "../v2-compile.js";
 import { isMyTheme, resolveTheme } from "../my-themes.js";
 import { convertGeneratedDeck } from "./legacy-conversion.js";
 import { compileInPlace, UNTHEMED } from "./slide-layouts.js";
+import { compileSlide } from "./slide-compile.js";
 import { storePlates } from "./import-generated.js";
 import { projectStore } from "./backend.js";
 
@@ -82,6 +83,19 @@ export async function slideOfType({ owner = null, admin = false, id, type, index
   await store.putProjectIntent({ owner, admin, id, intent: { ...kept, added: { ...(kept.added ?? {}), [slideId]: compiled.intent.slides[0] } } });
   for (const asset of await storePlates([scene])) await store.putProjectAsset({ owner, admin, id, asset });
   return scene;
+}
+
+/** Words that found no room on their slide, as a slide of their own after it. */
+export async function slideOfWords({ owner = null, admin = false, id, title, text, index, total }) {
+  const words = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
+  if (!words) throw refuse("bad-type", "there is nothing to put on a slide");
+  const store = await projectStore();
+  const { doc } = await store.getProject({ owner, admin, id });
+  if (!doc) throw refuse("not-found", "no such project");
+  const heading = String(title ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || "More on this";
+  const points = words.split(/(?<=[\p{L}\p{N}%)]{2}[.!?])\s+(?=[\p{Lu}\p{N}"\u201c])/u);
+  const block = points.length > 1 && points.length <= 16 && points.every((p) => p.length <= 300) ? { kind: "list", items: points } : { kind: "text", text: words };
+  return compileSlide({ owner: doc.owner ?? owner, id }, { slide: { title: heading, purpose: heading, blocks: [block] }, index, total });
 }
 
 /** A new presentation whose first slide is of this kind, in a theme. */

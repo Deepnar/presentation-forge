@@ -209,7 +209,7 @@ export async function fieldLengthPass({
     for (const f of await fieldInventory(slide)) {
       const healed = healCutField(f.text, f.cap);
       if (healed && replaceStringValue(slide, f.text, healed)) {
-        repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: healed });
+        repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: healed, how: "cut" });
       }
     }
     const inventory = await fieldInventory(slide);
@@ -249,14 +249,14 @@ export async function fieldLengthPass({
         const why = text === undefined ? "no text came back for it" : rewriteRefusal(f, text);
         if (why) { refused.set(f, why); return true; }
         setValueAt(slide, f.at, text);
-        repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: text });
+        repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: text, how: "rewritten" });
         return false;
       });
     }
     left = left.filter((f) => {
       const closed = /(?:\u2026|\.\.\.)$/.test(f.text) ? closeCut(f.text) : null;
       if (!closed || !setValueAt(slide, f.at, closed)) return true;
-      repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: closed });
+      repaired.push({ index: i, path: f.path, label: f.label, before: f.text, after: closed, how: "cut" });
       return false;
     });
     for (const f of left) problems.push(`slide ${i + 1} (${slide.type}): ${f.at} kept its length, the rewrite was refused: ${refused.get(f) ?? "no reply"}`);

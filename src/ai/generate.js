@@ -10,6 +10,7 @@ import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, near
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
+import { keepWords } from "./kept.js";
 import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.js";
 import { straighten, titled, withoutEcho } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
@@ -1010,6 +1011,8 @@ export async function generateDeck({
   // What a text said before it was cut to its cap, for the pass that rewrites
   // it: from the cut alone it could only guess the rest.
   const uncut = {};
+  // The same, for the person: every line that lost words, whole.
+  let kept = [];
 
   // What the person wrote themselves counts as given.
   const sources = String(research ?? "").trim() ? [research, brief, briefing].filter((x) => typeof x === "string").join("\n") : "";
@@ -1103,6 +1106,7 @@ export async function generateDeck({
     }
     deck = res.a.deck;
     for (const c of res.a.cuts) if (/\u2026$/.test(c.after)) uncut[c.after] = c.before;
+    kept = keepWords(kept, res.a.cuts.map((c) => ({ ...c, index: deck.slides.length - 1, type: spec.type })));
     if (res.figures.length) {
       const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources, subject)] };
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
@@ -1110,7 +1114,7 @@ export async function generateDeck({
     const written = deck.slides[deck.slides.length - 1];
     if (written && spec.section != null) written.section = spec.section;
     if (written) deck.slides[deck.slides.length - 1] = withPoint(written, spec, talk, planSlides.slice(0, i).findLast((s) => s.point)?.point ?? null);
-    await onSlide?.(deck, i + 1, plan.slides.length, uncut);
+    await onSlide?.(deck, i + 1, plan.slides.length, uncut, kept);
   }
 
   const { ok, errors } = await validateDeck(deck);
@@ -1122,7 +1126,7 @@ export async function generateDeck({
     if (!spec) continue;
     try {
       const ops = await writeSlide({ spec, plan, deck, at: ph.index, talk, theme, research, model, signal, chat });
-      const said = ops.find((o) => o.op === "append_slide")?.slide;
+      const op = ops.find((o) => o.op === "append_slide"), said = op?.slide;
       if (!said) continue;
       const rep = withPoint(said, spec, talk, plan.slides.slice(0, ph.index).findLast((s) => s.point)?.point ?? null);
       const candidate = structuredClone(deck);
@@ -1131,6 +1135,7 @@ export async function generateDeck({
       if ((await validateDeck(candidate)).ok && !figureRefusal(rep, research, subject)) {
         deck = candidate;
         recovered.push(ph.index);
+        kept = keepWords(kept, (op.cuts ?? []).map((c) => ({ ...c, index: ph.index, type: spec.type })));
       }
     } catch (err) {
       if (err.name === "AbortError") throw err;
@@ -1149,7 +1154,7 @@ export async function generateDeck({
   if (!ok || (await validateDeck(plainer)).ok) deck = plainer;
   assignPresenters(deck, identity, slidesPerMember, plan.owners ?? null);
 
-  return { ok, deck, plan, skipped, errors, stats, uncut, problems: placeholderProblems };
+  return { ok, deck, plan, skipped, errors, stats, uncut, kept, problems: placeholderProblems };
 }
 
 export async function sweepDeck({

@@ -225,9 +225,13 @@ designed twice, and the old deck page is deleted, not restyled.
        They have space between them now where the slide has room, in the
        editor, in PowerPoint and back from an imported file
        (`spaceBefore` on a scene paragraph);
-     - [ ] a short list stands in the middle of its slide and a longer one at the
-       top, so neighbouring slides start at different heights;
-     - [ ] cards are as tall as the slide however little they say;
+     - [x] a short list stood in the middle of its slide and a longer one at the
+       top. Every content slide starts under its title now, texts one under
+       another follow each other instead of floating in halves, and the title
+       has one style however little the slide says (the large one is for covers
+       and section slides);
+     - [x] cards were as tall as the slide however little they said. They are as
+       tall as what they hold, with as much space above the text as below;
      - [ ] no deck has been made with a model since the last review's rewrites
        were checked: make this one again when free calls allow (count 100) and
        read it.
@@ -421,7 +425,8 @@ designed twice, and the old deck page is deleted, not restyled.
      - [x] *a picture's colours can be turned round*: black to white and white
        to black, for a dark logo or diagram on a dark slide. Browser drawing
        and the PowerPoint file alike, undoable, kept through a recompile;
-  6. **no words are lost when a slide is too small for them** (owner,
+  6. **[x] no words are lost when a slide is too small for them** (built
+     2026-12-24; ARCHITECTURE, *Words that did not fit*) (owner,
      2026-12-23; after step 5). While a deck is made, text that does not fit is
      sometimes cut ("…but face funding…") and the rest is gone. Instead:
      - the complete text is kept with the box it was written for, whenever the

@@ -105,6 +105,7 @@ export const UndoIcon = icon(<><path d="M8 5 4 9l4 4" /><path d="M4 9h10a5.5 5.5
 export const RedoIcon = icon(<><path d="m16 5 4 4-4 4" /><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4" /></>);
 export const HistoryIcon = icon(<><path d="M4 11.5a8 8 0 1 1 2.4 6.2" /><path d="M4 5v6h6M12 8v4.5l3 1.8" /></>);
 export const PlayIcon = icon(<path d="M8 5.5v13l10.5-6.5L8 5.5Z" />);
+export const WarnIcon = icon(<path d="M12 4 21 20H3zM12 10v4.5M12 17v.2" />);
 export const TextIcon = icon(<path d="M5 7V5h14v2M12 5v14m-3 0h6" />);
 export const ShapesIcon = icon(<><rect x="3.5" y="3.5" width="10" height="10" rx="1.5" /><circle cx="15.5" cy="15.5" r="5" /></>);
 export const ImageIcon = icon(<><rect x="3" y="4.5" width="18" height="15" rx="2" /><circle cx="8.5" cy="10" r="1.6" /><path d="m4 17.5 5-4.5 3.5 3 3.5-3.5 4.5 4" /></>);
