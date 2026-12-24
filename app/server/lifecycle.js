@@ -2,7 +2,6 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import express from "express";
 import { promoteToAdmin, seedAdmin } from "../../src/auth.js";
 import { identityStatus, identityUnconfigured } from "../../src/ai/identity.js";
 import { roleAudit } from "../../src/ai/ollama.js";
@@ -16,6 +15,7 @@ import { donorStatus } from "../../src/report.js";
 import { reportUnavailable } from "../../src/ai/pipeline.js";
 import { settingValue } from "../../src/runtime.js";
 import { localOwnerMode } from "./auth-routes.js";
+import { builtUi } from "./assets.js";
 import { ok } from "./http.js";
 
 function registerPublicRoutes(app) {
@@ -101,8 +101,9 @@ async function serveBuiltUi(app) {
     }
     next();
   });
-  app.use(express.static(directory));
-  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(indexFile));
+  const built = await builtUi(directory);
+  app.use((req, res, next) => (req.path.startsWith("/api/") ? next() : built(req, res, next)));
+  app.get(/^\/(?!api\/).*/, (_req, res) => { res.setHeader("Cache-Control", "no-cache"); res.sendFile(indexFile, { cacheControl: false }); });
 }
 
 export async function reportBootGaps() {

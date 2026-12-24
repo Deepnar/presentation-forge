@@ -7,6 +7,7 @@
     "test": "npm run test:core && npm run test:browser",
     "test:core": "node --test \"test/!(*chrome*).test.{js,ts}\"",
     "test:browser": "node --test --test-concurrency=1 \"test/*chrome*.test.js\"",
+    "speed": "node tools/speed.mjs",
     "render": "node --env-file-if-exists=.env src/render.js",
     "report": "node --env-file-if-exists=.env src/report.js",
     "preview": "node --env-file-if-exists=.env src/preview.js",

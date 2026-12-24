@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import ActionMenu from "./ActionMenu.jsx";
 import { ConfirmModal } from "./ui.jsx";
 import { CopyIcon, DownloadIcon, ChatIcon, HistoryIcon, MoreIcon, PencilIcon, PinIcon, SlidesIcon, TrashIcon } from "./icons.jsx";
-import { createCoverLoader } from "../lib/projectCovers.js";
-import { apiCopy, apiCover, apiExport, apiList, apiLoad, apiRemove, apiRename, projectSessionKey } from "../lib/v2project.js";
+import { openCovers } from "../lib/covers.js";
+import { apiCopy, apiExport, apiList, apiLoad, apiRemove, apiRename } from "../lib/v2project.js";
 import { onProjectsChanged, pinnedProjects, pinProject, projectsChanged } from "../lib/projectPins.js";
-import { prepare } from "./chat/RecentWork.jsx";
 
 const SHOWN = 5;
 
@@ -18,7 +17,7 @@ export function useSideProjects({ on, account, stamp, activeId, chatOf, onOpenCh
   const [renaming, setRenaming] = useState(null), [deleting, setDeleting] = useState(null), [busy, setBusy] = useState(null), [said, setSaid] = useState(null);
   useEffect(() => {
     if (!on) return undefined;
-    const loader = createCoverLoader({ request: apiCover, current: projectSessionKey, prepare, onExpired: () => setAll([]) });
+    const loader = openCovers(() => setAll([]));
     setCovers(loader);
     return () => loader.dispose();
   }, [on, account]);

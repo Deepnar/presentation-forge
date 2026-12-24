@@ -2356,6 +2356,30 @@ buttons stand on the page and scroll away with it (`.site-head`).
 - **Model pickers** — `useModels` fetches every model the connection's key can
   use; the picker searches them and marks the free ones.
 
+### What a page weighs
+
+The first view carries only itself. Views, settings, search, signing in and the
+code that draws slides (`lib/drawing.js`) are chunks of their own, fetched when
+wanted and, 2.5 s after the page is up, ahead of time unless the browser asks
+to save data. `lib/covers.js` holds the one set of project covers the sidebar,
+the start of a chat and the projects page share; it ends with the sign-in it
+was read under.
+
+`app/web/precompress-plugin.js` writes a `.br` and a `.gz` beside every built
+file, and `app/server/assets.js` hands out the smallest the browser takes.
+Files under `assets/` carry a hash and are kept for a year; the page itself is
+asked for each time. JSON answers over 2 kB are squeezed too, except to the
+same machine or behind a proxy, which does it.
+
+`npm run speed` opens every page cold on a slowed laptop and phone, `--use`
+measures dragging, typing and scrolling with fifty slides, `--server` the
+requests. `tools/speed.budget.json` is what each page may weigh; CI fails over
+it (`--check`). Times are printed and not judged there.
+
+A finished deck does not wait for LibreOffice: `deckThumb` in `src/preview.js`
+draws a deck's picture the first time somebody looks at it. The last eight
+Word files made for a project's report are kept in memory by content.
+
 ### The editor
 
 `SceneViewer.jsx` is the shell: the bar on top (File, Notes, undo, the name,

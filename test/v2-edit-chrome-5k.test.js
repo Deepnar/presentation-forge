@@ -200,7 +200,7 @@ describe("layout gallery in real chrome", () => {
     try {
       await enterEdit(page);
       await openGallery(page);
-      assert.equal(await page.evaluate(`document.querySelectorAll('[data-gallery-card]').length`), 15, "full catalog on open");
+      await waitFor(page, `document.querySelectorAll('[data-gallery-card]').length === 15`, 60000);
       for (const c of ["all", "essentials", "comparison", "process", "data"]) {
         assert.ok(await page.evaluate(`document.querySelector('[data-gallery-cat="${c}"]') !== null`), `category ${c} offered`);
       }

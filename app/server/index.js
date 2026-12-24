@@ -1,5 +1,6 @@
 
 import express from "express";
+import { smallerJson } from "./assets.js";
 import cors from "cors";
 import { readFile, writeFile, readdir, mkdir, stat, access, rm } from "node:fs/promises";
 import path from "node:path";
@@ -60,6 +61,7 @@ installNativeExportParser(app);
 installTargetWakeBodyParser(app);
 installConversationBodyParser(app);
 installAgentBodyParser(app);
+app.use("/api", smallerJson);
 app.use(express.json({ limit: "8mb" }));
 
 app.use(async (req, _res, next) => {
@@ -246,28 +248,35 @@ app.get("/api/fonts", wrap(async (req, res) => {
   ok(res, await fontChoices(theme));
 }));
 
-app.get("/api/themes", wrap(async (_req, res) => {
+// Reading thirty-four theme files is a tenth of a second in which the server
+// does nothing else, and every page asks. Read again when a file has changed.
+let themesRead = { at: null, list: null };
+async function themeList() {
   const names = await listThemes();
-  const themes = await Promise.all(names.map(async (name) => {
-    const t = await loadTheme(name);
-    const raw = YAML.parse(await readFile(path.join(THEMES, `${name}.yaml`), "utf8"));
-    return {
-      name: t.name,
-      label: t.label,
-      summary: raw.summary ?? "",
-      palette: t.palette,
-      surfaces: t.surfaces,
-      fonts: {
-        heading: t.type.heading?.family,
-        body: t.type.body?.family,
-      },
-      voice: t.voice,
-      plate: t.plate?.enabled === true,
-      thumb: `/api/themes/${name}/thumb.png`,
-    };
-  }));
-  ok(res, { themes });
+  const at = (await Promise.all(names.map(async (n) => `${n}:${(await stat(path.join(THEMES, `${n}.yaml`))).mtimeMs}`))).join();
+  if (themesRead.at !== at) themesRead = { at, list: readThemes(names) };
+  return themesRead.list.catch((err) => { themesRead = { at: null, list: null }; throw err; });
+}
+const readThemes = (names) => Promise.all(names.map(async (name) => {
+  const t = await loadTheme(name);
+  const raw = YAML.parse(await readFile(path.join(THEMES, `${name}.yaml`), "utf8"));
+  return {
+    name: t.name,
+    label: t.label,
+    summary: raw.summary ?? "",
+    palette: t.palette,
+    surfaces: t.surfaces,
+    fonts: {
+      heading: t.type.heading?.family,
+      body: t.type.body?.family,
+    },
+    voice: t.voice,
+    plate: t.plate?.enabled === true,
+    thumb: `/api/themes/${name}/thumb.png`,
+  };
 }));
+
+app.get("/api/themes", wrap(async (_req, res) => ok(res, { themes: await themeList() })));
 
 app.get("/api/themes/:name/thumb.png", wrap(async (req, res) => {
   const file = path.join(ROOT, "app", "gallery", `${req.params.name}.png`);

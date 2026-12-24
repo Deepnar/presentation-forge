@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, mkdtemp, readdir, rm, access } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, access, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
@@ -95,6 +95,27 @@ export async function preview(pptxFile, { outDir, dpi = 110 } = {}) {
     pages: pngs.map((f) => path.join(dir, f)),
     thumbs: pngs.map((f) => path.join(thumbDir, f)),
   };
+}
+
+const drawing = new Map();
+
+/**
+ * One small picture of a deck, drawn when somebody first looks at it: a run
+ * that is over should not wait for pages nobody has opened. Null when the deck
+ * has no file, or no such page. Poppler writes slide-1 or slide-01 by how many
+ * pages there are, so a page is found by its number.
+ */
+export async function deckThumb(outDir, name, { draw = preview } = {}) {
+  const dir = path.join(outDir, "preview", "thumbs"), pptx = path.join(outDir, "deck.pptx"), page = Number(/^slide-(\d+)\.png$/.exec(name)?.[1]);
+  if (!page) return null;
+  const age = (f) => stat(f).then((s) => s.mtimeMs, () => null);
+  const [made, deck] = await Promise.all([age(dir), age(pptx)]);
+  if (deck != null && (made == null || made < deck)) {
+    if (!drawing.has(outDir)) drawing.set(outDir, draw(pptx, { dpi: 110 }).finally(() => drawing.delete(outDir)));
+    await drawing.get(outDir);
+  }
+  const file = (await readdir(dir).catch(() => [])).find((f) => Number(/^slide-(\d+)\.png$/.exec(f)?.[1]) === page);
+  return file ? path.join(dir, file) : null;
 }
 
 export async function reportPreview(docxFile, { dpi = 110, onStep } = {}) {

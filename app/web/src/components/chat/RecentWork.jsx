@@ -1,24 +1,19 @@
 // The last few presentations, one press away from where a new one starts.
 import { useEffect, useId, useState } from "react";
-import { sceneToSvg } from "../../../../../packages/editor/scene-svg.js";
-import { validateScene } from "../../../../../packages/model/scene.ts";
-import { ensureDeckFonts } from "../../fonts.js";
-import { createCoverLoader, createCoverPreparer } from "../../lib/projectCovers.js";
+import { openCovers } from "../../lib/covers.js";
 import { onProjectsChanged } from "../../lib/projectPins.js";
 import { relative } from "../../lib/time.js";
-import { apiCover, apiList, projectSessionKey } from "../../lib/v2project.js";
+import { apiList } from "../../lib/v2project.js";
 import ProjectCover from "../ProjectCover.jsx";
 import { ChevronIcon } from "../icons.jsx";
 
 const KEPT = "forge.recent";
 
-export const prepare = createCoverPreparer({ validate: validateScene, fonts: ensureDeckFonts, render: sceneToSvg });
-
 export default function RecentWork({ accountKey, onOpen, onAll }) {
   const [projects, setProjects] = useState([]), [covers, setCovers] = useState(null);
   useEffect(() => {
     const stop = new AbortController();
-    const loader = createCoverLoader({ request: apiCover, current: projectSessionKey, prepare, onExpired: () => setProjects([]) });
+    const loader = openCovers(() => setProjects([]));
     setCovers(loader);
     // Only a shortcut: when it cannot be read, the page does without it.
     const read = () => apiList(undefined, { signal: stop.signal })

@@ -15,7 +15,7 @@ import { ProjectExportProvider,useProjectExports } from "./ProjectExports.jsx";
 // mutated here — selection is an id, geometry comes from the DOM.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createViewer } from "../../../../packages/editor/scene-dom.js";
-import { flattenLayers, overflowEstimate, sceneOverflow } from "../../../../packages/editor/scene-text.js";
+import { blankSlide, flattenLayers, overflowEstimate, sceneOverflow } from "../../../../packages/editor/scene-text.js";
 import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
 import { isSystemChrome } from "../../../../packages/model/scene-constants.ts";
 import { layoutFromSlide } from "../../../../packages/editor/scene-arrange.js";
@@ -80,12 +80,9 @@ function useFocusReturn(open) {
     return undefined;
   }, [open]);
 }
-import mechPlain from "../scenes/mech-warm-humanist-plain.json";
-import mechChromed from "../scenes/mech-warm-humanist-chromed.json";
-import sourceOfTruth from "../scenes/source-of-truth-warm-humanist-plain.json";
-import decision from "../scenes/decision-warm-humanist-plain.json";
 
-const DECKS = [mechPlain, mechChromed, sourceOfTruth, decision];
+// What stands on the stage until the project is read.
+const NOTHING_YET = [{ name: "blank", theme: "", variant: "", scenes: [blankSlide()] }];
 
 // The rail's mark for a slide with text that does not fit: a small amber
 // triangle on the thumbnail, its count in the tooltip — a glance, not a
@@ -205,15 +202,15 @@ const PANELS = [
   { id: "report", name: "Report", icon: I.DocIcon, edit: true, saved: true },
 ];
 
-export default function SceneViewer({ initial = {}, projectId = null, autoOpenHistory = false, registerNavigationGuard = null, onBack = null, onChat = null, onOpenProject = null, onProjectDeleted = null, onAdoptProjectCopy = null, copyHandoff = null, onCopyConsumed = null, navigationStamp = null }) {
+export default function SceneViewer({ decks = NOTHING_YET, initial = {}, projectId = null, autoOpenHistory = false, registerNavigationGuard = null, onBack = null, onChat = null, onOpenProject = null, onProjectDeleted = null, onAdoptProjectCopy = null, copyHandoff = null, onCopyConsumed = null, navigationStamp = null }) {
   // Embedded (workspace) mode binds a persisted project by id and
   // offers back-navigation; standalone (scenes.html) mode drives
   // everything from the query string and localStorage instead.
   const embedded = projectId != null;
   const [viewerReady, setViewerReady] = useState(null);
-  const initialDeck = DECKS.some((d) => d.name === initial.deck) ? initial.deck : DECKS[0].name;
+  const initialDeck = decks.some((d) => d.name === initial.deck) ? initial.deck : decks[0].name;
   const [deckName, setDeckName] = useState(initialDeck);
-  const fixture = useMemo(() => DECKS.find((d) => d.name === deckName) ?? DECKS[0], [deckName]);
+  const fixture = useMemo(() => decks.find((d) => d.name === deckName) ?? decks[0], [decks, deckName]);
   // Live decks compile on the server and swap in on ready: the
   // displayed fixture stays mounted and interactive while a
   // request is in flight, so loading never flashes stale fonts
@@ -1967,9 +1964,6 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     unavailable: "Read-only · offline",
   }[saveState] ?? "Read-only";
 
-  if (DECKS.length === 0) {
-    return <div style={{ padding: 24 }}>No scene fixtures available.</div>;
-  }
   if (mountError) {
     return (
       <div role="alert" style={{ padding: 24 }}>
@@ -2149,6 +2143,19 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     guardedNav(() => { box.scrollTo({ top: 0, left: 0, behavior: "instant" }); turnSlide({ box, live, dir, sideways, go }); });
     return 460;
   };
+  // From here on a panel that appears was opened by somebody.
+  const settle = useCallback((body) => { if (body) setTimeout(() => body.setAttribute("data-settled", ""), 900); }, []);
+  const turnRef = useRef(null); turnRef.current = turnTo;
+  useEffect(() => {
+    const key = (e) => {
+      const dir = { PageDown: 1, PageUp: -1 }[e.key];
+      if (!dir || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || presenting != null || document.querySelector("dialog[open], [popover]:popover-open")) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable='true'], [role=tabpanel]")) return;
+      e.preventDefault(); turnRef.current(dir);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [presenting]);
   const wheelRef = useRef(null);
   wheelRef.current = (e, push) => {
     const box = scrollRef.current;
@@ -2400,7 +2407,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         )}
         {download.error && <span role="alert" className="max-w-[16rem] truncate text-ui text-danger" title={download.error}>{download.error}</span>}
       </header>
-      <div className="editor-body relative flex min-h-0 flex-1">
+      <div ref={settle} className="editor-body relative flex min-h-0 flex-1">
       {narrow && rightOpen && <div aria-hidden data-assistant-backdrop className="absolute inset-0 z-30 bg-[var(--color-overlay)]" onClick={() => setRightOpen(false)} />}
       {narrow && !foot && !leftCollapsed && (
         <div aria-hidden data-rail-backdrop className="absolute inset-0 z-30 bg-[var(--color-overlay)]" onClick={() => setLeftCollapsed(true)} />
@@ -2434,7 +2441,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           <div className="tool-pill" role="toolbar" aria-label="Add to the slide">
           {!embedded && <>
             <select data-developer-controls aria-label="Deck" value={liveDeck ? liveDeck.name : deckName} onChange={(e) => pickFixture(e.target.value)} className="h-8 rounded-md border border-line bg-field px-1.5 text-ui text-fg">
-              {DECKS.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.theme}, {d.variant})</option>)}
+              {decks.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.theme}, {d.variant})</option>)}
               {liveDeck && <option value={liveDeck.name}>{liveDeck.name} (live)</option>}
             </select>
             <button data-developer-controls type="button" onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen} className={shellBtn}>Live</button>

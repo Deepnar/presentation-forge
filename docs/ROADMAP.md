@@ -473,28 +473,59 @@ designed twice, and the old deck page is deleted, not restyled.
   - [ ] the theme's own accent as the first colour offered for a new shape, and
     an empty picture frame that looks at home on a blue theme;
   - [ ] a blank presentation starts on the person's usual theme's ground.
-- *Speed, after the front end* (owner, 2026-12-22), since what is drawn
+- **[x]** *Speed, after the front end* (owner, 2026-12-22; done 2026-12-24), since what is drawn
   before the redesign would be tuned twice. Measure first, on a slow laptop
   and a phone as well as this machine, then fix what the numbers show:
-  1. **first load of every page**: what is sent, and how soon it can be used.
+  1. **[x] first load of every page**: what is sent, and how soon it can be used.
      Built 2026-12-22, uncompressed: shared code 271 kB, the editor 249 kB,
      the home page 160 kB, styles 86 kB. The app's own server sends files
      uncompressed, and does not tell the browser it may keep the ones whose
      names change with their content; check what the Docker proxy adds;
-  2. **the landing page**: pictures, fonts and scroll scenes, smooth on a
+  2. **[x] the landing page**: pictures, fonts and scroll scenes, smooth on a
      weak machine and still when reduced motion is asked for;
-  3. **the workspace and the editor**: opening a project, a long deck's
+  3. **[x] the workspace and the editor**: opening a project, a long deck's
      thumbnails, dragging, typing, saving, with 50 slides and with 50 projects;
-  4. **the server**: slow requests, repeated database reads, previews and
+  4. **[x] the server**: slow requests, repeated database reads, previews and
      exports, several people at once;
-  5. **making a deck**: where the minutes go between topic and editor, how
+  5. **[x] making a deck**: where the minutes go between topic and editor, how
      many model calls a slide takes, and what can run side by side. Checking
      the talk hangs together is half of all tokens (28 calls and 107,000 of
      216,000 on a 15-slide deck). A report's pages are drawn by LibreOffice
      twice, about 10 seconds each. Each
      finished deck is also drawn through LibreOffice (6–10 s), and only the
      first thumbnail and the critic use the result;
-  6. a budget for each, checked in CI, so it stays fast.
+  6. **[x] a budget for each**, checked in CI, so it stays fast.
+
+  What it came to, cold, on a laptop slowed four times with 10 Mbit/s and a
+  phone slowed six times with 1.6 Mbit/s (`npm run speed`):
+
+  | page | sent before | sent now | laptop, s | phone, s |
+  |---|---|---|---|---|
+  | landing | 1,040 kB | 282 kB | 1.9 → 1.2 | 6.8 → 3.0 |
+  | start of a chat | 1,024 kB | 196 kB | 1.4 → 1.0 | 6.2 → 2.1 |
+  | projects | 1,006 kB | 363 kB | 1.6 → 1.2 | 7.0 → 3.9 |
+  | themes | 902 kB | 241 kB | 1.1 → 0.8 | 6.1 → 2.2 |
+  | editor, 50 slides | 1,386 kB | 494 kB | 1.8 → 1.4 | 8.6 → 4.7 |
+
+  - The build is squeezed once and sent that way, files with a hash in their
+    name are kept by the browser, and windows nobody has opened (settings,
+    search, signing in, the drawing code) load when they are wanted.
+  - In use (`-- --use`, 50 slides and 50 projects, the slowed laptop): turning
+    slides, dragging, typing and scrolling drop no frames; letting go of a
+    dragged object takes 0.1 s.
+  - The server (`-- --server`) answers in 1 to 6 ms, saves fifty slides in 14
+    and writes their PowerPoint in 67. The list of themes read 34 files each
+    time and held everybody up (0.7 s for eight people at once); it is kept now.
+  - Making a deck no longer waits for LibreOffice to draw pictures of every
+    page (6 to 10 s): the one picture used is drawn when it is looked at. A
+    deck without LibreOffice installed used to fail there. Looking at a report
+    and then downloading it makes the file once. Rewrites the review asks for
+    are no longer thrown away.
+  - Left: the model itself is the rest of the seven minutes.
+
+  > **Learned.** The old numbers for the editor were of a sample deck shown
+  > before the project was read: 110 kB of slides every visitor downloaded to
+  > see for a blink. A page is ready when what the person came for is there.
 - *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2). The older
   sections of the roadmap were searched on 2026-12-23 for work that had
   dropped out of sight. Still true, and to be done before the release:
