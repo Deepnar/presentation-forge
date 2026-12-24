@@ -19,6 +19,8 @@ const { changeProjectTheme } = await import("../src/projects/retheme.js");
 const store = await import("../src/projects/store.js");
 const { createDocument } = await import("../packages/model/engine.ts");
 const { validateScene } = await import("../packages/model/scene.ts");
+const { keepNotes } = await import("../src/projects/slide-choices.js");
+const { FOLDED_NOTES_HEADING } = await import("../packages/compiler/mechanisms.ts");
 const { closeDb } = await import("../src/db.js");
 
 const owner = "owner@example.test";
@@ -155,4 +157,23 @@ test("a slide laid out another way draws each card under its own text, reordered
   const again = (await slideInLayout({ owner, id: project.id, slideId: id, layout: "cards", index: 1, total: 4 })).scene;
   assert.deepEqual(covered(again), []);
   assert.equal([...again.elements].sort((a, b) => a.z - b.z).at(-1).id, heading, "their order stands");
+});
+
+test("a script written into the notes stays through a change of theme", async () => {
+  const project = await imported();
+  const doc = await createDocument(structuredClone(project.scenes));
+  const script = "Good morning. Here is why each of these four points matters to you.";
+  // As the script writer leaves them: not marked as the person's own words.
+  await doc.apply({ id: "script", slideId: null, op: { type: "slide.setNotes", id: project.scenes[1].id, notes: script, edited: false }, baseRevision: doc.snapshot().revision, actor: "human" });
+  const saved = await save(project, doc.snapshot().scenes);
+  const { doc: next } = await changeProjectTheme({ owner, id: project.id, theme: "editorial-magazine-dark", mode: "light", baseRevision: saved.doc.revision });
+  assert.equal(next.scenes[1].notes, script);
+});
+
+test("only the words a layout had no room for change in the notes", () => {
+  const list = (...words) => `${FOLDED_NOTES_HEADING}\n${words.map((w) => `- ${w}`).join("\n")}`;
+  const notes = (had, fresh) => keepNotes({ notes: fresh }, { notes: had }).notes;
+  assert.equal(notes(`Mine.\n\n${list("old", "older")}\n\nSource: a book`, `Theirs.\n\n${list("new")}`), `Mine.\n\nSource: a book\n\n${list("new")}`);
+  assert.equal(notes(list("old"), "Theirs."), undefined);
+  assert.equal(notes(undefined, list("new")), list("new"));
 });
