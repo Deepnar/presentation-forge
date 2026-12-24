@@ -5,8 +5,8 @@ import { createSourceRegistry } from '../src/projects/sources.js';
 import { seed } from './v2-tool-fixture.js';
 import { appendixContracts } from './v2-source-appendix-contract.js';
 import { waitForPgLock } from './v2-citation-references-contract.js';
-const url=process.env.FORGE_J64_TEST_PG_URL;
-if(!url)test('References appendix PostgreSQL: backend unavailable, five contracts unexecuted',t=>t.skip('Owned isolated FORGE_J64_TEST_PG_URL required.'));
+const url=process.env.TEST_PG_URL;
+if(!url)test('References appendix PostgreSQL: backend unavailable, five contracts unexecuted',t=>t.skip('TEST_PG_URL is required: a PostgreSQL these tests may write to.'));
 else {
   const database='forge_appendix_j64_'+process.pid+'_'+Date.now().toString(36),maintenance=new Pool({connectionString:url,connectionTimeoutMillis:3000});
   const connection=new URL(url);connection.pathname='/'+database;const previous=process.env.FORGE_PROJECTS_DATABASE_URL;

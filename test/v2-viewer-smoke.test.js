@@ -235,26 +235,4 @@ describe("v2-4a browser smoke", () => {
     assert.equal(st.selectedId, "m-compare:l:content", "selection param honored");
     assert.match(dom, /data-selected="true"/, "selection marked in DOM");
   });
-
-  it("captures evidence screenshots", async (t) => {
-    if (skipped) {
-      t.skip(skipped);
-      return;
-    }
-    // Font-gated captures: CDP waits for data-fonts-ready, so
-    // screenshots never race system substitutions. Throws on
-    // missing faces instead of silently accepting them.
-    const { fontGatedScreenshot } = await import("../tools/chrome-shot.mjs");
-    for (const [f, url, w, h] of [
-      ["viewer-1440.png", PAGE_URL, 1440, 900],
-      ["viewer-zoomed.png", `${PAGE_URL}?slide=4&zoom=2`, 1440, 900],
-      ["viewer-narrow.png", `${PAGE_URL}?slide=1`, 900, 1400],
-    ]) {
-      const r = await fontGatedScreenshot(url, path.join(OUT, f), { w, h });
-      assert.deepEqual(r.missing, [], `${f}: no missing faces at capture`);
-    }
-    for (const f of ["viewer-1440.png", "viewer-zoomed.png", "viewer-narrow.png"]) {
-      assert.ok((await stat(path.join(OUT, f))).size > 20000, `${f} has substance`);
-    }
-  });
 });

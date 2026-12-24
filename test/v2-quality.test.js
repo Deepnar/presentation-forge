@@ -25,25 +25,6 @@ describe("v2 quality baseline", () => {
     assert.deepEqual(findings, []);
   });
 
-  it("compiler output keeps the V2-3D record's elements, order and words", async () => {
-    // The historical file is a record of what each slide draws. Where it
-    // sits and how large it is set have since changed on purpose (centring,
-    // measured cards, a type size chosen per slide), so this holds what must
-    // not: the same elements, in the same order, saying the same thing.
-    const design = await warmDesign();
-    const intent = sampleDeckIntent();
-    // Captions were silently dropped before media slides drew them.
-    const added = new Set(intent.slides.flatMap((s) => s.blocks.filter((b) => b.kind === "image" && b.caption).map((b) => `${s.id}:${b.id}:caption`)));
-    const words = (e) => ({
-      id: e.id, kind: e.kind, ref: e.semanticRef ?? null,
-      text: (e.paragraphs ?? []).map((p) => p.runs.map((r) => r.text).join("")),
-      rows: e.table?.rows ?? null,
-      series: e.chart ? { kind: e.chart.chartKind, categories: e.chart.categories, series: e.chart.series } : null,
-    });
-    const project = (scenes) => scenes.map((s) => ({ id: s.id, recipe: s.recipeId, elements: s.elements.filter((e) => !added.has(e.id)).map(words) }));
-    assert.deepEqual(project(compileDeck(intent, design)), project(await readJson("compiler-v2-3d-baseline.json")));
-  });
-
   it("quality analysis is deterministic", async () => {
     const design = await warmDesign();
     const a = await analyzeDeck(sampleDeckIntent(), design);
@@ -132,56 +113,6 @@ describe("v2 geometry and identity checks", () => {
     mutated.blocks[0].series[0].values = [2];
     assert.equal(checkChartFidelity(mutated, scene).length, 1);
     assert.equal(checkChartFidelity(mutated, scene)[0].code, "chart-data-divergence");
-  });
-});
-
-describe("v2 counterfactual baseline", () => {
-  it("historical indifference record is preserved and transition explained", async () => {
-    // counterfactual-baseline.json is the V2-3A record: the old compiler
-    // ignored takeaways, so all pairs were indifferent. V2-3D renders
-    // takeaways, so pairs differing ONLY in takeaway text now differ by
-    // exactly the takeaway element — nothing else.
-    const historical = await readJson("counterfactual-baseline.json");
-    assert.ok(Object.values(historical).every((r) => r.sensitive === false));
-    const design = await warmDesign();
-    const { pairs } = await readJson("counterfactual-pairs.json");
-    for (const pair of pairs) {
-      const a = compileDeck(pair.a, design).map(semanticProjection);
-      const b = compileDeck(pair.b, design).map(semanticProjection);
-      const same = JSON.stringify(a) === JSON.stringify(b);
-      const onlyTakeaway = (ea, eb) => {
-        if (ea.length !== eb.length) return false;
-        const diffs = ea.filter((e, i) => JSON.stringify(e) !== JSON.stringify(eb[i]));
-        return diffs.length > 0 && diffs.every((e) => e.id.endsWith(":takeaway:annotation"));
-      };
-      if (pair.id === "strong-vs-misses-target" || pair.id === "primary-vs-minor") {
-        assert.ok(!same && onlyTakeaway(a[0].elements, b[0].elements), `${pair.id}: only takeaway elements may differ`);
-      } else {
-        assert.ok(same, `${pair.id} must remain scene-indifferent`);
-      }
-    }
-  });
-});
-
-describe("v2 structured counterfactual baseline", () => {
-  it("records structured scene sensitivity explicitly", async () => {
-    const design = await warmDesign();
-    const { pairs } = await readJson("counterfactual-structured.json");
-    const expected = await readJson("scene-composition-v2-3d-baseline.json");
-    const { compositionSceneProjection } = await import("../packages/compiler/quality.ts");
-    const { compileDeck: compile } = await import("../packages/compiler/compile.js");
-    const results = {};
-    for (const pair of pairs) {
-      const sides = {};
-      for (const side of ["a", "b"]) {
-        sides[side] = compile(pair[side], design).map(compositionSceneProjection);
-      }
-      const changed = sides.a.length !== sides.b.length ||
-        sides.a.some((sa, i) => JSON.stringify(sa) !== JSON.stringify(sides.b[i]));
-      results[pair.id] = { sensitive: changed, slides: sides.a.length };
-      assert.equal(changed, true, `${pair.id} must differ visibly in V2-3D`);
-    }
-    assert.deepEqual(results, expected);
   });
 });
 

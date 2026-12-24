@@ -28,7 +28,12 @@ export async function builtUi(directory) {
       res.type(path.extname(name));
       res.setHeader("Content-Encoding", kind[0]);
     }
-    return res.sendFile(name + (kind?.[1] ?? ""), { root: directory, cacheControl: false, headers: { "Cache-Control": name.startsWith("/assets/") ? YEAR : "no-cache" } }, (err) => { if (err && !res.headersSent) next(err); });
+    return res.sendFile(name + (kind?.[1] ?? ""), { root: directory, cacheControl: false, headers: { "Cache-Control": name.startsWith("/assets/") ? YEAR : "no-cache" } }, (err) => {
+      if (!err || res.headersSent) return;
+      // The interface is being built again under a running server.
+      res.removeHeader("Content-Encoding");
+      if (err.code === "ENOENT") plain(req, res, next); else next(err);
+    });
   };
 }
 
