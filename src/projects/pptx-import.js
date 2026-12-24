@@ -113,6 +113,7 @@ const DEFAULT_SIZE = { title: 36, ctrTitle: 40, subTitle: 22, body: 20 };
 
 function paragraphs(txBody, { scale, theme, fallbackSize, placeholderType }) {
   const out = [];
+  let below = 0;
   for (const p of kids(txBody, "a:p")) {
     const pPr = kid(p, "a:pPr");
     const runs = [];
@@ -141,9 +142,17 @@ function paragraphs(txBody, { scale, theme, fallbackSize, placeholderType }) {
       const line = pct ? pct * 1.2 : pts ? pts * scale / r.size : 0;
       if (line > 0.5 && line < 4) r.line = r3(line);
     }
+    const gap = (tag) => {
+      const spc = kid(pPr, tag);
+      const share = num(kid(spc, "a:spcPct")?.getAttribute("val"), 0) / 100000 * runs[0].size;
+      return share || num(kid(spc, "a:spcPts")?.getAttribute("val"), 0) / 100 * scale;
+    };
+    // What stood below the paragraph before stands above this one.
+    const spaceBefore = out.length ? Math.min(200, r3(gap("a:spcBef") + below)) : 0;
+    below = gap("a:spcAft");
     const algn = pPr?.getAttribute("algn");
     const bullet = kid(pPr, "a:buNone") ? false : (kid(pPr, "a:buChar") || kid(pPr, "a:buAutoNum")) ? true : placeholderType === "body";
-    out.push({ runs, ...(algn === "ctr" ? { align: "center" } : algn === "r" ? { align: "right" } : {}), ...(bullet ? { bullet: true } : {}) });
+    out.push({ runs, ...(algn === "ctr" ? { align: "center" } : algn === "r" ? { align: "right" } : {}), ...(bullet ? { bullet: true } : {}), ...(spaceBefore > 0 ? { spaceBefore } : {}) });
   }
   return out;
 }

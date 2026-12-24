@@ -226,6 +226,10 @@ export interface Paragraph {
   runs: TextRun[];
   align?: "left" | "center" | "right";
   bullet?: boolean;
+  /**
+   * Points of space above the paragraph. None is drawn above the first in a box.
+   */
+  spaceBefore?: number;
 }
 export interface TextRun {
   text: string;

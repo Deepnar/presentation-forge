@@ -159,9 +159,9 @@
      "id": "st-built:st-built-b1:rule",
      "kind": "shape",
      "x": 0.7,
-     "y": 2.725833333333333,
+     "y": 1.6716666666666664,
      "w": 0.06,
-     "h": 1.8,
+     "h": 3.9083333333333337,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "st-built-b1",
@@ -174,9 +174,9 @@
      "id": "st-built:st-built-b1:content",
      "kind": "text",
      "x": 0.95,
-     "y": 2.725833333333333,
+     "y": 1.6716666666666664,
      "w": 11.683000000000002,
-     "h": 1.8,
+     "h": 3.9083333333333337,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -184,7 +184,7 @@
        "runs": [
         {
          "text": "Six-recipe intent-to-scene compiler",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -194,13 +194,14 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       },
       {
        "runs": [
         {
          "text": "Byte-identical deterministic recompiles",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -210,13 +211,14 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       },
       {
        "runs": [
         {
          "text": "Customized geometry preserved on recompile",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -226,13 +228,14 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       },
       {
        "runs": [
         {
          "text": "Detached slides stay authoritative",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -242,7 +245,8 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       }
      ],
      "fitPolicy": "wrap",
@@ -324,7 +328,7 @@
      "x": 0.7,
      "y": 1.4522222222222223,
      "w": 7.755333333333334,
-     "h": 2.6827777777777784,
+     "h": 4.877777777777778,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "st-measured-s1",
@@ -337,7 +341,7 @@
      "id": "st-measured:st-measured-s1:status-mark",
      "kind": "shape",
      "x": 1,
-     "y": 1.7422222222222223,
+     "y": 3.235555555555556,
      "w": 0.12,
      "h": 0.12,
      "z": 30,
@@ -352,7 +356,7 @@
      "id": "st-measured:st-measured-s1:status",
      "kind": "text",
      "x": 1.2400000000000002,
-     "y": 1.6522222222222223,
+     "y": 3.145555555555556,
      "w": 6.915333333333334,
      "h": 0.3,
      "z": 40,
@@ -382,9 +386,9 @@
      "id": "st-measured:st-measured-s1:content",
      "kind": "text",
      "x": 1,
-     "y": 2.002222222222222,
+     "y": 3.495555555555556,
      "w": 7.155333333333334,
-     "h": 1.9327777777777784,
+     "h": 1.141111111111111,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -392,7 +396,7 @@
        "runs": [
         {
          "text": "26/26",
-         "size": 54,
+         "size": 50.9,
          "color": "2D2D2A",
          "role": "stat",
          "family": "Merriweather",
@@ -408,7 +412,7 @@
        "runs": [
         {
          "text": "V2 contract tests green",
-         "size": 18,
+         "size": 11.2,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -429,7 +433,7 @@
      "x": 8.755333333333333,
      "y": 1.4522222222222223,
      "w": 3.877666666666667,
-     "h": 2.6827777777777784,
+     "h": 4.877777777777778,
      "z": 60,
      "provenance": "compiler",
      "semanticRef": "st-measured-s2",
@@ -442,7 +446,7 @@
      "id": "st-measured:st-measured-s2:status-mark",
      "kind": "shape",
      "x": 9.055333333333333,
-     "y": 1.7422222222222223,
+     "y": 3.235555555555556,
      "w": 0.12,
      "h": 0.12,
      "z": 70,
@@ -457,7 +461,7 @@
      "id": "st-measured:st-measured-s2:status",
      "kind": "text",
      "x": 9.295333333333332,
-     "y": 1.6522222222222223,
+     "y": 3.145555555555556,
      "w": 3.0376666666666665,
      "h": 0.3,
      "z": 80,
@@ -487,9 +491,9 @@
      "id": "st-measured:st-measured-s2:content",
      "kind": "text",
      "x": 9.055333333333333,
-     "y": 2.002222222222222,
+     "y": 3.495555555555556,
      "w": 3.2776666666666667,
-     "h": 1.9327777777777784,
+     "h": 1.141111111111111,
      "z": 90,
      "provenance": "compiler",
      "paragraphs": [
@@ -513,7 +517,7 @@
        "runs": [
         {
          "text": "full suite, one pre-existing locale failure",
-         "size": 18,
+         "size": 11.2,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -583,7 +587,7 @@
        "runs": [
         {
          "text": "The roadmap is a promise, not a result",
-         "size": 20,
+         "size": 22,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -650,9 +654,9 @@
      "id": "st-planned:st-planned-b1:content",
      "kind": "text",
      "x": 0.7,
-     "y": 3.434861111111111,
+     "y": 2.502222222222222,
      "w": 11.933000000000002,
-     "h": 1.4125,
+     "h": 3.2777777777777777,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -660,7 +664,7 @@
        "runs": [
         {
          "text": "Full recipe families",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -670,13 +674,14 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       },
       {
        "runs": [
         {
          "text": "Agent runtime",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -686,13 +691,14 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       },
       {
        "runs": [
         {
          "text": "Browser editor beyond demo",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -702,7 +708,8 @@
         }
        ],
        "align": "left",
-       "bullet": true
+       "bullet": true,
+       "spaceBefore": 12
       }
      ],
      "fitPolicy": "wrap",
@@ -712,7 +719,7 @@
      "id": "st-planned:st-planned-b1:caveat",
      "kind": "text",
      "x": 0.7,
-     "y": 4.94736111111111,
+     "y": 5.83,
      "w": 11.933000000000002,
      "h": 0.35,
      "z": 60,
@@ -808,7 +815,7 @@
        "runs": [
         {
          "text": "Cards",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -824,7 +831,7 @@
        "runs": [
         {
          "text": "Process and comparison cards span the full content height.",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",

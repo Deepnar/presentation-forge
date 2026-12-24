@@ -207,21 +207,46 @@ designed twice, and the old deck page is deleted, not restyled.
      >   ignored the first and invents the last.
      >
      > Not done: pictures are not lifted out of an uploaded Word file or PDF,
-     > the frame only names them (8b); step 2's whole part in one
+     > the frame only names them (8b, built since); step 2's whole part in one
      > conversation was not needed.
   8c. **[ ] what the drawn deck still shows** (the first-impressions deck as a
-     `.pptx`, looked at on 2026-12-23): the title slide prints its title again
-     as its subtitle when it has none of its own; many slides fill a third of
-     the page and leave the rest empty (one figure, two short cards, three
-     bullets); a "before/after" was used for two things that are not before
-     and after. No deck has been made with a model since the last review's
-     rewrites were checked: make this one again when free calls allow (count
-     100) and read it. The owner's word on this deck, same day: better than
-     before and fine, not amazing, still flawed.
-  8b. **[ ] fill the frame from the document itself.** The frame knows the
-     figure's number and caption; a `.docx` holds the picture beside that
-     caption, and a PDF can be cropped. Offer it in the frame, for the person
-     to accept.
+     `.pptx`, looked at on 2026-12-23). The owner's word on it, same day:
+     better than before and fine, not amazing, still flawed.
+     - [x] the title slide printed its title again under itself. It now takes
+       the question the talk answers, or the answer, where the talk wrote no
+       line of its own;
+     - [x] "before/after" was used for two things that are not before and
+       after. The facts have to speak of a change now, else the slide is cards
+       or bullets; a comparison needs two things to compare;
+     - [x] short text was set no larger than 18 points and a lone figure sat in
+       a card half the slide tall. Text and cards go up to 20, and figures with
+       nothing below them take the room;
+     - [x] a list's points sat as close together as the lines inside one point.
+       They have space between them now where the slide has room, in the
+       editor, in PowerPoint and back from an imported file
+       (`spaceBefore` on a scene paragraph);
+     - [ ] a short list stands in the middle of its slide and a longer one at the
+       top, so neighbouring slides start at different heights;
+     - [ ] cards are as tall as the slide however little they say;
+     - [ ] no deck has been made with a model since the last review's rewrites
+       were checked: make this one again when free calls allow (count 100) and
+       read it.
+     > **Learned.** 24 points filled the slides better and read worse: it
+     > rivalled the 30-point headings and made neighbouring slides look like
+     > two decks. Evenness was worth more than a full page.
+  8b. **[x] fill the frame from the document itself** (2026-12-23). The
+     captioned pictures of an uploaded Word file or PDF are kept with the deck;
+     opening an empty frame that names one shows it, to use or to replace
+     (ARCHITECTURE, *Pictures from the person's document*). Tried on two real
+     college reports, all six figures right, and in the editor.
+     > **Learned.** Every page of a college PDF can carry a watermark, and
+     > laying the page out unpacks it each time: 13 seconds for nine pages.
+     > Only pages with a caption are opened now, after the upload has answered.
+     > Trying it by hand found that three server calls in the editor had never
+     > worked: `api` there is the viewer. "Save as my theme" and bringing
+     > rewritten slides into an open project failed on the click; a test now
+     > keeps the two apart. Two Word files uploaded at once also shared one
+     > folder and could swap texts; each has its own now.
 - *Front end, after it* (**tell the owner before starting it**: they have
   changes to add, 2026-12-23):
   1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):
@@ -273,6 +298,18 @@ designed twice, and the old deck page is deleted, not restyled.
        Core first: one call, words and documents in, brief fields and open
        questions out, tested without a screen. `thinkTalk` then takes the brief
        as it does now. All from the owner, 2026-12-23;
+       **Core built 2026-12-23** (ARCHITECTURE, *What was asked for, read
+       once*): `understand` reads the message and up to twelve files in one
+       call, `brief.js` holds the fields, the questions and the answers, and
+       the pipeline takes several files, files plus the web, and who covers
+       what. `npm run forge -- read "<anything>" --upload <file>` shows what
+       it makes of a message. **Tried only with a stand-in model**: read
+       messages and files of the owner's kind with a real one next (one call
+       each), above all for the questions it invents and whether its quotes
+       are exact. Left for the screen: the box, the card, the question cards,
+       and running a report and a script beside the deck when `makes` has
+       them. An assignment sheet under 40 words is refused at upload as too
+       little to write from; the box should let one in;
   4. settings, themes, sign-in and small faults across the site. Seen on the
      way: a project opens at 100 %, not fitted, so on a laptop the side panel
      covers the right of the slide; the way back from the editor to the chat

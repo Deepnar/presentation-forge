@@ -7,6 +7,9 @@ import { estimateTokens, meterTotal, newMeter, withMeter } from "../../src/usage
 import { settleAuto } from "../../src/limits.js";
 import { getUserId } from "../../src/auth.js";
 import { withByokRun } from "../../src/byok-budget.js";
+import { openQuestions } from "../../packages/brief/brief.js";
+import { stagedDocuments, themeChoices, understand } from "../../src/ai/understand.js";
+import { briefingDefaults } from "../../src/briefing-defaults.js";
 import { failure, ok, wrap } from "./http.js";
 
 const generationRuns = new Map();
@@ -33,12 +36,42 @@ app.get("/api/types", wrap(async (_req, res) => {
   });
 }));
 
+// What somebody wrote and attached, read once: the brief it makes, and what is
+// still worth asking them. Nothing is created here.
+app.post("/api/briefing/understand", (req, res) => {
+  const sse = startSSE(res);
+  const ctrl = new AbortController();
+  sse.done.catch(() => ctrl.abort());
+
+  const { documents, before, model, allowOverrun } = req.body ?? {};
+  const words = typeof req.body?.words === "string" ? req.body.words.slice(0, 60_000) : "";
+  let reservation = null;
+  (async () => {
+    const userId = getUserId(req.user.email);
+    const [attached, themes] = await Promise.all([stagedDocuments(documents), themeChoices(userId)]);
+    const chars = Math.min(60_000, words.length + attached.reduce((n, d) => n + d.text.length, 0));
+    const estimate = estimateTokens({ slides: 1, excerptChars: chars });
+    if (await isAutoRoute(model, req.user.email)) reservation = reserveAutoOrThrow(req.user.email, 0, estimate);
+    sse.send("status", { status: "understanding", documents: attached.length });
+    const brief = await withByokRun(
+      { userId, provider: "cloud", kind: "research", estimate, allowOverrun: allowOverrun === true },
+      () => understand({ words, documents: attached, themes, kept: briefingDefaults(userId), before, model, signal: ctrl.signal }),
+    );
+    sse.send("result", { brief, questions: openQuestions(brief) });
+    sse.close();
+  })().finally(() => settleRequest(req, reservation)).catch((err) => {
+    if (ctrl.signal.aborted) return;
+    sse.send("error", failure(err));
+    sse.close();
+  });
+});
+
 app.post("/api/decks", (req, res) => {
   const sse = startSSE(res);
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, allowOverrun } = req.body ?? {};
+  const { brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, allowOverrun } = req.body ?? {};
   let reservation = null;
   (async () => {
     if (await isAutoRoute(model, req.user.email)) {
@@ -56,7 +89,7 @@ app.post("/api/decks", (req, res) => {
         allowOverrun: allowOverrun === true,
       },
       () => createDeck({
-        brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount,
+        brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers,
         owner: req.user.email,
         signal: ctrl.signal,
         onProgress: (p) => sse.send("status", p),
@@ -80,7 +113,7 @@ app.post("/api/reports", (req, res) => {
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { brief, sources, research, papers, researchSource, upload, depth, density, model, identity, allowOverrun } = req.body ?? {};
+  const { brief, briefing, sources, research, papers, researchSource, upload, depth, density, model, identity, allowOverrun } = req.body ?? {};
   if (!brief?.trim()) {
     sse.send("error", { error: "body must include a `brief`" });
     return sse.close();
@@ -103,7 +136,7 @@ app.post("/api/reports", (req, res) => {
         allowOverrun: allowOverrun === true,
       },
       () => createReport({
-        brief, sources, research, papers, researchSource, upload, depth, density, model, identity,
+        brief, briefing, sources, research, papers, researchSource, upload, depth, density, model, identity,
         owner: req.user.email,
         signal: ctrl.signal,
         onProgress: (p) => sse.send("status", p),

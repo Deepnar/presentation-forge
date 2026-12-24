@@ -14,7 +14,7 @@ import type { SlideScene, SceneElement } from "../model/scene.generated.ts";
 import type { SlideCompositionPlan } from "./composition.ts";
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 import { CONTENT_FOOTER_RESERVE } from "../core/chrome.ts";
-import { fittedTextEl, ownsMarker, centerSparseBox, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
+import { fittedTextEl, ownsMarker, centerSparseBox, spacedPoints, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
 import { measure, wordFragments } from "../core/fit.ts";
 import { maxColumns, splitWidths } from "../core/table.ts";
 import { chartSeries } from "../core/chartpalette.ts";
@@ -42,6 +42,7 @@ interface Para {
   runs: ParaRun[];
   align?: "left" | "center" | "right";
   bullet?: boolean;
+  spaceBefore?: number;
 }
 
 function contentBox(design: DesignSystem): Box & { bottom: number } {
@@ -393,7 +394,10 @@ function renderBlockPrimary(
       return table;
     }
     default: {
-      const { paras, policy } = blockParas(block, design);
+      const built = blockParas(block, design), policy = built.policy;
+      // Only a slide's one list: two side by side would be spaced differently.
+      const paras = block.kind === "list" && ctx.slide.blocks.filter((b) => b.kind === "list").length === 1
+        ? spacedPoints(design, region, built.paras as RoleParagraph[]) as Para[] : built.paras;
       // Sparse centering applies only to frameless running text.
       // Stats keep their tile geometry; images, charts, and tables
       // never reach this branch. Measurement lives in text-fit.ts so
@@ -1214,13 +1218,17 @@ function metricScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     // 0.4in of padding plus a line of slack: the value's tall line and the
     // label's short ones sit less tightly than the estimate assumes.
     const need = Math.max(...stats.map((b, i) => textDemand(design, b, widths[i] - 0.6))) + 0.65;
-    const tileH = Math.max(1.2, Math.min(room, Math.max(room * 0.55, need)));
+    // With nothing below them the tiles are the slide: they take the room, and
+    // what each says stands in its middle.
+    const alone = !rest.length;
+    const tileH = Math.max(1.2, alone ? room : Math.min(room, Math.max(room * 0.55, need)));
     let x = box.x;
     stats.forEach((block, i) => {
       const w = ((box.w - gap * (stats.length - 1)) * shares[i]) / total;
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x, y, w, h: tileH }, "roundRect", design, takeZ()));
-      placePrimary(ctx, els, block, { x: x + 0.3, y: y + 0.2, w: w - 0.6, h: tileH - 0.4 }, takeZ);
+      const own = Math.min(tileH - 0.4, textDemand(design, block, w - 0.6) + 0.25);
+      placePrimary(ctx, els, block, { x: x + 0.3, y: alone ? y + (tileH - own) / 2 : y + 0.2, w: w - 0.6, h: alone ? own : tileH - 0.4 }, takeZ);
       x += w + gap;
     });
     y += tileH + gap;
@@ -2089,7 +2097,14 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
 // Body sizes a slide may be set in, largest first, in points. A theme's own
 // body size is the smallest it reads well at; a slide with room to spare is
 // set larger, as a person would, rather than leaving its lower half empty.
-const ROOMY_BODY = [18, 16.5, 15, 14];
+const ROOMY_BODY = [20, 18, 16.5, 15, 14];
+// Past this a slide has little to say. Running text and cards may grow into
+// the room; a table, a chart or a drawing has its own use for it.
+const SPACIOUS = 18;
+const GROWS: ReadonlySet<string> = new Set(["prose-list", "framed-prose", "card-grid", "comparison", "metric", "sequence", "media-led"]);
+// Larger than this against its heading, the text and not the heading leads;
+// fewer characters to a line than this, and a card reads as a column of words.
+const UNDER_HEADING = 0.8, LINE_CHARS = 20;
 // Below the theme's size there is one step, for a slide that would otherwise
 // overflow or lose text to the notes; never under this.
 const COMPACT = 0.86, COMPACT_MIN = 10;
@@ -2100,7 +2115,7 @@ function scaledDesign(design: DesignSystem, body: number, title = 1): DesignSyst
   const set = (role: string, size: number) => { if (roles[role]) roles[role] = { ...roles[role], size: Math.round(size * 10) / 10 }; };
   set("body", body);
   // Lane names and band labels keep their step above the body.
-  set("subhead", roleSize(design, "subhead", 15) * Math.max(1, k));
+  set("subhead", Math.min(roleSize(design, "subhead", 15) * Math.max(1, k), Math.max(roleSize(design, "subhead", 15) * (SPACIOUS / base), body + 2)));
   set("heading", roleSize(design, "heading", 30) * title);
   return { ...design, roles };
 }
@@ -2120,9 +2135,10 @@ export function compilePlannedSlide(
   backgrounds: SlideBackgrounds | null = null,
 ): SlideScene {
   const base = roleSize(design, "body", 13);
+  const headline = roleSize(design, "heading", 30);
   const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
   const steps = [
-    ...ROOMY_BODY.filter((size) => size > base + 0.25).map((size) => ({ size, title: 1 })),
+    ...ROOMY_BODY.filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= UNDER_HEADING * headline))).map((size) => ({ size, title: 1 })),
     { size: base, title: 1 },
     { size: base, title: 0.8 },
     ...(compact < base ? [{ size: compact, title: 0.8 }] : []),
@@ -2133,7 +2149,7 @@ export function compilePlannedSlide(
     const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded);
     // A fallback to a table is a choice of form, not a misfit of size.
     const misfits = diagnostics.filter((d) => d.kind !== "chart-fallback-table");
-    if (!misfits.length && !folded.length && (step.size <= base || setAt(scene, step.size))) {
+    if (!misfits.length && !folded.length && (step.size <= base || setAt(scene, step.size)) && (step.size <= SPACIOUS || linesRead(scene, step.size))) {
       sink.push(...diagnostics);
       return scene;
     }
@@ -2149,6 +2165,11 @@ export function compilePlannedSlide(
 // fits by shrinking some boxes would mix sizes on one slide.
 function setAt(scene: SlideScene, size: number): boolean {
   return scene.elements.every((el) => el.id.endsWith(":context") || (el.paragraphs ?? []).every((p) => (p.runs ?? []).every((r) => r.role !== "body" || (r.size ?? size) >= size - 0.05)));
+}
+
+// Whether every body text has room for a line worth reading at `size`.
+function linesRead(scene: SlideScene, size: number): boolean {
+  return scene.elements.every((el) => !(el.paragraphs ?? []).some((p) => (p.runs ?? []).some((r) => r.role === "body")) || (el.w * 72) / (size * 0.5) >= LINE_CHARS);
 }
 
 function drawPlannedSlide(

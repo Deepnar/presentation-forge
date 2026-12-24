@@ -129,6 +129,7 @@ export const api = {
       return body;
     });
   },
+  understand: (payload, handlers) => stream("/api/briefing/understand", payload, handlers),
   createDeck: (payload, handlers) => stream("/api/decks", payload, handlers),
   generate: (slug, payload, handlers) =>
     stream(`/api/decks/${slug}/generate`, payload, handlers),
@@ -141,6 +142,7 @@ export const api = {
   models: () => call("/api/models"),
   policy: () => call("/api/policy"),
   report: (slug) => call(`/api/decks/${slug}/report`),
+  figures: (slug) => call(`/api/decks/${encodeURIComponent(slug)}/figures`).then((r) => r.figures),
   research: (slug) => call(`/api/decks/${slug}/research`),
   saveResearch: (slug, { notes, sources }) =>
     call(`/api/decks/${slug}/research`, { method: "PUT", body: JSON.stringify({ notes, sources }) }),
