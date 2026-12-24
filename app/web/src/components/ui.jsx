@@ -225,13 +225,17 @@ export function Dialog({ title, onClose, children, footer = null, width = "34rem
   const node = useRef(null), id = useId(), pressed = useRef(false);
   // Closed before it leaves the page, or focus is lost instead of given back.
   useLayoutEffect(() => { const d = node.current; d.showModal(); return () => { if (d.open) d.close(); }; }, []);
+  // The browser may close it without asking first (Escape, when nothing was
+  // pressed since it opened). The page has to hear of that, or it holds on to
+  // a window nobody can see.
+  const shut = (event) => { if (event.target === node.current && !node.current.open) onClose(); };
   const outside = (event) => {
     const r = node.current.getBoundingClientRect();
     return event.target === node.current && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
   };
   return (
     <dialog ref={node} aria-labelledby={id} className={`dialog ${tall ? "dialog-tall" : ""}`} style={{ "--dialog-width": width }}
-      onCancel={(event) => { if (event.target === node.current) { event.preventDefault(); onClose(); } }}
+      onCancel={(event) => { if (event.target === node.current) { event.preventDefault(); onClose(); } }} onClose={shut}
       onPointerDown={(event) => { pressed.current = outside(event); }} onPointerUp={(event) => { if (pressed.current && outside(event)) onClose(); }} {...props}>
       <div className="flex max-h-[inherit] flex-col">
         <header className="flex shrink-0 items-center gap-3 border-b border-line py-3 pl-6 pr-3">
