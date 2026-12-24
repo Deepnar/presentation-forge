@@ -447,6 +447,8 @@ describe("v2-7a navigation and guards", () => {
       const projects = await page.evaluate(byText("Projects"));
       await page.click(projects[0], projects[1]);
       await waitFor(page, `document.querySelector('[data-project-row="${b.body.project.id}"]') !== null`, 60000);
+      // Not while its window is still on the way in: the button would have moved on.
+      await waitFor(page, `document.getAnimations().every((a) => a.playState !== 'running')`, 10000);
       const openB = await page.evaluate(`(() => { const b = document.querySelector('[data-project-open="${b.body.project.id}"]'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(openB[0], openB[1]);
       await waitFor(page, `document.querySelector('[data-switch-guard]') !== null`, 60000);
