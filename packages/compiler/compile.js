@@ -302,6 +302,7 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
   if (prev.backgroundEdited) { fresh.background = prev.background; fresh.backgroundEdited = true; }
   if (prev.hidden) fresh.hidden = true;
   if (prev.transition) fresh.transition = prev.transition;
+  if (prev.held) fresh.held = structuredClone(prev.held);
   if (prev.notesEdited) {
     if (prev.notes !== undefined) fresh.notes = prev.notes;
     else delete fresh.notes;

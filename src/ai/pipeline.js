@@ -4,7 +4,7 @@ import { deckFinished } from "../projects/finished.js";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import YAML from "yaml";
-import { DECKS } from "../paths.js";
+import { DECKS, RUN_FILE } from "../paths.js";
 import { fetchPage } from "../search.js";
 import { excerptResearch, deepResearch, pagesForClaims, pagesOnTopic, readResearchPages } from "./research.js";
 import { shareOfNotes } from "./retrieve.js";
@@ -13,6 +13,7 @@ import { writePictures } from "./document-pictures.js";
 import { briefAsks, planDeck, generateDeck, outlineFromTalk, sweepDeck } from "./generate.js";
 import { keepTalk, readTalk, talkDigest, thinkTalk } from "./talk.js";
 import { trimDeckToFit } from "./trim.js";
+import { keepWords, readKept, saveKept } from "./kept.js";
 import { fieldLengthPass } from "./fieldlength.js";
 import { critiqueDeck } from "./critic.js";
 import { endsRun, stopOf } from "./stops.js";
@@ -22,7 +23,7 @@ import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersAsked, ownersFor, partsByPerson } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, talkLength, withoutShape } from "./share.js";
 import { researchSubtopic, subjectTerms } from "./research.js";
-import { unsourcedInText, withoutInvitations, withoutUnsourced } from "./chartfacts.js";
+import { unsourcedInText, withoutInvitations, withoutUnsourced, withoutUnsourcedSentences } from "./chartfacts.js";
 import { validateDeck } from "../validate.js";
 import { buildReferencesSlide, citeDeckSources, citeTalk, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
@@ -41,7 +42,7 @@ import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
 import { writeDeckLook } from "../projects/look.js";
 
-export const RUN_FILE = ".run.json";
+export { RUN_FILE };
 
 export function resolveDeckTheme({ explicit = null, deck = null, meta = null } = {}) {
   return explicit ?? deck?.theme ?? meta?.theme ?? "warm-humanist";
@@ -689,6 +690,8 @@ export async function writeDeckContent({
 
   await writeFile(path.join(dir, "plan.yaml"), YAML.stringify(plan), "utf8");
 
+  // A run taken up again keeps what the slides already written lost.
+  const before = (fromIndex > 0 ? await readKept(dir, RUN_FILE) : []).filter((k) => k.index < fromIndex);
   const run = {
     kind: "deck-generation",
     status: "writing",
@@ -701,6 +704,7 @@ export async function writeDeckContent({
     total: plan.slides?.length ?? 0,
     written: fromIndex,
     uncut: await readUncut(dir),
+    kept: before,
     startedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -711,10 +715,7 @@ export async function writeDeckContent({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   onProgress?.({ status: "writing", phase: "planned", slides: plan.slides?.length ?? 0 });
-  const checkpoint = async (patch) => {
-    const cp = JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"));
-    await writeFile(path.join(dir, RUN_FILE), JSON.stringify({ ...cp, ...patch(cp), updatedAt: new Date().toISOString() }, null, 2), "utf8");
-  };
+  const checkpoint = (patch) => updateRun(dir, patch);
   const res = await generateDeck({
     brief: meta.brief ?? plan.title ?? "", briefing: meta.briefing ?? "",
     plan,
@@ -729,9 +730,9 @@ export async function writeDeckContent({
     fromIndex,
     talk: await readTalk(dir),
     onProgress: (p) => onProgress?.({ status: "writing", ...p }),
-    onSlide: async (deck, written, total, uncut) => {
+    onSlide: async (deck, written, total, uncut, kept) => {
       await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(deck), "utf8");
-      await checkpoint((cp) => ({ written, uncut: { ...cp.uncut, ...uncut } }));
+      await checkpoint((cp) => ({ written, uncut: { ...cp.uncut, ...uncut }, ...(kept ? { kept: [...before, ...kept] } : {}) }));
     },
   }).catch(async (err) => {
     // Kept with the deck, so whoever opens it later sees why it ends here.
@@ -756,7 +757,13 @@ export async function writeDeckContent({
   // once the last one is (recovered slides, presenters, section names) exists
   // only in what it returned, and the finishing pass reads the file.
   await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(res.deck), "utf8");
+  await checkpoint(() => ({ kept: [...before, ...(res.kept ?? [])] }));
   return { deck: res.deck, plan, skipped: res.skipped ?? [], stats: res.stats, problems: res.problems ?? [] };
+}
+
+async function updateRun(dir, patch) {
+  const cp = JSON.parse(await readFile(path.join(dir, RUN_FILE), "utf8"));
+  await writeFile(path.join(dir, RUN_FILE), JSON.stringify({ ...cp, ...patch(cp), updatedAt: new Date().toISOString() }, null, 2), "utf8");
 }
 
 async function readUncut(dir) {
@@ -802,6 +809,7 @@ export async function finalizeDeck({
   await writeFile(deckFile, YAML.stringify(grounded.deck), "utf8");
 
   let repaired = grounded;
+  let kept = await readKept(dir, RUN_FILE);
   const passSkips = [];
   const optionalPass = async (label, run) => {
     try {
@@ -826,6 +834,7 @@ export async function finalizeDeck({
       onProgress: (p) => onProgress?.({ status: "field_length", ...p }),
     }));
     if (fix?.repaired?.length) {
+      kept = keepWords(kept, fix.repaired);
       repaired = { deck: fix.deck, problems: groundOnce(fix.deck).problems };
       await writeFile(deckFile, YAML.stringify(repaired.deck), "utf8");
     }
@@ -838,6 +847,7 @@ export async function finalizeDeck({
       themeName,
       signal,
     });
+    kept = keepWords(kept, trimRes.trimmed);
     const g = groundOnce(trimRes.deck);
     await writeFile(deckFile, YAML.stringify(g.deck), "utf8");
     return { ...trimRes, grounded: g };
@@ -874,6 +884,8 @@ export async function finalizeDeck({
       .map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s))
       .map((s) => withoutInvitations(s, asked));
     const held = { ...tr.grounded.deck, slides };
+    // What was kept is offered back to the slide, so it is held to the same.
+    kept = kept.map((k) => ({ ...k, whole: withoutUnsourcedSentences(k.whole, given, subject) })).filter((k) => k.whole);
     if (slides.some((s, i) => s !== tr.grounded.deck.slides[i]) && (await validateDeck(held)).ok) {
       const g = groundOnce(held);
       tr = { ...tr, deck: g.deck, grounded: g };
@@ -999,6 +1011,8 @@ export async function finalizeDeck({
     rendered = await render({ deckFile, themeName });
   } catch (err) {
     if (/PLACEHOLDER|render refused/i.test(err.message)) {
+      await updateRun(dir, () => ({ kept })).catch(() => {});
+      await saveKept(dir, kept);
       return {
         slug,
         deck: tr.grounded.deck,
@@ -1050,6 +1064,7 @@ export async function finalizeDeck({
     }
   }
 
+  await saveKept(dir, kept);
   await rm(path.join(dir, RUN_FILE), { force: true });
 
   // A finished deck opens in the editor: its project is made (or reopened)
@@ -1186,6 +1201,7 @@ export async function sweepDensity({
   await writeFile(deckFile, YAML.stringify(grounded.notes), "utf8");
 
   let repaired = grounded.notes;
+  let kept = await readKept(dir, RUN_FILE);
   {
     onProgress?.({ status: "field_length_checking" });
     const fix = await fieldLengthPass({
@@ -1198,6 +1214,7 @@ export async function sweepDensity({
     });
     if (fix.repaired.length) {
       repaired = fix.deck;
+      kept = keepWords(kept, fix.repaired);
       await writeFile(deckFile, YAML.stringify(repaired), "utf8");
     }
   }
@@ -1206,6 +1223,7 @@ export async function sweepDensity({
     themeName,
     signal,
   });
+  kept = keepWords(kept, trimRes.trimmed);
   let finalGrounded = groundDeck(trimRes.deck, researchText, { label });
 
   let coherence = null;
@@ -1222,10 +1240,12 @@ export async function sweepDensity({
     if (pass.findings.length) {
       finalGrounded = groundDeck(pass.deck, researchText, { label });
       const retrim = await trimDeckToFit({ deck: finalGrounded.notes, themeName, signal });
+      kept = keepWords(kept, retrim.trimmed);
       finalGrounded = groundDeck(retrim.deck, researchText, { label });
     }
   }
   await writeFile(deckFile, YAML.stringify(finalGrounded.notes), "utf8");
+  await saveKept(dir, kept);
 
   let meta = {};
   try {

@@ -7,3 +7,5 @@ export const THEMES = process.env.FORGE_THEMES_DIR || path.join(ROOT, "themes");
 export const BRAND = process.env.FORGE_BRAND_DIR || path.join(ROOT, "brand");
 export const CONFIG = process.env.FORGE_CONFIG_DIR || path.join(ROOT, "config");
 export const REFERENCE = process.env.FORGE_REFERENCE_DIR || path.join(ROOT, "reference");
+// Kept in a deck's folder while it is being written.
+export const RUN_FILE = ".run.json";

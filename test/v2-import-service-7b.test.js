@@ -319,3 +319,37 @@ test("a slide added in front, a slide deleted and an order of their own all surv
   await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify({ ...rewritten, slides: [...rewritten.slides, extra("Last")] }));
   assert.deepEqual((await importGeneratedProject(args)).project.scenes.map((s) => s.id), [title.id, "legacy-s7", table.id, chart.id, fifth.id, "legacy-s8"]);
 });
+
+test("words the deck's making took out reach the slide they are missing from, and only wait while they are missing", async () => {
+  const full = "Trees shade the street all summer, but face funding gaps every year.";
+  const deck = { title: "Streets", theme: "warm-humanist", slides: [
+    { type: "title", headline: "Streets" },
+    { type: "bullets", headline: "What trees do", bullets: ["Trees shade the street all summer", "They slow the wind", "They clean the air"] },
+  ] };
+  const args = await source({ deck });
+  await writeFile(path.join(args.dir, "kept-text.json"), JSON.stringify([
+    { index: 1, type: "bullets", path: "bullets[0]", shown: "Trees shade the street all summer", whole: full, cut: true },
+    { index: 1, type: "bullets", path: "bullets[3]", whole: "Roots drink the rain", cut: true },
+  ]));
+  const { project } = await importGeneratedProject(args), who = { owner: principal.email, id: project.id };
+  assert.equal("held" in project.scenes[0], false);
+  assert.deepEqual(project.scenes[1].held, [{ id: "held-1", shown: "Trees shade the street all summer", text: full, cut: true }, { id: "held-2", text: "Roots drink the rain", cut: true }]);
+
+  // One settled stays settled when the deck is made again and this slide is not.
+  const scenes = structuredClone(project.scenes); scenes[1].held.shift();
+  await store.saveProject({ ...who, baseRevision: 0, title: project.title, scenes, theme: project.theme, origin: project.origin });
+  await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify({ ...deck, slides: [...deck.slides, { type: "bullets", headline: "What next", bullets: ["Plant more", "Water them", "Count them"] }] }));
+  const again = await importGeneratedProject(args);
+  assert.equal(again.updated, true);
+  assert.deepEqual(again.project.scenes[1].held.map((h) => h.id), ["held-2"]);
+  // A slide written anew has what its new making left out, or nothing.
+  await writeFile(path.join(args.dir, "kept-text.json"), "[]");
+  await writeFile(path.join(args.dir, "deck.yaml"), YAML.stringify({ ...deck, slides: [deck.slides[0], { type: "bullets", headline: "What trees do", bullets: ["They cool the street", "They hold the soil", "They feed birds"] }] }));
+  assert.equal((await importGeneratedProject(args)).project.scenes.some((s) => s.held), false);
+
+  const { slideOfWords } = await import("../src/projects/slide-types.js");
+  const own = await slideOfWords({ ...who, title: "What trees do", text: `${full} Cities rarely pay for the watering.`, index: 2, total: 4 });
+  const said = own.elements.flatMap((e) => (e.paragraphs ?? []).map((p) => p.runs.map((r) => r.text).join("")));
+  assert.ok(said.includes(full) && said.includes("Cities rarely pay for the watering.") && said.includes("What trees do"), said.join(" | "));
+  await assert.rejects(slideOfWords({ owner: "other@example.test", id: project.id, title: "x", text: "y", index: 0, total: 1 }), { code: "not-found" });
+});

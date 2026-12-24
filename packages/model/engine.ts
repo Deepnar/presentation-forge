@@ -46,7 +46,8 @@ export type SlideOp =
   // `edited: false` puts a theme's own background back.
   | { type: "slide.setBackground"; id: string; background: SlideScene["background"]; edited?: boolean }
   | { type: "slide.setHidden"; id: string; hidden: boolean }
-  | { type: "slide.setTransition"; id: string; transition: Transition | null };
+  | { type: "slide.setTransition"; id: string; transition: Transition | null }
+  | { type: "slide.setHeld"; id: string; held: NonNullable<SlideScene["held"]> | [] };
 
 export type CitationOp =
   | { type: "citation.put"; mode: "add" | "replace"; citation: Citation }
@@ -138,7 +139,7 @@ interface EngineState {
 export const MAX_HISTORY = 200;
 
 const ELEMENT_TYPES = new Set(["element.move", "element.resize", "element.setGeometry", "element.setStyle", "element.setTextStyle", "element.setChartData", "element.setTableData", "element.setImage", "element.setLook", "element.reorder", "element.setLocked", "element.setRotation", "element.setVisibility", "element.updateText", "element.add", "element.delete"]);
-const SLIDE_TYPES = new Set(["slide.insert", "slide.delete", "slide.duplicate", "slide.reorder", "slide.setLayoutState", "slide.setNotes", "slide.setBackground", "slide.setHidden", "slide.setTransition"]);
+const SLIDE_TYPES = new Set(["slide.insert", "slide.delete", "slide.duplicate", "slide.reorder", "slide.setLayoutState", "slide.setNotes", "slide.setBackground", "slide.setHidden", "slide.setTransition", "slide.setHeld"]);
 const MAX_NOTES = 20000;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -450,6 +451,10 @@ function checkOp(placed: unknown): string | null {
       if (!idStr(op.id) || !(op.transition === null || (TRANSITIONS as readonly unknown[]).includes(op.transition))) return "slide.setTransition needs id and a transition or null";
       if (Object.keys(op).some((k) => !["type", "id", "transition"].includes(k))) return "slide.setTransition has unknown fields";
       return null;
+    case "slide.setHeld":
+      if (!idStr(op.id) || !Array.isArray(op.held)) return "slide.setHeld needs id and a list";
+      if (Object.keys(op).some((k) => !["type", "id", "held"].includes(k))) return "slide.setHeld has unknown fields";
+      return null;
     default:
       return `unknown op type ${(op as { type: string }).type}`;
   }
@@ -757,6 +762,17 @@ function runPlaced(scenes: SlideScene[], placed: PlacedOp): PlacedOp {
       const { transition: before, ...rest } = scenes[i];
       scenes[i] = transition ? { ...rest, transition } : rest;
       return { slideId: null, op: { type: "slide.setTransition", id, transition: before ?? null } };
+    }
+    case "slide.setHeld": {
+      const { id, held } = op as { id: string; held: NonNullable<SlideScene["held"]> };
+      const i = scenes.findIndex((s) => s.id === id);
+      if (i < 0) reject("unknown-slide", `unknown slide ${id}`);
+      const prev = scenes[i];
+      const next: SlideScene = { ...prev };
+      if (held.length) next.held = structuredClone(held);
+      else delete next.held;
+      scenes[i] = next;
+      return { slideId: null, op: { type: "slide.setHeld", id, held: prev.held ?? [] } };
     }
     case "slide.setHidden": {
       const { id, hidden } = op as { id: string; hidden: boolean };
