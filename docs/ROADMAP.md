@@ -526,7 +526,7 @@ designed twice, and the old deck page is deleted, not restyled.
   > **Learned.** The old numbers for the editor were of a sample deck shown
   > before the project was read: 110 kB of slides every visitor downloaded to
   > see for a blink. A page is ready when what the person came for is there.
-- *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §2). The older
+- *Release, last:* preparation (F9, [`BLOCKED.md`](BLOCKED.md) §1). The older
   sections of the roadmap were searched on 2026-12-23 for work that had
   dropped out of sight. Still true, and to be done before the release:
   1. **journeys nobody has run on a real model**: a deck from an uploaded
@@ -543,11 +543,19 @@ designed twice, and the old deck page is deleted, not restyled.
   4. **[x] links on the References slide** ([below](#references-links));
   5. **does each slide say something?** A slide can fit and look right and
      still make no point ("Slides that look right but do not say anything");
+     Better since 2026-12-24: one fact is one statement and not padded to a
+     list, a claim numbers prove is shown as numbers, and a point that came
+     back with one fact is looked up in the research again. On the same ten
+     points that took them from one fact each to three or four.
+     > **Learned.** A list that must hold three makes a model invent the
+     > third. Ask for less and look for more: the notes had it all along;
   6. **a report template from a second college**: only TCET's was ever tried;
   7. **[x] small public pages** (2026-12-24): Questions, Accessibility and
      What's new, `app/web/src/views/Help.jsx`. *What's new* gets an entry with
      every change a person would notice;
-  8. the README's two clips and its editor picture, taken again;
+  8. **[x] the README, a demo film and new pictures** (2026-12-24): one film of
+     the whole app made with a free model, cut from real runs, in
+     `docs/media/`. The README is a third of its old length;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product.
 - *The very last addition, after everything above* (owner, 2026-12-23):
   **[x] every theme in a light and a dark version** (2026-12-24): 34 became
@@ -1196,7 +1204,7 @@ designed twice, and the old deck page is deleted, not restyled.
       model for people who download Forge, at 2.5 times the speed.
 
 Operator items that no code removes — a provider key, SMTP, a domain and a
-host — stay in [`BLOCKED.md`](BLOCKED.md) §2.
+host — stay in [`BLOCKED.md`](BLOCKED.md) §1.
 
 <a id="editor-ui-redesign"></a>
 
@@ -7328,7 +7336,7 @@ free tier is a lifetime trial that does not reset.
 
 What is left, in order:
 
-- **Settle subscription vs non-expiring credits** (`docs/BLOCKED.md` §3.2).
+- **Settle subscription vs non-expiring credits** (`docs/BLOCKED.md` §1).
   Everything below depends on it: credits need a balance and a top-up, a
   subscription needs a renewal date and a cancel path. Building either before
   the answer means building both.
@@ -7496,7 +7504,7 @@ the static four-image table that repeated the same comparison:
 What remains is a 30–60 second real model run: topic → briefing → approved
 outline → deck → editable slide → report. It must name the backend used and is
 blocked by the provider key/Auto recovery already recorded in
-[`BLOCKED.md`](BLOCKED.md) §1–2; it must never be staged from a scripted UI.
+[`BLOCKED.md`](BLOCKED.md) §1; it must never be staged from a scripted UI.
 
 The hosted demo / public URL is a separate later choice. A repo can earn stars
 before it exists; the media makes output legible and the one-command bundle

@@ -27,11 +27,11 @@ dependencies and theme fonts. Later starts are `docker compose up -d --wait`.
 
 Before generating, choose either model path:
 
-- **BYOK, no Ollama required:** open the account menu, add an
-  OpenAI-compatible provider key under **Profile → Cloud**, and switch to Cloud. Decks, accounts, research and
-  the report donor remain local; only model requests leave the machine.
+- **Your own key, no Ollama required:** open **Settings → AI connection**,
+  pick a provider and paste its key. Decks, accounts, research and the report
+  template stay local; only model requests leave the machine.
 - **Local inference:** install [Ollama](https://ollama.com), run
-  `ollama pull qwen3:4b`, and leave the picker on Auto. The 4B model is a small
+  `ollama pull qwen3:4b`, and choose **This computer** in Settings. The 4B model is a small
   starter that makes the pipeline usable on ordinary hardware, not the quality
   reference for the product. Configure a stronger installed model when the
   machine can carry it.

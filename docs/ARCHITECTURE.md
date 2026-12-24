@@ -787,7 +787,9 @@ pages read → judged → story → second look → proof per point → placed �
 4. **Proof**: a few claims at a time, each against the passages that speak of
    it. A part left mostly unproven is searched for by its own claims
    (`pagesForClaims`) and tried again. What nothing proves is left out, unless a
-   length the person chose needs it.
+   length the person chose needs it. A point that came back with one fact is
+   looked up once more in the same notes; with still one, its slide is a
+   statement, never a list padded to three.
 5. **Placed**: `kind` says what a point's facts are, and code turns that into a
    slide type, the same one each time (`KINDS`). Figures captioned in the
    person's document go to the point told by the text around them
