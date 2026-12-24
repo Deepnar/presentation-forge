@@ -159,6 +159,7 @@ async function openGallery(page) {
 
 async function insertTemplate(page, id) {
   const before = await slideOrder(page);
+  await waitFor(page, `document.querySelector('[data-gallery-card="${id}"]:not(:disabled)') !== null && document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)`, 60000);
   const card = await page.evaluate(`(() => { const b = document.querySelector('[data-gallery-card="${id}"]'); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
   assert.ok(card, `gallery card ${id} hittable`);
   const rev = (await page.evaluate(EDIT)).rev;
