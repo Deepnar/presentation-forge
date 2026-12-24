@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SlidesIcon } from './icons.jsx';
 import { Button } from './ui.jsx';
 
 const RETRY_AFTER_MS = 1000;
@@ -36,13 +37,15 @@ export default function ProjectCover({ project, loader, onOpen, onRefresh, disab
     <div ref={node} className="relative" data-project-cover={project.id} data-cover-state={state.status} data-cover-code={state.code} data-cover-revision={project.revision}>
       <button type="button" disabled={disabled} aria-label={`Open ${project.title}`} aria-describedby={`cover-status-${project.id}`} aria-busy={loading}
         onClick={() => onOpen(project.id)} data-project-cover-open={project.id}
-        className="slide-frame relative block aspect-video w-full overflow-hidden focus-visible:outline-2 disabled:cursor-default">
+        className="lift block w-full disabled:cursor-default">
+        <span className="thumb block aspect-video w-full bg-sunken">
         {state.status === 'ready' ? <div aria-hidden="true" className="pointer-events-none h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: state.svg }} /> :
-          <div aria-hidden="true" className={`flex h-full items-center justify-center px-3 text-xs text-fg-faint ${loading ? 'skeleton' : ''}`}>{unavailable ? 'Preview unavailable' : loading ? 'Loading preview…' : 'First slide'}</div>}
+          <div aria-hidden="true" className={`flex h-full items-center justify-center px-3 text-ui text-fg-faint ${loading ? 'skeleton' : ''}`}>{unavailable && <SlidesIcon className="h-8 w-8" />}</div>}
+        </span>
       </button>
       <p id={`cover-status-${project.id}`} className="sr-only">{status}</p>
       {state.status === 'error' && state.code !== 'cover-fonts-unsupported' && state.code !== 'cover-unsupported' && (
-        <div className="absolute bottom-2 right-2"><Button size="sm" onClick={() => { if (state.code === 'cover-stale') onRefresh(); else setAttempt(n => n + 1); }}>Retry preview</Button></div>
+        <div className="absolute bottom-2 right-2"><Button size="sm" onClick={() => { if (state.code === 'cover-stale') onRefresh(); else setAttempt(n => n + 1); }}>Try again</Button></div>
       )}
     </div>
   );

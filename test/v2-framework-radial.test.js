@@ -80,5 +80,5 @@ test("an icon list becomes icon-headed cards, one per item", async () => {
   const { intent } = await convertGeneratedDeck({ title: "I", slides: [{ type: "icon-list", headline: "First impressions", items: items.map(([icon, text]) => ({ icon, text })) }] });
   assert.deepEqual(intent.slides[0].blocks.map(b => [b.icon, b.text]), items.map(([icon, text]) => [icon || undefined, text]));
   const [scene] = compileDeck(intent, await warmDesign());
-  assert.deepEqual(scene.elements.filter(e => e.id.endsWith(":icon")).map(e => e.paragraphs[0].runs[0].text), ["👀", "🤝", "🗣️"]);
+  assert.deepEqual(scene.elements.filter(e => e.id.endsWith(":icon")).map(e => e.shape.icon), ["eye", "handshake", "messages-square"]);
 });

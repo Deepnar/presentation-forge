@@ -43,8 +43,9 @@ function serveDir(dir, port) {
         res.end();
         return;
       }
+      const body = await readFile(file);
       res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-      res.end(await readFile(file));
+      res.end(body);
     } catch {
       res.writeHead(404);
       res.end("no such file");
@@ -137,7 +138,7 @@ describe("v2-4e chrome selection", () => {
     }
   });
 
-  it("Escape clears and locked chrome never selects", async (t) => {
+  it("Escape clears and locked chrome can be chosen but not moved", async (t) => {
     if (skipped) {
       t.skip(skipped);
       return;
@@ -152,8 +153,11 @@ describe("v2-4e chrome selection", () => {
       assert.deepEqual((await page.evaluate(STATE)).selectedIds, [], "Escape clears");
       const locked = await page.evaluate(`(() => { const n = document.querySelector('[data-stage] [data-locked="true"]'); if (!n) return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       assert.ok(locked, "chromed slide exposes locked chrome");
+      const own = await page.evaluate(`document.querySelector('[data-stage] [data-locked="true"]').dataset.el`), at = await page.evaluate(`document.querySelector('[data-stage] [data-el="${own}"]').getBoundingClientRect().x`);
       await page.click(locked[0], locked[1]);
-      assert.deepEqual((await page.evaluate(STATE)).selectedIds, [], "locked chrome excluded");
+      assert.equal((await page.evaluate(STATE)).selectedIds.length, 1, "locked chrome is chosen, so it can say what may be done with it");
+      await page.drag(locked[0], locked[1], locked[0] + 60, locked[1]);
+      assert.equal(await page.evaluate(`document.querySelector('[data-stage] [data-el="${own}"]').getBoundingClientRect().x`), at, "and stays where it is");
     } finally {
       await page.close();
     }

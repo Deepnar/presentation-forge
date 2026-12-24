@@ -10,6 +10,9 @@ import { carryEdits } from "../../packages/compiler/compile.js";
 import { keepChoices, withPresenter } from "./slide-choices.js";
 import { LAYOUT_CHOICES, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
 
+// The theme of a presentation begun blank: black on white, as its slides are.
+export const UNTHEMED = "swiss-international";
+
 const refuse = (code, message) => Object.assign(new Error(message), { code });
 
 // Families whose shape is their content — a chart is a chart — or that are
@@ -36,7 +39,7 @@ export async function compileInPlace({ doc, stored, slide, chrome, index, total 
     return { slides: built.slides.map((s) => ({ ...s, index: index + 1, total })) };
   } : null;
   return compileSceneDeck({
-    intent, theme: doc.theme?.name ?? "warm-humanist", style: stored?.style ?? null,
+    intent, theme: doc.theme?.name ?? UNTHEMED, style: stored?.style ?? null,
     mode: doc.theme?.variant === "dark" ? "dark" : "light", chromeForDeck, look: doc.theme?.look ?? stored?.look ?? null,
   });
 }

@@ -1,10 +1,11 @@
-// What a project written from a brief still has beside it: how much its slides
-// say, and its research, report and script.
+// How much the slides of a project written from a brief say, and the rest of
+// them when writing stopped partway.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { progressLabel } from "../lib/progress.js";
 import { withBudgetRetry } from "../lib/budget.js";
-import { ConfirmModal } from "./ui.jsx";
+import { Button, ConfirmModal, PanelSection, Segmented } from "./ui.jsx";
+import Making from "./Making.jsx";
 
 const AMOUNTS = [["sparse", "Less"], ["balanced", "Normal"], ["dense", "More"]];
 
@@ -53,30 +54,20 @@ export default function ProjectSource({ slug, busy, onRewritten }) {
     }
   }
   return (
-    <div data-project-source className="flex flex-col gap-1.5 border-t border-line pt-2">
+    <div data-project-source className="space-y-6">
       {run?.resumable && !run.active && (
-        <div data-source-partial className="flex flex-col gap-1.5 pb-1.5 text-[12.5px] text-fg">
-          <span>{run.written} of {run.total} slides are written.{run.stop && !error ? ` ${run.stop.message}` : ""}</span>
-          <button type="button" data-source-continue disabled={busy || Boolean(status)} onClick={writeRest}
-            className="self-start rounded border border-line px-2.5 py-1 hover:bg-raised disabled:opacity-60">Write the rest</button>
+        <div data-source-partial className="space-y-3 rounded-md bg-amber/10 p-3 text-sm text-fg">
+          <p>{run.written} of {run.total} slides are written.{run.stop && !error ? ` ${run.stop.message}` : ""}</p>
+          <Button size="sm" variant="ink" data-source-continue disabled={busy || Boolean(status)} onClick={writeRest}>Write the rest</Button>
         </div>
       )}
-      <span className="text-[12px] text-fg-faint">Amount of text</span>
-      <div role="group" aria-label="Amount of text" className="flex gap-1 rounded border border-line p-0.5">
-        {AMOUNTS.map(([key, name]) => (
-          <button key={key} type="button" data-amount={key} aria-pressed={amount === key} disabled={busy || Boolean(status)} onClick={() => { if (key !== amount) setAsking(key); }}
-            className={`flex-1 rounded px-2 py-1 text-[12.5px] disabled:opacity-60 ${amount === key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"}`}>{name}</button>
-        ))}
-      </div>
-      {status && <div role="status" className="text-[12px] text-fg-muted">{status}</div>}
-      {error && <div role="alert" className="text-[12px] text-danger">{error}</div>}
-      <nav aria-label="Written with this presentation" className="flex flex-wrap gap-x-3 text-[12.5px]">
-        {[["research", "Research"], ["report", "Report"], ["script", "Script"]].map(([page, name]) => (
-          <a key={page} href={`#/${page}/${encodeURIComponent(slug)}`} className="text-fg-muted underline underline-offset-4 hover:text-fg">{name}</a>
-        ))}
-      </nav>
+      <PanelSection title="Amount of text">
+        <Segmented label="Amount of text" className="flex w-full" value={amount} disabled={busy || Boolean(status)} onChange={setAsking} options={AMOUNTS.map(([value, label]) => ({ value, label }))} />
+        {status && <Making kind="slide" label={status} />}
+        {error && <p role="alert" className="text-ui text-danger">{error}</p>}
+      </PanelSection>
       {asking && <ConfirmModal title={`Rewrite the slides with ${asking === "sparse" ? "less" : asking === "dense" ? "more" : "a normal amount of"} text?`}
-        body="The AI rewrites the words on every slide, which takes a few minutes. What you changed yourself, the theme and the order stay. You can go back with History."
+        body="It takes a few minutes. What you changed yourself stays, and Version history can take it back."
         confirmLabel="Rewrite" onCancel={() => setAsking(null)} onConfirm={() => rewrite(asking)} />}
     </div>
   );

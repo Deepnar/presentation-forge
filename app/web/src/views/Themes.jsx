@@ -1,199 +1,120 @@
-import { useEffect, useMemo, useState } from "react";
+// The person's themes: every look there is, to open and see whole, to keep as
+// the usual one, to start from, or to make into their own.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
-import { Empty, Button } from "../components/ui.jsx";
-import MyThemes from "../components/MyThemes.jsx";
-import { SearchIcon } from "../components/icons.jsx";
+import ThemeForm from "../components/ThemeForm.jsx";
+import { Preview, Swatches, TONES, ThemeSheet, toneOf, useGallery } from "../components/ThemeShow.jsx";
+import { Button, ConfirmModal, Dialog, Empty, Page, SearchField, Segmented, Skeleton, Toast } from "../components/ui.jsx";
+import { PlusIcon, StarIcon, UploadIcon } from "../components/icons.jsx";
+import { forgetTheme, setUsualTheme, usualTheme } from "../lib/usualTheme.js";
 
-export default function Themes({ leftOpen, onToggleLeft }) {
-  const [themes, setThemes] = useState(null);
-  const [query, setQuery] = useState("");
-  const [defaultTheme, setDefaultTheme] = useState("warm-humanist");
-  const [ownKnown, setOwnKnown] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [before, setBefore] = useState(null);
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-5";
 
+export default function Themes({ onStart }) {
+  const [themes, setThemes] = useState(null), [ownKnown, setOwnKnown] = useState(false), [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState(""), [tone, setTone] = useState("all"), [usual, setUsual] = useState(usualTheme);
+  const [open, setOpen] = useState(null), [making, setMaking] = useState(null), [removing, setRemoving] = useState(null);
+  const [reading, setReading] = useState(false), [error, setError] = useState(null), [said, setSaid] = useState(null); // { text, undo }
+  const gallery = useGallery(), file = useRef(null);
+
+  const load = () => { setFailed(false); api.allThemes().then((r) => { setThemes(r.themes); setOwnKnown(r.ownKnown); }).catch(() => setFailed(true)); };
+  useEffect(load, []);
   useEffect(() => {
-    api.allThemes().then((r) => {
-      setThemes(r.themes);
-      setOwnKnown(r.ownKnown);
-      const saved = localStorage.getItem("forge.defaultTheme");
-      if (saved && (r.themes.some((t) => t.name === saved) || (!r.ownKnown && saved.startsWith("my:")))) setDefaultTheme(saved);
-    }).catch(() => setThemes([]));
-  }, []);
-
-  useEffect(() => {
-    if (themes) localStorage.setItem("forge.defaultTheme", defaultTheme);
-  }, [themes, defaultTheme]);
-
-  const built = useMemo(() => themes?.filter((t) => !t.mine) ?? null, [themes]);
-  const own = useMemo(() => themes?.filter((t) => t.mine) ?? [], [themes]);
-  function ownChanged(next) {
-    setThemes([...next, ...built]);
-    if (defaultTheme.startsWith("my:") && !next.some((t) => t.name === defaultTheme)) setDefaultTheme("warm-humanist");
-  }
-
-  const filtered = useMemo(() => {
-    if (!built) return null;
-    const q = query.trim().toLowerCase();
-    if (!q) return built;
-    return built.filter((t) =>
-      t.label?.toLowerCase().includes(q) ||
-      t.name?.toLowerCase().includes(q) ||
-      t.summary?.toLowerCase().includes(q));
-  }, [built, query]);
-
-  function setDefault(name) {
-    setBefore(defaultTheme);
-    setDefaultTheme(name);
-    setToast({ id: Date.now(), name });
-  }
-
-  function undo() {
-    if (before) setDefaultTheme(before);
-    setToast(null);
-  }
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
+    if (!said) return undefined;
+    const t = setTimeout(() => setSaid(null), 5000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [said]);
+
+  const built = useMemo(() => themes?.filter((t) => !t.mine) ?? [], [themes]), own = useMemo(() => themes?.filter((t) => t.mine) ?? [], [themes]);
+  const q = query.trim().toLowerCase();
+  const fits = (t) => (tone === "all" || toneOf(t) === tone) && (!q || `${t.label} ${t.name} ${t.summary ?? ""}`.toLowerCase().includes(q));
+  const mine = own.filter(fits), rest = built.filter(fits), current = open && themes?.find((t) => t.name === open);
+  function keep(name) { setUsualTheme(name); setUsual(name); }
+  function choose(theme) {
+    const before = usual, next = theme.name === usual ? "" : theme.name;
+    keep(next);
+    setSaid({ text: next ? `New presentations start in ${theme.label}` : "New presentations get a look that suits them", undo: () => keep(before) });
+  }
+  const changeOwn = (next) => { setThemes([...next, ...built]); if (usual.startsWith("my:") && !next.some((t) => t.name === usual)) keep(""); };
+  async function fromFile(f) {
+    setReading(true); setError(null);
+    try {
+      const theme = await api.myThemeFromPptx(f);
+      changeOwn([theme, ...own]); setOpen(theme.name);
+      setSaid({ text: `Saved “${theme.label}”.${theme.notes.length ? ` ${theme.notes.join("; ")}.` : ""}` });
+    } catch (err) { setError(err.message); }
+    setReading(false);
+  }
+  async function remove() {
+    const { theme } = removing;
+    setRemoving({ theme, busy: true });
+    try { await api.deleteMyTheme(theme.id); forgetTheme(theme.name); changeOwn(own.filter((t) => t.id !== theme.id)); setRemoving(null); }
+    catch (err) { setRemoving({ theme, error: err.message }); }
+  }
+  const tiles = (list) => <ul className={`settle ${GRID}`}>{list.map((t) => <Tile key={t.name} theme={t} scenes={gallery?.get(t.name)} usual={t.name === usual} onOpen={() => setOpen(t.name)} onUsual={() => choose(t)} />)}</ul>;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl flex-1 px-10 py-10">
-        <header className="mb-7">
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.015em]">Themes</h1>
-          <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-fg-muted">
-            A design language is one YAML file, kept in two halves that never
-            overlap: exact machine values drive the renderer, tone guidance steers
-            the model. Click a card to make it your default — your next deck
-            starts there. Every card below is drawn live from the theme's own
-            values, so it cannot drift from what actually renders.
-          </p>
-
-          <div className="relative mt-5 max-w-sm">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search themes by name or vibe…"
-              className="w-full rounded-lg border border-line-strong bg-field py-2 pl-9 pr-3 text-[15px] text-fg outline-none transition placeholder:text-fg-faint/60 hover:border-line-strong focus:border-accent"
-            />
-          </div>
-        </header>
-
-      {ownKnown && <MyThemes own={own} built={built} defaultTheme={defaultTheme} onChanged={ownChanged} onDefault={setDefault} />}
-
-      {themes === null && (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => <div key={i} className="skeleton h-72 rounded-card" />)}
-        </div>
-      )}
-
-      {filtered?.length === 0 && (
-        <Empty
-          title={query.trim() ? `No themes match “${query.trim()}”` : "No themes found"}
-          hint={query.trim() ? "Try a different name or vibe." : "Add a YAML file under themes/."}
-        />
-      )}
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr">
-        {filtered?.map((t, i) => (
-          <div key={t.name} className="relative h-full" style={{ ["--stagger-i"]: i }}>
-            <ThemeCard
-              theme={t}
-              isDefault={t.name === defaultTheme}
-              onClick={() => setDefault(t.name)}
-            />
-          </div>
-        ))}
+    <Page title="Themes" className="max-w-[88rem]" actions={ownKnown && <>
+      <input ref={file} type="file" accept=".pptx" hidden data-theme-file onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) fromFile(f); }} />
+      <Button variant="outline" loading={reading} onClick={() => file.current?.click()}>{!reading && <UploadIcon className="h-4 w-4" />}From a PowerPoint</Button>
+      <Button variant="ink" data-new-theme onClick={() => setMaking({})}><PlusIcon className="h-4 w-4" />New theme</Button>
+    </>}>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <SearchField value={query} onChange={setQuery} label="Search themes" placeholder="Editorial, bold, calm" className="w-full sm:w-80" />
+        <Segmented label="Ground" value={tone} onChange={setTone} options={TONES.map(([value, label]) => ({ value, label }))} />
+        {themes && <span role="status" className="text-sm text-fg-faint">{mine.length + rest.length} themes</span>}
       </div>
+      {error && <p role="alert" className="mb-4 text-ui text-danger">{error}</p>}
+      {failed && <Empty title="The themes could not be loaded" action={<Button variant="outline" onClick={load}>Try again</Button>} />}
+      {!themes && !failed && <div role="status" aria-label="Loading themes" className={GRID}>{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="aspect-[4/3] w-full rounded-card" />)}</div>}
+      {themes && !mine.length && !rest.length && <Empty title={q ? `Nothing matches “${query.trim()}”` : "No theme like that"} action={<Button variant="outline" onClick={() => { setQuery(""); setTone("all"); }}>Show every theme</Button>} />}
+      {mine.length > 0 && <section aria-labelledby="own-themes" data-my-themes className="mb-10"><h2 id="own-themes" className="mb-4 text-title font-semibold">Yours</h2>{tiles(mine)}</section>}
+      {rest.length > 0 && <section aria-labelledby="built-themes"><h2 id="built-themes" className={mine.length ? "mb-4 text-title font-semibold" : "sr-only"}>Every theme</h2>{tiles(rest)}</section>}
 
-      {toast && (
-        <div className="toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
-          <div className="flex items-center gap-3 rounded-full border border-line-strong bg-panel py-1.5 pl-3.5 pr-1.5 shadow-[var(--shadow-float)]">
-            <span className="text-[12px] text-fg-muted">
-              <span className="font-medium text-fg">{themes?.find((t) => t.name === toast.name)?.label ?? toast.name}</span> is now the default theme.
-            </span>
-            <Button size="sm" variant="outline" onClick={undo}>Undo</Button>
-            <button
-              onClick={() => setToast(null)}
-              className="grid h-6 w-6 place-items-center rounded-full text-fg-faint transition hover:bg-hover hover:text-fg"
-              title="Dismiss"
-              aria-label="Dismiss"
-            >
-              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
-          </div>
-        </div>
-      )}
-      </div>
-    </div>
-   );
- }
+      {current && <ThemeDialog theme={current} scenes={gallery?.get(current.name)} usual={current.name === usual} onClose={() => setOpen(null)} onUsual={() => choose(current)}
+        onStart={() => onStart(current.name)} onMake={ownKnown ? () => { setOpen(null); setMaking(current.mine ? { theme: current } : { start: current.name }); } : null}
+        onDelete={current.mine ? () => { setOpen(null); setRemoving({ theme: current }); } : null} />}
+      {making && <Dialog title={making.theme ? `Edit ${making.theme.label}` : "New theme"} width="64rem" onClose={() => setMaking(null)}>
+        <ThemeForm theme={making.theme ?? null} start={making.start} built={built} onCancel={() => setMaking(null)}
+          onSaved={(theme) => { changeOwn(making.theme ? own.map((t) => (t.id === theme.id ? theme : t)) : [theme, ...own]); setMaking(null); setSaid({ text: `Saved “${theme.label}”.` }); }} />
+      </Dialog>}
+      {removing && <ConfirmModal title={`Delete “${removing.theme.label}”?`} body="Decks already made in it keep their look." confirmLabel="Delete" danger busy={removing.busy} error={removing.error} onCancel={() => setRemoving(null)} onConfirm={remove} />}
+      {said && <Toast onClose={() => setSaid(null)} action={said.undo && <Button size="sm" onClick={() => { said.undo(); setSaid(null); }}>Undo</Button>}>{said.text}</Toast>}
+    </Page>
+  );
+}
 
-function ThemeCard({ theme, isDefault, onClick }) {
-  const p = theme.palette;
-  const title = theme.surfaces?.title ?? {};
-  const swatches = [p.bg, p.surface, p.ink, p.accent, p.accent_alt].filter(Boolean);
-
-  const [thumbFailed, setThumbFailed] = useState(false);
-  const useThumb = Boolean(theme.thumb) && !thumbFailed;
-
+function Tile({ theme, scenes, usual, onOpen, onUsual }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={`Set ${theme.label} as the default theme`}
-      className={`card-hover panel-surface group relative flex h-full flex-col overflow-hidden rounded-card border text-left ${
-        isDefault ? "border-accent/60 ring-2 ring-accent/30" : "border-line bg-panel hover:border-line-strong"
-      }`}
-    >
-      {isDefault && (
-        <span className="absolute right-3 top-3 z-20 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-accent shadow-[var(--shadow-card)]">
-          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4L19 7" /></svg>
-          default
-        </span>
-      )}
-      {/* Two surfaces side by side — the title and a body slide, as rendered. */}
-      <div className="relative flex aspect-[32/9] overflow-hidden" style={{ background: title.bg ?? p.ink }}>
-        {useThumb && (
-          <img
-            src={theme.thumb}
-            alt={`${theme.label} — title and body slide`}
-            className="absolute inset-0 z-0 h-full w-full object-cover"
-            loading="lazy"
-            onError={() => setThumbFailed(true)}
-          />
-        )}
-      </div>
+    <li data-theme-tile={theme.name} data-my-theme={theme.mine ? theme.id : undefined} className={`theme-tile ${usual ? "theme-tile-usual" : ""}`}>
+      <button type="button" data-theme-open aria-label={`See ${theme.label}`} onClick={onOpen}>
+        <span className="theme-look block"><Preview theme={theme} scenes={scenes} /><Preview theme={theme} scenes={scenes} index={scenes ? 2 : 1} /></span>
+        <span className="flex items-center justify-between gap-3"><span className="min-w-0 truncate font-medium text-fg">{theme.label}</span><Swatches theme={theme} /></span>
+        {theme.summary && <span className="mt-1 line-clamp-2 text-ui leading-relaxed text-fg-muted">{theme.summary}</span>}
+      </button>
+      <button type="button" data-theme-usual aria-pressed={usual} aria-label={`Use ${theme.label} for new presentations`} title={usual ? "Your usual look" : "Make it your usual look"} onClick={onUsual} className={`theme-star press ${usual ? "" : "reveal"}`}><StarIcon aria-hidden="true" className="h-4 w-4" /></button>
+    </li>
+  );
+}
 
-      <div className="p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-[15px] font-medium text-fg">{theme.label}</div>
-          <code className="shrink-0 font-mono text-[10px] text-fg-faint">{theme.name}</code>
-        </div>
-        {theme.summary && (
-          <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-fg-muted">{theme.summary}</p>
-        )}
-
-        <div className="mt-3.5 flex items-center justify-between gap-3">
-          <div className="flex gap-1">
-            {swatches.map((c, i) => (
-              <div
-                key={`${c}-${i}`}
-                title={c}
-                className="h-4 w-4 rounded-[3px] ring-1 ring-inset ring-white/10"
-                style={{ background: c }}
-              />
-            ))}
-          </div>
-          <div className="truncate text-[10.5px] text-fg-faint">
-            {theme.fonts.heading} <span className="text-fg-faint">/</span> {theme.fonts.body}
-          </div>
-        </div>
-      </div>
-    </button>
+function ThemeDialog({ theme, scenes, usual, onClose, onUsual, onStart, onMake, onDelete }) {
+  // A theme of the person's own is drawn when it is opened.
+  const [drawn, setDrawn] = useState(null);
+  useEffect(() => {
+    if (!theme.mine) return undefined;
+    const stop = new AbortController();
+    api.previewMyTheme({ base: theme.base, colours: theme.colours ?? null, fonts: { heading: theme.ownFonts?.heading ?? null, body: theme.ownFonts?.body ?? null } }, stop.signal).then((r) => setDrawn(r.scenes)).catch(() => {});
+    return () => stop.abort();
+  }, [theme]);
+  return (
+    <Dialog title={theme.label} width="60rem" tall data-theme-dialog={theme.name} onClose={onClose} footer={<>
+      {onDelete && <Button variant="danger" onClick={onDelete}>Delete…</Button>}
+      {onMake && <Button className="mr-auto" onClick={onMake}>{theme.mine ? "Edit" : "Make it my own"}</Button>}
+      <Button variant="outline" aria-pressed={usual} onClick={onUsual}><StarIcon className={`h-4 w-4 ${usual ? "fill-current text-ember" : ""}`} />{usual ? "Your usual look" : "Make it my usual look"}</Button>
+      <Button variant="primary" data-theme-start onClick={onStart}>Start a presentation</Button>
+    </>}>
+      {theme.summary && <p className="mb-5 max-w-2xl text-body leading-relaxed text-fg-muted">{theme.summary}</p>}
+      <ThemeSheet theme={theme} scenes={scenes ?? drawn} />
+    </Dialog>
   );
 }

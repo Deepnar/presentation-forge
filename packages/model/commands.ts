@@ -9,7 +9,7 @@
 
 import { findElement, humanId } from "./scene.ts";
 import { remintCitationId } from "./citations.ts";
-import { isSystemChrome } from "./scene-constants.ts";
+import type { Entrance } from "./motion.ts";
 import type { SlideScene, SceneElement, Paragraph, TextRun } from "./scene.generated.ts";
 
 export type ElementMove = { type: "element.move"; id: string; x: number; y: number };
@@ -30,7 +30,7 @@ export type StylePatchValue = string | null;
 export type ElementSetStyle = {
   type: "element.setStyle";
   id: string;
-  style: { fill?: StylePatchValue; stroke?: StylePatchValue; strokeWidth?: number | null };
+  style: { fill?: StylePatchValue; stroke?: StylePatchValue; strokeWidth?: number | null; icon?: string };
 };
 // Text-appearance update, the way a slide editor's text toolbar works:
 // the whole element, one paragraph (paragraphIndex), or a range of
@@ -50,7 +50,13 @@ export type TextStylePatch = {
   italic?: boolean | null;
   underline?: boolean | null;
   family?: string | null;
+  strike?: boolean | null;
+  link?: string | null;
+  transform?: "upper" | null;
+  tracking?: number | null;
+  line?: number | null;
   align?: "left" | "center" | "right" | null;
+  list?: "bullet" | "number" | null;
 };
 export type ElementSetTextStyle = {
   type: "element.setTextStyle";
@@ -60,7 +66,37 @@ export type ElementSetTextStyle = {
   style: TextStylePatch;
 };
 
-export const RUN_STYLE_KEYS = ["color", "size", "bold", "italic", "underline", "family"] as const;
+export const RUN_STYLE_KEYS = ["color", "size", "bold", "italic", "underline", "family", "strike", "link", "transform", "tracking", "line"] as const;
+
+// Why a text style cannot be written, or null.
+export function textStyleError(style: Record<string, unknown>): string | null {
+  const known = [...RUN_STYLE_KEYS, "align", "list"] as string[], given = Object.keys(style).filter((k) => style[k] !== undefined);
+  if (given.some((k) => !known.includes(k))) return "style has unknown keys";
+  if (!given.length) return `needs at least one of ${known.join(", ")}`;
+  const num = (min: number, max: number) => (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+  const one = (...of: string[]) => (v: unknown) => of.includes(v as string);
+  const flag = (v: unknown) => typeof v === "boolean", like = (re: RegExp) => (v: unknown) => typeof v === "string" && re.test(v);
+  const rules: Record<string, [(v: unknown) => boolean, string]> = {
+    color: [like(/^[0-9A-Fa-f]{6}$/), "a 6-digit hex color"],
+    size: [num(Number.MIN_VALUE, Infinity), "a positive finite number"],
+    bold: [flag, "a boolean"], italic: [flag, "a boolean"], underline: [flag, "a boolean"], strike: [flag, "a boolean"],
+    family: [like(/^[A-Za-z0-9][A-Za-z0-9 .'-]{0,62}$/), "a font family name"],
+    link: [like(/^(https?:\/\/|mailto:)[^\s<>"]{1,1990}$/), "a web or mail address"],
+    transform: [one("upper"), "upper"], tracking: [num(-5, 30), "from -5 to 30 points"], line: [num(0.7, 3), "from 0.7 to 3 lines"],
+    align: [one("left", "center", "right"), "left, center, right"], list: [one("bullet", "number"), "bullet, number"],
+  };
+  for (const k of given) if (style[k] !== null && !rules[k][0](style[k])) return `${k} must be ${rules[k][1]} or null`;
+  return null;
+}
+
+// What stands before a paragraph of a list.
+export function listMark(paras: Paragraph[], i: number): string {
+  if (paras[i].bullet) return "• ";
+  if (!paras[i].numbered) return "";
+  let n = 1;
+  while (i - n >= 0 && paras[i - n].numbered) n++;
+  return `${n}. `;
+}
 
 // The paragraphs after a style patch — pure, shared by the command and by
 // the engine's "would this change anything" check.
@@ -74,7 +110,7 @@ export function styleParagraphs(paras: Paragraph[], { paragraphIndex, range, sty
       if (v === null) delete out[k];
       else out[k] = v;
     }
-    return out as TextRun;
+    return out as unknown as TextRun;
   };
   const same = (a: TextRun, b: TextRun): boolean => {
     const { text: _a, ...ra } = a, { text: _b, ...rb } = b;
@@ -113,6 +149,11 @@ export function styleParagraphs(paras: Paragraph[], { paragraphIndex, range, sty
       if (style.align === null) delete (out as { align?: string }).align;
       else out.align = style.align;
     }
+    if (style.list !== undefined) {
+      delete out.bullet; delete out.numbered;
+      if (style.list === "bullet") out.bullet = true;
+      if (style.list === "number") out.numbered = true;
+    }
     return out;
   });
 }
@@ -132,7 +173,8 @@ export type ElementSetTextStyleInverse = {
 // empty. Label typography (chart.labels) always rides along —
 // data edits never restyle. The inverse restores the prior chart
 // wholesale, so undo is exact.
-export type ChartKind = "bar" | "hbar" | "line" | "pie" | "doughnut" | "area";
+export const CHART_KINDS = ["bar", "hbar", "stacked", "line", "area", "pie", "doughnut", "scatter"] as const;
+export type ChartKind = typeof CHART_KINDS[number];
 export type ChartSeriesInput = { name: string; values: number[] };
 export type ElementSetChartData = {
   type: "element.setChartData";
@@ -184,6 +226,13 @@ export type ElementReorderInverse = { type: "element.reorder"; id: string; toInd
 // inverse normalizes to a boolean. System chrome (locked +
 // compiler provenance + no semantic ref) is rejected at the
 // adapter — the engine enforces kind/lock-unknown checks only.
+// How an element looks beyond its own payload: how far one sees through it,
+// its shadow, a chart's series colours, a table's four. Only keys present are
+// touched, null takes one away, and the inverse is the same command. How it
+// comes in while presenting is set the same way, though it is no style.
+export const TABLE_COLOURS = ["headerFill", "headerColor", "bodyColor", "gridColor"] as const;
+export type ElementLook = { opacity?: number | null; shadow?: true | null; entrance?: Entrance | null; colors?: string[] | null } & { [K in typeof TABLE_COLOURS[number]]?: string | null };
+export type ElementSetLook = { type: "element.setLook"; id: string; look: ElementLook };
 export type ElementSetLocked = { type: "element.setLocked"; id: string; locked: boolean };
 // Degrees clockwise about the element's centre; 0 removes the key.
 export type ElementSetRotation = { type: "element.setRotation"; id: string; rotation: number };
@@ -198,7 +247,7 @@ export type ElementUpdateTextInverse = { type: "element.updateText"; id: string;
 export type SceneElementInput = Partial<SceneElement> & Pick<SceneElement, "kind" | "x" | "y" | "w" | "h">;
 export type ElementAdd = { type: "element.add"; element: SceneElementInput; index?: number };
 export type ElementDelete = { type: "element.delete"; id: string };
-export type DeckCommand = ElementMove | ElementResize | ElementSetGeometry | ElementSetStyle | ElementSetTextStyle | ElementSetTextStyleInverse | ElementSetChartData | ElementSetChartDataInverse | ElementSetTableData | ElementSetTableDataInverse | ElementSetImage | ElementSetImageInverse | ElementReorder | ElementReorderInverse | ElementSetLocked | ElementSetRotation | ElementSetVisibility | ElementUpdateText | ElementUpdateTextInverse | ElementAdd | ElementDelete;
+export type DeckCommand = ElementMove | ElementResize | ElementSetGeometry | ElementSetStyle | ElementSetTextStyle | ElementSetTextStyleInverse | ElementSetChartData | ElementSetChartDataInverse | ElementSetTableData | ElementSetTableDataInverse | ElementSetImage | ElementSetImageInverse | ElementSetLook | ElementReorder | ElementReorderInverse | ElementSetLocked | ElementSetRotation | ElementSetVisibility | ElementUpdateText | ElementUpdateTextInverse | ElementAdd | ElementDelete;
 
 // Detached is NOT read-only: the scene is authoritative against compiler
 // reflow, but the user owns it more strongly, so manual commands still
@@ -392,7 +441,7 @@ export function applyCommand(scene: SlideScene, cmd: DeckCommand): DeckCommand {
       if (!el) throw new Error(`unknown element ${cmd.id}`);
       if (el.kind !== "shape") throw new Error(`element ${cmd.id} is not a shape`);
       assertEditable(el);
-      const prev: { fill?: StylePatchValue; stroke?: StylePatchValue; strokeWidth?: number | null } = {};
+      const prev: ElementSetStyle["style"] = {};
       const curShape = el.shape ?? {};
       const next: Record<string, string | number> = { ...curShape };
       // Unmentioned keys ride along untouched (LIFO undo needs no
@@ -411,6 +460,12 @@ export function applyCommand(scene: SlideScene, cmd: DeckCommand): DeckCommand {
         prev.strokeWidth = curShape.strokeWidth ?? null;
         if (cmd.style.strokeWidth === null) delete next.strokeWidth;
         else next.strokeWidth = cmd.style.strokeWidth;
+      }
+      // Which icon it is, for a shape that is one.
+      if (cmd.style.icon !== undefined) {
+        if (!curShape.icon) throw new Error(`element ${cmd.id} is not an icon`);
+        prev.icon = curShape.icon;
+        next.icon = cmd.style.icon;
       }
       el.shape = next;
       markStyleCustomized(scene, el);
@@ -581,6 +636,24 @@ export function applyCommand(scene: SlideScene, cmd: DeckCommand): DeckCommand {
       markCustomized(scene, removed);
       return { type: "element.reorder", id: cmd.id, toIndex: i };
     }
+    case "element.setLook": {
+      const el = findElement(scene, cmd.id);
+      if (!el) throw new Error(`unknown element ${cmd.id}`);
+      assertEditable(el);
+      const prior: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(cmd.look)) {
+        if (value === undefined) continue;
+        const own = key === "opacity" || key === "shadow" || key === "entrance", chart = key === "colors";
+        if (!own && el.kind !== (chart ? "chart" : "table")) throw new Error(`element ${cmd.id} (${el.kind}) has no ${key}`);
+        if (key === "entrance" && !scene.elements.includes(el)) throw new Error(`element ${cmd.id} comes in with the group it is in`);
+        const at = (own ? el : chart ? (el.chart = { ...el.chart! }) : ((el.table = { ...el.table! }).layout = { ...el.table!.layout })) as Record<string, unknown>;
+        prior[key] = at[key] ?? null;
+        if (value === null) delete at[key];
+        else at[key] = structuredClone(value);
+      }
+      if (Object.keys(prior).some((k) => k !== "entrance")) markStyleCustomized(scene, el);
+      return { type: "element.setLook", id: cmd.id, look: prior as ElementLook };
+    }
     case "element.setRotation": {
       const el = findElement(scene, cmd.id);
       if (!el) throw new Error(`unknown element ${cmd.id}`);
@@ -601,14 +674,9 @@ export function applyCommand(scene: SlideScene, cmd: DeckCommand): DeckCommand {
     case "element.setLocked": {
       const el = findElement(scene, cmd.id);
       if (!el) throw new Error(`unknown element ${cmd.id}`);
-      // Authoritative boundary: system chrome stays locked no
-      // matter which path submits the envelope — adapter, batch,
-      // or a future agent. The actor field is audit metadata, never
-      // a capability, so it cannot exempt this check. Ordinary
-      // locked elements keep the intentional escape hatch below.
-      if (!cmd.locked && isSystemChrome(el)) {
-        throw new Error(`element ${cmd.id} is system chrome — it cannot be unlocked`);
-      }
+      // The header, the emblem and the footer come locked so nothing moves
+      // them by accident; a person who unlocks one makes it their own. No
+      // tool the Assistant has can lock or unlock.
       const prev = el.locked === true;
       // Absence and false read identically everywhere; normalize to
       // absence so undo and re-show comparisons stay byte-exact.

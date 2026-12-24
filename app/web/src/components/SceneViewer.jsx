@@ -1,6 +1,7 @@
 import AssistantPanel from "./AssistantPanel.jsx";
-import { ConfirmModal } from "./ui.jsx";
-import { takeHandover } from "../lib/assistantHandover.js";
+import { Badge, Button, ConfirmModal, Dialog, IconButton, SearchField, Skeleton, Spinner, Toast, inputCls } from "./ui.jsx";
+import * as I from "./icons.jsx";
+import { takeBeside, takeHandover } from "../lib/assistantHandover.js";
 import { assistantFailure, assistantScope, messageScope } from "../lib/v2assistant.js";
 import { projectSessionKey } from "../lib/v2project.js";
 import ProjectExportButton from "./ProjectExportButton.jsx";
@@ -14,16 +15,16 @@ import { ProjectExportProvider,useProjectExports } from "./ProjectExports.jsx";
 // mutated here — selection is an id, geometry comes from the DOM.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createViewer } from "../../../../packages/editor/scene-dom.js";
-import { flattenLayers, elementLabel, applyCollapse, overflowEstimate, sceneOverflow } from "../../../../packages/editor/scene-text.js";
+import { flattenLayers, overflowEstimate, sceneOverflow } from "../../../../packages/editor/scene-text.js";
 import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
+import { isSystemChrome } from "../../../../packages/model/scene-constants.ts";
 import { layoutFromSlide } from "../../../../packages/editor/scene-arrange.js";
-import { chartFromText } from "../../../../packages/editor/chart-table.js";
-import { LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene } from "../../../../packages/editor/layout-templates.js";
+import SlideTypes, { drawnTemplates, drawnTypes } from "./SlideTypes.jsx";
 import { ensureDeckFonts } from "../fonts.js";
 // Not `api`: in here that is the viewer.
 import { api as server } from "../api.js";
 import { createLiveDeckLoader } from "../lib/liveDeck.js";
-import { apiSetPresenters, apiDownloadProject, apiGetLook, apiTakeLook, apiRemoveLook, apiListFiles, apiReadFile, apiSlideLayouts, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
+import { apiSetPresenters, apiDownloadProject, apiDownloadSlide, apiGetLook, apiTakeLook, apiRemoveLook, apiSlideLayouts, apiSlideOfType, apiListLayouts, apiSaveLayout, apiUseLayout, apiRemoveLayout, apiChangeTheme, apiUploadAsset, apiList, apiCreate, apiCopy, capturedProjectFetch, apiLoad, apiSave, apiRename, apiRemove, apiListRevisions, apiGetRevision, apiRestore, readLastProject, writeLastProject, createAutosave } from "../lib/v2project.js";
 import { useNarrow } from "../lib/viewport.js";
 import SlideNotes from "./SlideNotes.jsx";
 import StageMenu from "./StageMenu.jsx";
@@ -32,9 +33,27 @@ import FigureOffer from "./FigureOffer.jsx";
 import { pictureFor } from "../../../../packages/brief/captions.js";
 import IconPicker from "./IconPicker.jsx";
 import LayoutPicker from "./LayoutPicker.jsx";
+import { SHAPE_FORMS } from "../../../../packages/core/shapes.ts";
+import EditorElements, { DRAG_TYPE } from "./EditorElements.jsx";
+import { CropDialog, PicturePanel } from "./PictureTools.jsx";
+import { turnedPicture } from "../lib/turnColours.js";
+import EditorLayers from "./EditorLayers.jsx";
+import { contrast } from "../../../../packages/core/chartpalette.ts";
+import { MOD, SHORTCUTS } from "../lib/shortcuts.js";
+import { nudge, pushes, turnSlide } from "../lib/slideTurn.js";
+import { deckColours, hexFrom } from "../lib/colours.js";
+import { SelectionBar, SlideGrid, StagePage } from "./EditorStage.jsx";
+import FindBar from "./FindBar.jsx";
+import EditorGuides, { RULER } from "./EditorGuides.jsx";
+import { keepGuides, marginsOf, readGuides } from "../lib/guides.js";
+import ColourInput, { ColourSources } from "./ColourPanel.jsx";
+import PresentView from "./PresentView.jsx";
+import { EntrancePanel, SlideMotion } from "./EditorMotion.jsx";
+import { ChartDataPanel, EffectsPanel, StylePanel, TableDataPanel, TextControls, TextFormatPanel } from "./EditorFormat.jsx";
 import ProjectFiles from "./ProjectFiles.jsx";
 import ProjectSource from "./ProjectSource.jsx";
 import SlidePresenter from "./SlidePresenter.jsx";
+import MadeWith from "./MadeWith.jsx";
 import ActionMenu from "./ActionMenu.jsx";
 import { EDITOR_IMPORT_REQUEST_ID } from "../lib/editorHandoff.js";
 import ProjectReport, { ProjectScript } from "./ProjectReport.jsx";
@@ -79,739 +98,112 @@ function OverflowMark({ count }) {
   );
 }
 
-function Thumb({ scene, displayLabel, active, selected, overflow = 0, onPick, onMenu, onDragStart, onDragOver, onDrop, onDragEnd, onMoveKey, menu }) {
+function Thumb({ scene, number, displayLabel, active, selected, fresh = false, overflow = 0, onPick, onMenu, onDragStart, onDragOver, onDrop, onDragEnd, onMoveKey, menu }) {
+  // The drawing is remade only when its slide changes, not on every zoom.
+  const svg = useMemo(() => ({ __html: sceneToSvg(scene, { wrapText: true }) }), [scene]);
+  const node = useRef(null);
+  useEffect(() => { if (active) node.current?.scrollIntoView({ block: "nearest" }); }, [active]);
   return (
-    <div style={{ position: "relative" }}>
-      {overflow > 0 && <OverflowMark count={overflow} />}
-      <button
-        type="button"
-        draggable={onDragStart ? true : undefined}
-        onClick={onPick}
-        onContextMenu={(e) => { e.preventDefault(); onMenu?.(); }}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDrop={onDrop}
-        onDragEnd={onDragEnd}
-        onKeyDown={onMoveKey}
-        aria-current={active ? "true" : undefined}
-        aria-label={`${displayLabel ?? `Slide ${scene.id}`}${active ? " (active)" : ""}${selected ? " (selected)" : ""}`}
-        data-thumb={scene.id}
-        data-thumb-selected={selected ? "true" : undefined}
-        style={{
-          display: "block", width: "100%", padding: 0, cursor: "pointer",
-          border: active ? "2px solid var(--color-accent)" : "1px solid var(--color-line)",
-          borderRadius: 6, overflow: "hidden", background: "#fff",
-          outline: "none",
-          boxShadow: selected && !active ? "0 0 0 2px var(--color-accent)" : undefined,
-        }}
-        dangerouslySetInnerHTML={{ __html: sceneToSvg(scene, { wrapText: true }) }}
-      />
-      <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 2 }}>
-        <span style={{ fontSize: 10, opacity: 0.65, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
-          {displayLabel ?? scene.id}
-          {scene.layoutState === "detached" ? " · Manual" : scene.layoutState === "customized" ? " · Custom" : ""}
-        </span>
+    <div ref={node} data-row className={`film-row ${fresh ? "film-new" : ""}`}>
+      <span aria-hidden="true" className={`w-6 shrink-0 pt-0.5 text-right text-caption tabular-nums transition-colors ${active ? "font-semibold text-fg" : "text-fg-faint"}`}>{number}</span>
+      <div className="relative min-w-0 flex-1">
+        {overflow > 0 && <OverflowMark count={overflow} />}
+        {scene.hidden && <span title="Hidden when presenting" data-hidden-slide className="absolute left-1.5 top-1.5 z-10 grid h-6 w-6 place-items-center rounded-full bg-fg text-panel"><I.EyeOffIcon className="h-3.5 w-3.5" /></span>}
+        <button type="button" draggable={onDragStart ? true : undefined}
+          onClick={onPick} onContextMenu={(e) => { e.preventDefault(); onMenu?.(); }}
+          onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd} onKeyDown={onMoveKey}
+          aria-current={active ? "true" : undefined}
+          aria-label={`${displayLabel ?? `Slide ${scene.id}`}${active ? " (active)" : ""}${selected ? " (selected)" : ""}`}
+          data-thumb={scene.id} data-thumb-selected={selected ? "true" : undefined}
+          className={`film-thumb ${scene.hidden ? "film-hidden" : ""}`} dangerouslySetInnerHTML={svg} />
         {onMenu && (
-          <button
-            type="button"
-            aria-label={`${displayLabel ?? `Slide ${scene.id}`} menu`}
-            data-thumb-menu={scene.id}
-            onClick={(e) => { e.stopPropagation(); onMenu(); }}
-            className="rounded border border-line bg-transparent px-1 text-[11px] leading-[1.4] text-fg-muted"
-          >
-            ⋯
-          </button>
+          <IconButton size="sm" label={`${displayLabel ?? `Slide ${scene.id}`} menu`} title="More" icon={I.MoreIcon} data-thumb-menu={scene.id} aria-expanded={Boolean(menu)}
+            onClick={(e) => { e.stopPropagation(); onMenu(); }} className="reveal absolute! bottom-1.5 right-1.5 h-7! w-7! bg-panel! shadow-[var(--shadow-card)]" />
         )}
+        {menu}
       </div>
-      {menu}
     </div>
   );
 }
 
-// Compact contextual slide menu: duplicate, two-step delete, and
-// detach with its consequence stated. No native dialogs (untestable
-// headless); the inline confirm is the confirmation policy.
-function SlideMenu({ scene, isLast, confirming, onDuplicate, onSaveLayout, onDelete, onConfirmDelete, onCancelDelete, onDetach, onClose }) {
-  const state = isLast ? "Only slide" : scene.layoutState === "detached" ? "Manual slide" : "Slide menu";
+// What can be done with one slide. Deleting asks nothing: Undo brings the
+// slide back, and says so.
+function SlideMenu({ scene, up = false, isLast, canPaste = false, onCopy, onPaste, onPicture = null, onDuplicate, onSaveLayout, onDelete, onDetach, onHide, onClose }) {
+  const node = useRef(null);
+  useEffect(() => {
+    const away = (e) => { if (!node.current?.contains(e.target) && !e.target.closest?.("[data-thumb-menu]")) onClose(); };
+    const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", key, true);
+    if (!up) node.current?.scrollIntoView({ block: "nearest" });
+    return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key, true); };
+  }, [onClose, up]);
+  // The strip along the bottom scrolls, so its menu stands above it, free of it.
+  useLayoutEffect(() => {
+    const n = node.current;
+    if (!up || !n.showPopover) return;
+    const at = n.parentElement.getBoundingClientRect();
+    n.showPopover();
+    n.style.left = `${Math.max(8, Math.min(at.left, innerWidth - n.offsetWidth - 8))}px`;
+    n.style.bottom = `${innerHeight - at.top + 8}px`;
+  }, [up]);
+  const item = "flex w-full items-center rounded-sm px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-hover disabled:opacity-40";
   return (
-    <div
-      data-slide-menu={scene.id}
-      className="absolute inset-x-0 top-full z-10 mt-0.5 flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[12px] text-fg shadow-[var(--shadow-float)]"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <span className="text-fg-faint">{state}</span>
-      <button type="button" onClick={onDuplicate} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Duplicate slide</button>
-      {onSaveLayout && <button type="button" data-save-layout onClick={onSaveLayout} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Save as layout</button>}
-      {confirming ? (
-        <>
-          <span>{isLast ? "This is the only slide — it cannot be deleted." : "Delete this slide? Undo restores it."}</span>
-          {!isLast && <button type="button" onClick={onConfirmDelete} className="rounded-md px-2 py-1 text-left text-danger transition hover:bg-hover">Confirm delete</button>}
-          <button type="button" onClick={onCancelDelete} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Keep</button>
-        </>
-      ) : (
-        <button type="button" onClick={onDelete} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Delete…</button>
-      )}
-      {scene.layoutState !== "detached" && (
-        <>
-          <button type="button" onClick={onDetach} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Detach from AI layout</button>
-          <span className="text-[11px] text-fg-faint">The current scene becomes authoritative. Undo restores. There is no reattach.</span>
-        </>
-      )}
-      <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Close</button>
+    <div ref={node} data-slide-menu={scene.id} popover={up ? "manual" : undefined} className={`pop-menu ${up ? "slide-menu-up" : "absolute -left-6 right-0 top-full z-10 mt-1"}`} onClick={(e) => e.stopPropagation()}>
+      <button type="button" data-copy-slide onClick={onCopy} className={item}>Copy slide</button>
+      {canPaste && <button type="button" data-paste-slide onClick={onPaste} className={item}>Paste after it</button>}
+      <button type="button" onClick={onDuplicate} className={item}>Duplicate slide</button>
+      {onPicture && <button type="button" data-slide-picture onClick={onPicture} className={item}>Save as a picture</button>}
+      {onSaveLayout && <button type="button" data-save-layout onClick={onSaveLayout} className={item}>Save as layout</button>}
+      {scene.layoutState !== "detached" && <button type="button" data-detach onClick={onDetach} title="New layouts and themes leave it as you made it" className={item}>Keep as I made it</button>}
+      <button type="button" data-hide-slide onClick={() => onHide(!scene.hidden)} className={item}>{scene.hidden ? "Show when presenting" : "Hide when presenting"}</button>
+      <button type="button" data-delete-slide disabled={isLast} title={isLast ? "A presentation needs one slide" : undefined} onClick={onDelete} className={`${item} text-danger!`}>Delete slide</button>
     </div>
   );
 }
+
+// Whether everything a person put on a slide is held in place.
+const allHeld = (scene) => { const own = scene?.elements.filter((el) => !isSystemChrome(el)) ?? []; return own.length > 0 && own.every((el) => el.locked === true); };
 
 function useInspector(viewer, snap) {
   if (!viewer?.api || !snap || !Array.isArray(snap.selectedIds)) return [];
   return snap.selectedIds.map((id) => viewer.api.inspect(id)).filter(Boolean);
 }
 
-// V2-5E shape-style panel: fill color, stroke color (or none), and
-// stroke width for one selected shape. Local draft state commits
-// explicitly (Apply, blur, or Enter) as a single element.setStyle —
-// a color picker's drag never spams history. Remounted per
-// element+revision (see key at the call site), so undo/redo and
-// reselection always refresh values. Genuine no-ops commit nothing.
-function StylePanel({ element, onCommit, diagnostics = true }) {
-  const shape = element.shape ?? {};
-  const [fill, setFill] = useState(`#${shape.fill ?? "FFFFFF"}`);
-  const [stroke, setStroke] = useState(shape.stroke ? `#${shape.stroke}` : "");
-  const [noStroke, setNoStroke] = useState(shape.stroke === undefined);
-  const [width, setWidth] = useState(String(shape.strokeWidth ?? 1));
-  const [error, setError] = useState(null);
-  function commit() {
-    const patch = {};
-    const bare = (v) => v.replace(/^#/, "");
-    if (bare(fill).toUpperCase() !== String(shape.fill ?? "FFFFFF").toUpperCase()) {
-      if (!/^[0-9A-Fa-f]{6}$/.test(bare(fill))) {
-        setError("fill must be a 6-digit hex color");
-        return;
-      }
-      patch.fill = bare(fill).toUpperCase();
-    }
-    if (noStroke) {
-      if (shape.stroke !== undefined) patch.stroke = null;
-    } else if (stroke) {
-      if (!/^[0-9A-Fa-f]{6}$/.test(bare(stroke))) {
-        setError("stroke must be a 6-digit hex color or none");
-        return;
-      }
-      if (bare(stroke).toUpperCase() !== String(shape.stroke ?? "").toUpperCase()) {
-        patch.stroke = bare(stroke).toUpperCase();
-      }
-    }
-    const n = Number(width);
-    if (!Number.isFinite(n) || n < 0 || n > 24) {
-      setError("stroke width must be a number from 0 to 24");
-      return;
-    }
-    if (n !== (shape.strokeWidth ?? 1)) patch.strokeWidth = n;
-    if (Object.keys(patch).length === 0) {
-      setError(null);
-      return;
-    }
-    setError(null);
-    onCommit?.(patch);
-  }
-  const commitOnEnter = (e) => {
-    if (e.key === "Enter") commit();
-  };
-  return (
-    <div data-style-panel={element.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 12px", fontSize: 12, flexWrap: "wrap" }}>
-      <span style={{ opacity: 0.8 }}>{diagnostics ? `Style ${element.id}` : "Shape style"}</span>
-      <label>Fill <input aria-label="Shape fill" type="color" value={/^#[0-9A-Fa-f]{6}$/.test(fill) ? fill : "#ffffff"} onChange={(e) => setFill(e.target.value)} onBlur={commit} /></label>
-      <label>No stroke <input aria-label="Remove stroke" type="checkbox" checked={noStroke} onChange={(e) => setNoStroke(e.target.checked)} onBlur={commit} /></label>
-      {!noStroke && (
-        <label>Stroke <input aria-label="Shape stroke" type="color" value={/^#[0-9A-Fa-f]{6}$/.test(stroke) ? stroke : "#000000"} onChange={(e) => { setStroke(e.target.value); }} onBlur={commit} /></label>
-      )}
-      <label>Width <input aria-label="Stroke width" value={width} inputMode="decimal" style={{ width: 44 }} onChange={(e) => setWidth(e.target.value)} onBlur={commit} onKeyDown={commitOnEnter} /></label>
-      <button type="button" onClick={commit}>Apply style</button>
-      {error && <span role="alert" className="text-danger">{error}</span>}
-    </div>
-  );
+const STAGE_GAP = 14;
+const savedAt = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
+const SAVE_WORDS = { saving: "Saving…", saved: "Saved", dirty: "Not saved yet", stale: "Saved somewhere else", error: "Could not save", unavailable: "Offline" };
+const menuRow = "flex w-full items-center gap-2.5 rounded-sm px-2 py-2 text-left text-sm text-fg transition-colors hover:bg-hover";
+const SHAPES = [["rect", "Rectangle"], ["roundRect", "Rounded rectangle"], ["ellipse", "Ellipse"], ["straight", "Line"], ["arrow", "Arrow"]];
+
+// Whether words that stand on the bare slide are lost on its colour. Words
+// over a shape or a picture have their own ground.
+function hardToRead(scene) {
+  const ground = scene.elements.filter((el) => (el.kind === "shape" && el.shape?.fill && el.w < 13) || el.kind === "image");
+  const over = (t) => ground.some((g) => g.x <= t.x + t.w / 2 && g.x + g.w >= t.x + t.w / 2 && g.y <= t.y + t.h / 2 && g.y + g.h >= t.y + t.h / 2);
+  return scene.elements.some((el) => el.kind === "text" && !el.hidden && !over(el) && el.paragraphs?.some((p) => p.runs?.some((run) => run.size >= 14 && run.color && contrast(run.color, scene.background?.fill) < 3)));
 }
 
-// V2-5F text-format panel: one row per paragraph of a supported
-// (uniform single-run) text element — color, size, bold, italic —
-// each committing explicitly to that paragraph only. Rows display
-// their own values, so mixed paragraph styles can never read as a
-// false uniform format; a "mixed styles" note names the case.
-// Remounted per element+revision (see key at the call site), so
-// undo/redo and reselection refresh every row. Multi-run elements
-// get no panel: formatting addresses whole runs only.
-function TextFormatPanel({ element, onCommit, diagnostics = true }) {
-  const paras = element.paragraphs ?? [];
-  const sigs = paras.map((p) => {
-    const r = p?.runs?.[0] ?? {};
-    return JSON.stringify([p?.align ?? null, p?.bullet ?? null, r.color ?? null, r.size ?? null, r.bold ?? null, r.italic ?? null]);
-  });
-  const mixed = new Set(sigs).size > 1;
-  const [error, setError] = useState(null);
-  function commitRow(i, draft) {
-    const run = paras[i]?.runs?.[0] ?? {};
-    const patch = {};
-    const bare = (v) => String(v).replace(/^#/, "");
-    if (draft.color !== undefined && bare(draft.color).toUpperCase() !== String(run.color ?? "").toUpperCase()) {
-      if (!/^[0-9A-Fa-f]{6}$/.test(bare(draft.color))) {
-        setError(`paragraph ${i + 1}: color must be a 6-digit hex color`);
-        return;
-      }
-      patch.color = bare(draft.color).toUpperCase();
-    }
-    if (draft.size !== undefined && draft.size !== "") {
-      const n = Number(draft.size);
-      if (!Number.isFinite(n) || n < 6 || n > 144) {
-        setError(`paragraph ${i + 1}: size must be a number from 6 to 144`);
-        return;
-      }
-      if (n !== (run.size ?? null)) patch.size = n;
-    }
-    if (draft.bold !== undefined && draft.bold !== (run.bold ?? null)) patch.bold = draft.bold;
-    if (draft.italic !== undefined && draft.italic !== (run.italic ?? null)) patch.italic = draft.italic;
-    if (Object.keys(patch).length === 0) {
-      setError(null);
-      return;
-    }
-    setError(null);
-    onCommit?.(i, patch);
-  }
-  return (
-    <div data-text-format-panel={element.id} style={{ display: "flex", flexDirection: "column", gap: 2, padding: "4px 12px", fontSize: 12 }}>
-      <span style={{ opacity: 0.8 }}>
-        Text{diagnostics ? ` ${element.id}` : " formatting"}{mixed ? " · mixed paragraph styles (per-paragraph controls)" : ""}
-      </span>
-      {paras.map((p, i) => (
-        <TextFormatRow
-          key={i}
-          index={i}
-          paragraph={p}
-          onCommit={(draft) => commitRow(i, draft)}
-        />
-      ))}
-      {error && <span role="alert" className="text-danger">{error}</span>}
-    </div>
-  );
+// One thing to add. Its name folds away when the controls for what is
+// selected need the room.
+function Tool({ label, icon: Icon, short, busy = false, ...props }) {
+  return <button type="button" title={label} className="tool press" {...props}>{busy ? <Spinner className="h-[18px] w-[18px]" /> : <Icon className="h-[18px] w-[18px]" />}<span className={`tool-name ${short ? "tool-short" : ""}`}>{label}</span></button>;
 }
+const SidePanel = ({ id, tab, children }) => <div id={`right-panel-${id}`} role="tabpanel" aria-labelledby={`right-tab-${id}`} hidden={tab !== id} className="panel-body min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-6">{children}</div>;
 
-function TextFormatRow({ index, paragraph, onCommit }) {
-  const run = paragraph?.runs?.[0] ?? {};
-  const [color, setColor] = useState(run.color ? `#${run.color}` : "#000000");
-  const [size, setSize] = useState(run.size !== undefined ? String(run.size) : "");
-  const [bold, setBold] = useState(run.bold === true);
-  const [italic, setItalic] = useState(run.italic === true);
-  const label = `${paragraph?.bullet ? "• " : ""}¶${index + 1}${paragraph?.align ? ` ${paragraph.align}` : ""}`;
-  function commit() {
-    onCommit({ color, size, bold: bold ? true : run.bold === true ? false : undefined, italic: italic ? true : run.italic === true ? false : undefined });
-  }
-  // Toggles express tri-state honestly: checked means true; clearing
-  // a set true sends explicit false (never silent absence).
-  const commitOnEnter = (e) => {
-    if (e.key === "Enter") commit();
-  };
-  return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      <span style={{ opacity: 0.7, minWidth: 64 }}>{label}</span>
-      <label>Color <input aria-label={`Paragraph ${index + 1} color`} type="color" value={/^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#000000"} onChange={(e) => setColor(e.target.value)} onBlur={commit} /></label>
-      <label>Size <input aria-label={`Paragraph ${index + 1} size`} value={size} inputMode="decimal" placeholder={run.size !== undefined ? undefined : "—"} style={{ width: 44 }} onChange={(e) => setSize(e.target.value)} onBlur={commit} onKeyDown={commitOnEnter} /></label>
-      <label>B <input aria-label={`Paragraph ${index + 1} bold`} type="checkbox" checked={bold} onChange={(e) => setBold(e.target.checked)} onBlur={commit} /></label>
-      <label>I <input aria-label={`Paragraph ${index + 1} italic`} type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} onBlur={commit} /></label>
-      <button type="button" onClick={commit}>Apply</button>
-    </div>
-  );
-}
+// The panels beside the slide, in the order they stand on the rail.
+const PANELS = [
+  { id: "assistant", name: "Assistant", icon: I.SparkleIcon },
+  { id: "inspector", name: "Format", icon: I.SlidersIcon },
+  { id: "elements", name: "Elements", icon: I.ElementsIcon, edit: true },
+  { id: "design", name: "Design", icon: I.PaletteIcon, edit: true },
+  { id: "motion", name: "Animate", icon: I.MotionIcon, edit: true },
+  { id: "layers", name: "Layers", icon: I.LayersIcon, edit: true },
+  { id: "files", name: "Files", icon: I.ClipIcon, saved: true },
+  { id: "speakers", name: "Speakers", icon: I.SpeakIcon, edit: true, saved: true },
+  { id: "report", name: "Report", icon: I.DocIcon, edit: true, saved: true },
+];
 
-// Chart-data editor: a draft matrix over the chart's authoritative
-// data — kind select, editable category labels and series names,
-// and editable numeric cells kept as RAW STRINGS until Apply.
-// Nothing is coerced: empty or non-numeric cells block Apply with
-// the cell named, and added categories/series start empty so the
-// full-matrix rule cannot be satisfied accidentally. One Apply
-// submits one element.setChartData; Cancel restores the committed
-// values; failures keep the draft for correction. Remounted per
-// element+revision (see key at the call site), so undo/redo and
-// reselection refresh the grid. Switching selection discards an
-// unapplied draft — stated policy: only Apply writes.
-// Data can also come in whole: cells pasted from a spreadsheet, or one of
-// the project's CSV files (packages/editor/chart-table.js reads both). It
-// lands in the draft like typed cells, so Apply still decides.
-function ChartDataPanel({ element, onCommit, diagnostics = true, onDraftChange, projectId = null }) {
-  const chart = element.chart ?? {};
-  const seed = () => ({
-    kind: chart.chartKind ?? "bar",
-    categories: [...(chart.categories ?? [])],
-    series: (chart.series ?? []).map((s) => ({ name: s.name, values: s.values.map((v) => String(v)) })),
-  });
-  const [draft, setDraft] = useState(seed);
-  const [error, setError] = useState(null);
-  const [filled, setFilled] = useState(null);
-  const [dataFiles, setDataFiles] = useState([]);
-  useEffect(() => {
-    if (!projectId) return undefined;
-    let live = true;
-    apiListFiles(projectId).then((files) => { if (live) setDataFiles((files ?? []).filter((f) => f.kind === "csv")); }).catch(() => {});
-    return () => { live = false; };
-  }, [projectId]);
-  function fillFrom(text, from) {
-    const out = chartFromText(text);
-    if (out.error) { setError(`${from}: ${out.error}`); setFilled(null); return; }
-    const kind = (draft.kind === "pie" || draft.kind === "doughnut") && out.series.length > 1 ? "bar" : draft.kind;
-    setDraft({ kind, categories: out.categories, series: out.series.map((s) => ({ name: s.name, values: s.values.map(String) })) });
-    setError(null);
-    setFilled(`Filled from ${from} · ${out.series.length} series × ${out.categories.length} categories${out.notes.length ? ` · ${out.notes.join("; ")}` : ""} — Apply to use it`);
-  }
-  function onPaste(e) {
-    const text = e.clipboardData?.getData("text/plain") ?? "";
-    if (!/[\t\n]/.test(text.trim())) return;
-    e.preventDefault();
-    fillFrom(text, "pasted cells");
-  }
-  async function fillFromFile(fileId) {
-    const file = dataFiles.find((f) => f.id === fileId);
-    if (!file) return;
-    try {
-      const read = await apiReadFile(projectId, fileId);
-      // A file longer than one page ends mid-row; the tail is dropped.
-      const text = read.nextOffset != null ? read.text.slice(0, read.text.lastIndexOf("\n")) : read.text;
-      fillFrom(text, file.name);
-    } catch (err) { setError(`${file.name}: ${err.message}`); }
-  }
-  const dirty = JSON.stringify(draft) !== JSON.stringify(seed());
-  useLayoutEffect(() => { onDraftChange?.(element.id, dirty); return () => onDraftChange?.(element.id, false); }, [element.id, dirty, onDraftChange]);
-  function setCell(si, ci, value) {
-    setDraft((d) => {
-      const series = d.series.map((s, i) => (i === si ? { ...s, values: s.values.map((v, j) => (j === ci ? value : v)) } : s));
-      return { ...d, series };
-    });
-  }
-  function apply() {
-    const categories = draft.categories.map((c) => String(c));
-    const series = [];
-    for (let si = 0; si < draft.series.length; si++) {
-      const row = draft.series[si];
-      const name = String(row.name ?? "").trim();
-      if (!name) {
-        setError(`series ${si + 1} needs a non-empty name`);
-        return;
-      }
-      const values = [];
-      for (let ci = 0; ci < categories.length; ci++) {
-        const raw = String(row.values[ci] ?? "").trim();
-        if (!raw) {
-          setError(`series "${name || si + 1}", category "${categories[ci] || ci + 1}": fill every cell — nothing is zero-filled`);
-          return;
-        }
-        const n = Number(raw);
-        if (!Number.isFinite(n)) {
-          setError(`series "${name}", category "${categories[ci]}": "${raw}" is not a number`);
-          return;
-        }
-        values.push(n);
-      }
-      series.push({ name, values });
-    }
-    if (categories.length === 0) {
-      setError("a chart needs at least one category");
-      return;
-    }
-    if (series.length === 0) {
-      setError("a chart needs at least one series");
-      return;
-    }
-    setError(null);
-    onCommit?.({ chartKind: draft.kind, categories, series });
-  }
-  function cancel() {
-    setDraft(seed());
-    setError(null);
-    setFilled(null);
-  }
-  const commitOnEnter = (e) => {
-    if (e.key === "Enter") apply();
-  };
-  const narrow = { width: 64 };
-  return (
-    <div data-chart-editor={element.id} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "4px 12px", fontSize: 12 }}>
-      <span style={{ opacity: 0.8 }}>
-        Chart{diagnostics ? ` ${element.id}` : " data"} · {draft.series.length} series × {draft.categories.length} categories
-        {(draft.kind === "pie" || draft.kind === "doughnut") && draft.series.length > 1
-          ? " · pie and doughnut keep a single series — remove series or switch kind before applying"
-          : ""}
-      </span>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <label>Type{" "}
-          <select aria-label="Chart type" value={draft.kind} onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value }))}>
-            {["bar", "hbar", "line", "area", "pie", "doughnut"].map((k) => (
-              <option key={k} value={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => setDraft((d) => ({ ...d, categories: [...d.categories, `Category ${d.categories.length + 1}`], series: d.series.map((s) => ({ ...s, values: [...s.values, ""] })) }))}>+ Category</button>
-        <button type="button" disabled={draft.categories.length <= 1} onClick={() => setDraft((d) => ({ ...d, categories: d.categories.slice(0, -1), series: d.series.map((s) => ({ ...s, values: s.values.slice(0, -1) })) }))}>− Category</button>
-        <button type="button" onClick={() => setDraft((d) => ({ ...d, series: [...d.series, { name: `Series ${d.series.length + 1}`, values: d.categories.map(() => "") }] }))}>+ Series</button>
-        <button type="button" disabled={draft.series.length <= 1} onClick={() => setDraft((d) => ({ ...d, series: d.series.slice(0, -1) }))}>− Series</button>
-        <button type="button" onClick={apply}>Apply</button>
-        <button type="button" onClick={cancel}>Cancel</button>
-        {dataFiles.length > 0 && (
-          <select aria-label="Fill from a data file" data-chart-from-file value="" onChange={(e) => fillFromFile(e.target.value)}>
-            <option value="">Fill from file…</option>
-            {dataFiles.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        )}
-      </div>
-      {filled && <span data-chart-filled style={{ opacity: 0.8 }}>{filled}</span>}
-      <table onPaste={onPaste} title="Paste cells from a spreadsheet to fill the chart" style={{ borderCollapse: "collapse", alignSelf: "flex-start" }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: "left", padding: "2px 6px", opacity: 0.7 }}>Category</th>
-            {draft.series.map((s, si) => (
-              <th key={si} style={{ padding: 2 }}>
-                <input aria-label={`Series ${si + 1} name`} value={s.name} style={{ width: 90 }} onChange={(e) => setDraft((d) => ({ ...d, series: d.series.map((x, i) => (i === si ? { ...x, name: e.target.value } : x)) }))} onKeyDown={commitOnEnter} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {draft.categories.map((c, ci) => (
-            <tr key={ci}>
-              <td style={{ padding: 2 }}>
-                <input aria-label={`Category ${ci + 1} label`} value={c} style={{ width: 90 }} onChange={(e) => setDraft((d) => ({ ...d, categories: d.categories.map((x, j) => (j === ci ? e.target.value : x)) }))} onKeyDown={commitOnEnter} />
-              </td>
-              {draft.series.map((s, si) => (
-                <td key={si} style={{ padding: 2 }}>
-                  <input aria-label={`Value ${s.name || si + 1} ${c || ci + 1}`} value={s.values[ci] ?? ""} inputMode="decimal" style={narrow} onChange={(e) => setCell(si, ci, e.target.value)} onKeyDown={commitOnEnter} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {error && <span role="alert" className="text-danger">{error}</span>}
-    </div>
-  );
-}
-
-// Table-data editor: a draft grid over the table's authoritative
-// rows — plain strings, never parsed. Cells keep every character
-// verbatim ("00123" stays "00123"), new rows and columns start as
-// empty strings, and structural edits append/remove at the end.
-// One Apply submits one element.setTableData; Cancel restores the
-// committed matrix; failures keep the draft for correction.
-// Removing a populated row or column acts on the draft at once
-// and commits only on Apply — the visible draft change plus the
-// explicit Apply is the confirmation model. Remounted per
-// element+revision (see key at the call site), so undo/redo and
-// reselection refresh the grid. Switching selection discards an
-// unapplied draft — stated policy: only Apply writes.
-function TableDataPanel({ element, onCommit, diagnostics = true, onDraftChange }) {
-  const table = element.table ?? {};
-  const seed = () => (table.rows ?? []).map((r) => [...r]);
-  const [draft, setDraft] = useState(seed);
-  const [error, setError] = useState(null);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(seed());
-  useLayoutEffect(() => { onDraftChange?.(element.id, dirty); return () => onDraftChange?.(element.id, false); }, [element.id, dirty, onDraftChange]);
-  const cols = draft.reduce((n, r) => Math.max(n, r.length), 0);
-  const header = table.header === true;
-  function setCell(ri, ci, value) {
-    setDraft((d) => d.map((row, i) => (i === ri ? row.map((c, j) => (j === ci ? value : c)) : row)));
-  }
-  function apply() {
-    if (draft.length === 0) {
-      setError("a table needs at least one row");
-      return;
-    }
-    setError(null);
-    onCommit?.(draft.map((r) => [...r]));
-  }
-  function cancel() {
-    setDraft(seed());
-    setError(null);
-  }
-  const commitOnEnter = (e) => {
-    if (e.key === "Enter") apply();
-  };
-  return (
-    <div data-table-editor={element.id} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "4px 12px", fontSize: 12 }}>
-      <span style={{ opacity: 0.8 }}>
-        Table{diagnostics ? ` ${element.id}` : " data"} · {draft.length} rows × {cols} columns{header ? " · row 1 is the header" : ""}
-      </span>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" onClick={() => setDraft((d) => [...d, new Array(d.reduce((n, r) => Math.max(n, r.length), 0)).fill("")])}>+ Row</button>
-        <button type="button" disabled={draft.length <= 1} title="Removes the last row on Apply — populated cells go with it" onClick={() => setDraft((d) => d.slice(0, -1))}>− Row</button>
-        <button type="button" onClick={() => setDraft((d) => d.map((r) => [...r, ""]))}>+ Column</button>
-        <button type="button" disabled={cols <= 1} title="Removes the last column on Apply — populated cells go with it" onClick={() => setDraft((d) => d.map((r) => r.slice(0, -1)))}>− Column</button>
-        <button type="button" onClick={apply}>Apply</button>
-        <button type="button" onClick={cancel}>Cancel</button>
-      </div>
-      <div style={{ overflowX: "auto", alignSelf: "flex-start", maxWidth: "100%" }}>
-        <table style={{ borderCollapse: "collapse" }}>
-          <tbody>
-            {draft.map((row, ri) => (
-              <tr key={ri} style={header && ri === 0 ? { fontWeight: "bold" } : undefined}>
-                {row.map((cell, ci) => (
-                  <td key={ci} style={{ padding: 2 }}>
-                    <input
-                      aria-label={header && ri === 0 ? `Header column ${ci + 1}` : `Row ${ri + 1} column ${ci + 1}`}
-                      value={cell}
-                      style={{ width: 110 }}
-                      onChange={(e) => setCell(ri, ci, e.target.value)}
-                      onKeyDown={commitOnEnter}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {error && <span role="alert" className="text-danger">{error}</span>}
-    </div>
-  );
-}
-
-// Layers panel: the slide's real element tree as rows — no
-// parallel ids, every row IS the authoritative element id.
-// Selection is the viewer's (canvas and panel share it);
-// group children resolve to their parent per the viewer rules,
-// and the panel says so instead of pretending otherwise.
-// Top-level rows carry ↑/↓ reorder buttons; nested rows name
-// their group and reorder through it. Lock and eye buttons act
-// by id (the eye works on hidden rows, which have no canvas
-// node to select). Hidden rows are dimmed and never selected —
-// re-show first. Collapsed groups persist in a ref map keyed by
-// slide, so switching slides keeps each tree's shape.
-function LayersPanel({ slide, selectedIds, topCount, onSelect, onToggle, onRange, onReorder, onLock, onHide, diagnostics = true }) {
-  const [collapsed, setCollapsed] = useState(() => new Set());
-  const rowRefs = useRef(new Map());
-  // One row implementation shared with tests: draw order from the
-  // authoritative z ranks, stable element references looked up by
-  // id, collapsed subtrees filtered here (never from the scene).
-  const byId = useMemo(() => {
-    const map = new Map();
-    const walk = (els) => {
-      for (const el of els ?? []) {
-        map.set(el.id, el);
-        walk(el.group?.children);
-      }
-    };
-    walk(slide?.elements);
-    return map;
-  }, [slide]);
-  const rows = useMemo(() => applyCollapse(flattenLayers(slide?.elements), collapsed), [slide, collapsed]);
-  const selectedSet = useMemo(() => new Set(selectedIds ?? []), [selectedIds]);
-  // Scroll the first selected row into view on selection change.
-  useLayoutEffect(() => {
-    if (!selectedIds || selectedIds.length === 0) return;
-    const node = rowRefs.current.get(selectedIds[0]);
-    node?.scrollIntoView?.({ block: "nearest" });
-  }, [selectedIds, slide?.id]);
-  if (!slide || (slide.elements ?? []).length === 0) {
-    return <div data-layers-empty style={{ padding: "4px 0", fontSize: 12, opacity: 0.7 }}>No objects on this slide.</div>;
-  }
-  const toggleCollapse = (id) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-  return (
-    <div data-layers role="listbox" aria-label="Layers" aria-multiselectable="true" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      {rows.map((row) => {
-        const el = byId.get(row.id);
-        if (!el) return null;
-        const parent = row.parentId ? byId.get(row.parentId) : null;
-        const label = diagnostics ? row.id : row.label;
-        const parentLabel = diagnostics ? parent?.id : parent ? elementLabel(parent) : null;
-        const selected = selectedSet.has(row.id);
-        const parentSelected = parent && selectedSet.has(parent.id);
-        const refCb = (n) => {
-          if (n) rowRefs.current.set(row.id, n);
-          else rowRefs.current.delete(row.id);
-        };
-        const onRowKey = (e) => {
-          if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-            e.preventDefault();
-            onReorder?.(row.id, e.key === "ArrowUp" ? -1 : 1);
-          } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && row.kind === "group") {
-            e.preventDefault();
-            const wantCollapsed = e.key === "ArrowLeft";
-            setCollapsed((prev) => {
-              const next = new Set(prev);
-              if (wantCollapsed !== next.has(row.id)) toggleCollapse(row.id);
-              return next;
-            });
-          }
-        };
-        return (
-          <div
-            key={row.id}
-            ref={refCb}
-            role="option"
-            aria-selected={selected ? "true" : "false"}
-            data-layer={row.id}
-            data-layer-selected={selected ? "true" : undefined}
-            data-layer-kind={row.kind}
-            onKeyDown={onRowKey}
-            style={{
-              display: "flex", gap: 4, alignItems: "center", padding: "3px 4px 3px 4px",
-              paddingLeft: 4 + row.depth * 14, borderRadius: 4, fontSize: 11,
-              background: selected ? "var(--color-raised)" : parentSelected ? "var(--color-prompt)" : "transparent",
-              border: selected ? "1px solid var(--color-accent)" : "1px solid transparent",
-              opacity: row.hidden ? 0.55 : 1,
-            }}
-          >
-            {row.kind === "group" && (
-              <button
-                type="button"
-                aria-label={collapsed.has(row.id) ? `Expand ${label}` : `Collapse ${label}`}
-                aria-expanded={collapsed.has(row.id) ? "false" : "true"}
-                onClick={() => toggleCollapse(row.id)}
-                style={{ padding: "0 4px", background: "transparent", border: "none", color: "#eee", cursor: "pointer" }}
-              >
-                {collapsed.has(row.id) ? "▸" : "▾"}
-              </button>
-            )}
-            <button
-              type="button"
-              title={row.hidden ? "Hidden — re-show to select" : parent ? `In group ${parentLabel} — selects the group` : `Select ${label}`}
-              onClick={(e) => {
-                if (row.hidden) return;
-                if (e.shiftKey) onRange?.(row.id);
-                else if (e.ctrlKey || e.metaKey) onToggle?.(row.id);
-                else onSelect?.(row.id);
-              }}
-              style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", color: "var(--color-fg)", cursor: row.hidden ? "default" : "pointer", textAlign: "left", padding: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-            >
-              {row.label}{row.locked ? " · locked" : ""}{row.hidden ? " · hidden" : ""}{parentSelected && !selected ? " · via parent" : ""}
-            </button>
-            {row.depth === 0 && (
-              <>
-                <button type="button" aria-label={`Bring ${label} forward`} title="Bring forward" onClick={() => onReorder?.(row.id, 1)}>↑</button>
-                <button type="button" aria-label={`Send ${label} backward`} title="Send backward" onClick={() => onReorder?.(row.id, -1)}>↓</button>
-              </>
-            )}
-            <button
-              type="button"
-              aria-label={row.locked ? `Unlock ${label}` : `Lock ${label}`}
-              title={row.locked ? "Unlock" : "Lock"}
-              onClick={() => onLock?.(row.id, !row.locked)}
-              style={{ padding: "0 3px", background: "transparent", border: "1px solid var(--color-line)", borderRadius: 3, color: "var(--color-fg)", cursor: "pointer", fontSize: 10 }}
-            >
-              {row.locked ? "▪" : "▫"}
-            </button>
-            <button
-              type="button"
-              aria-label={row.hidden ? `Show ${label}` : `Hide ${label}`}
-              title={row.hidden ? "Show" : "Hide"}
-              onClick={() => onHide?.(row.id, !row.hidden)}
-              style={{ padding: "0 3px", background: "transparent", border: "1px solid var(--color-line)", borderRadius: 3, color: "var(--color-fg)", cursor: "pointer", fontSize: 10 }}
-            >
-              {row.hidden ? "○" : "●"}
-            </button>
-          </div>
-        );
-      })}
-      <span style={{ fontSize: 10, opacity: 0.6 }}>top {topCount} · Alt+↑/↓ reorders the focused row</span>
-    </div>
-  );
-}
-
-// V2-5K layout gallery: a compact chooser over the deterministic
-// template registry. Previews render the SAME scene builder the
-// insertion path commits (built against the live sibling for theme
-// sampling), so a card can never promise what the slide will not
-// be. Click inserts after the active slide; Esc, the backdrop, or
-// the close button cancels with no mutation. Narrow-safe: the panel
-// caps at 94vw and the card grid reflows.
-function LayoutGallery({ sibling, onInsert, onClose }) {
-  const [query, setQuery] = useState("");
-  const [cat, setCat] = useState("all");
-  const cards = useMemo(() => {
-    let n = 0;
-    return listLayoutTemplates().map((t) => {
-      const scene = buildLayoutScene(t.id, sibling, { newId: () => `h-preview-${++n}` });
-      return { template: t, svg: sceneToSvg(scene, { wrapText: true }) };
-    });
-  }, [sibling]);
-  const catName = (id) => LAYOUT_CATEGORIES.find((c) => c.id === id)?.name ?? id;
-  const q = query.trim().toLowerCase();
-  const visible = cards.filter(({ template: t }) => {
-    if (cat !== "all" && t.category !== cat) return false;
-    if (!q) return true;
-    const hay = [t.name, t.description, t.useCase, catName(t.category), ...(t.legacyAliases ?? [])].join(" ").toLowerCase();
-    return hay.includes(q);
-  });
-  return (
-    <div
-      data-gallery
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
-    >
-      <div
-        role="dialog"
-        aria-label="Choose a slide layout"
-        className="flex max-h-[86vh] w-[min(880px,94vw)] flex-col overflow-hidden rounded-card border border-line bg-panel text-fg shadow-[var(--shadow-float)]"
-      >
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <strong className="text-[13px]">Choose layout</strong>
-          <input
-            data-gallery-search
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search layouts…"
-            aria-label="Search layouts"
-            className="min-w-[140px] flex-1 rounded-md border border-line bg-field px-2 py-1 text-[12px] text-fg"
-          />
-          <button type="button" aria-label="Close gallery" onClick={onClose} className="ml-auto rounded-md border border-line px-2 py-0.5 text-fg-muted transition hover:bg-hover hover:text-fg">✕</button>
-        </div>
-        <div className="flex flex-wrap gap-1.5 px-3 pt-2">
-          {[{ id: "all", name: "All" }, ...LAYOUT_CATEGORIES].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              data-gallery-cat={c.id}
-              aria-pressed={cat === c.id ? "true" : "false"}
-              onClick={() => setCat(c.id)}
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${cat === c.id ? "border-accent bg-accent text-on-accent" : "border-line text-fg-muted hover:bg-hover hover:text-fg"}`}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-        <div data-gallery-grid className="grid gap-2.5 overflow-y-auto p-3 [grid-template-columns:repeat(auto-fill,minmax(210px,1fr))]">
-          {visible.map(({ template: t, svg }) => (
-            <button
-              key={t.id}
-              type="button"
-              data-gallery-card={t.id}
-              onClick={() => onInsert(t.id)}
-              title={`${t.name} — ${t.useCase}`}
-              className="flex flex-col gap-1 rounded-lg border border-line bg-raised p-2 text-left transition hover:border-accent"
-            >
-              <span data-gallery-preview={t.id} dangerouslySetInnerHTML={{ __html: svg }} className="block overflow-hidden rounded bg-white" />
-              <span className="text-[12px] font-bold">{t.name}</span>
-              <span className="text-[10px] text-fg-faint">{catName(t.category)}</span>
-              <span className="text-[11px] text-fg-muted">{t.description}</span>
-              <span className="text-[10px] italic text-fg-faint">{t.useCase}</span>
-            </button>
-          ))}
-          {visible.length === 0 && (
-            <span className="p-3 text-[12px] text-fg-faint">No layouts match “{query}”.</span>
-          )}
-        </div>
-        <div className="border-t border-line px-3 py-2 text-[11px] text-fg-faint">
-          Click a layout to insert it after the current slide. Esc cancels with no change.
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function SceneViewer({ initial = {}, projectId = null, autoOpenHistory = false, registerNavigationGuard = null, onBack = null, onOpenProject = null, onProjectDeleted = null, onAdoptProjectCopy = null, copyHandoff = null, onCopyConsumed = null, navigationStamp = null }) {
+export default function SceneViewer({ initial = {}, projectId = null, autoOpenHistory = false, registerNavigationGuard = null, onBack = null, onChat = null, onOpenProject = null, onProjectDeleted = null, onAdoptProjectCopy = null, copyHandoff = null, onCopyConsumed = null, navigationStamp = null }) {
   // Embedded (workspace) mode binds a persisted project by id and
   // offers back-navigation; standalone (scenes.html) mode drives
   // everything from the query string and localStorage instead.
@@ -932,16 +324,34 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // React owns filmstrip selection (ids), menus, drag previews, and
   // confirmations — never a mutable slide collection.
   const [slideSel, setSlideSel] = useState([]);
-  const [railTab, setRailTab] = useState("slides");
   const [slideAnchor, setSlideAnchor] = useState(null);
   const [menuFor, setMenuFor] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
-  const [confirmBulk, setConfirmBulk] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
+  const chooserRef = useRef(null);
+  useEffect(() => {
+    if (!chooserOpen) return undefined;
+    const away = (e) => { if (!chooserRef.current?.contains(e.target)) setChooserOpen(false); };
+    const key = (e) => { if (e.key === "Escape") setChooserOpen(false); };
+    document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key); };
+  }, [chooserOpen]);
+  const [gridOpen, setGridOpen] = useState(false);
+  const closeGrid = useCallback(() => setGridOpen(false), []);
+  const titleInputRef = useRef(null);
+  const [askAbout, setAskAbout] = useState(null); // { send } a request, { write } the start of one, or {}
+  const [describing, setDescribing] = useState(null);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [finding, setFinding] = useState(null); // null, "find" or "replace"
+  const [themeColours, setThemeColours] = useState([]);
+  const [families, setFamilies] = useState([]);
+  useEffect(() => { server.fonts().then((r) => setFamilies(r.families ?? [])).catch(() => {}); }, []);
+  const closeSlideMenu = useCallback(() => setMenuFor(null), []);
+  const [notesOpen, setNotesOpen] = useState(() => localStorage.getItem("forge.notes") === "1");
+  useEffect(() => localStorage.setItem("forge.notes", notesOpen ? "1" : "0"), [notesOpen]);
   // Layouts the person saved in this project, offered in "+ Slide".
   const [savedLayouts, setSavedLayouts] = useState([]);
   const [layoutNotice, setLayoutNotice] = useState(null);
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false), [adding, setAdding] = useState(false);
   // Drag state lives in refs, never in render state: re-rendering
   // mid-gesture replaces the drag-source node and Chrome cancels
   // the drop. The insertion marker is drawn by direct DOM edits
@@ -958,23 +368,15 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const aside = asideRef.current;
     if (!aside) return;
     const btn = aside.querySelector(`[data-thumb="${CSS.escape(thumbId)}"]`);
-    const wrap = btn?.parentElement;
-    if (!btn || !wrap || !wrap.parentElement) return;
+    const row = btn?.closest(".film-row");
+    if (!row) return;
     const existing = aside.querySelector("[data-drop-marker]");
-    if (existing && existing.dataset.dropMarker === pos && (pos === "before" ? existing.nextSibling === wrap : existing.previousSibling === wrap)) return;
+    if (existing && existing.dataset.dropMarker === pos && existing.parentElement === row) return;
     clearDropMarker();
-    const marker = document.createElement("div");
+    const marker = document.createElement("span");
+    marker.className = "drop-marker";
     marker.setAttribute("data-drop-marker", pos);
-    marker.style.height = "3px";
-    marker.style.background = "var(--color-accent)";
-    marker.style.borderRadius = "2px";
-    if (pos === "before") {
-      marker.style.marginBottom = "2px";
-      wrap.parentElement.insertBefore(marker, wrap);
-    } else {
-      marker.style.marginTop = "2px";
-      wrap.parentElement.insertBefore(marker, wrap.nextSibling);
-    }
+    row.append(marker);
   }
   function followSlideId(id) {
     const v = viewerRef.current;
@@ -1002,6 +404,17 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     setSlideSel([r.id]);
     setSlideAnchor(r.id);
     setMenuFor(null);
+  }
+  async function doInsertType(type) {
+    const id = projectRef.current?.id, at = (viewerRef.current?.api?.snapshot().slideIndex ?? -1) + 1;
+    setAdding(true);
+    try {
+      const scene = await apiSlideOfType(id, type, { index: at, total: (docRef.current?.snapshot().scenes.length ?? 0) + 1 });
+      if (projectRef.current?.id !== id) return;
+      const r = await adapterRef.current?.insertScenes([scene], at);
+      if (!r?.ok) return;
+      setGalleryOpen(false); followSlideId(scene.id); setSlideSel([scene.id]); setSlideAnchor(scene.id); setMenuFor(null);
+    } catch (err) { setGalleryOpen(false); setLayoutNotice(err.message); } finally { setAdding(false); }
   }
   async function doDuplicateActive() {
     const id = viewerRef.current?.api?.snapshot().slideId ?? null;
@@ -1033,8 +446,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     setSlideSel(neighbor ? [neighbor] : []);
     setSlideAnchor(neighbor);
     setMenuFor(null);
-    setConfirmDelete(null);
-    setConfirmBulk(false);
+    setLayoutNotice({ text: ids.length === 1 ? "Slide deleted" : `${ids.length} slides deleted`, undo: docRef.current?.snapshot().revision });
   }
   async function doReorderSlide(id, toIndex) {
     const a = adapterRef.current;
@@ -1044,6 +456,21 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     if (!r.ok) return;
     if (activeId) followSlideId(activeId);
   }
+  async function paintSlides(ids, fill) {
+    const r = await adapterRef.current?.setSlideBackground(ids, fill);
+    if (!r?.ok || r.noop) return;
+    const now = docRef.current?.snapshot(), hard = now?.scenes.filter((sc) => ids.includes(sc.id) && hardToRead(sc)).length;
+    if (hard) setLayoutNotice({ text: ids.length > 1 ? `The words are hard to read on ${hard} of these slides` : "The words are hard to read on this colour", undo: now.revision });
+    else if (ids.length > 1) setLayoutNotice({ text: `Background set on ${ids.length} slides`, undo: now.revision });
+  }
+  async function doHideSlide(ids, hidden) {
+    const r = await adapterRef.current?.setSlideHidden(ids, hidden);
+    if (!r?.ok) return;
+    setMenuFor(null);
+    if (hidden) setLayoutNotice({ text: "Skipped when you present", undo: docRef.current?.snapshot().revision });
+  }
+  // The next slide to show that is not hidden, or the one already on.
+  const shownFrom = (i, step) => { for (let n = i + step; n >= 0 && n < shownScenes.length; n += step) if (!shownScenes[n].hidden) return n; return i; };
   async function doDetachSlide(id) {
     const a = adapterRef.current;
     if (!a) return;
@@ -1099,6 +526,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // { at, slideId, load, basis } while the slide-layout picker is open.
   const [layoutPick, setLayoutPick] = useState(null);
   const imageInputRef = useRef(null);
+  // The picture the next chosen file takes the place of.
+  const replacing = useRef(null);
   const [imageBusy, setImageBusy] = useState(false);
   // The picture goes to the project's asset store first; the slide then
   // gets an image element pointing at it, as one undoable edit.
@@ -1113,7 +542,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   async function insertImageFile(file, center = null, frame = null) {
     const id = projectRef.current?.id;
     if (!file || !id || !/^image\//.test(file.type ?? "")) return;
-    const into = frame ?? (center ? null : adapterRef.current?.emptyFrame() ?? null);
+    const swap = replacing.current; replacing.current = null;
+    const into = frame ?? swap ?? (center ? null : adapterRef.current?.emptyFrame() ?? null);
     setImageBusy(true);
     try {
       const asset = await apiUploadAsset(id, file);
@@ -1125,6 +555,55 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       setImageBusy(false);
     }
   }
+  // A picture with its light and dark swapped is a picture of its own, so the
+  // editor, the show and the PowerPoint file all have it, and undo brings the
+  // first one back.
+  async function turnPicture(el) {
+    setImageBusy(true);
+    try {
+      const asset = await apiUploadAsset(projectRef.current?.id, await turnedPicture(el.image.src.replace(/^asset:/, "/api/v2/assets/")));
+      await adapterRef.current?.changePicture(el.id, { src: asset.src });
+    } catch (err) {
+      setEditStatus((s) => ({ ...s, error: `Colours not swapped: ${err.message}` }));
+    } finally {
+      setImageBusy(false);
+    }
+  }
+  const makeGround = useRef(null), copySlideRef = useRef(null), savePicture = useRef(null);
+  makeGround.current = async (el) => {
+    const image = new Image();
+    image.src = el?.image?.src?.replace(/^asset:/, "/api/v2/assets/") ?? "";
+    try { await image.decode(); } catch { setLayoutNotice("That picture could not be read."); return; }
+    const r = await adapterRef.current?.pictureBehind(el.id, image.naturalWidth / image.naturalHeight || 1);
+    if (r?.ok) setLayoutNotice({ text: "It lies behind everything now, locked. Right-click it to unlock.", undo: r.revision });
+  };
+  copySlideRef.current = (id) => { if (adapterRef.current?.copySlide(id).ok) setLayoutNotice(`Slide copied. ${MOD}V puts it after the one you are on.`); };
+  savePicture.current = async (id) => {
+    const number = (docRef.current?.snapshot().scenes.findIndex((s) => s.id === id) ?? 0) + 1;
+    setLayoutNotice("Making the picture…");
+    // What is drawn is what is saved, so the last change goes in first.
+    try { await saveNow(); await apiDownloadSlide(projectRef.current.id, id, `slide ${number}.png`); setLayoutNotice(`Slide ${number} saved as a picture.`); }
+    catch (err) { setLayoutNotice(`The picture could not be made. ${err.message}`); }
+  };
+  // One thing from the Elements panel, where it was dropped or stepped from
+  // the middle. A picture goes into an empty frame that waits for one.
+  function addThing(thing, center = null, frame = null) {
+    const a = adapterRef.current, at = center ? { center } : {};
+    if (!a) return undefined;
+    if (thing.kind === "shape") return a.addShapeElement(thing.form, at);
+    if (thing.kind === "icon") return a.addIconElement(thing.name, at);
+    if (thing.kind === "frames") return a.addFrames(thing.name, at);
+    if (thing.kind === "chart") return a.addPresetElement("chart", { ...at, chartKind: thing.chartKind });
+    if (thing.kind === "table") return a.addPresetElement("table", { ...at, rows: thing.rows });
+    if (thing.kind !== "picture") return undefined;
+    const into = frame ?? (center ? null : a.emptyFrame());
+    const place = () => into ? a.setPicture(into, { src: thing.src, alt: thing.alt ?? "" }) : a.addImageElement({ src: thing.src, width: thing.width, height: thing.height, alt: thing.alt ?? "", ...at });
+    // One still with the files the deck came from is brought in first.
+    return thing.url ? fetch(thing.url).then((r) => r.blob()).then((b) => apiUploadAsset(projectRef.current?.id, b)).then(place).catch((err) => setEditStatus((s) => ({ ...s, error: `Picture not added: ${err.message}` }))) : place();
+  }
+  const [cropping, setCropping] = useState(null);
+  // The timer of a panel that is on its way.
+  const gliding = useRef(null);
   // { figure, frame, busy, error } while a frame's own figure is offered.
   const [figureOffer, setFigureOffer] = useState(null);
   // A frame that asks for a figure of the person's document is offered it;
@@ -1150,6 +629,11 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   }
   const [editedScenes, setEditedScenes] = useState(null);
   const [editStatus, setEditStatus] = useState({ rev: 0, error: null, preparing: false });
+  // A notice leaves by itself, and its Undo goes with the next change: later
+  // it would take back something else.
+  const noticeUndo = layoutNotice?.undo;
+  useEffect(() => { if (!layoutNotice) return undefined; const t = setTimeout(() => setLayoutNotice(null), 7000); return () => clearTimeout(t); }, [layoutNotice]);
+  useEffect(() => { if (noticeUndo !== undefined && editStatus.rev > noticeUndo) setLayoutNotice(null); }, [noticeUndo, editStatus.rev]);
   // V2-6A durable projects: the bound project (id/title/durable
   // revision) plus the save-state machine. savedEngineRev is the
   // engine revision confirmed by the last successful PUT; dirty means
@@ -1176,11 +660,31 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   // (inspector vs Assistant), present overlay, and an
   // explicit leave guard for workspace navigation. All editing
   // behavior underneath is unchanged.
-  const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightTab, setRightTab] = useState("inspector");
-  const [rightOpen, setRightOpen] = useState(true);
+  // How the slides are looked at: one, one beside its list, or all of them
+  // one under another. The last choice is kept.
+  // The list lies along the bottom with the notes at the left, or stands at
+  // the left with the notes along the bottom.
+  const [leftCollapsed, setLeftCollapsed] = useState(() => embedded && ["single", "scroll"].includes(localStorage.getItem("forge.slides")));
+  const [flowing, setFlowing] = useState(() => embedded && localStorage.getItem("forge.slides") === "scroll");
+  const [foot, setFoot] = useState(() => embedded && localStorage.getItem("forge.slidesAt") !== "side");
+  function lookAs(view) {
+    setGridOpen(view === "grid");
+    if (view === "grid") return;
+    const list = view === "strip" || view === "thumbnails", at = list ? view === "strip" : foot;
+    setFlowing(view === "scroll"); setLeftCollapsed(!list); setFoot(at);
+    if (list && narrow) setRightOpen(false);
+    if (embedded) { localStorage.setItem("forge.slides", list ? "list" : view); localStorage.setItem("forge.slidesAt", at ? "foot" : "side"); }
+  }
+  const [rulers, setRulers] = useState(() => embedded && localStorage.getItem("forge.rulers") === "1");
+  const [margins, setMargins] = useState(() => embedded && localStorage.getItem("forge.margins") === "1");
+  useEffect(() => { if (embedded) { localStorage.setItem("forge.rulers", rulers ? "1" : "0"); localStorage.setItem("forge.margins", margins ? "1" : "0"); } }, [embedded, rulers, margins]);
+  const gapRef = useRef(STAGE_GAP), barRef = useRef(0), snapLinesRef = useRef(null);
+  // Closed until it is asked for; the last choice is kept for next time.
+  const [rightTab, setRightTab] = useState(() => (embedded && PANELS.find((p) => p.id === sessionStorage.getItem("forge.editorPanel"))?.id) || "inspector");
+  const [rightOpen, setRightOpen] = useState(() => !embedded || sessionStorage.getItem("forge.editorPanel") !== null && sessionStorage.getItem("forge.editorPanel") !== "");
+  useEffect(() => { if (embedded) sessionStorage.setItem("forge.editorPanel", rightOpen ? rightTab : ""); }, [embedded, rightOpen, rightTab]);
   const [presenting, setPresenting] = useState(null); // slide index or null
-  const [presentNotes, setPresentNotes] = useState(false);
+  const trying = useRef(false); // shown to see how the slide arrives
   const [pendingLeave, setPendingLeave] = useState(null); // { label, run } or null
   const [titleDraft, setTitleDraft] = useState(null); // null = not renaming
   const [titleError, setTitleError] = useState(null);
@@ -1277,7 +781,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       const adapter = attachEditor(targetViewer, doc, {
         root: mountRef.current,
         surface: scrollRef.current,
-        onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
+        snapLines: () => snapLinesRef.current,
+        onError: (r) => { if (r.code !== "empty-history") setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })); },
         onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
         onPictureWanted: wantPicture,
@@ -1536,7 +1041,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const adapter = attachEditor(targetViewer, fresh, {
       root: mountRef.current,
       surface: scrollRef.current,
-      onError: (r) => setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })),
+      snapLines: () => snapLinesRef.current,
+      onError: (r) => { if (r.code !== "empty-history") setEditStatus((s) => ({ ...s, error: `${r.code}: ${r.message}` })); },
       onNotice: (n) => setTextState((t) => ({ ...t, overflow: n.message, overflowId: n.elementId ?? null })),
         onPasteFiles: (files) => { for (const f of files) insertImageFile(f); },
         onPictureWanted: wantPicture,
@@ -1671,7 +1177,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const name = (title.trim().slice(0, 60) || `Layout ${savedLayouts.length + 1}`);
     try {
       await apiSaveLayout(id, name, layoutFromSlide(scene));
-      setLayoutNotice(`Saved “${name}” — add it from + Slide in any of your projects.`);
+      setLayoutNotice(`Saved “${name}” — it is under New slide in all your projects.`);
       setMenuFor(null);
       await loadLayouts();
     } catch (err) { setLayoutNotice(err.message); }
@@ -1808,8 +1314,8 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     if (!m) return "";
     if (m.kind === "create") return "Created";
     if (m.kind === "rename") return "Renamed";
-    if (m.kind === "restore") return `Restored from rev ${m.restoredFrom}`;
-    if (m.kind === "baseline") return "Baseline";
+    if (m.kind === "restore") return "Went back to an earlier one";
+    if (m.kind === "baseline") return "First version";
     if (m.kind === "save") return m.saveOrigin === "autosave" ? "Autosaved" : "Saved";
     return m.kind;
   }
@@ -1957,32 +1463,30 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
   const narrow = useNarrow();
   useEffect(() => {
     if (narrow) {
-      setLeftCollapsed(true);
+      if (!foot) setLeftCollapsed(true);
       setRightOpen(false);
     }
   }, [narrow]);
   useFocusReturn(projectsOpen);
   useFocusReturn(historyFor != null);
-  useFocusReturn(galleryOpen);
   useFocusReturn(presenting != null);
   // Escape closes dialogs even when focus never entered them (the
   // per-dialog handlers only see keys dispatched inside). Topmost
   // first; each setter is idempotent so a focused-dialog handler
   // that already stopped propagation never double-fires here.
   useEffect(() => {
-    if (!projectsOpen && !historyFor && !galleryOpen) return undefined;
+    if (!projectsOpen && !historyFor) return undefined;
     const onKey = (e) => {
       if (e.key !== "Escape") return;
-      if (galleryOpen) setGalleryOpen(false);
-      else if (historyFor) setHistoryFor(null);
+      if (historyFor) setHistoryFor(null);
       else if (projectsOpen) setProjectsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [projectsOpen, historyFor, galleryOpen]);
+  }, [projectsOpen, historyFor]);
   useEffect(() => {
     if (!narrow || !rightOpen) return undefined;
-    setLeftCollapsed(true);
+    if (!foot) setLeftCollapsed(true);
     const root = rightRailRef.current, previous = document.activeElement;
     if (!root) return undefined;
     const otherModal = () => [...document.querySelectorAll('[role="dialog"]')].some(n => n !== root && n.getClientRects().length);
@@ -2001,20 +1505,31 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     document.addEventListener('focusin', focus); document.addEventListener('keydown', key, true);
     return () => { document.removeEventListener('focusin', focus); document.removeEventListener('keydown', key, true); if (previous?.isConnected) previous.focus(); };
   }, [narrow, rightOpen]);
-  const [handover, setHandover] = useState(null);
+  const [handover, setHandover] = useState(null), [beside, setBeside] = useState([]);
   const handoverFor = embedded ? project?.id : null;
   useEffect(() => {
     const request = handoverFor ? takeHandover(handoverFor) : null;
     if (request) { setHandover(request); chooseRightTab("assistant"); }
+    const makes = handoverFor ? takeBeside(handoverFor) : [];
+    if (makes.length) { setBeside(makes); chooseRightTab(makes[0] === "script" ? "speakers" : "report"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoverFor]);
-  function chooseRightTab(tab) { setRightTab(tab); setRightOpen(true); if (narrow) setLeftCollapsed(true); }
+  function chooseRightTab(tab) { setRightTab(tab); setRightOpen(true); if (narrow && !foot) setLeftCollapsed(true); }
+  const onDisk = Boolean(project?.id && !project.recoverable);
+  const panels = PANELS.filter((p) => (!p.edit || editOn) && (!p.saved || (embedded && onDisk)));
+  // Leaving edit mode takes the panel that needs it along.
+  // While the project is still opening there are no panels yet to miss one of.
+  useEffect(() => { if (project && !panels.some((p) => p.id === rightTab)) setRightTab("inspector"); }, [editOn, rightTab, onDisk]);
+  function togglePanel(tab) { if (rightOpen && rightTab === tab) setRightOpen(false); else chooseRightTab(tab); }
   function rightTabKey(event) {
-    const tab = event.key === 'Home' ? 'inspector' : event.key === 'End' ? 'assistant' : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? rightTab === 'assistant' ? 'inspector' : 'assistant' : null;
-    if (tab) { event.preventDefault(); chooseRightTab(tab); rightRailRef.current?.querySelector(`#right-tab-${tab}`)?.focus(); }
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    const at = panels.findIndex((p) => p.id === rightTab), to = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1 : step ? (at + step + panels.length) % panels.length : null;
+    if (to === null) return;
+    event.preventDefault();
+    if (rightOpen) chooseRightTab(panels[to].id); else setRightTab(panels[to].id);
+    document.getElementById(`right-tab-${panels[to].id}`)?.focus();
   }
-  const shellBtn = "rounded-md px-2 py-1 text-[12px] text-fg-muted transition hover:bg-hover hover:text-fg disabled:cursor-default disabled:opacity-40";
-  const shellTab = (active) => `rounded-md px-2.5 py-1 text-[12px] font-medium transition ${active ? "bg-raised text-fg" : "text-fg-faint hover:bg-hover hover:text-fg-muted"}`;
+  const shellBtn = "rounded-md px-2 py-1 text-ui text-fg-muted transition hover:bg-hover hover:text-fg disabled:cursor-default disabled:opacity-40 font-medium";
 
   // Top-bar title rename: metadata only — scenes, engine history,
   // and dirty/saved bookkeeping stand, exactly like the dialog
@@ -2107,7 +1622,77 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     return () => { detach(); pendingLeaveRef.current?.cancel(); pendingLeaveRef.current = null; };
   }, [registerNavigationGuard, projectId]);
 
-  function openPresent() {
+  const measured = rulers && !narrow;
+  gapRef.current = measured ? STAGE_GAP + RULER : STAGE_GAP;
+  barRef.current = flowing ? 12 : 0;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box?.clientWidth) viewerRef.current?.api.refit(box.offsetWidth - gapRef.current * 2 - barRef.current, box.offsetHeight - gapRef.current * 2);
+  }, [measured, flowing]);
+  const [guides, setGuides] = useState({ x: [], y: [] });
+  useEffect(() => { setGuides(readGuides(project?.id, 13.333, 7.5)); }, [project?.id]);
+  const changeGuides = (next) => { setGuides(next); keepGuides(project?.id, next); };
+  const addGuide = (axis) => { setRulers(true); const middle = (axis === "x" ? 13.333 : 7.5) / 2, by = guides[axis].length; changeGuides({ ...guides, [axis]: [...guides[axis], middle + (by % 2 ? 1 : -1) * Math.ceil(by / 2)] }); };
+  // Undo answers wherever the hand last was: on a panel's button as well as
+  // on the slide, which has its own keys. A field being typed in keeps its own.
+  useEffect(() => {
+    const key = (e) => {
+      const k = e.key.toLowerCase();
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey || !["z", "y"].includes(k) || !adapterRef.current || presenting != null) return;
+      if (e.target.closest?.("input:not([type=range], [type=checkbox], [type=radio]), textarea, select, [contenteditable='true'], dialog")) return;
+      e.preventDefault();
+      if (k === "y" || e.shiftKey) adapterRef.current.redo(); else adapterRef.current.undo();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [presenting]);
+  useEffect(() => {
+    const key = (e) => {
+      if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "r" || e.target.closest?.("input, textarea, select, [contenteditable='true'], dialog")) return;
+      e.preventDefault(); setRulers((v) => !v);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  // Keys belong to the slide when nothing else has them. A button that added
+  // something folds away and leaves the focus nowhere; Escape and Delete still
+  // have to reach what it added.
+  useEffect(() => {
+    const key = (e) => {
+      const root = mountRef.current, tool = e.target.closest?.("[data-toolbar]") && !e.target.closest("input, select, textarea");
+      if (e.defaultPrevented || !root || presenting != null || document.querySelector("dialog[open], [popover]:popover-open") || (/^[zy]$/i.test(e.key) && (e.ctrlKey || e.metaKey))) return;
+      if (e.target !== document.body && !(tool && ["Escape", "Delete", "Backspace"].includes(e.key))) return;
+      const again = new KeyboardEvent("keydown", { key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, cancelable: true });
+      if (!root.dispatchEvent(again)) e.preventDefault();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [presenting]);
+  // Finding is the editor's own here: the browser's looks only at what is drawn.
+  function openFind(how) { guardedNav(() => { setGridOpen(false); setFinding(how); requestAnimationFrame(() => { const n = document.querySelector("[data-find-words]"); n?.focus(); n?.select(); }); }); }
+  const openFindRef = useRef(null); openFindRef.current = openFind;
+  useEffect(() => {
+    const key = (e) => {
+      const k = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (k !== "f" && k !== "h") || presenting != null || document.querySelector("dialog[open]")) return;
+      e.preventDefault(); e.stopPropagation();
+      openFindRef.current(k === "h" && editOn ? "replace" : "find");
+    };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [presenting, editOn]);
+  function goToMatch(m) {
+    guardedNav(() => {
+      const v = viewerRef.current?.api;
+      if (v?.snapshot().slideIndex !== m.slideIndex) v?.goTo(m.slideIndex);
+      if (m.where === "notes") { v?.selectMany([]); setNotesOpen(true); } else if (m.locked) v?.selectLocked(m.id); else v?.selectMany([m.id]);
+    });
+  }
+  const toggleFilm = () => { if (narrow) setRightOpen(false); setLeftCollapsed((v) => { if (embedded && !narrow && !flowing) localStorage.setItem("forge.slides", v ? "list" : "single"); return !v; }); };
+  const fullScreen = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); };
+  useEffect(() => { if (presenting == null && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, [presenting == null]);
+  function openPresent(tryOut) {
+    trying.current = tryOut === true;
     const count = (editedScenes ?? deck.scenes).length;
     if (count === 0) return;
     setPresenting(Math.min(Math.max(0, snap?.slideIndex ?? 0), count - 1));
@@ -2212,13 +1797,15 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     const api = viewerRef.current?.api;
     if (!editOn || !api || !adapterRef.current || adapterRef.current.hasPendingEdit?.()) return;
     e.preventDefault();
-    const id = api.resolveNode(e.target);
-    if (id === null) api.clearSelection();
-    else if (!api.snapshot().selectedIds.includes(id)) api.select(id);
+    const id = e.target ? api.resolveNode(e.target) : undefined;
+    const held = id === null ? e.target.closest?.('[data-locked="true"]')?.getAttribute("data-el") : null;
+    if (held) api.selectLocked(held);
+    else if (id === null) api.clearSelection();
+    else if (id !== undefined && !api.snapshot().selectedIds.includes(id)) api.select(id);
     const { selectedIds, slideIndex } = api.snapshot();
     const only = selectedIds.length === 1 ? (docRef.current?.snapshot().scenes[slideIndex]?.elements ?? []).find((el) => el.id === selectedIds[0]) : null;
     const elements = docRef.current?.snapshot().scenes[slideIndex]?.elements ?? [];
-    setStageMenu({ x: e.clientX, y: e.clientY, count: selectedIds.length, overflowing: overflowEstimate(only)?.fits === false, grouped: elements.some((el) => el.kind === "group" && selectedIds.includes(el.id)) });
+    setStageMenu({ x: e.clientX, y: e.clientY, locked: elements.some((el) => el.locked && selectedIds.includes(el.id)), count: selectedIds.length, kind: only?.kind ?? null, hidden: docRef.current?.snapshot().scenes[slideIndex]?.hidden === true, held: allHeld(docRef.current?.snapshot().scenes[slideIndex]), overflowing: overflowEstimate(only)?.fits === false, grouped: elements.some((el) => el.kind === "group" && selectedIds.includes(el.id)) });
   }, [editOn]);
   const closeStageMenu = useCallback(() => {
     setStageMenu(null);
@@ -2229,6 +1816,19 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     if (!a || !api) return;
     const simple = { cut: "cutSelected", copy: "copySelected", paste: "paste", duplicate: "duplicateSelected", delete: "deleteSelected", selectAll: "selectAll" };
     if (simple[type]) return a[simple[type]]();
+    const { slideIndex: here, selectedIds: chosen } = api.snapshot(), slide = docRef.current?.snapshot().scenes[here];
+    if (type === "copyStyle") { if (a.copyStyle().ok) setLayoutNotice("Style copied. Choose something else and paste the style."); return undefined; }
+    if (type === "pasteStyle") return a.pasteStyle();
+    if (type === "unlock") { for (const id of chosen) await a.setElementLocked(id, false); api.selectMany(chosen); return undefined; }
+    if (type === "lock") { for (const id of chosen) await a.setElementLocked(id, true); return undefined; }
+    if (type === "forward" || type === "backward") {
+      const at = slide.elements.findIndex((el) => el.id === chosen[0]), to = at + (type === "forward" ? 1 : -1);
+      return at < 0 || to < 0 || to >= slide.elements.length ? undefined : a.reorderElement(chosen[0], to);
+    }
+    if (type === "describe") { setDescribing({ id: chosen[0], alt: slide.elements.find((el) => el.id === chosen[0])?.image?.alt ?? "" }); return undefined; }
+    if (type === "pictureBehind") { const pic = slide.elements.find((el) => el.id === chosen[0]); return makeGround.current(pic); }
+    const about = { slideCopy: () => copySlideRef.current(slide.id), slideLock: () => a.lockSlide(slide.id, !allHeld(slide)), slidePicture: () => savePicture.current(slide.id), slideNew: () => doInsertSlide(), slideDuplicate: () => doDuplicateSlides([slide.id]), slideDelete: () => doDeleteSlides([slide.id]), slideHide: () => doHideSlide(slide.id, !slide.hidden), slideNotes: () => setNotesOpen(true), slideLayout: () => document.querySelector("[data-layout-button]")?.click() }[type];
+    if (about) return about();
     if (type === "align") return a.alignSelected(arg);
     if (type === "shrink") return a.shrinkTextToFit();
     if (type === "group") return a.groupSelected();
@@ -2264,6 +1864,9 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     };
   }, [deck]);
 
+  const chosenFaces = useMemo(() => JSON.stringify([...new Set((editedScenes ?? []).flatMap((sc) => sc.elements.flatMap((el) => (el.paragraphs ?? []).flatMap((p) => p.runs.map((r) => `${r.family}|${r.weight ?? ""}|${r.bold ?? ""}`)))))].sort()), [editedScenes]);
+  useEffect(() => { if (editedScenes) ensureDeckFonts(editedScenes); }, [chosenFaces]);
+
   // The mount runs only after scene faces settle (see above):
   // layout effect, not passive, so the mounted SVG exists before
   // paint (and before headless --dump-dom serializes), with final
@@ -2291,12 +1894,13 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     // Eager initial fit: ResizeObserver covers later resizes, but
     // the first paint must not wait for an observation round-trip.
     const box = scrollRef.current?.getBoundingClientRect();
-    if (box && box.width > 0 && box.height > 0) viewer.api.refit(box.width, box.height);
+    if (box && box.width > 0 && box.height > 0) viewer.api.refit(box.width - gapRef.current * 2 - barRef.current, box.height - gapRef.current * 2);
     setSnap(viewer.api.snapshot());
     const ro = typeof ResizeObserver !== "undefined"
       ? new ResizeObserver(() => {
+        if (gliding.current) return;
         const box = scrollRef.current?.getBoundingClientRect();
-        if (box) viewer.api.refit(box.width, box.height);
+        if (box) viewer.api.refit(box.width - gapRef.current * 2 - barRef.current, box.height - gapRef.current * 2);
       })
       : null;
     ro?.observe?.(scrollRef.current);
@@ -2310,6 +1914,31 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       setViewerReady(null);
     };
   }, [deck, fonts.settled]);
+
+  // A panel opening or closing: the slide is given the size it will end at,
+  // once, and glides there with the panel. Fitting it to every step on the
+  // way drew the whole editor again each time.
+  const panelsWere = useRef(null);
+  useLayoutEffect(() => {
+    const now = { left: !leftCollapsed, right: rightOpen, notes: notesOpen, foot }, was = panelsWere.current, stage = scrollRef.current;
+    panelsWere.current = now;
+    if (!was || narrow || !stage || !viewerRef.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Moved to another edge, there is no way across to show.
+    if (was.foot !== now.foot) return;
+    if (was.left === now.left && was.right === now.right && was.notes === now.notes) return;
+    const body = stage.closest(".editor-body"), tray = stage.parentElement.querySelector(".notes-tray");
+    const beside = foot ? (now.notes ? body.querySelector(".notes-side")?.offsetWidth ?? 0 : 0) : now.left ? asideRef.current.offsetWidth : 0;
+    const wide = body.clientWidth - body.querySelector(".side-rail").offsetWidth - beside - (now.right ? rightRailRef.current.offsetWidth : 0);
+    const below = foot ? (was.left === now.left ? 0 : asideRef.current.offsetHeight * (now.left ? 1 : -1)) : was.notes === now.notes || !tray ? 0 : (tray.scrollHeight + 8) * (now.notes ? 1 : -1);
+    const tall = stage.clientHeight - below;
+    clearTimeout(gliding.current);
+    stage.dataset.glide = "";
+    gliding.current = setTimeout(() => {
+      gliding.current = null; delete stage.dataset.glide;
+      if (stage.isConnected) viewerRef.current?.api.refit(stage.offsetWidth - gapRef.current * 2 - barRef.current, stage.offsetHeight - gapRef.current * 2);
+    }, 300);
+    viewerRef.current.api.refit(wide - gapRef.current * 2 - barRef.current, tall - gapRef.current * 2);
+  }, [leftCollapsed, rightOpen, notesOpen, narrow, foot]);
 
   const exportState=useRef(null);
   exportState.current={saveState,preparing:editStatus.preparing,assistantReloadBusy,historyFor,galleryOpen,presenting,pendingLeave,pendingSwitchId};
@@ -2399,6 +2028,14 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
       return ps.length > 0 && ps.every((p) => Array.isArray(p?.runs) && p.runs.length === 1);
     }) ?? null)
     : null;
+  // Any text box can take a size, a weight or a colour as a whole.
+  const textTarget = editOn && !textState.editing && snap?.selectedIds?.length === 1
+    ? (shownScenes[snap.slideIndex]?.elements.find((e) => e.id === snap.selectedIds[0] && e.kind === "text" && !e.locked) ?? null)
+    : null;
+  const pictureTarget = editOn && !textState.editing && snap?.selectedIds?.length === 1
+    ? (shownScenes[snap.slideIndex]?.elements.find((e) => e.id === snap.selectedIds[0] && e.kind === "image" && !e.locked) ?? null)
+    : null;
+  const picked = editOn && !textState.editing && (snap?.selectedIds?.length ?? 0) > 0;
   // Chart-data target: the single selected unlocked chart on the
   // current slide, read from engine scenes while editing.
   const chartTarget = editOn && !textState.editing && snap?.selectedIds?.length === 1 && snap.slideIndex < shownScenes.length
@@ -2410,79 +2047,336 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
     ? (shownScenes[snap.slideIndex]?.elements.find((e) => e.id === snap.selectedIds[0] && e.kind === "table" && !e.locked) ?? null)
     : null;
 
-  const hasFormatTarget = Boolean(styledShape || formattedText || chartTarget || tableTarget);
+  const worn = project?.theme?.look, themeName = worn?.id ?? project?.theme?.name;
+  useEffect(() => {
+    if (!themeName) return undefined;
+    let live = true;
+    const use = (palette) => { if (live) setThemeColours([...new Set(Object.values(palette ?? {}).map((c) => (typeof c === "string" ? hexFrom(c) : null)).filter(Boolean))].slice(0, 14)); };
+    if (worn?.tokens?.palette) use(worn.tokens.palette);
+    else server.allThemes().then((r) => use(r.themes.find((t) => t.name === themeName)?.palette)).catch(() => {});
+    return () => { live = false; };
+  }, [themeName, worn]);
+  const colourSources = useMemo(() => {
+    const here = shownScenes[snap?.slideIndex ?? 0], srcs = [here, ...shownScenes].flatMap((sc) => (sc?.elements ?? []).map((e) => e.image?.src)).filter(Boolean);
+    return { theme: themeColours, deck: deckColours(shownScenes), pictures: [...new Set(srcs)].map((src) => src.replace(/^asset:/, "/api/v2/assets/")) };
+  }, [themeColours, shownScenes, snap?.slideIndex]);
+
+  const hasFormatTarget = Boolean(styledShape || formattedText || chartTarget || tableTarget || pictureTarget);
+  const effectTarget = styledShape ?? textTarget ?? pictureTarget;
   const currentSlide = shownScenes[snap?.slideIndex ?? 0] ?? null;
-  const slideProps = currentSlide ? {
-    elements: currentSlide.elements.length,
-    hidden: currentSlide.elements.filter((e) => e.hidden).length,
-    locked: currentSlide.elements.filter((e) => e.locked).length,
-  } : null;
+  const comesIn = editOn && snap?.selectedIds?.length === 1 ? currentSlide?.elements.find((e) => e.id === snap.selectedIds[0] && !e.locked) ?? null : null;
+  const edges = useMemo(() => (margins && !narrow ? marginsOf(shownScenes, 13.333, 7.5) : null), [margins, narrow, shownScenes]);
+  snapLinesRef.current = measured || edges ? { xs: [...(measured ? guides.x : []), ...(edges?.x ?? [])], ys: [...(measured ? guides.y : []), ...(edges?.y ?? [])] } : null;
+  const reached = useMemo(() => {
+    const chosen = measured ? currentSlide?.elements.filter((e) => snap?.selectedIds.includes(e.id)) ?? [] : [];
+    if (!chosen.length) return null;
+    const x = Math.min(...chosen.map((e) => e.x)), y = Math.min(...chosen.map((e) => e.y));
+    return { x, y, w: Math.max(...chosen.map((e) => e.x + e.w)) - x, h: Math.max(...chosen.map((e) => e.y + e.h)) - y };
+  }, [measured, currentSlide, snap?.selectedIds]);
+  // Scrolled to rest, the slide in the middle of the window is the one worked
+  // on; reached any other way, a slide comes into the window by itself.
+  const scrolledTo = useRef(null), arriving = useRef(0), lateRest = useRef(null);
+  const intoSight = (behavior) => scrollRef.current?.querySelector("[data-stage-live]")?.scrollIntoView({ block: "center", behavior });
+  // The page is still taking its size when this view opens, so the slide is
+  // held in the middle until it has.
+  useEffect(() => {
+    if (!flowing || !viewerReady) return undefined;
+    arriving.current = performance.now() + 450;
+    const holds = [0, 80, 240, 420].map((ms) => setTimeout(() => intoSight("instant"), ms));
+    return () => holds.forEach(clearTimeout);
+  }, [flowing, viewerReady]);
+  useLayoutEffect(() => {
+    if (!flowing || !viewerReady) return;
+    if (scrolledTo.current !== snap?.slideId) intoSight(performance.now() > arriving.current ? "auto" : "instant");
+    scrolledTo.current = snap?.slideId ?? null;
+  }, [flowing, viewerReady, snap?.slideId]);
+  const cameToRest = () => {
+    if (!flowing || textState.editing || adapterRef.current?.hasPendingEdit?.()) return;
+    // Its own opening is not a person's scroll; what they do meanwhile is read after it.
+    const early = arriving.current + 200 - performance.now();
+    if (early > 0) { clearTimeout(lateRest.current); lateRest.current = setTimeout(() => restRef.current(), early); return; }
+    const box = scrollRef.current.getBoundingClientRect(), middle = box.top + box.height / 2;
+    const pages = [...scrollRef.current.querySelectorAll("[data-stage-page], [data-stage-live]")];
+    const off = (n) => { const r = n.getBoundingClientRect(); return Math.max(r.top - middle, middle - r.bottom, 0); };
+    const at = pages.reduce((best, n, i) => (off(n) < off(pages[best]) ? i : best), 0);
+    if (at === (snap?.slideIndex ?? 0) || !shownScenes[at]) return;
+    scrolledTo.current = shownScenes[at].id; viewerRef.current?.api.goTo(at);
+  };
+  const restRef = useRef(null); restRef.current = cameToRest;
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!flowing || !box) return undefined;
+    let wait;
+    const end = () => restRef.current(), moving = () => { clearTimeout(wait); wait = setTimeout(end, 140); };
+    const event = "onscrollend" in window ? "scrollend" : "scroll", heard = event === "scroll" ? moving : end;
+    box.addEventListener(event, heard);
+    return () => { clearTimeout(wait); clearTimeout(lateRest.current); box.removeEventListener(event, heard); };
+  }, [flowing, viewerReady]);
+  // Over a slide that is wholly in sight the wheel turns to the next one. One
+  // drawn larger than the window is moved to its edge first, and in the view
+  // of all slides one under another the page itself scrolls and stops at each.
+  const turnTo = (dir) => {
+    const box = scrollRef.current, live = box?.querySelector("[data-stage-live]"), at = snap?.slideIndex ?? 0, sideways = foot && !flowing;
+    if (!api || !live) return 0;
+    if (!shownScenes[at + dir]) return flowing ? 0 : nudge({ live, dir, sideways });
+    const go = () => (dir > 0 ? api.next() : api.prev());
+    if (flowing) { guardedNav(go); return 0; }
+    guardedNav(() => { box.scrollTo({ top: 0, left: 0, behavior: "instant" }); turnSlide({ box, live, dir, sideways, go }); });
+    return 460;
+  };
+  const wheelRef = useRef(null);
+  wheelRef.current = (e, push) => {
+    const box = scrollRef.current;
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); api?.setZoom((snap?.zoom ?? 1) * 2 ** (-Math.max(-60, Math.min(60, e.deltaY)) / 200)); return; }
+    if (textState.editing || e.defaultPrevented) return;
+    const across = Math.abs(e.deltaX) > Math.abs(e.deltaY), unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1, by = (across ? e.deltaX : e.deltaY) * unit;
+    if (!by) return;
+    const room = across || e.shiftKey ? [box.scrollLeft, box.scrollWidth - box.clientWidth - box.scrollLeft] : [box.scrollTop, box.scrollHeight - box.clientHeight - box.scrollTop];
+    if (!("turning" in box.dataset) && !(flowing && !("larger" in box.dataset)) && (by < 0 ? room[0] : room[1]) > 2) { push.hold(260); return; }
+    e.preventDefault();
+    const dir = push.take(by);
+    if (dir) push.hold(turnTo(dir));
+  };
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return undefined;
+    const push = pushes(), heard = (e) => wheelRef.current(e, push);
+    box.addEventListener("wheel", heard, { passive: false });
+    return () => box.removeEventListener("wheel", heard);
+  }, [viewerReady]);
+  const pageView = gridOpen ? "grid" : flowing ? "scroll" : leftCollapsed ? "single" : foot ? "strip" : "thumbnails";
+  // Slides that were here before this drawing; a new one arrives with a movement.
+  const seenSlides = useRef(null);
+  useEffect(() => { seenSlides.current = new Set(shownScenes.map((sc) => sc.id)); }, [shownScenes]);
+
+  // The list of slides and what is done with it, along the bottom or at the left.
+  const tools = (
+    <>
+      {editOn && overflowBySlide.size > 0 && (
+        <button type="button" data-overflow-next onClick={jumpToOverflow}
+          aria-label={`${overflowBySlide.size} ${overflowBySlide.size === 1 ? "slide has" : "slides have"} text that doesn't fit. Go to the next one.`}
+          title="Go to the next slide whose text does not fit" className="film-warn press tap arrive">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="shrink-0"><path d="M8 1.5 15 14H1z" fill="currentColor" /><path d="M8 6v4" stroke="var(--color-panel)" strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="12" r="0.9" fill="var(--color-panel)" /></svg>
+          <span className="film-word flex-1">Text too long</span><span className="tabular-nums">{overflowBySlide.size}</span>
+        </button>
+      )}
+      {editOn && (
+        <div className="film-add" ref={chooserRef}>
+          <Button variant="outline" data-new-slide aria-expanded={chooserOpen ? "true" : "false"} onClick={() => { setChooserOpen((v) => !v); setMenuFor(null); loadLayouts(); }} title="New slide" className="w-full"><I.PlusIcon className={`h-4 w-4 transition-transform duration-[var(--dur-base)] ${chooserOpen ? "rotate-45" : ""}`} /><span className="film-word">New slide</span></Button>
+          {chooserOpen && (
+            <div data-new-slide-chooser className={`pop-menu absolute z-[12] ${foot ? "bottom-full right-0 mb-2 w-56" : "inset-x-0 top-full mt-1"}`}>
+              <button type="button" data-new-slide-layout onClick={() => { setChooserOpen(false); setGalleryOpen(true); }} className={menuRow}><I.LayoutIcon className="h-[18px] w-[18px] text-fg-muted" />Choose a layout…</button>
+              <button type="button" data-new-slide-blank onClick={async () => { setChooserOpen(false); await doInsertSlide(); }} className={menuRow}><I.SlidesIcon className="h-[18px] w-[18px] text-fg-muted" />Blank slide</button>
+              <button type="button" data-new-slide-duplicate onClick={doDuplicateActive} className={menuRow}><I.CopyIcon className="h-[18px] w-[18px] text-fg-muted" />Copy of this slide</button>
+              {savedLayouts.length > 0 && (
+                <div data-saved-layouts className="mt-1 border-t border-line pt-1">
+                  <p className="px-2 py-1 text-ui text-fg-faint">Your layouts</p>
+                  {savedLayouts.map((l) => (
+                    <div key={l.id} data-row className="flex items-center">
+                      <button type="button" data-saved-layout={l.id} title={`Add a slide like “${l.name}”`} onClick={() => addFromLayout(l)} className={`${menuRow} min-w-0 flex-1`}>
+                        <span aria-hidden="true" className="thumb block w-14 flex-none rounded-sm! bg-white" dangerouslySetInnerHTML={{ __html: sceneToSvg(l.scene) }} />
+                        <span className="truncate">{l.name}</span>
+                      </button>
+                      <IconButton size="sm" label={`Remove layout ${l.name}`} icon={I.CloseIcon} className="reveal" onClick={async () => { try { await apiRemoveLayout(projectRef.current.id, l.id); } finally { loadLayouts(); } }} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {editOn && effSlideSel.length > 1 && (
+        <div data-bulk-bar className="film-bulk arrive">
+          <span className="flex-1">{effSlideSel.length} slides</span>
+          <IconButton size="sm" label="Duplicate the selected slides" icon={I.CopyIcon} onClick={() => doDuplicateSlides(effSlideSel)} />
+          <IconButton size="sm" label="Delete the selected slides" icon={I.TrashIcon} data-bulk-delete onClick={() => doDeleteSlides(effSlideSel)} />
+          <IconButton size="sm" label="Clear the selection" icon={I.CloseIcon} onClick={() => { const a = api?.snapshot().slideId ?? null; setSlideSel(a ? [a] : []); }} />
+        </div>
+      )}
+    </>
+  );
+  const rows = (
+    <div className={foot ? "film-reel" : "space-y-3"} onWheel={foot ? (e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; } : undefined}>
+      {shownScenes.map((s, i) => (
+        <Thumb
+          key={s.id}
+          scene={s}
+          number={i + 1}
+          fresh={seenSlides.current !== null && !seenSlides.current.has(s.id)}
+          displayLabel={embedded ? `Slide ${i + 1}` : undefined}
+          active={i === snap?.slideIndex}
+          overflow={editOn ? (overflowBySlide.get(s.id)?.length ?? 0) : 0}
+          selected={editOn && effSlideSel.includes(s.id)}
+          onPick={(e) => thumbPick(e, s.id, i)}
+          onMenu={editOn ? () => { setMenuFor((m) => (m === s.id ? null : s.id)); } : undefined}
+          onDragStart={editOn ? (e) => { dragRef.current = s.id; setMenuFor(null); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", s.id); } catch { /* drag still tracks locally */ } } : undefined}
+          onDragOver={editOn ? (e) => {
+            if (!dragRef.current || dragRef.current === s.id) return;
+            e.preventDefault();
+            const r = e.currentTarget.getBoundingClientRect();
+            showDropMarker(s.id, (foot ? e.clientX - r.left < r.width / 2 : e.clientY - r.top < r.height / 2) ? "before" : "after");
+          } : undefined}
+          onDrop={editOn ? (e) => {
+            e.preventDefault();
+            if (!dragRef.current) return;
+            const marker = asideRef.current?.querySelector("[data-drop-marker]");
+            const pos = marker?.dataset.dropMarker === "after" ? "after" : "before";
+            const order = (docRef.current?.snapshot().scenes ?? []).map((x) => x.id).filter((id) => id !== dragRef.current);
+            const at = order.indexOf(s.id) + (pos === "after" ? 1 : 0);
+            doReorderSlide(dragRef.current, Math.max(0, at));
+            dragRef.current = null;
+            clearDropMarker();
+          } : undefined}
+          onDragEnd={editOn ? () => { dragRef.current = null; clearDropMarker(); } : undefined}
+          onMoveKey={editOn ? (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "c" || (e.key === "v" && adapterRef.current?.holdsSlide()))) {
+              e.preventDefault();
+              if (e.key === "c") copySlideRef.current(s.id); else adapterRef.current.paste();
+              return;
+            }
+            const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+            if (!e.altKey || !step) return;
+            e.preventDefault();
+            const order = (docRef.current?.snapshot().scenes ?? []).map((x) => x.id);
+            const from = order.indexOf(s.id);
+            if (from < 0) return;
+            doReorderSlide(s.id, Math.max(0, Math.min(order.length - 1, from + step)));
+          } : undefined}
+          menu={menuFor === s.id ? (
+            <SlideMenu
+              scene={s}
+              up={foot}
+              isLast={shownScenes.length <= 1}
+              onCopy={() => { closeSlideMenu(); copySlideRef.current(s.id); }}
+              canPaste={adapterRef.current?.holdsSlide?.()}
+              onPaste={() => { closeSlideMenu(); guardedNav(() => { api?.goTo(i); adapterRef.current?.paste(); }); }}
+              onPicture={onDisk ? () => { closeSlideMenu(); savePicture.current(s.id); } : null}
+              onDuplicate={() => doDuplicateSlides([s.id])}
+              onSaveLayout={project?.id && !project.recoverable ? () => saveAsLayout(s) : undefined}
+              onDelete={() => doDeleteSlides([s.id])}
+              onDetach={() => doDetachSlide(s.id)}
+              onHide={(hidden) => doHideSlide(s.id, hidden)}
+              onClose={closeSlideMenu}
+            />
+          ) : null}
+        />
+      ))}
+    </div>
+  );
+  const film = (
+  <aside
+    ref={asideRef}
+    aria-label="Slides"
+    className={`film ${foot ? "film-foot" : narrow ? "film-over" : ""} ${leftCollapsed ? "film-shut" : ""}`}
+    onKeyDown={(e) => {
+      // Filmstrip-local keys only: Escape settles bulk selection
+      // back to the active slide. Canvas keys live on the mount
+      // root and never fire here.
+      if (e.key === "Escape" && editOn) {
+        const activeId = api?.snapshot().slideId ?? null;
+        setSlideSel(activeId ? [activeId] : []);
+        setMenuFor(null);
+      }
+    }}
+    onDragOver={(e) => {
+      if (!editOn || !dragRef.current) return;
+      e.preventDefault();
+    }}
+    onDrop={(e) => {
+      if (!editOn || !dragRef.current) return;
+      e.preventDefault();
+      const order = (docRef.current?.snapshot().scenes ?? []).map((s) => s.id).filter((id) => id !== dragRef.current);
+      doReorderSlide(dragRef.current, order.length);
+      dragRef.current = null;
+      clearDropMarker();
+    }}
+  >
+    {foot && rows}
+    {foot ? <div className="film-tools">{tools}</div> : tools}
+    {!foot && rows}
+  </aside>
+  );
+  const handle = (
+  <button type="button" data-film-handle hidden={narrow && !foot && rightOpen} aria-expanded={!leftCollapsed} aria-label={leftCollapsed ? "Show slides rail" : "Hide slides rail"} title={leftCollapsed ? "Show the slides" : "Hide the slides"}
+    onClick={toggleFilm} className={`film-handle ${foot ? "film-handle-foot" : narrow ? "film-handle-over" : ""} ${leftCollapsed ? "film-handle-shut" : ""}`}>
+    {leftCollapsed && (foot ? <I.StripIcon className="h-5 w-5" /> : <I.FilmIcon className="h-5 w-5" />)}<I.ChevronIcon className="film-chevron" />
+  </button>
+  );
+  const slideNotes = (
+    <SlideNotes
+      open={notesOpen} side={foot && !narrow} onClose={() => setNotesOpen(false)}
+      number={(snap?.slideIndex ?? 0) + 1} slides={shownScenes} onWriteAll={editOn && embedded && onDisk ? () => chooseRightTab("speakers") : null}
+      scene={(editedScenes ?? shownScenes)[snap?.slideIndex ?? -1] ?? null}
+      editable={editOn && !textState.editing}
+      onCommit={(id, notes) => adapterRef.current?.setNotes(id, notes)}
+    />
+  );
 
   return (
     <ProjectExportProvider scope={exportScope}>
+    <ColourSources.Provider value={colourSources}>
     <div className="flex h-screen flex-col bg-base text-fg" data-workspace-editor={project?.id ?? "unbound"} onBlurCapture={e=>{
       // Selecting literal source text may move focus, but cannot resolve a draft.
       if(e.target.matches?.('[data-project-title],[data-text-edit]')&&e.relatedTarget?.closest?.('[data-saved-sources][data-preserve-source-draft]'))e.stopPropagation();
     }}>
       {/* Embedded routes own project identity; standalone scenes retain
           the developer harness without offering it inside saved work. */}
-      <div data-topbar className="flex min-h-[44px] flex-none items-center gap-1.5 overflow-x-auto [&>*]:shrink-0 border-b border-line bg-panel px-3 py-1.5">
-        {embedded && onBack && (
-          <button type="button" aria-label="Back to workspace" title="Back to presentations" onClick={onBack} className={shellBtn}>← Workspace</button>
+      <header data-topbar className="editor-top">
+        {embedded && onBack && <IconButton label="Back to workspace" title="Back to projects" icon={I.BackIcon} onClick={onBack} />}
+        <ActionMenu label="File" data-file-menu className="top-word press" items={[
+          { key: "new", icon: I.PlusIcon, label: "New presentation", onSelect: () => { window.location.hash = "#/chat"; } },
+          project && !project.recoverable && { key: "copy", icon: I.CopyIcon, label: "Make a copy", disabled: copyBusy, onSelect: () => saveAsNewProject() },
+          project && { key: "rename", icon: I.PencilIcon, label: "Rename", onSelect: () => { const n = titleInputRef.current; n?.focus(); n?.select(); } },
+          onChat && project && onChat(project) && { key: "chat", icon: I.ChatIcon, label: "Go to its chat", attrs: { "data-to-chat": "" }, onSelect: () => guardedNav(onChat(project)) },
+          onDisk && narrow && { key: "history", icon: I.HistoryIcon, label: "Version history", onSelect: () => openHistory(project) },
+          { rule: true, key: "help" },
+          editOn && embedded && { key: "look", icon: I.EyeIcon, label: "Look without editing", attrs: { "data-edit-toggle": "" }, onSelect: exitEdit },
+          { key: "find", icon: I.SearchIcon, label: editOn ? "Find and replace" : "Find", hint: `${MOD}F`, attrs: { "data-find-open": "" }, onSelect: () => openFind(editOn ? "replace" : "find") },
+          onDisk && embedded && editOn && { key: "report", icon: I.DocIcon, label: "Report", attrs: { "data-report-open": "" }, onSelect: () => chooseRightTab("report") },
+          { key: "keys", icon: I.KeyboardIcon, label: "Keyboard shortcuts", onSelect: () => setKeysOpen(true) },
+        ]}>File</ActionMenu>
+        <button type="button" data-notes-toggle aria-expanded={notesOpen} onClick={() => setNotesOpen((v) => !v)} className="top-word press">Notes</button>
+        {editOn && (
+          <>
+            <IconButton label="Undo" icon={I.UndoIcon} disabled={textState.editing || !docRef.current?.status().canUndo} onClick={() => adapterRef.current?.undo()} />
+            <IconButton label="Redo" icon={I.RedoIcon} disabled={textState.editing || !docRef.current?.status().canRedo} onClick={() => adapterRef.current?.redo()} />
+            <span role="status" aria-live="polite" data-copy-busy={copyBusy ? 'true' : 'false'} data-copy-notice={copyBusy ? 'Copying…' : copyNotice ?? undefined} data-save-state={saveState} data-project-state={JSON.stringify(project ?? null)} title={saveError ?? undefined} className="save-state">
+              <span key={saveState} className="arrive">{(copyBusy ? 'Copying…' : copyNotice) ?? SAVE_WORDS[saveState] ?? (project ? "" : "Not saved")}</span>
+            </span>
+            {(!project || saveState !== "saved") && <Button size="sm" aria-label="Save project" disabled={copyBusy || saveState === "saving"} onClick={() => (project && !project.recoverable ? saveNow() : saveAsNewProject())} className="arrive">Save</Button>}
+          </>
         )}
-        <button type="button" aria-label={leftCollapsed ? "Show slides rail" : "Hide slides rail"} title={leftCollapsed ? "Show slides rail" : "Hide slides rail"} aria-pressed={!leftCollapsed} onClick={() => { if (narrow) setRightOpen(false); setLeftCollapsed((v) => !v); }} className={shellBtn}>Slides</button>
+        <span className="flex-1" />
         {project ? (
-          <input
-            aria-label="Project title"
-            data-project-title
-            value={titleDraft ?? project.title}
+          <input aria-label="Project title" data-project-title value={titleDraft ?? project.title}
             onChange={(e) => { setTitleDraft(e.target.value); setTitleError(null); }}
             onKeyDown={(e) => {
               if (e.key === "Enter") doRenameTitle();
               else if (e.key === "Escape") { setTitleDraft(null); setTitleError(null); }
             }}
             onBlur={() => { if (titleDraft !== null) setTitleDraft(null); }}
-            title="Project title — Enter renames, Escape cancels"
-            className="min-w-0 max-w-[280px] flex-none rounded-md bg-transparent px-2 py-1 text-[14px] font-semibold tracking-tight transition hover:bg-hover focus:bg-field focus:outline-none"
-          />
-        ) : (
-          <span className="flex-none px-1 text-[14px] font-semibold tracking-tight">Presentation Forge</span>
-        )}
-        {titleError && <span role="alert" className="max-w-[300px] truncate text-[11px] text-danger" title={titleError}>{titleError}</span>}
-        {editOn && (
-          <>
-            <button type="button" aria-label="Save project" title={project ? `Save ${project.title} (rev ${project.revision})` : "Save as a new project"} disabled={copyBusy || saveState === "saving"} onClick={() => (project && !project.recoverable ? saveNow() : saveAsNewProject())} className={shellBtn}>Save</button>
-            <span role="status" aria-live="polite" data-copy-busy={copyBusy ? 'true' : 'false'} data-copy-notice={copyBusy ? 'Copying…' : copyNotice ?? undefined} data-save-state={saveState} data-project-state={JSON.stringify(project ?? null)} title={copyBusy ? 'Copying…' : copyNotice ?? saveError ?? project?.title ?? "no project"} className="max-w-[320px] truncate flex-none rounded-full border border-line px-2 py-0.5 text-[12px] text-fg-muted">
-              {(copyBusy ? 'Copying…' : copyNotice) ?? (saveState === "saving" ? "Saving…" : saveState === "saved" ? `Saved${project ? ` · rev ${project.revision}` : ""}` : saveState === "dirty" ? "Unsaved changes" : saveState === "stale" ? "Conflict — newer saved version" : saveState === "error" ? "Couldn't save" : saveState === "unavailable" ? "Offline · will save when reconnected" : project?.title ?? "No project")}
-            </span>
-            <button type="button" aria-label="Undo" disabled={!editOn || textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Undo"} onClick={() => adapterRef.current?.undo()} className={shellBtn}>↩ Undo</button>
-            <button type="button" aria-label="Redo" disabled={!editOn || textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Redo"} onClick={() => adapterRef.current?.redo()} className={shellBtn}>↪ Redo</button>
-          </>
-        )}
-        <span className="min-w-2 flex-1" />
-        {project && !project.recoverable && (
-          <button type="button" aria-label="Version history" title={`Version history for ${project.title}`} onClick={() => openHistory(project)} className={shellBtn}>History</button>
-        )}
-        {project && !project.recoverable && (
-          <ProjectExportButton data-topbar-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-[12px] text-fg-muted transition hover:bg-hover hover:text-fg">Export</ProjectExportButton>
-        )}
-        {project && !project.recoverable && (
-          <>
-            <ActionMenu label="Other downloads" disabled={Boolean(download.busy)} data-other-downloads className={shellBtn} items={[
+            ref={titleInputRef} title="Enter renames, Escape cancels"
+            className="top-title" />
+        ) : <span className="px-1 text-body font-semibold">Presentation Forge</span>}
+        {titleError && <span role="alert" className="max-w-[18rem] truncate text-ui text-danger" title={titleError}>{titleError}</span>}
+        {onDisk && !narrow && <IconButton label="Version history" icon={I.HistoryIcon} onClick={() => openHistory(project)} />}
+        <Button variant="outline" size="sm" aria-label="Present" title="Present from this slide" onClick={openPresent} className="ml-1 h-9!"><I.PlayIcon className="h-4 w-4" /><span className="max-sm:sr-only">Present</span></Button>
+        {onDisk && (
+          <span className="export-split">
+            <ProjectExportButton data-topbar-export projectId={project.id} title={project.title} revision={project.revision} className="press"><I.DownloadIcon aria-hidden="true" className="h-4 w-4 sm:hidden" /><span className="max-sm:sr-only">Export</span></ProjectExportButton>
+            <ActionMenu label="Other downloads" disabled={Boolean(download.busy)} data-other-downloads className="press" items={[
               { key: "pdf", label: "PDF", attrs: { "data-download": "pdf" }, onSelect: () => downloadAs("pdf") },
-              { key: "md", label: "Words only (Markdown)", attrs: { "data-download": "md" }, onSelect: () => downloadAs("md") },
-              { key: "zip", label: "Everything, with its sources (zip)", attrs: { "data-download": "zip" }, onSelect: () => downloadAs("zip") },
-            ]}>{download.busy ? "Preparing…" : "More ▾"}</ActionMenu>
-            {download.error && <span role="alert" className="max-w-[16rem] truncate text-[12px] text-danger" title={download.error}>{download.error}</span>}
-          </>
+              { key: "md", label: "Words only", attrs: { "data-download": "md" }, onSelect: () => downloadAs("md") },
+              { key: "zip", label: "Everything, with its sources", attrs: { "data-download": "zip" }, onSelect: () => downloadAs("zip") },
+            ]}>{download.busy ? <Spinner /> : <I.ChevronDown className="h-4 w-4" />}</ActionMenu>
+          </span>
         )}
-        <button type="button" aria-label="Present" title="Present from the current slide" onClick={openPresent} className={shellBtn}>Present</button>
-        <button type="button" aria-label="Assistant" title={embedded ? "Open Assistant" : "AI assistant (not available in standalone viewer)"} aria-pressed={rightTab === "assistant" && rightOpen} onClick={() => chooseRightTab("assistant")} className={shellBtn}>Assistant</button>
-        <button type="button" aria-label={rightOpen && rightTab === "inspector" ? "Hide inspector rail" : "Show inspector rail"} title={rightOpen && rightTab === "inspector" ? "Hide inspector rail" : "Show inspector rail"} aria-pressed={rightOpen && rightTab === "inspector"} onClick={() => rightTab !== "inspector" ? chooseRightTab("inspector") : setRightOpen((v) => !v)} className={shellBtn}>Inspector</button>
-      </div>
-      <div className="relative flex min-h-0 flex-1">
+        {download.error && <span role="alert" className="max-w-[16rem] truncate text-ui text-danger" title={download.error}>{download.error}</span>}
+      </header>
+      <div className="editor-body relative flex min-h-0 flex-1">
       {narrow && rightOpen && <div aria-hidden data-assistant-backdrop className="absolute inset-0 z-30 bg-[var(--color-overlay)]" onClick={() => setRightOpen(false)} />}
-      {narrow && !leftCollapsed && (
+      {narrow && !foot && !leftCollapsed && (
         <div aria-hidden data-rail-backdrop className="absolute inset-0 z-30 bg-[var(--color-overlay)]" onClick={() => setLeftCollapsed(true)} />
       )}
       <div
@@ -2506,236 +2400,62 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
         />
       )}
-      <aside
-        ref={asideRef}
-        aria-label="Slides"
-        className={`min-h-0 flex-none overflow-y-auto border-line bg-panel p-3 ${leftCollapsed ? "hidden" : narrow ? "absolute inset-y-0 left-0 z-40 w-72 border-r shadow-[var(--shadow-float)]" : "relative w-44 border-r"}`}
-        onKeyDown={(e) => {
-          // Filmstrip-local keys only: Escape settles bulk selection
-          // back to the active slide. Canvas keys live on the mount
-          // root and never fire here.
-          if (e.key === "Escape" && editOn) {
-            const activeId = api?.snapshot().slideId ?? null;
-            setSlideSel(activeId ? [activeId] : []);
-            setMenuFor(null);
-            setConfirmDelete(null);
-            setConfirmBulk(false);
-          }
-        }}
-        onDragOver={(e) => {
-          if (!editOn || !dragRef.current) return;
-          e.preventDefault();
-        }}
-        onDrop={(e) => {
-          if (!editOn || !dragRef.current) return;
-          e.preventDefault();
-          const order = (docRef.current?.snapshot().scenes ?? []).map((s) => s.id).filter((id) => id !== dragRef.current);
-          doReorderSlide(dragRef.current, order.length);
-          dragRef.current = null;
-          clearDropMarker();
-        }}
-      >
-        <div className="mb-2 flex items-center justify-between text-[12px] text-fg-faint">
-          <span>{(snap?.slideIndex ?? 0) + 1} / {snap?.slideCount ?? deck.scenes.length}</span>
-          {editOn && overflowBySlide.size > 0 && (
-            <button type="button" data-overflow-next onClick={jumpToOverflow}
-              title={`${overflowBySlide.size} ${overflowBySlide.size === 1 ? "slide has" : "slides have"} text that doesn't fit — go to the next`}
-              aria-label={`${overflowBySlide.size} ${overflowBySlide.size === 1 ? "slide has" : "slides have"} text that doesn't fit. Go to the next one.`}
-              className="flex items-center gap-1 rounded-full border border-line px-1.5 py-0.5 text-[12px] text-amber hover:bg-raised">
-              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="currentColor" /><path d="M8 6v4" stroke="var(--color-panel)" strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="12" r="0.9" fill="var(--color-panel)" /></svg>
-              {overflowBySlide.size}
-            </button>
+      {!foot && film}
+      {!foot && handle}
+      {foot && !narrow && slideNotes}
+      <main className="editor-stage">
+        <div data-toolbar className="tool-strip">
+          <div className="tool-pill" role="toolbar" aria-label="Add to the slide">
+          {!embedded && <>
+            <select data-developer-controls aria-label="Deck" value={liveDeck ? liveDeck.name : deckName} onChange={(e) => pickFixture(e.target.value)} className="h-8 rounded-md border border-line bg-field px-1.5 text-ui text-fg">
+              {DECKS.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.theme}, {d.variant})</option>)}
+              {liveDeck && <option value={liveDeck.name}>{liveDeck.name} (live)</option>}
+            </select>
+            <button data-developer-controls type="button" onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen} className={shellBtn}>Live</button>
+            <button data-developer-controls type="button" onClick={() => { refreshProjectList(); setProjectsOpen(true); }} aria-expanded={projectsOpen} className={shellBtn}>Projects</button>
+          </>}
+          {(!editOn || !embedded) && <Button size="sm" variant={editOn ? "ghost" : "ink"} data-edit-toggle loading={editStatus.preparing} onClick={() => (editOn ? exitEdit() : enterEdit())}>{editOn ? "Done" : "Edit"}</Button>}
+          {editOn && textState.editing && (
+            <span className="arrive flex items-center gap-1">
+              <Button size="sm" variant="ink" data-text-commit onMouseDown={(e) => e.preventDefault()} title="Ctrl+Enter" onClick={() => { const a = adapterRef.current; if (a?.editingId?.()) a.commitTextEdit(); }}>Keep text</Button>
+              <Button size="sm" title="Esc" onMouseDown={(e) => e.preventDefault()} onClick={() => adapterRef.current?.cancelTextEdit()}>Cancel</Button>
+            </span>
           )}
-        </div>
-        {editOn && (
-          <div role="tablist" aria-label="Sidebar" className="mb-2 flex gap-1">
-            <button type="button" role="tab" aria-selected={railTab === "slides" ? "true" : "false"} onClick={() => setRailTab("slides")} className={shellTab(railTab === "slides") + " flex-1"}>Slides</button>
-            <button type="button" role="tab" aria-selected={railTab === "layers" ? "true" : "false"} onClick={() => setRailTab("layers")} className={shellTab(railTab === "layers") + " flex-1"}>Layers</button>
-          </div>
-        )}
-        {editOn && railTab === "layers" ? (
-          <LayersPanel
-            diagnostics={!embedded}
-            slide={(editedScenes ?? deck.scenes)[snap?.slideIndex ?? 0] ?? null}
-            selectedIds={snap?.selectedIds ?? []}
-            topCount={(editedScenes ?? deck.scenes)[snap?.slideIndex ?? 0]?.elements.length ?? 0}
-            onSelect={(id) => api?.select(id)}
-            onToggle={(id) => api?.toggle(id)}
-            onRange={(id) => {
-              const v = viewerRef.current;
-              if (!v?.api) return;
-              const rows = [...(asideRef.current?.querySelectorAll("[data-layer]") ?? [])].map((n) => n.getAttribute("data-layer"));
-              const anchor = [...(snap?.selectedIds ?? [])].reverse().find((x) => rows.includes(x)) ?? rows[0];
-              if (!anchor) return;
-              const lo = Math.min(rows.indexOf(anchor), rows.indexOf(id));
-              const hi = Math.max(rows.indexOf(anchor), rows.indexOf(id));
-              if (lo >= 0) v.api.selectMany(rows.slice(lo, hi + 1));
-            }}
-            onReorder={(id, delta) => {
-              const a = adapterRef.current;
-              if (!a) return;
-              const slide = (docRef.current?.snapshot().scenes ?? [])[snap?.slideIndex ?? -1];
-              if (!slide) return;
-              const order = slide.elements.map((e) => e.id);
-              const from = order.indexOf(id);
-              if (from < 0) return;
-              a.reorderElement(id, Math.max(0, Math.min(order.length - 1, from + delta)));
-            }}
-            onLock={(id, locked) => adapterRef.current?.setElementLocked(id, locked)}
-            onHide={(id, hidden) => adapterRef.current?.setElementHidden(id, hidden)}
-          />
-        ) : (
-        <>
-        {editOn && (
-          <div className="relative mb-2">
-            <button
-              type="button"
-              onClick={() => { setChooserOpen((v) => !v); setMenuFor(null); loadLayouts(); }}
-              title="Add a slide: blank, layout, or duplicate"
-              aria-expanded={chooserOpen ? "true" : "false"}
-              data-new-slide
-              className="block w-full rounded-md border border-dashed border-line py-1 text-fg-muted transition hover:bg-hover hover:text-fg"
-            >
-              + Slide ▾
-            </button>
-            {chooserOpen && (
-              <div
-                data-new-slide-chooser
-                className="absolute inset-x-0 top-full z-[12] mt-1 flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[12px] shadow-[var(--shadow-float)]"
-              >
-                <button type="button" data-new-slide-blank onClick={async () => { setChooserOpen(false); await doInsertSlide(); }} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Blank slide</button>
-                <span className="text-[11px] text-fg-faint">An empty slide in the current theme</span>
-                <button type="button" data-new-slide-layout onClick={() => { setChooserOpen(false); setGalleryOpen(true); }} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Choose layout…</button>
-                <span className="text-[11px] text-fg-faint">Insert an editable skeleton from the gallery</span>
-                <button type="button" data-new-slide-duplicate onClick={doDuplicateActive} className="rounded-md px-2 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">Duplicate current slide</button>
-                {savedLayouts.length > 0 && (
-                  <div data-saved-layouts className="mt-1 flex flex-col gap-1 border-t border-line pt-1.5">
-                    <span className="text-[11px] text-fg-faint">Your layouts</span>
-                    {savedLayouts.map((l) => (
-                      <div key={l.id} className="flex items-center gap-1.5">
-                        <button type="button" data-saved-layout={l.id} title={`Add a slide like “${l.name}”`}
-                          onClick={() => addFromLayout(l)}
-                          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left text-fg-muted transition hover:bg-hover hover:text-fg">
-                          <span aria-hidden="true" className="block w-14 flex-none overflow-hidden rounded border border-line bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: sceneToSvg(l.scene) }} />
-                          <span className="truncate">{l.name}</span>
-                        </button>
-                        <button type="button" aria-label={`Remove layout ${l.name}`} title="Remove this layout"
-                          onClick={async () => { try { await apiRemoveLayout(projectRef.current.id, l.id); } finally { loadLayouts(); } }}
-                          className="flex-none rounded px-1 text-fg-faint hover:bg-hover hover:text-fg">×</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-        {layoutNotice && (
-          <div role="status" data-layout-notice className="mb-2 flex items-start justify-between gap-1 rounded-md border border-line px-2 py-1 text-[12px] text-fg-muted">
-            <span>{layoutNotice}</span>
-            <button type="button" aria-label="Dismiss" onClick={() => setLayoutNotice(null)} className="flex-none px-1 hover:text-fg">×</button>
-          </div>
-        )}
-        {editOn && effSlideSel.length > 1 && (
-          <div data-bulk-bar className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-fg-muted">{effSlideSel.length} selected</span>
-            <button type="button" title="Duplicate every selected slide in order" onClick={() => doDuplicateSlides(effSlideSel)} className={shellBtn}>Duplicate</button>
-            {confirmBulk ? (
-              <>
-                <span>Delete {effSlideSel.length} slides?</span>
-                <button type="button" onClick={() => doDeleteSlides(effSlideSel)} className={shellBtn}>Confirm</button>
-                <button type="button" onClick={() => setConfirmBulk(false)} className={shellBtn}>Keep</button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setConfirmBulk(true)} className={shellBtn}>Delete…</button>
-            )}
-            <button type="button" onClick={() => { const a = api?.snapshot().slideId ?? null; setSlideSel(a ? [a] : []); setConfirmBulk(false); }} className={shellBtn}>Clear</button>
-          </div>
-        )}
-        <div className="grid gap-2">
-          {shownScenes.map((s, i) => (
-            <Thumb
-              key={s.id}
-              scene={s}
-              displayLabel={embedded ? `Slide ${i + 1}` : undefined}
-              active={i === snap?.slideIndex}
-              overflow={editOn ? (overflowBySlide.get(s.id)?.length ?? 0) : 0}
-              selected={editOn && effSlideSel.includes(s.id)}
-              onPick={(e) => thumbPick(e, s.id, i)}
-              onMenu={editOn ? () => { setMenuFor((m) => (m === s.id ? null : s.id)); setConfirmDelete(null); } : undefined}
-              onDragStart={editOn ? (e) => { dragRef.current = s.id; setMenuFor(null); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", s.id); } catch { /* drag still tracks locally */ } } : undefined}
-              onDragOver={editOn ? (e) => {
-                if (!dragRef.current || dragRef.current === s.id) return;
-                e.preventDefault();
-                const r = e.currentTarget.getBoundingClientRect();
-                showDropMarker(s.id, (e.clientY - r.top) < r.height / 2 ? "before" : "after");
-              } : undefined}
-              onDrop={editOn ? (e) => {
-                e.preventDefault();
-                if (!dragRef.current) return;
-                const marker = asideRef.current?.querySelector("[data-drop-marker]");
-                const pos = marker?.dataset.dropMarker === "after" ? "after" : "before";
-                const order = (docRef.current?.snapshot().scenes ?? []).map((x) => x.id).filter((id) => id !== dragRef.current);
-                const at = order.indexOf(s.id) + (pos === "after" ? 1 : 0);
-                doReorderSlide(dragRef.current, Math.max(0, at));
-                dragRef.current = null;
-                clearDropMarker();
-              } : undefined}
-              onDragEnd={editOn ? () => { dragRef.current = null; clearDropMarker(); } : undefined}
-              onMoveKey={editOn ? (e) => {
-                if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-                e.preventDefault();
-                const order = (docRef.current?.snapshot().scenes ?? []).map((x) => x.id);
-                const from = order.indexOf(s.id);
-                if (from < 0) return;
-                doReorderSlide(s.id, e.key === "ArrowUp" ? Math.max(0, from - 1) : Math.min(order.length - 1, from + 1));
-              } : undefined}
-              menu={menuFor === s.id ? (
-                <SlideMenu
-                  scene={s}
-                  isLast={shownScenes.length <= 1}
-                  confirming={confirmDelete === s.id}
-                  onDuplicate={() => doDuplicateSlides([s.id])}
-                  onSaveLayout={project?.id && !project.recoverable ? () => saveAsLayout(s) : undefined}
-                  onDelete={() => setConfirmDelete(s.id)}
-                  onConfirmDelete={() => doDeleteSlides([s.id])}
-                  onCancelDelete={() => setConfirmDelete(null)}
-                  onDetach={() => doDetachSlide(s.id)}
-                  onClose={() => { setMenuFor(null); setConfirmDelete(null); }}
-                />
-              ) : null}
-            />
-          ))}
-        </div>
-        </>
-        )}
-      </aside>
-      <main className="relative flex min-w-0 flex-1 flex-col bg-sunken">
-        <div data-toolbar className="flex flex-none items-center gap-1.5 overflow-x-auto overflow-y-hidden border-b border-line bg-panel px-3 py-1.5 text-[12px] [&>*]:flex-none [&>*]:whitespace-nowrap">
-          {!embedded && <select data-developer-controls aria-label="Deck" value={liveDeck ? liveDeck.name : deckName} onChange={(e) => pickFixture(e.target.value)} className="rounded-md border border-line bg-field px-1.5 py-1 text-[12px] text-fg">
-            {DECKS.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.theme}, {d.variant})</option>)}
-            {liveDeck && <option value={liveDeck.name}>{liveDeck.name} (live)</option>}
-          </select>}
-          <button type="button" onClick={() => api && guardedNav(() => api.prev())} className={shellBtn}>← Prev</button>
-          <button type="button" onClick={() => api && guardedNav(() => api.next())} className={shellBtn}>Next →</button>
-          <button type="button" onClick={() => api?.zoomOut()} aria-label="Zoom out" className={shellBtn}>−</button>
-          <span aria-live="polite" className="min-w-[56px] text-center">{Math.round((snap?.zoom ?? 1) * 100)}%</span>
-          <button type="button" onClick={() => api?.zoomIn()} aria-label="Zoom in" className={shellBtn}>+</button>
-          <button type="button" onClick={() => api?.resetZoom()} className={shellBtn}>Fit</button>
-          {!embedded && <button data-developer-controls type="button" onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen} className={shellBtn}>Live</button>}
-          {!embedded && <button data-developer-controls type="button" onClick={() => { refreshProjectList(); setProjectsOpen(true); }} aria-expanded={projectsOpen} className={shellBtn}>Projects</button>}
-          <button
-            type="button"
-            title={editOn ? "Leave edit mode (unsaved edits stay visible until you switch decks)" : "Edit this deck: drag, nudge, delete with undo"}
-            onClick={() => (editOn ? exitEdit() : enterEdit())}
-            className={shellBtn}
-          >
-            {editStatus.preparing ? "Preparing…" : editOn ? "Done" : "Edit"}
-          </button>
-          {editOn && (
+          {editOn && !textState.editing && (
             <>
-              <button type="button" data-layout-button disabled={textState.editing || !project?.id || project.recoverable || shownScenes[snap?.slideIndex ?? 0]?.layoutState === "detached"} aria-expanded={Boolean(layoutPick)}
-                title={shownScenes[snap?.slideIndex ?? 0]?.layoutState === "detached" ? "Your own slide: it keeps the layout you gave it" : "Lay this slide out another way"}
+              <span className={`tool-adds ${picked ? "tool-adds-picked" : ""}`}>
+              <Tool label="Text" icon={I.TextIcon} short={picked} onClick={() => adapterRef.current?.addTextElement()} />
+              <ActionMenu label="Kinds of text" data-text-kinds className="press -ml-1.5 mr-0.5 grid h-8 w-5 place-items-center rounded-md text-fg-faint transition-colors hover:bg-hover hover:text-fg" items={[
+                ["heading", "Heading", "text-xl font-bold"], ["subheading", "Subheading", "text-[1rem] font-semibold"], [undefined, "Body text", "text-sm"],
+              ].map(([kind, name, look]) => ({ key: name, label: <span className={look}>{name}</span>, attrs: { "data-text-kind": kind ?? "body" }, onSelect: () => adapterRef.current?.addTextElement({ kind }) }))}><I.ChevronDown className="h-3.5 w-3.5" /></ActionMenu>
+              <ActionMenu label="Shape" data-insert-shape className="tool press" items={[...SHAPES.map(([key, label]) => ({ key, label, attrs: { "data-shape": key }, onSelect: () => adapterRef.current?.addShapeElement(key) })), { key: "more", label: "More shapes…", onSelect: () => chooseRightTab("elements") }]}>
+                <I.ShapesIcon className="h-[18px] w-[18px]" /><span className={`tool-name ${picked ? "tool-short" : ""}`}>Shape</span>
+              </ActionMenu>
+              <Tool label="Picture" icon={I.ImageIcon} short={picked} disabled={!project?.id || imageBusy} busy={imageBusy} title={!project?.id ? "Save the project first: pictures are stored with it" : "Picture"} onClick={() => { replacing.current = null; imageInputRef.current?.click(); }} />
+              <Tool label="Icon" icon={I.StarIcon} short={picked} aria-expanded={Boolean(iconsOpen)} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIconsOpen((v) => (v ? false : { left: r.left, bottom: r.bottom })); }} />
+              <Tool label="Chart" icon={I.ChartIcon} short={picked} onClick={() => { adapterRef.current?.addPresetElement("chart"); chooseRightTab("inspector"); }} />
+              <Tool label="Table" icon={I.TableIcon} short={picked} onClick={() => { adapterRef.current?.addPresetElement("table"); chooseRightTab("inspector"); }} />
+              <span className="tool-rule" />
+              </span>
+              {picked && (
+                <ActionMenu label="Add to the slide" className="tool tool-add-menu press" items={[
+                  { key: "text", label: "Text box", onSelect: () => adapterRef.current?.addTextElement() },
+                  ...SHAPES.map(([key, label]) => ({ key, label, onSelect: () => adapterRef.current?.addShapeElement(key) })),
+                  { key: "picture", label: "Picture", disabled: !project?.id || imageBusy, onSelect: () => { replacing.current = null; imageInputRef.current?.click(); } },
+                  { key: "chart", label: "Chart", onSelect: () => { adapterRef.current?.addPresetElement("chart"); chooseRightTab("inspector"); } },
+                  { key: "table", label: "Table", onSelect: () => { adapterRef.current?.addPresetElement("table"); chooseRightTab("inspector"); } },
+                ]}><I.PlusIcon className="h-[18px] w-[18px]" /></ActionMenu>
+              )}
+              {!picked && currentSlide && (
+                <ColourInput label="Slide background" value={`#${currentSlide.background.fill}`} onCommit={(fill) => paintSlides([currentSlide.id], fill)} className="mx-1.5">
+                  {currentSlide.backgroundEdited && <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Button size="sm" variant="outline" data-background-all onClick={() => paintSlides(shownScenes.map((sc) => sc.id), currentSlide.background.fill)}>Use on every slide</Button>
+                    <Button size="sm" variant="outline" data-background-theme onClick={() => paintSlides([currentSlide.id], null)}>Back to the theme’s</Button>
+                  </div>}
+                </ColourInput>
+              )}
+              <Tool label="Layout" icon={I.LayoutIcon} short={picked} data-layout-button aria-expanded={Boolean(layoutPick)} disabled={!onDisk || shownScenes[snap?.slideIndex ?? 0]?.layoutState === "detached"}
+                title={shownScenes[snap?.slideIndex ?? 0]?.layoutState === "detached" ? "This slide keeps the layout you gave it" : "Lay this slide out another way"}
                 onClick={(e) => {
                   if (layoutPick) { setLayoutPick(null); return; }
                   const r = e.currentTarget.getBoundingClientRect();
@@ -2743,58 +2463,40 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                   if (!scene) return;
                   const basis = JSON.stringify(scene), total = shownScenes.length, projectId = project.id;
                   setLayoutPick({ at: { left: r.left, bottom: r.bottom }, basis, load: () => apiSlideLayouts(projectId, scene.id, { scene, index, total }) });
-                }} className={shellBtn}>Layout ▾</button>
-              {layoutPick && <LayoutPicker at={layoutPick.at} load={layoutPick.load}
-                onPick={async (o) => { const out = await adapterRef.current?.replaceSlideLayout(o.scene, layoutPick.basis); if (out && !out.ok) setLayoutNotice(out.message ?? "That layout could not be applied."); }}
-                onClose={() => setLayoutPick(null)} />}
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add an editable text box at the slide center"} onClick={() => adapterRef.current?.addTextElement()} className={shellBtn}>+ Text</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add a rectangle"} onClick={() => adapterRef.current?.addShapeElement("rect")} className={shellBtn}>+ Rect</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add a rounded rectangle"} onClick={() => adapterRef.current?.addShapeElement("roundRect")} className={shellBtn}>+ Round</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add an ellipse"} onClick={() => adapterRef.current?.addShapeElement("ellipse")} className={shellBtn}>+ Ellipse</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add a chart; edit its data in the inspector"} onClick={() => adapterRef.current?.addPresetElement("chart")} className={shellBtn}>+ Chart</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add a table; edit its cells in the inspector"} onClick={() => adapterRef.current?.addPresetElement("table")} className={shellBtn}>+ Table</button>
-              <button type="button" disabled={textState.editing} title={textState.editing ? "Commit or cancel the text edit first" : "Add a horizontal rule"} onClick={() => adapterRef.current?.addPresetElement("line")} className={shellBtn}>+ Line</button>
-              <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={insertPickedImage} />
-              <button type="button" disabled={textState.editing || !project?.id || imageBusy} title={!project?.id ? "Save the project first: pictures are stored with it" : textState.editing ? "Commit or cancel the text edit first" : "Insert a picture from your computer"} onClick={() => imageInputRef.current?.click()} className={shellBtn}>{imageBusy ? "Uploading…" : "+ Image"}</button>
-              <button type="button" disabled={textState.editing} aria-expanded={Boolean(iconsOpen)} title={textState.editing ? "Commit or cancel the text edit first" : "Insert an icon"} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIconsOpen((v) => (v ? false : { left: r.left, bottom: r.bottom })); }} className={shellBtn}>+ Icon</button>
-              {iconsOpen && <IconPicker at={iconsOpen} onPick={(g) => adapterRef.current?.addIconElement(g)} onClose={() => setIconsOpen(false)} />}
+                }} />
+              {textTarget && <span className="tool-more"><span className="tool-rule" /><TextControls families={families} element={textTarget} onCommit={(patch) => adapterRef.current?.setTextStyle(textTarget.id, null, patch)} /></span>}
+              {pictureTarget && project?.id && <span className="tool-more"><span className="tool-rule" /><button type="button" data-replace-picture className="tool press" disabled={imageBusy} onClick={() => { replacing.current = pictureTarget.id; imageInputRef.current?.click(); }}>{pictureTarget.image?.src ? "Replace picture" : "Choose a picture"}</button>{pictureTarget.image?.src && <><button type="button" className="tool press" onClick={() => setCropping(pictureTarget)}>Crop</button><button type="button" data-picture-look className="tool press" onClick={() => chooseRightTab("inspector")}>Look</button></>}</span>}
+              {(chartTarget || tableTarget) && <span className="tool-more"><span className="tool-rule" /><button type="button" data-edit-data className="tool press" onClick={() => chooseRightTab("inspector")}>{chartTarget ? "Edit the numbers" : "Edit the table"}</button></span>}
+              {styledShape && (() => {
+                const part = styledShape.shape?.icon || SHAPE_FORMS[styledShape.shape?.form]?.stroke ? "stroke" : "fill";
+                return <span className="tool-more"><span className="tool-rule" />{styledShape.shape?.icon && <Button size="sm" variant="ghost" data-swap-icon onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIconsOpen({ left: r.left, bottom: r.bottom, swap: styledShape.id }); }}>Change icon</Button>}<span className="px-2 text-ui text-fg-muted">{part === "fill" ? "Fill" : "Colour"}</span><ColourInput label={part === "fill" ? "Fill colour" : "Line colour"} value={`#${styledShape.shape?.[part] ?? "FFFFFF"}`} onCommit={(c) => adapterRef.current?.setElementStyle(styledShape.id, { [part]: c })} className="mr-2" /></span>;
+              })()}
             </>
           )}
-          {editOn && textState.editing && (
-            <span className="inline-flex items-center gap-1.5 text-[12px]">
-              <span className="text-fg-muted">editing text… Ctrl+Enter commits, Esc cancels</span>
-              {textState.paragraphs > 1 && (
-                <span className="text-fg-faint">{textState.paragraphs} paragraphs · each keeps its own style</span>
-              )}
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { const a = adapterRef.current; if (a?.editingId?.()) a.commitTextEdit(); }} className={shellBtn}>Commit</button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => adapterRef.current?.cancelTextEdit()} className={shellBtn}>Cancel</button>
-            </span>
-          )}
-          <span data-developer-diagnostics={!embedded ? "true" : undefined} className="ml-auto text-[12px] text-fg-faint">
-            {embedded ? `Slide ${(snap?.slideIndex ?? 0) + 1} of ${shownScenes.length}` : snap?.slideId ?? ""}{(snap?.selectedIds?.length ?? 0) > 0 ? ` · ${snap.selectedIds.length} selected` : ""}
-            {!embedded && liveSnap.status === "loading" ? " · compiling…" : ""}
-            {!embedded && editOn ? ` · editing rev ${editStatus.rev}` : ""}
-            {editedScenes && !editOn ? embedded ? ` · ${readOnlyStatus}` : " · unsaved edits (read-only)" : ""}
-            {(() => {
-              const st = (editedScenes ?? deck.scenes)[snap?.slideIndex ?? -1]?.layoutState;
-              return st === "detached" ? " · Manual slide" : st === "customized" ? " · Custom slide" : "";
-            })()}
-          </span>
+          </div>
         </div>
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={insertPickedImage} />
+        {layoutPick && <LayoutPicker at={layoutPick.at} load={layoutPick.load}
+          onPick={async (o) => { const out = await adapterRef.current?.replaceSlideLayout(o.scene, layoutPick.basis); if (out && !out.ok) setLayoutNotice(out.message ?? "That layout could not be applied."); }}
+          onClose={() => setLayoutPick(null)} />}
+        {iconsOpen && <IconPicker at={iconsOpen} {...iconsOpen.swap ? { label: "Choose another icon", chosen: styledShape?.shape?.icon, onPick: (icon) => adapterRef.current?.setElementStyle(iconsOpen.swap, { icon }) } : { onPick: (name) => adapterRef.current?.addIconElement(name) }} onClose={() => setIconsOpen(false)} />}
+        {!embedded && <span data-developer-diagnostics="true" className="px-4 text-caption text-fg-faint">
+          {snap?.slideId ?? ""}{liveSnap.status === "loading" ? " · compiling…" : ""}{editOn ? ` · editing rev ${editStatus.rev}` : ""}{editedScenes && !editOn ? " · unsaved edits (read-only)" : ""}
+        </span>}
         {editStatus.error && (
-          <div role="alert" data-edit-error className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px] text-danger">
+          <div role="alert" data-edit-error className="editor-notice text-danger">
             {editStatus.error.replace(/^[a-z-]+: /, "")}
           </div>
         )}
         {project?.recoverable && !projectsOpen && (
-          <div role="status" data-recover-banner className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px]">
+          <div role="status" data-recover-banner className="editor-notice">
             Last project “{project.title}” is saved on this machine.{" "}
             <button type="button" onClick={() => openProject(project.id)} className={shellBtn}>Reopen it</button>{" "}
             <button type="button" onClick={() => { setProject((p) => (p ? { ...p, recoverable: false } : p)); }} className={shellBtn}>Dismiss</button>
           </div>
         )}
         {(saveState === "stale" || saveState === "error" || saveState === "unavailable") && saveError && (
-          <div role="alert" data-save-error className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px] text-amber">
+          <div role="alert" data-save-error className="editor-notice text-amber">
             {saveState === "stale"
               ? "This project was saved somewhere else since you opened it. Your edits are still here — load the newer version or keep yours as a new project."
               : saveState === "unavailable"
@@ -2810,7 +2512,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           </div>
         )}
         {pendingSwitchId && (
-          <div role="alert" data-switch-guard className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px]">
+          <div role="alert" data-switch-guard className="editor-notice">
             You have unsaved changes. Switching projects without saving loses them.{" "}
             <button type="button" onClick={async () => { const target = pendingSwitchRef.current; const result = await saveNow(); if (target && pendingSwitchRef.current === target && result.ok && !leaveGuardNeeded()) openProject(target.id); }} className={shellBtn}>Save & switch</button>{" "}
             <button type="button" onClick={() => { const id = pendingSwitchId; pendingSwitchRef.current = null; setPendingSwitchId(null); discardDocument(); openProject(id); }} className={shellBtn}>Discard & switch</button>{" "}
@@ -2818,14 +2520,14 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           </div>
         )}
         {textState.conflict && (
-          <div role="alert" data-text-conflict className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px] text-amber">
+          <div role="alert" data-text-conflict className="editor-notice text-amber">
             {textState.conflict}{" "}
             <button type="button" onClick={() => adapterRef.current?.commitTextEdit({ force: true })} className={shellBtn}>Overwrite with my draft</button>{" "}
             <button type="button" onClick={() => adapterRef.current?.cancelTextEdit()} className={shellBtn}>Discard draft</button>
           </div>
         )}
         {textState.overflow && (
-          <div role="status" data-text-overflow className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px] text-amber">
+          <div role="status" data-text-overflow className="editor-notice text-amber">
             {textState.overflow}{" "}
             {!textState.editing && (textState.overflowId ?? textState.elementId) && (
               <button type="button" data-shrink-to-fit onClick={() => adapterRef.current?.shrinkTextToFit(textState.overflowId ?? textState.elementId)} className={shellBtn}>Shrink text to fit</button>
@@ -2839,12 +2541,12 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           <div
             data-live-panel
             aria-label="Live compilation"
-            className="flex flex-none flex-wrap items-center gap-2 border-b border-line bg-raised px-3 py-1.5 text-[12px]"
+            className="flex flex-none flex-wrap items-center gap-2 border-b border-line bg-raised px-3 py-1.5 text-ui"
           >
             <select
               aria-label="Live example"
               value={liveForm.example}
-              className="rounded-md border border-line bg-field px-1.5 py-1 text-[12px] text-fg"
+              className="rounded-md border border-line bg-field px-1.5 py-1 text-ui text-fg"
               onChange={(e) => {
                 const ex = liveCatalog.examples.find((x) => x.id === e.target.value);
                 setLiveForm((f) => ({ ...f, example: e.target.value, theme: ex?.theme ?? f.theme, variant: ex?.variant ?? f.variant }));
@@ -2853,11 +2555,11 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
               {liveCatalog.examples.length === 0 && <option value="">(no examples — is the API running?)</option>}
               {liveCatalog.examples.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
             </select>
-            <select aria-label="Live theme" value={liveForm.theme} onChange={(e) => setLiveForm((f) => ({ ...f, theme: e.target.value }))} className="rounded-md border border-line bg-field px-1.5 py-1 text-[12px] text-fg">
+            <select aria-label="Live theme" value={liveForm.theme} onChange={(e) => setLiveForm((f) => ({ ...f, theme: e.target.value }))} className="rounded-md border border-line bg-field px-1.5 py-1 text-ui text-fg">
               {liveCatalog.themes.map((t) => <option key={t} value={t}>{t}</option>)}
               {liveForm.theme && !liveCatalog.themes.includes(liveForm.theme) && <option value={liveForm.theme}>{liveForm.theme}</option>}
             </select>
-            <select aria-label="Live variant" value={liveForm.variant} onChange={(e) => setLiveForm((f) => ({ ...f, variant: e.target.value }))} className="rounded-md border border-line bg-field px-1.5 py-1 text-[12px] text-fg">
+            <select aria-label="Live variant" value={liveForm.variant} onChange={(e) => setLiveForm((f) => ({ ...f, variant: e.target.value }))} className="rounded-md border border-line bg-field px-1.5 py-1 text-ui text-fg">
               <option value="plain">plain</option>
               <option value="chromed">chromed</option>
             </select>
@@ -2878,22 +2580,27 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
             </span>
           </div>
         )}
+        {finding && <div className="find-dock"><FindBar scenes={shownScenes} stage={mountRef} start={snap?.slideIndex ?? 0} replacing={finding === "replace"} onReplacing={editOn ? (on) => setFinding(on ? "replace" : "find") : null}
+          onGo={goToMatch} onReplace={(which, words) => adapterRef.current?.replaceText(which, words)} onClose={() => { setFinding(null); mountRef.current?.focus({ preventScroll: true }); }} /></div>}
         <div
           ref={scrollRef}
           onContextMenu={openStageMenu}
-          onDragOver={(e) => { if (editOn && [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === "file")) e.preventDefault(); }}
+          onDragOver={(e) => { if (editOn && [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === "file" || i.type === DRAG_TYPE)) e.preventDefault(); }}
           onDrop={(e) => {
             const files = [...(e.dataTransfer?.files ?? [])].filter((f) => /^image\//.test(f.type));
-            if (!editOn || files.length === 0) return;
+            const thing = e.dataTransfer?.getData(DRAG_TYPE);
+            if (!editOn || (files.length === 0 && !thing)) return;
             e.preventDefault();
             const rect = mountRef.current?.querySelector("svg")?.getBoundingClientRect();
             const center = rect && rect.width > 0 ? { x: ((e.clientX - rect.left) / rect.width) * 13.333, y: ((e.clientY - rect.top) / rect.height) * 7.5 } : null;
             const over = e.target.closest?.("[data-empty-frame]")?.getAttribute("data-el");
             const frame = over ? adapterRef.current?.emptyFrame(over) ?? null : null;
+            if (thing) { try { addThing(JSON.parse(thing), center, frame); } catch { /* not one of ours */ } return; }
             files.forEach((f, i) => insertImageFile(f, center, i === 0 ? frame : null));
           }}
           data-scroll-container
-          style={{ flex: 1, overflow: "auto", display: "flex", alignItems: "flex-start", justifyContent: "flex-start", padding: 24 }}
+          className={flowing ? "stage-scroll" : ""} data-larger={(snap?.zoom ?? 1) > 1.05 || undefined}
+          style={{ flex: 1, overflow: "auto", display: "flex", padding: gapRef.current }}
         >
           {/* Zoom-pan spacer: the layout footprint tracks the scaled
           slide, so zoomed slides scroll instead of overflowing
@@ -2903,75 +2610,100 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           {/* The edge is drawn here, outside the scaled mount, so it stays one
               pixel at any zoom: a paper-coloured slide on the paper stage
               has no edge of its own. */}
-          <div style={{ width: slideW * scale, height: slideH * scale, flexShrink: 0, margin: "0 auto", borderRadius: 4, boxShadow: "0 0 0 1px var(--color-line-strong), var(--shadow-card)" }}>
+          {(flowing ? shownScenes : [currentSlide]).map((page, i) => (flowing && i !== (snap?.slideIndex ?? 0)
+          ? <StagePage key={page.id} scene={page} number={i + 1} width={slideW * scale} height={slideH * scale} onOpen={() => guardedNav(() => api?.goTo(i))} />
+          : <div key="live" data-stage-live className="stage-size" style={{ width: slideW * scale, height: slideH * scale, flexShrink: 0, margin: flowing ? "0 auto" : "auto", position: "relative", zIndex: 1 }}>
+          <div className="stage-frame h-full">
             <div
-              ref={mountRef}
+              ref={mountRef} className="stage-mount"
               tabIndex={0}
               role="application"
               aria-label={embedded ? `Slide ${(snap?.slideIndex ?? 0) + 1} of ${shownScenes.length}` : `Slide ${snap?.slideId ?? ""}`}
               style={{
                 width: slideW, height: slideH, flexShrink: 0,
                 transform: `scale(${scale})`, transformOrigin: "top left",
-                background: "#fff", borderRadius: 4, overflow: "hidden",
-                outline: "none",
+                background: "#fff", overflow: "hidden", outline: "none",
               }}
             />
           </div>
+          {editOn && !textState.editing && !stageMenu && <SelectionBar slide={currentSlide} selectedIds={snap?.selectedIds ?? []} scale={scale}
+            onAsk={embedded && onDisk ? (what) => { chooseRightTab("assistant"); setAskAbout({ ...what }); } : null}
+            onAction={stageAction} onLock={async (ids, on) => { for (const id of ids) await adapterRef.current?.setElementLocked(id, on); if (!on) viewerRef.current?.api.selectMany(ids); }}
+            onMore={(at) => openStageMenu({ ...at, preventDefault() {}, target: null })} />}
+          {(measured || edges) && <EditorGuides width={13.333} height={7.5} scale={scale} rulers={measured} margins={edges} guides={measured ? guides : { x: [], y: [] }} onGuides={changeGuides} span={reached} />}
+          </div>))}
         </div>
         {figureOffer && <FigureOffer {...figureOffer} onUse={useFigure} onClose={() => setFigureOffer(null)} onOther={() => { setFigureOffer(null); imageInputRef.current?.click(); }} />}
         {stageMenu && (
-          <StageMenu at={stageMenu} count={stageMenu.count} overflowing={stageMenu.overflowing} grouped={stageMenu.grouped} canPaste={!!adapterRef.current?.canPaste?.()} onAction={stageAction} onClose={closeStageMenu} />
+          <StageMenu at={stageMenu} locked={stageMenu.locked} count={stageMenu.count} overflowing={stageMenu.overflowing} grouped={stageMenu.grouped} kind={stageMenu.kind} hidden={stageMenu.hidden} held={stageMenu.held} canDownload={Boolean(onDisk)} lastSlide={shownScenes.length <= 1} canPaste={!!adapterRef.current?.canPaste?.()} canPasteStyle={Boolean(stageMenu.kind) && adapterRef.current?.copiedStyle?.() === stageMenu.kind} onAction={stageAction} onClose={closeStageMenu} />
         )}
-        <SlideNotes
-          scene={(editedScenes ?? shownScenes)[snap?.slideIndex ?? -1] ?? null}
-          editable={editOn && !textState.editing}
-          onCommit={(id, notes) => adapterRef.current?.setNotes(id, notes)}
-        />
+        {(!foot || narrow) && slideNotes}
+        {foot && <div className="film-edge">{handle}</div>}
+        {foot && film}
+        <footer data-statusbar className="status-bar">
+          <ActionMenu label="View" data-view-menu className="view-word press" items={[
+            { key: "pages", heading: "Slides" },
+            ...[["single", "One at a time", I.SlideIcon], ["strip", "Slides along the bottom", I.StripIcon], ["thumbnails", "Slides at the left", I.FilmIcon], ["scroll", "Scroll through", I.ScrollIcon], ["grid", "All at once", I.GridIcon]].map(([key, label, icon]) => ({
+              key, label, icon, radio: true, checked: pageView === key, disabled: key === "grid" && textState.editing, attrs: { "data-page-view": key }, onSelect: () => lookAs(key),
+            })),
+            ...(narrow ? [] : [
+              { rule: true, key: "r-lines" },
+              { key: "rulers", icon: I.RulerIcon, label: "Rulers and guides", hint: "Shift+R", checked: rulers, attrs: { "data-rulers-toggle": "" }, onSelect: () => setRulers((v) => !v) },
+              { key: "margins", icon: I.CropIcon, label: "Margins", checked: margins, attrs: { "data-margins-toggle": "" }, onSelect: () => setMargins((v) => !v) },
+              { key: "upright", icon: I.PlusIcon, label: "Add an upright guide", attrs: { "data-add-guide": "x" }, onSelect: () => addGuide("x") },
+              { key: "level", icon: I.PlusIcon, label: "Add a level guide", attrs: { "data-add-guide": "y" }, onSelect: () => addGuide("y") },
+              guides.x.length + guides.y.length > 0 && { key: "clear", icon: I.TrashIcon, label: "Clear the guides", attrs: { "data-clear-guides": "" }, onSelect: () => changeGuides({ x: [], y: [] }) },
+            ]),
+            { rule: true, key: "r-room" },
+            { key: "full", icon: I.FullScreenIcon, label: "Full screen", onSelect: fullScreen },
+          ]}><I.EyeIcon aria-hidden="true" className="h-4 w-4" />View</ActionMenu>
+          <span className="flex-1 truncate text-center text-ui text-fg-muted">
+            {!editOn && editedScenes ? readOnlyStatus : { detached: "Your own slide", customized: "Changed by you" }[currentSlide?.layoutState] ?? ""}
+          </span>
+          <IconButton size="sm" label="Previous slide" icon={I.ChevronIcon} className="[&>svg]:rotate-180" disabled={!snap?.slideIndex} onClick={() => turnTo(-1)} />
+          <span className="min-w-12 text-center text-ui tabular-nums text-fg" aria-label={`Slide ${(snap?.slideIndex ?? 0) + 1} of ${shownScenes.length}`}>{(snap?.slideIndex ?? 0) + 1} / {shownScenes.length}</span>
+          <IconButton size="sm" label="Next slide" icon={I.ChevronIcon} disabled={(snap?.slideIndex ?? 0) >= shownScenes.length - 1} onClick={() => turnTo(1)} />
+          <IconButton size="sm" label="All slides" icon={I.GridIcon} data-grid-toggle on={gridOpen} disabled={textState.editing} onClick={() => setGridOpen((v) => !v)} />
+          <span className="tool-rule max-sm:hidden" />
+          <span className="flex items-center max-sm:hidden">
+            <IconButton size="sm" label="Zoom out" icon={I.MinusIcon} onClick={() => api?.zoomOut()} />
+            <input type="range" aria-label="Zoom" min={-1} max={1.500} step={0.05} value={Math.log2(snap?.zoom ?? 1)} onChange={(e) => api?.setZoom(2 ** Number(e.target.value))} className="zoom-slide" />
+            <button type="button" aria-live="polite" title="Fit the slide to the window" aria-label={`Zoom ${Math.round((snap?.zoom ?? 1) * 100)}%. Fit the slide to the window`} data-zoom-fit onClick={() => api?.resetZoom()} className="press h-8 min-w-12 rounded-md text-center text-ui tabular-nums text-fg-muted transition-colors hover:bg-hover hover:text-fg">{Math.abs((snap?.zoom ?? 1) - 1) < 0.01 ? "Fit" : `${Math.round(snap.zoom * 100)}%`}</button>
+            <IconButton size="sm" label="Zoom in" icon={I.PlusIcon} onClick={() => api?.zoomIn()} />
+          </span>
+        </footer>
+        {layoutNotice && <Toast onClose={() => setLayoutNotice(null)} action={layoutNotice.undo !== undefined ? <Button size="sm" variant="outline" data-toast-undo onClick={() => { adapterRef.current?.undo(); setLayoutNotice(null); }}>Undo</Button> : null}><span data-layout-notice>{layoutNotice.text ?? layoutNotice}</span></Toast>}
         {/* Selection rings render as overlay boxes from scene-dom
         (data-overlay); the state attribute below is the DOM contract
         tests assert, not a visual. */}
-        {/* Toolbar items never shrink (shrinking wraps button text
-        and grows the row, moving the stage): the row scrolls
-        horizontally instead, at a constant height. */}
-        <style>{`aside[aria-label="Slides"] svg { width: 100% !important; height: auto !important; display: block; } [data-gallery] svg { width: 100% !important; height: auto !important; display: block; } [data-toolbar] > * { flex-shrink: 0; white-space: nowrap; } [data-present-slide] svg { width: 100% !important; height: auto !important; display: block; }`}</style>
       </main>
-      {/* Right rail: fixed width, so swapping contextual panels on
-          selection never moves the stage. Inspector tab holds the
-          selection readout, the contextual format panel (same
-          components and commit paths as the old bottom dock), and
-          slide properties when nothing is selected. The Assistant
-          shares the rail without unmounting Apply-only inspector drafts. */}
+      {gridOpen && <SlideGrid slides={shownScenes} current={snap?.slideIndex ?? 0} onClose={closeGrid} onMove={editOn ? doReorderSlide : null}
+        onOpen={(i) => { closeGrid(); guardedNav(() => api?.goTo(i)); }}
+        tools={editOn ? { add: doInsertSlide, layout: () => setGalleryOpen(true), duplicate: doDuplicateSlides, remove: doDeleteSlides, hide: doHideSlide } : null} />}
+      {/* One panel at a time, all of them kept mounted: a half-typed table
+          or message is still there when its panel comes back. */}
       <aside
         id="editor-right-rail" ref={rightRailRef} aria-label="Inspector" aria-labelledby={`right-tab-${rightTab}`} role={narrow && rightOpen ? "dialog" : undefined} aria-modal={narrow && rightOpen ? true : undefined} tabIndex={-1}
-        className={`min-h-0 flex-none flex-col overflow-hidden border-line bg-panel ${rightOpen ? "flex" : "hidden"} ${narrow ? "absolute inset-y-0 right-0 z-40 w-72 border-l shadow-[var(--shadow-float)]" : "relative w-72 border-l"}`}
+        className={`side-panel ${rightOpen ? "" : "side-shut"} ${narrow ? "side-over" : ""}`}
       >
-        <div role="tablist" aria-label="Right rail" className="flex flex-none gap-1 border-b border-line p-2">
-          <button type="button" id="right-tab-inspector" aria-controls="right-panel-inspector" tabIndex={rightTab === "inspector" ? 0 : -1} onKeyDown={rightTabKey} role="tab" aria-selected={rightTab === "inspector" ? "true" : "false"} onClick={() => chooseRightTab("inspector")} className={shellTab(rightTab === "inspector") + " flex-1"}>Inspector</button>
-          <button type="button" id="right-tab-assistant" aria-controls="right-panel-assistant" tabIndex={rightTab === "assistant" ? 0 : -1} onKeyDown={rightTabKey} role="tab" aria-selected={rightTab === "assistant" ? "true" : "false"} onClick={() => chooseRightTab("assistant")} className={shellTab(rightTab === "assistant") + " flex-1"}>Assistant</button>
-          <button type="button" aria-label="Close side panel" className={shellBtn} onClick={() => setRightOpen(false)}>×</button>
+        <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
+          <h2 key={rightTab} className="arrive text-title font-semibold">{panels.find((p) => p.id === rightTab)?.name}</h2>
+          <IconButton size="sm" label="Close side panel" title="Close" icon={I.CloseIcon} onClick={() => setRightOpen(false)} />
         </div>
-        <div id="right-panel-assistant" role="tabpanel" aria-labelledby="right-tab-assistant" hidden={rightTab !== "assistant"} style={{ display: rightTab === "assistant" ? "flex" : "none" }} className="min-h-0 flex-1 flex-col overflow-hidden p-3">
+        <div id="right-panel-assistant" role="tabpanel" aria-labelledby="right-tab-assistant" hidden={rightTab !== "assistant"} style={{ display: rightTab === "assistant" ? "flex" : "none" }} className="panel-body min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4">
           {embedded && project && !project.recoverable ? (
-            <AssistantPanel projectId={project.id} active={rightOpen && rightTab === "assistant"} handover={handover} writable={editOn} blockReason={gridPending ? "pending-data" : titleDraft !== null || titleRequestRef.current ? "pending-title" : null}
+            <AssistantPanel askAbout={askAbout} onRefused={() => setLayoutNotice("The Assistant is still on your last request. Ask again when it is done.")} projectId={project.id} active={rightOpen && rightTab === "assistant"} handover={handover} writable={editOn} blockReason={gridPending ? "pending-data" : titleDraft !== null || titleRequestRef.current ? "pending-title" : null}
               intent={assistantIntent} preview={assistantPreview} bridge={assistantBridge} register={registerAssistant}
               onInspector={() => chooseRightTab("inspector")} onHistory={() => openHistory(projectRef.current)} />
           ) : (
-            <div data-assistant-panel className="flex flex-col gap-2 text-[13px]">
-              <strong className="text-[14px]">Assistant</strong>
-              <p className="text-fg-muted">AI slide editing is not available in this workspace yet.</p>
-              <p className="text-fg-faint text-[12.5px]">
-                When it lands, it will operate through the same revisioned command engine
-                and project permissions as manual edits — one authoritative document,
-                optimistic conflicts, and an audit trail. Nothing here edits slides today.
-              </p>
-            </div>
+            <p data-assistant-panel className="text-sm text-fg-muted">Save this presentation as a project to work on it with the Assistant.</p>
           )}
         </div>
-        <div id="right-panel-inspector" role="tabpanel" aria-labelledby="right-tab-inspector" hidden={rightTab !== "inspector"} style={{ display: rightTab === "inspector" ? "block" : "none" }} className="min-h-0 flex-1 overflow-y-auto p-3">
-            <div className="flex flex-col gap-3">
-              <div data-inspector-wrap>
+        <div id="right-panel-inspector" role="tabpanel" aria-labelledby="right-tab-inspector" hidden={rightTab !== "inspector"} style={{ display: rightTab === "inspector" ? "block" : "none" }} className="panel-body min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+            <div className="flex flex-col gap-4">
+              <div data-inspector-wrap className="has-[.sr-only]:contents">
                 {inspected.length > 0 ? (
-                  <div data-inspector data-developer-diagnostics={!embedded ? "true" : undefined} aria-label="Selection inspector" className={`max-h-24 overflow-y-auto text-fg-muted ${embedded ? "text-[12.5px]" : "font-mono text-[11px]"}`}>
+                  <div data-inspector data-developer-diagnostics={!embedded ? "true" : undefined} aria-label="Selection inspector" className={`max-h-24 overflow-y-auto text-fg-muted ${embedded ? inspected.length > 1 || !hasFormatTarget ? "text-sm" : "sr-only" : "font-mono text-caption"}`}>
                     {inspected.map((r) => (
                       <div key={r.id} data-inspected={r.id}>
                         {embedded ? `${r.kind[0].toUpperCase()}${r.kind.slice(1)}${r.locked ? " · locked" : ""}` : <>{r.id} · {r.kind} · {r.w}×{r.h} @ {r.x},{r.y}{r.locked ? " · locked" : ""}{r.semanticRef ? ` · ref ${r.semanticRef}` : ""} · {r.provenance ?? "scene"}</>}
@@ -2979,39 +2711,22 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                     ))}
                   </div>
                 ) : (
-                  <div className="text-[12px] text-fg-faint">Nothing selected. Click the slide to select an object, or double-click text to edit it.</div>
+                  <p className="text-sm text-fg-muted">{editOn ? "Click something on the slide to change how it looks. Double-click text to rewrite it." : "Choose Edit to change this slide."}</p>
                 )}
               </div>
-              {embedded&&project&&!project.recoverable&&docRef.current&&<SavedSources
-                active={rightOpen&&rightTab==='inspector'} register={registerSourceInvalidator}
-                preservePointer={()=>Boolean(adapterRef.current?.hasPendingEdit?.()||titleDraftRef.current!==null||gridDraftsRef.current.size)}
-                capture={()=>{
-                  const doc=docRef.current,viewer=viewerRef.current,proj=projectRef.current,value=viewer?.api.snapshot();
-                  if(!doc||!proj||!value)return null;
-                  const route=window.location.href,stamp=navigationStamp?.()??routeEpochRef.current,epoch=sourceEpochRef.current;
-                  const elementId=value.selectedIds.length===1?value.selectedIds[0]:null;
-                  return {id:proj.id,revision:proj.revision,slideId:value.slideId,elementId,current:()=>{
-                    const now=viewerRef.current?.api.snapshot();
-                    return mountedRef.current&&docRef.current===doc&&viewerRef.current===viewer&&projectRef.current?.id===proj.id&&projectRef.current?.revision===proj.revision&&
-                      window.location.href===route&&(navigationStamp?.()??routeEpochRef.current)===stamp&&sourceEpochRef.current===epoch&&
-                      now?.slideId===value.slideId&&(now.selectedIds.length===1?now.selectedIds[0]:null)===elementId&&
-                      !titleRequestRef.current&&!pendingSaveRef.current&&!copyingRef.current&&!restoreBusyRef.current&&!assistantSyncPendingRef.current;
-                  }};
-                }}
-              />}
               {styledShape && (
                 <StylePanel
-                  key={`${snap.slideId}:${styledShape.id}:${editStatus.rev}`}
+                  key={`${snap.slideId}:${styledShape.id}`}
                   element={styledShape}
-                  diagnostics={!embedded}
                   onCommit={(patch) => adapterRef.current?.setElementStyle(styledShape.id, patch)}
                 />
               )}
+              {pictureTarget && project?.id && <PicturePanel key={`${snap.slideId}:${pictureTarget.id}`} element={pictureTarget} onChange={(patch) => adapterRef.current?.changePicture(pictureTarget.id, patch)}
+                busy={imageBusy} onTurn={() => turnPicture(pictureTarget)} onCrop={() => setCropping(pictureTarget)} onReplace={() => { replacing.current = pictureTarget.id; imageInputRef.current?.click(); }} onDescribe={() => setDescribing({ id: pictureTarget.id, alt: pictureTarget.image?.alt ?? "" })} />}
               {formattedText && (
                 <TextFormatPanel
-                  key={`${snap.slideId}:${formattedText.id}:${editStatus.rev}`}
+                  key={`${snap.slideId}:${formattedText.id}`}
                   element={formattedText}
-                  diagnostics={!embedded}
                   onCommit={(i, patch) => adapterRef.current?.setTextStyle(formattedText.id, i, patch)}
                 />
               )}
@@ -3019,9 +2734,9 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                 <ChartDataPanel
                   key={`${snap.slideId}:${chartTarget.id}:${editStatus.rev}`}
                   element={chartTarget}
-                  diagnostics={!embedded}
                   onDraftChange={reportGridDraft}
                   projectId={editOn && project?.id && !project.recoverable ? project.id : null}
+                  onLook={(look) => adapterRef.current?.setElementLook(chartTarget.id, look)}
                   onCommit={(payload) => adapterRef.current?.setChartData(chartTarget.id, payload)}
                 />
               )}
@@ -3029,62 +2744,115 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                 <TableDataPanel
                   key={`${snap.slideId}:${tableTarget.id}:${editStatus.rev}`}
                   element={tableTarget}
-                  diagnostics={!embedded}
                   onDraftChange={reportGridDraft}
+                  onLook={(look) => adapterRef.current?.setElementLook(tableTarget.id, look)}
                   onCommit={(rows) => adapterRef.current?.setTableData(tableTarget.id, rows)}
                 />
               )}
-              {!hasFormatTarget && currentSlide && (
-                <div data-slide-props className="flex flex-col gap-1 border-t border-line pt-2 text-[12.5px] text-fg-muted">
-                  <div><span className="text-fg-faint">Slide </span><span>{embedded ? `${(snap?.slideIndex ?? 0) + 1} of ${shownScenes.length}` : currentSlide.id}</span></div>
-                  <div><span className="text-fg-faint">Layout </span>{currentSlide.layoutState === "detached" ? "Manual slide" : currentSlide.layoutState === "customized" ? "Custom slide" : "Managed by AI layout"}</div>
-                  <div><span className="text-fg-faint">Objects </span>{slideProps.elements}{slideProps.hidden > 0 ? ` (${slideProps.hidden} hidden)` : ""}{slideProps.locked > 0 ? ` (${slideProps.locked} locked)` : ""}</div>
-                  {!editOn && <div className="text-fg-faint">Read-only — press Edit in the toolbar to change this slide.</div>}
-                  {editOn && project && !project.recoverable && (
-                    <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} onKeepLook={(name) => server.keepProjectLook(project.id, name)} />
-                  )}
-                  {editOn && project?.id && !project.recoverable && <SlidePresenter projectId={project.id} revision={project.revision} slideId={currentSlide.id} busy={presenterState.busy} error={presenterState.error} onChoose={choosePresenter} onShare={sharePresenters} />}
-                  {editOn && project?.sourceDeck && !project.recoverable && <ProjectSource slug={project.sourceDeck} busy={themeState.busy} onRewritten={takeRewritten} />}
-                  {editOn && project?.id && !project.recoverable && <ProjectFiles projectId={project.id} />}
-                  {editOn && project?.id && !project.recoverable && <ProjectReport projectId={project.id} revision={project.revision} insertAt={() => ({ index: (snap?.slideIndex ?? -1) + 1, total: shownScenes.length })} onInsert={(scenes, at) => adapterRef.current?.insertScenes(scenes, at)} />}
-                  {editOn && project?.id && !project.recoverable && <ProjectScript projectId={project.id} getScenes={() => shownScenes} onWritten={(entries) => adapterRef.current?.setScriptNotes(entries)} />}
-                </div>
-              )}
+              {effectTarget && <EffectsPanel key={`fx:${snap.slideId}:${effectTarget.id}`} element={effectTarget} onLook={(look) => adapterRef.current?.setElementLook(effectTarget.id, look)} />}
             </div>
         </div>
+        {embedded && onDisk && (
+          <SidePanel id="files" tab={rightTab}>
+            {editOn && <ProjectFiles projectId={project.id} />}
+            {docRef.current&&<SavedSources
+              active={rightOpen&&rightTab==='files'} register={registerSourceInvalidator}
+              preservePointer={()=>Boolean(adapterRef.current?.hasPendingEdit?.()||titleDraftRef.current!==null||gridDraftsRef.current.size)}
+              capture={()=>{
+                const doc=docRef.current,viewer=viewerRef.current,proj=projectRef.current,value=viewer?.api.snapshot();
+                if(!doc||!proj||!value)return null;
+                const route=window.location.href,stamp=navigationStamp?.()??routeEpochRef.current,epoch=sourceEpochRef.current;
+                const elementId=value.selectedIds.length===1?value.selectedIds[0]:null;
+                return {id:proj.id,revision:proj.revision,slideId:value.slideId,elementId,current:()=>{
+                  const now=viewerRef.current?.api.snapshot();
+                  return mountedRef.current&&docRef.current===doc&&viewerRef.current===viewer&&projectRef.current?.id===proj.id&&projectRef.current?.revision===proj.revision&&
+                    window.location.href===route&&(navigationStamp?.()??routeEpochRef.current)===stamp&&sourceEpochRef.current===epoch&&
+                    now?.slideId===value.slideId&&(now.selectedIds.length===1?now.selectedIds[0]:null)===elementId&&
+                    !titleRequestRef.current&&!pendingSaveRef.current&&!copyingRef.current&&!restoreBusyRef.current&&!assistantSyncPendingRef.current;
+                }};
+              }}
+            />}
+            <MadeWith slug={project.sourceDeck} page="research">Read the research</MadeWith>
+          </SidePanel>
+        )}
+        {editOn && (
+          <>
+            <SidePanel id="motion" tab={rightTab}>
+              {comesIn && <EntrancePanel key={`in:${snap.slideId}:${comesIn.id}`} element={comesIn} slide={currentSlide} onLook={(look) => adapterRef.current?.setElementLook(comesIn.id, look)} />}
+              {currentSlide && <SlideMotion slide={currentSlide} slides={shownScenes} busy={editStatus.preparing} chosen={Boolean(comesIn)} onPlay={() => openPresent(true)} onSelect={(id) => api?.select(id)}
+                onTransition={(ids, transition) => adapterRef.current?.setTransition(ids, transition)} onOrder={(pairs) => adapterRef.current?.setElementLooks(pairs)} />}
+            </SidePanel>
+            <SidePanel id="design" tab={rightTab}>
+              {onDisk && project.sourceDeck && <ProjectSource slug={project.sourceDeck} busy={themeState.busy} onRewritten={takeRewritten} />}
+              {onDisk ? <ThemePicker current={project.theme} busy={themeState.busy} error={themeState.error} onApply={applyTheme} look={look} onTakeLook={takeLook} onRemoveLook={removeLook} onKeepLook={(name) => server.keepProjectLook(project.id, name)} />
+                : <p className="text-sm text-fg-muted">Save this presentation as a project to change its theme.</p>}
+            </SidePanel>
+            {rightTab === "elements" && <SidePanel id="elements" tab={rightTab}>
+              <EditorElements slide={currentSlide} projectId={onDisk ? project.id : null} deck={project?.sourceDeck ?? null} version={editStatus.rev} busy={imageBusy} backgrounds={new Set(shownScenes.map((s) => s.background?.image?.src).filter(Boolean))}
+                onAdd={(thing) => addThing(thing)} onUpload={() => { replacing.current = null; imageInputRef.current?.click(); }} />
+            </SidePanel>}
+            {rightTab === "layers" && (
+              <SidePanel id="layers" tab={rightTab}>
+                <EditorLayers
+            diagnostics={!embedded}
+            slide={currentSlide}
+            selectedIds={snap?.selectedIds ?? []}
+            onSelect={(id) => api?.select(id)}
+            onToggle={(id) => api?.toggle(id)}
+            onRange={(id) => {
+              const v = viewerRef.current;
+              if (!v?.api) return;
+              const rows = [...(rightRailRef.current?.querySelectorAll("[data-layer]") ?? [])].map((n) => n.getAttribute("data-layer"));
+              const anchor = [...(snap?.selectedIds ?? [])].reverse().find((x) => rows.includes(x)) ?? rows[0];
+              if (!anchor) return;
+              const lo = Math.min(rows.indexOf(anchor), rows.indexOf(id));
+              const hi = Math.max(rows.indexOf(anchor), rows.indexOf(id));
+              if (lo >= 0) v.api.selectMany(rows.slice(lo, hi + 1));
+            }}
+            onReorder={(id, delta) => {
+              const a = adapterRef.current;
+              if (!a) return;
+              const slide = (docRef.current?.snapshot().scenes ?? [])[snap?.slideIndex ?? -1];
+              if (!slide) return;
+              const order = slide.elements.map((e) => e.id);
+              const from = order.indexOf(id);
+              if (from < 0) return;
+              a.reorderElement(id, Math.max(0, Math.min(order.length - 1, from + delta)));
+            }}
+            onMove={(id, order) => adapterRef.current?.reorderElement(id, order)}
+            onLock={(id, locked) => adapterRef.current?.setElementLocked(id, locked)}
+            onHide={(id, hidden) => adapterRef.current?.setElementHidden(id, hidden)}
+          />
+              </SidePanel>
+            )}
+            {embedded && onDisk && (
+              <>
+                <SidePanel id="speakers" tab={rightTab}>
+                  {currentSlide && <SlidePresenter projectId={project.id} revision={project.revision} slideId={currentSlide.id} busy={presenterState.busy} error={presenterState.error} onChoose={choosePresenter} onShare={sharePresenters} />}
+                  <ProjectScript start={beside[0] === "script"} onDone={() => setBeside((all) => all.filter((m) => m !== "script"))} projectId={project.id} getScenes={() => shownScenes} onWritten={(entries) => { setNotesOpen(true); return adapterRef.current?.setScriptNotes(entries); }} />
+                  <MadeWith slug={project.sourceDeck} page="script">Read the script</MadeWith>
+                </SidePanel>
+                <SidePanel id="report" tab={rightTab}>
+                  <ProjectReport sourceDeck={project.sourceDeck ?? null} start={beside[0] === "report"} onDone={() => setBeside((all) => all.filter((m) => m !== "report"))} projectId={project.id} revision={project.revision} insertAt={() => ({ index: (snap?.slideIndex ?? -1) + 1, total: shownScenes.length })} onInsert={(scenes, at) => adapterRef.current?.insertScenes(scenes, at)} />
+                </SidePanel>
+              </>
+            )}
+          </>
+        )}
       </aside>
+      <div role="tablist" aria-label="Side panels" aria-orientation={narrow ? "horizontal" : "vertical"} className="side-rail">
+        {panels.map(({ id, name, icon: Icon }) => {
+          const on = rightOpen && rightTab === id;
+          return (
+            <button key={id} type="button" id={`right-tab-${id}`} role="tab" aria-controls={`right-panel-${id}`} aria-selected={on} tabIndex={rightTab === id ? 0 : -1} onKeyDown={rightTabKey} onClick={() => togglePanel(id)} className="rail-tab press">
+              <span className="rail-mark"><Icon className="h-5 w-5" /></span>{name}
+            </button>
+          );
+        })}
+      </div>
       </div>
       {presenting != null && shownScenes[presenting] && (
-        <div
-          data-present
-          role="dialog"
-          aria-label={`Presenting slide ${presenting + 1} of ${shownScenes.length}`}
-          tabIndex={0}
-          ref={(el) => { if (el) el.focus({ preventScroll: true }); }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setPresenting(null);
-            else if (e.key === "ArrowRight" || e.key === "PageDown") setPresenting((i) => Math.min(shownScenes.length - 1, (i ?? 0) + 1));
-            else if (e.key === "ArrowLeft" || e.key === "PageUp") setPresenting((i) => Math.max(0, (i ?? 0) - 1));
-            else if (e.key === "Home") setPresenting(0);
-            else if (e.key === "End") setPresenting(shownScenes.length - 1);
-            else if (e.key === "n" || e.key === "N") setPresentNotes((v) => !v);
-          }}
-          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-3 bg-black/90 p-6"
-        >
-          <div data-present-slide className="w-[min(1100px,92vw)] overflow-hidden rounded bg-white" dangerouslySetInnerHTML={{ __html: sceneToSvg(shownScenes[presenting], { wrapText: true }) }} />
-          {presentNotes && (
-            <div data-present-notes aria-label="Speaker notes" className="max-h-[22vh] w-[min(1100px,92vw)] overflow-y-auto whitespace-pre-wrap rounded border border-white/20 bg-white/5 px-4 py-3 text-[15px] leading-relaxed text-white/90">
-              {shownScenes[presenting].notes || <span className="text-white/50">No notes for this slide.</span>}
-            </div>
-          )}
-          <div className="flex items-center gap-2 text-[13px] text-white">
-            <button type="button" aria-label="Previous slide" onClick={() => setPresenting((i) => Math.max(0, (i ?? 0) - 1))} className="rounded-md border border-white/30 px-2 py-1">← Prev</button>
-            <span aria-live="polite" data-present-count>{presenting + 1} / {shownScenes.length}</span>
-            <button type="button" aria-label="Next slide" onClick={() => setPresenting((i) => Math.min(shownScenes.length - 1, (i ?? 0) + 1))} className="rounded-md border border-white/30 px-2 py-1">Next →</button>
-            <button type="button" aria-pressed={presentNotes} onClick={() => setPresentNotes((v) => !v)} className="rounded-md border border-white/30 px-2 py-1">{presentNotes ? "Hide notes" : "Notes"} (N)</button>
-            <button type="button" aria-label="Exit presentation" onClick={() => setPresenting(null)} className="rounded-md border border-white/30 px-2 py-1">Exit (Esc)</button>
-          </div>
-        </div>
+        <PresentView scenes={shownScenes} start={presenting} arriving={trying.current} shownFrom={shownFrom} onFullScreen={fullScreen} onClose={(i) => { setPresenting(null); if (i !== presenting) viewerRef.current?.api?.goTo(i); }} />
       )}
       {assistantReload && <ConfirmModal title="Load saved Assistant changes?" body="Discard the current unsaved presentation edits and load the saved version? Session undo will be cleared. You can cancel and use Save as a new project to keep a copy first." confirmLabel="Discard edits & load" busy={assistantReloadBusy}
         onCancel={() => setAssistantReload(null)} onConfirm={async () => {
@@ -3094,19 +2862,32 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
           try { await syncAssistantSaved(request.options, true); } finally { setAssistantReloadBusy(false); setAssistantReload(null); }
         }} />}
       {pendingLeave && (
-        <div role="alert" data-leave-guard className="flex-none border-b border-line bg-raised px-3 py-1.5 text-[12px]">
+        <div role="alert" data-leave-guard className="editor-notice">
           You have unsaved changes. Leaving for {pendingLeave.label} without saving loses them. {assistantRef.current?.hasDraft() ? "Your unsent Assistant message will also be discarded if you leave." : ""}{" "}
           {projectRef.current && <button type="button" data-leave-save onClick={() => leaveWithChoice("save")} className={shellBtn}>{assistantRef.current?.hasDraft() ? "Save presentation, discard message & leave" : "Save & leave"}</button>}{" "}
           <button type="button" data-leave-discard onClick={() => leaveWithChoice("discard")} className={shellBtn}>{assistantRef.current?.hasDraft() ? "Discard edits and message & leave" : "Discard & leave"}</button>{" "}
           <button type="button" onClick={cancelLeave} className={shellBtn}>Cancel</button>
         </div>
       )}
+      {cropping && <CropDialog element={cropping} onClose={() => setCropping(null)} onApply={(crop) => { adapterRef.current?.changePicture(cropping.id, { crop }); setCropping(null); }} />}
+      {describing && (
+        <Dialog title="Describe the picture" width="28rem" data-describe onClose={() => setDescribing(null)}>
+          <form className="space-y-4 p-6" onSubmit={async (e) => { e.preventDefault(); const said = new FormData(e.currentTarget).get("alt").trim(); await adapterRef.current?.describePicture(describing.id, said); setDescribing(null); }}>
+            <textarea name="alt" autoFocus defaultValue={describing.alt} maxLength={500} rows={3} aria-label="What the picture shows" placeholder="What it shows, for someone who cannot see it" className={`${inputCls} h-auto! py-2.5`} />
+            <div className="flex justify-end gap-2"><Button onClick={() => setDescribing(null)}>Cancel</Button><Button variant="ink" type="submit">Save</Button></div>
+          </form>
+        </Dialog>
+      )}
+      {keysOpen && (
+        <Dialog title="Keyboard shortcuts" width="44rem" data-shortcuts onClose={() => setKeysOpen(false)}>
+          <div className="grid gap-x-10 gap-y-6 overflow-y-auto p-6 sm:grid-cols-2">
+            {SHORTCUTS.map(([group, keys]) => <section key={group}><h3 className="mb-1.5 text-sm font-semibold">{group}</h3><dl>{keys.map(([what, key]) => <div key={what} className="flex justify-between gap-4 py-1.5 text-sm"><dt className="text-fg-muted">{what}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl></section>)}
+          </div>
+        </Dialog>
+      )}
       {galleryOpen && editOn && (
-        <LayoutGallery
-          sibling={(editedScenes ?? deck.scenes)[snap?.slideIndex ?? 0] ?? null}
-          onInsert={doInsertLayout}
-          onClose={() => setGalleryOpen(false)}
-        />
+        <SlideTypes title="Add a slide" data-gallery busy={adding} onClose={() => setGalleryOpen(false)} onPick={onDisk ? doInsertType : doInsertLayout}
+          load={onDisk ? () => drawnTypes({ id: project.id }) : async () => drawnTemplates((editedScenes ?? deck.scenes)[snap?.slideIndex ?? 0] ?? null)} />
       )}
       {/* Hung from the top: centred, it moved under the pointer when its list arrived. */}
       {!embedded && projectsOpen && (
@@ -3118,25 +2899,25 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         >
           <div role="dialog" aria-label="Saved projects" className="flex max-h-[86vh] w-[min(560px,94vw)] flex-col overflow-hidden rounded-card border border-line bg-panel text-fg shadow-[var(--shadow-float)]">
             <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-              <strong className="text-[13px]">Saved projects</strong>
-              <span data-projects-count className="text-[11px] text-fg-faint">{projectList.length} stored</span>
+              <strong className="text-ui">Saved projects</strong>
+              <span data-projects-count className="text-caption text-fg-faint">{projectList.length} stored</span>
               <button type="button" aria-label="Close projects" onClick={() => setProjectsOpen(false)} className={`${shellBtn} ml-auto`}>✕</button>
             </div>
             <div className="flex flex-wrap gap-2 border-b border-line px-3 py-2">
               <button type="button" data-project-save-current disabled={!editOn || copyBusy || restoreBusy} title={editOn ? "Save the current deck as a new project" : "Enter edit mode first"} onClick={saveAsNewProject} className={`${shellBtn} disabled:opacity-40`}>Save current deck as project</button>
-              {(copyBusy || restoreBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-[12px] text-fg-muted">{copyBusy ? 'Copying…' : restoreBusy ? 'Wait for version restoration to finish before copying.' : copyNotice}</span>}
+              {(copyBusy || restoreBusy || copyNotice) && <span role="status" data-project-copy-notice className="text-ui text-fg-muted">{copyBusy ? 'Copying…' : restoreBusy ? 'Wait for version restoration to finish before copying.' : copyNotice}</span>}
               {project && !project.recoverable && (
-                <ProjectExportButton data-project-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-[12px] text-accent transition hover:bg-hover">Export {project.title} (.pptx)</ProjectExportButton>
+                <ProjectExportButton data-project-export projectId={project.id} title={project.title} revision={project.revision} className="rounded-md px-2 py-1 text-ui text-accent transition hover:bg-hover">Export {project.title} (.pptx)</ProjectExportButton>
               )}
             </div>
             <div data-project-list className="flex flex-col gap-2 overflow-y-auto p-3">
-              {projectListError && <span role="alert" className="text-[12px] text-danger">Could not list projects: {projectListError} — editing continues, nothing is saved.</span>}
-              {projectList.length === 0 && !projectListError && <span className="text-[12px] text-fg-faint">No saved projects yet. Edit a deck, then “Save current deck as project”.</span>}
+              {projectListError && <span role="alert" className="text-ui text-danger">Could not list projects: {projectListError} — editing continues, nothing is saved.</span>}
+              {projectList.length === 0 && !projectListError && <span className="text-ui text-fg-faint">No saved projects yet. Edit a deck, then “Save current deck as project”.</span>}
               {projectList.map((p) => (
                 <div key={p.id} data-project-row={p.id} className={`flex flex-wrap items-center gap-2 rounded-md border p-2 ${project?.id === p.id ? "border-accent" : "border-line"}`}>
                   {renamingId === p.id ? (
                     <>
-                      <input aria-label={`Rename ${p.id}`} value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} className="min-w-[120px] flex-1 rounded border border-line bg-field px-1.5 py-1 text-[12px] text-fg" />
+                      <input aria-label={`Rename ${p.id}`} value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} className="min-w-[120px] flex-1 rounded-sm border border-line bg-field px-1.5 py-1 text-ui text-fg" />
                       <button type="button" onClick={async () => {
                         // The rename carries the durable revision this
                         // client based it on — the same contract as
@@ -3168,7 +2949,7 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                       }} className={shellBtn}>Apply</button>
                       <button type="button" onClick={() => { setRenamingId(null); setRenameConflict(null); }} className={shellBtn}>Cancel</button>
                       {renameConflict?.id === p.id && (
-                        <span role="alert" data-rename-conflict={p.id} className="basis-full text-[11px] text-amber">
+                        <span role="alert" data-rename-conflict={p.id} className="basis-full text-caption text-amber">
                           Rename conflict: {renameConflict.message} Your “{renameDraft}” draft is kept.{" "}
                           <button type="button" onClick={async () => { setRenameConflict(null); await refreshProjectList(); }} className={shellBtn}>Reload list</button>
                         </span>
@@ -3176,13 +2957,13 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
                     </>
                   ) : (
                     <>
-                      <span className="min-w-[140px] flex-1 text-[12px]"><strong>{p.title}</strong> <span className="text-fg-faint">· {p.slideCount} slides · rev {p.revision}</span></span>
+                      <span className="min-w-[140px] flex-1 text-ui"><strong>{p.title}</strong> <span className="text-fg-faint">· {p.slideCount} slides · rev {p.revision}</span></span>
                       <button type="button" data-project-open={p.id} onClick={() => openProject(p.id)} className={shellBtn}>Open</button>
                       <button type="button" data-project-history={p.id} onClick={() => openHistory(p)} className={shellBtn}>History</button>
                       <button type="button" onClick={() => { setRenamingId(p.id); setRenameDraft(p.title); }} className={shellBtn}>Rename</button>
                       {confirmRemoveId === p.id ? (
                         <>
-                          <span className="text-[11px]">Delete “{p.title}”? This cannot be undone.</span>
+                          <span className="text-caption">Delete “{p.title}”? This cannot be undone.</span>
                           <button type="button" data-project-delete-confirm={p.id} onClick={async () => { try { await apiRemove(p.id); setProjectList((l) => l.filter((x) => x.id !== p.id)); if (project?.id === p.id) { projectRef.current = null; setProject(null); setSaveState("idle"); writeLastProject(null); if (embedded && onProjectDeleted) onProjectDeleted(p.id); } setConfirmRemoveId(null); } catch (err) { setProjectListError(err.message); } }} className={shellBtn}>Confirm delete</button>
                           <button type="button" onClick={() => setConfirmRemoveId(null)} className={shellBtn}>Keep</button>
                         </>
@@ -3198,74 +2979,55 @@ export default function SceneViewer({ initial = {}, projectId = null, autoOpenHi
         </div>
       )}
       {historyFor && (
-        <div
-          data-history-panel
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3"
-          onClick={(e) => { if (e.target === e.currentTarget) setHistoryFor(null); }}
-          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setHistoryFor(null); } }}
-        >
-          <div role="dialog" aria-label={`Version history for ${historyFor.title}`} className="flex max-h-[86vh] w-[min(620px,94vw)] flex-col overflow-hidden rounded-card border border-line bg-panel text-fg shadow-[var(--shadow-float)]">
-            <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-              <strong className="text-[13px]">Version history — {historyFor.title}</strong>
-              <button type="button" aria-label="Close version history" onClick={() => setHistoryFor(null)} className={`${shellBtn} ml-auto`}>✕</button>
-            </div>
-            <div className="border-b border-line px-3 py-1.5 text-[11px] text-fg-faint">
-              Restoring creates a <em>new</em> saved revision from the older content — history is never rewritten. Undo history is cleared by a restore.
-              {historyMeta && ` Keeps the last ${historyMeta.retention.maxRecoverable} saved versions with full content; older versions keep their descriptions only.`}
-            </div>
-            <div data-history-list className="flex max-h-[30vh] flex-col gap-1.5 overflow-y-auto p-3">
-              {historyLoading && <span className="text-[12px] text-fg-faint">Loading versions…</span>}
-              {historyError && <span role="alert" className="text-[12px] text-danger">Could not load history: {historyError}</span>}
-              {!historyLoading && !historyError && historyList.length === 0 && <span className="text-[12px] text-fg-faint">No saved versions yet.</span>}
+        <Dialog title="Version history" width="52rem" bare data-history-panel onClose={() => setHistoryFor(null)}>
+          <div className="history">
+            <div data-history-list className="history-list">
+              {historyLoading && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="mb-2 h-14 w-full" />)}
+              {historyError && <p role="alert" className="p-2 text-sm text-danger">Could not load the history: {historyError}</p>}
+              {!historyLoading && !historyError && historyList.length === 0 && <p className="p-2 text-sm text-fg-muted">Nothing saved yet.</p>}
               {historyList.map((m) => (
-                <div key={m.revision} data-history-row={m.revision} className={`flex flex-wrap items-center gap-2 rounded-md border p-1.5 text-[12px] ${selectedRev === m.revision ? "border-accent" : "border-line"}`}>
-                  <span className="min-w-[46px]"><strong>rev {m.revision}</strong>{historyMeta && m.revision === historyMeta.currentRevision && <span className="text-fg-faint"> (current)</span>}</span>
-                  <span className="text-fg-muted">{historyKindLabel(m)}</span>
-                  <span className="text-fg-faint">{(() => { try { return new Date(m.createdAt).toLocaleString(); } catch { return m.createdAt; } })()}</span>
-                  <span className="basis-full text-fg-faint">{m.summary}</span>
-                  {!m.recoverable && <span className="text-[11px] text-fg-faint">compacted — description only, cannot restore</span>}
-                  {m.recoverable && <button type="button" data-history-select={m.revision} onClick={() => selectHistoryRevision(m.revision)} className={shellBtn}>Preview</button>}
+                <div key={m.revision} data-history-row={m.revision}>
+                  <button type="button" data-history-select={m.revision} disabled={!m.recoverable} aria-pressed={selectedRev === m.revision} onClick={() => selectHistoryRevision(m.revision)}
+                    title={m.recoverable ? undefined : "Too old to open"} className="history-row">
+                    <span className="flex items-center gap-2 text-sm font-medium text-fg">{savedAt(m.createdAt)}{historyMeta && m.revision === historyMeta.currentRevision && <Badge tone="good">Now</Badge>}</span>
+                    <span className="mt-0.5 block truncate text-ui text-fg-muted">{[historyKindLabel(m), m.summary?.replace(/^(auto)?saved rev \d+( · )?/i, "")].filter(Boolean).join(" · ")}</span>
+                  </button>
                 </div>
               ))}
             </div>
-            {selectedRev !== null && selectedRev !== undefined && (
-              <div data-history-preview className="border-t border-line px-3 py-2 text-[12px]">
-                {selectedLoading && <span className="text-fg-faint">Loading rev {selectedRev}…</span>}
-                {!selectedLoading && selectedDoc && (
-                  <>
-                    <div><strong>rev {selectedRev}</strong> · {selectedDoc.scenes.length} slides · saved {(() => { try { return new Date(selectedMeta?.createdAt ?? selectedDoc.updatedAt).toLocaleString(); } catch { return selectedDoc.updatedAt; } })()}</div>
-                    <div className="text-fg-muted">{selectedMeta?.summary}</div>
-                    <ol className="my-1.5 max-h-[16vh] overflow-y-auto pl-5">
-                      {selectedDoc.scenes.slice(0, 12).map((s, i) => <li key={s.id}>{sceneHeadline(s, i)}</li>)}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {selectedRev === null || selectedRev === undefined ? <p className="m-auto p-6 text-center text-sm text-fg-muted">Choose a version to look at it.</p> : (
+                <div data-history-preview className="min-h-0 flex-1 overflow-y-auto p-5">
+                  {selectedLoading && <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video" />)}</div>}
+                  {!selectedLoading && selectedDoc && (
+                    <ol className="settle grid grid-cols-2 gap-4">
+                      {selectedDoc.scenes.map((s, i) => <li key={s.id}><span aria-hidden="true" className="thumb block bg-white" dangerouslySetInnerHTML={{ __html: sceneToSvg(s, { wrapText: true }) }} /><span className="mt-1.5 block truncate text-ui text-fg-muted">{i + 1}. {sceneHeadline(s, i)}</span></li>)}
                     </ol>
-                    {selectedDoc.scenes.length > 12 && <div className="text-fg-faint">…and {selectedDoc.scenes.length - 12} more slides</div>}
-                    {!restoreConfirm && (
-                      <button type="button" data-history-restore={selectedRev} disabled={restoreBusy || (historyMeta && selectedRev === historyMeta.currentRevision)} title={historyMeta && selectedRev === historyMeta.currentRevision ? "This is already the current version" : "Restore this version as a new saved revision"} onClick={() => doRestore()} className={`${shellBtn} mt-1 disabled:opacity-40`}>
-                        {restoreBusy ? "Restoring…" : `Restore rev ${selectedRev} as a new revision`}
-                      </button>
-                    )}
-                  </>
-                )}
-                {!selectedLoading && !selectedDoc && selectedMeta && !selectedMeta.recoverable && (
-                  <span className="text-fg-faint">rev {selectedRev} is compacted to its description and cannot be restored.</span>
-                )}
-              </div>
-            )}
-            {restoreConfirm && (
-              <div role="alert" data-restore-confirm className="border-t border-line bg-raised px-3 py-2 text-[12px]">
-                You have unsaved changes. Restoring rev {selectedRev} will replace the current editor content with a new saved revision.
-                Unsaved edits are lost unless you save them first.{" "}
-                <button type="button" data-restore-save onClick={() => doRestore("save")} disabled={restoreBusy} className={shellBtn}>Save & restore</button>{" "}
-                <button type="button" data-restore-discard onClick={() => doRestore("discard")} disabled={restoreBusy} className={shellBtn}>Discard & restore</button>{" "}
-                <button type="button" onClick={() => setRestoreConfirm(false)} disabled={restoreBusy} className={shellBtn}>Cancel</button>
-              </div>
-            )}
-            {restoreError && <div role="alert" data-restore-error className="px-3 py-1.5 text-[12px] text-amber">{restoreError}</div>}
-            {restoreDone && <div role="status" data-restore-done className="px-3 py-1.5 text-[12px] text-success">{restoreDone}</div>}
+                  )}
+                </div>
+              )}
+              {restoreError && <p role="alert" data-restore-error className="px-5 py-2 text-sm text-amber">{restoreError}</p>}
+              {restoreDone && <p role="status" data-restore-done className="arrive px-5 py-2 text-sm text-success">{restoreDone}</p>}
+              {restoreConfirm ? (
+                <div role="alert" data-restore-confirm className="arrive border-t border-line p-4 text-sm">
+                  <p className="mb-3">You have changes that are not saved yet.</p>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button size="sm" onClick={() => setRestoreConfirm(false)} disabled={restoreBusy}>Cancel</Button>
+                    <Button size="sm" variant="outline" data-restore-discard onClick={() => doRestore("discard")} disabled={restoreBusy}>Restore without them</Button>
+                    <Button size="sm" variant="ink" data-restore-save onClick={() => doRestore("save")} disabled={restoreBusy}>Save them, then restore</Button>
+                  </div>
+                </div>
+              ) : !selectedLoading && selectedDoc && historyMeta && selectedRev !== historyMeta.currentRevision && (
+                <div className="arrive flex justify-end border-t border-line p-4">
+                  <Button variant="primary" data-history-restore={selectedRev} loading={restoreBusy} title="What you have now stays in the history" onClick={() => doRestore()}>Restore this version</Button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
+    </ColourSources.Provider>
     </ProjectExportProvider>
   );
 }

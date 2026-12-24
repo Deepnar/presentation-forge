@@ -17,7 +17,8 @@ import { CONTENT_FOOTER_RESERVE } from "../core/chrome.ts";
 import { fittedTextEl, ownsMarker, centerSparseBox, spacedPoints, nominalContentHeight, measureTableCells, measureLegendLines, type FitDiagnostic, type FitPolicy, type RoleParagraph, type TableCellMeasure } from "./text-fit.ts";
 import { measure, wordFragments } from "../core/fit.ts";
 import { maxColumns, splitWidths } from "../core/table.ts";
-import { chartSeries } from "../core/chartpalette.ts";
+import { chartSeries, contrast } from "../core/chartpalette.ts";
+import { iconFor } from "../core/icons.ts";
 import { resolveRunStyle } from "./typography.ts";
 import { emitChromeElements, type SlideChromePlan } from "./chrome.ts";
 import { cardFillOf, sceneBackground, designForSurface, type SlideBackgrounds } from "./background.ts";
@@ -165,15 +166,26 @@ function blockParas(block: ContentBlock, design: DesignSystem): { paras: Para[];
       };
     default: {
       const paras: Para[] = [];
-      // Outside a card that draws it as a heading, an icon leads the block.
-      const lead = block.icon ? `${block.icon} ` : "";
-      if (block.label) paras.push({ runs: [{ text: lead + block.label, role: "body", size: bodySize, bold: true, color: inkColor }], align: "left" as const });
-      const body = (block.label ? "" : lead) + (block.text ?? (block.items ?? []).join("\n"));
+      if (block.label) paras.push({ runs: [{ text: block.label, role: "body", size: bodySize, bold: true, color: inkColor }], align: "left" as const });
+      const body = block.text ?? (block.items ?? []).join("\n");
       if (body) paras.push({ runs: [{ text: body, role: "body", size: bodySize, color: inkColor }], align: "left" as const });
       if (!paras.length) paras.push({ runs: [{ text: "", role: "body", size: bodySize, color: inkColor }], align: "left" as const });
       return { paras, policy: "wrap" };
     }
   }
+}
+
+// Outside a card, where it heads the text, an icon stands beside it.
+const ICON_SIDE = 0.36, ICON_ASIDE = 0.5;
+const iconAside = (block: ContentBlock, width: number): number =>
+  block.icon && block.kind === "text" && width >= 2.4 ? ICON_ASIDE : 0;
+
+function iconEl(ctx: MechanismCtx, block: ContentBlock, x: number, y: number, side: number, z: number, ground: string): SceneElement {
+  const { palette } = ctx.design;
+  return {
+    id: `${ctx.slide.id}:${block.id}:icon`, kind: "shape", x, y, w: side, h: side, z, provenance: "compiler", semanticRef: block.id,
+    shape: { icon: iconFor(block.icon, `${block.label ?? ""} ${block.text ?? ""}`)!, stroke: contrast(palette.accent.hex, ground) >= 3 ? palette.accent.hex : ink(ctx.design) },
+  };
 }
 
 function primaryId(slideId: string, blockId: string): string {
@@ -545,10 +557,11 @@ function placePrimary(
   const statusH = needsStatus ? STATUS_H + STATUS_GAP : 0;
   const tone = toneFor(ctx.comp.outcomeTreatments, block);
   const railW = tone === "cautionary" ? 0.12 : 0;
+  const aside = render ? 0 : iconAside(block, region.w - railW);
   const contentRegion: Box = {
-    x: region.x + railW,
+    x: region.x + railW + aside,
     y: region.y + statusH,
-    w: Math.max(0.1, region.w - railW),
+    w: Math.max(0.1, region.w - railW - aside),
     h: Math.max(0.2, region.h - statusH - (needsCaveat ? caveatH + 0.05 : 0)),
   };
   if (needsStatus) {
@@ -558,6 +571,7 @@ function placePrimary(
     ? render(contentRegion, takeZ())
     : renderBlockPrimary(ctx, block, contentRegion, takeZ(), opts);
   els.push(primary);
+  if (aside) els.push(iconEl(ctx, block, region.x + railW, primary.y + 0.03, ICON_SIDE, takeZ(), ctx.design.palette.bg.hex));
   if (tone === "cautionary") {
     els.push(shapeEl(`${ctx.slide.id}:${block.id}:tone`, block.id,
       { x: region.x, y: primary.y, w: 0.08, h: primary.h }, "rect",
@@ -954,16 +968,13 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const primaries = slide.blocks.filter((b) => comp.emphasisTargets.includes(b.id));
   const rest = slide.blocks.filter((b) => !comp.emphasisTargets.includes(b.id));
   const gap = 0.3;
-  // An authored icon heads its card as text, at the size the legacy cards
-  // drew it; the block's own content starts below it.
+  // An authored icon heads its card; the block's own content starts below it.
   const iconH = 0.5;
   const placeCard = (block: ContentBlock, region: Box) => {
     if (!block.icon) return placePrimary(ctx, els, block, region, takeZ);
     const iconless = { ...block, icon: undefined };
-    els.push(textEl(`${slide.id}:${block.id}:icon`, block.id,
-      { x: region.x, y: region.y, w: region.w, h: Math.min(iconH, region.h / 2) },
-      [{ runs: [{ text: block.icon, role: "heading", color: ink(design) }], align: "left" as const }],
-      takeZ(), { ...fitOf(ctx), policy: "one-line" }));
+    const side = Math.min(iconH, region.h / 2) - 0.08;
+    els.push(iconEl(ctx, block, region.x + 0.05, region.y, side, takeZ(), cardFillOf(design).hex));
     const below = Math.min(iconH, region.h / 2);
     return placePrimary(ctx, els, iconless, { ...region, y: region.y + below, h: Math.max(0.2, region.h - below) }, takeZ);
   };
@@ -984,7 +995,7 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     const n = rest.length;
     const candidates = n <= 2 ? [n] : n === 4 ? [2] : dense ? [3, 2] : [2, 3];
     const room = Math.max(0.4, bottom - y);
-    const cardText = (block: ContentBlock, w: number) => textDemand(design, block, w - 0.5) + 0.3 + (block.icon ? iconH : 0);
+    const cardText = (block: ContentBlock, w: number) => textDemand(design, { ...block, icon: undefined }, w - 0.5) + 0.3 + (block.icon ? iconH : 0);
     const shapeFor = (c: number) => {
       const r = Math.ceil(n / c), w = (box.w - gap * (c - 1)) / c;
       const rowNeed = Array.from({ length: r }, (_, ri) => Math.max(...rest.slice(ri * c, ri * c + c).map((b) => cardText(b, w))));
@@ -1030,7 +1041,7 @@ function statusBand(block: ContentBlock): number {
 // Pure measurement — fitting verifies inside the chosen geometry.
 function textDemand(design: DesignSystem, block: ContentBlock, width: number): number {
   const { paras } = blockParas(block, design);
-  return nominalContentHeight(design, paras, width) + CAPACITY_SLACK
+  return nominalContentHeight(design, paras, width - iconAside(block, width)) + CAPACITY_SLACK
     + (block.uncertainty !== undefined ? CAVEAT_H + 0.05 : 0);
 }
 

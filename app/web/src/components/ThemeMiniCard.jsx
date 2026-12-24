@@ -1,76 +1,42 @@
 import { useState } from "react";
+import { CheckIcon, Spinner } from "./ui.jsx";
 
-export default function ThemeMiniCard({ theme, selected, onClick, defaultTheme = false, hideSpecimen = false }) {
-  const p = theme.palette;
-  const title = theme.surfaces?.title ?? {};
-  const label = theme.label;
-  const sub = defaultTheme ? `${label} · default` : label;
-  const [thumbFailed, setThumbFailed] = useState(false);
-  const showThumb = Boolean(theme.thumb) && !thumbFailed;
-
+// A theme as it will look: its cover and an ordinary slide, and its name. The
+// one way a theme is shown, wherever one is chosen.
+export default function ThemeMiniCard({ theme, selected = false, busy = false, note = null, onClick, disabled = false, className = "" }) {
+  const p = theme.palette ?? {}, title = theme.surfaces?.title ?? {};
+  const [failed, setFailed] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={() => onClick?.(theme.name)}
-      title={`${label} (${theme.name})`}
-      className={`card-hover group relative flex w-full flex-col overflow-hidden rounded-card border bg-panel text-left transition ${
-        selected
-          ? "border-accent ring-2 ring-accent/40"
-          : "border-line hover:border-line-strong"
-      }`}
-    >
-      {/* The specimen. 32:9 — two 16:9 slides side by side, as generated. */}
-      <div
-        className="relative aspect-[32/9] w-full shrink-0 overflow-hidden"
-        style={{ background: title.bg ?? p.ink }}
-      >
-        {showThumb ? (
-          <img
-            src={theme.thumb}
-            alt={`${label} — title and body slide`}
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="lazy"
-            onError={() => setThumbFailed(true)}
-          />
-        ) : (
-          <div className="absolute inset-0 grid grid-cols-2">
-            <div className="flex flex-col justify-end p-3" style={{ background: title.bg ?? p.ink }}>
-              <div
-                className="truncate text-[13px] font-semibold leading-tight"
-                style={{ color: title.ink ?? p.surface, fontFamily: `"${theme.fonts?.heading}", serif` }}
-              >
-                The shape of an argument
-              </div>
-              <div className="mt-1 h-[2px] w-10 rounded-full" style={{ background: title.accent ?? p.accent }} />
-            </div>
-            <div className="flex flex-col justify-center gap-1.5 p-3" style={{ background: p.bg }}>
-              <div
-                className="truncate text-[11px] font-semibold"
-                style={{ color: p.ink, fontFamily: `"${theme.fonts?.heading}", serif` }}
-              >
-                The argument in order
-              </div>
-              {[0.9, 0.75, 0.6].map((w, i) => (
-                <div key={i} className="h-[3px] rounded-full" style={{ width: `${w * 100}%`, background: p.ink_muted, opacity: 0.5 }} />
-              ))}
-            </div>
-          </div>
+    <button type="button" role="radio" aria-checked={selected} data-theme-option={theme.name} disabled={disabled} onClick={() => onClick?.(theme.name)} title={theme.summary ?? theme.label}
+      className={`theme-card lift group ${className}`}>
+      <span className="thumb theme-thumb" style={{ background: title.bg ?? p.ink }}>
+        {theme.thumb && !failed ? <img src={theme.thumb} alt="" loading="lazy" onError={() => setFailed(true)} /> : (
+          <span aria-hidden="true" className="grid h-full grid-cols-2">
+            <span className="flex flex-col justify-center gap-1.5 px-[8%]">
+              <span className="truncate text-sm font-semibold leading-tight" style={{ color: title.ink ?? p.surface, fontFamily: `"${theme.fonts?.heading}", serif` }}>{theme.label}</span>
+              <span className="h-0.5 w-8 rounded-full" style={{ background: title.accent ?? p.accent }} />
+            </span>
+            <span className="flex flex-col justify-center gap-1.5 px-[8%]" style={{ background: p.bg }}>
+              <span className="h-1 w-3/5 rounded-full" style={{ background: p.ink }} />
+              {[90, 75, 60].map((w) => <span key={w} className="h-[3px] rounded-full opacity-50" style={{ width: `${w}%`, background: p.ink_muted ?? p.ink }} />)}
+            </span>
+          </span>
         )}
-      </div>
-
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-t border-line bg-sunken px-3.5">
-        <span className={`min-w-0 truncate text-[14px] font-semibold ${selected ? "text-accent" : "text-fg-muted"}`}>
-          {sub}
-        </span>
-        <span className="hidden shrink-0 truncate font-mono text-[10.5px] text-fg-faint sm:inline">
-          {theme.fonts?.heading} <span className="text-fg-faint">/</span> {theme.fonts?.body}
-        </span>
-        {selected && (
-          <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 13 4 4L19 7" />
-          </svg>
-        )}
-      </div>
+      </span>
+      <span className="mt-2 flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-left text-sm font-medium text-fg">{theme.label}</span>
+        {note && <span className="shrink-0 text-ui text-fg-muted">{note}</span>}
+        {busy ? <Spinner className="text-fg-muted" /> : selected && <span className="theme-check"><CheckIcon className="h-3 w-3" /></span>}
+      </span>
     </button>
   );
+}
+
+// Arrows move between the cards of a group, as in any set of radios.
+export function moveBetweenRadios(event) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step || event.target.getAttribute("role") !== "radio") return;
+  event.preventDefault();
+  const all = [...event.currentTarget.querySelectorAll('[role="radio"]:not(:disabled)')];
+  all[(all.indexOf(event.target) + step + all.length) % all.length]?.focus();
 }

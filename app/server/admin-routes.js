@@ -1,11 +1,11 @@
 
 
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
-import { AUTO_PROVIDER, AUTO_PROVIDER_IDS } from "../../src/autoid.js";
-import { bearerToken, deleteUserAccount, getUserEmailById, getUserId, isAdmin, listUsers, setUserRole, userForToken } from "../../src/auth.js";
-import { autoHealth, isHosted, setHosted } from "../../src/cloud.js";
+import { AUTO_KEY_ENV, AUTO_PROVIDER, AUTO_PROVIDER_IDS, LEGACY_AUTO_KEY_ENV } from "../../src/autoid.js";
+import { bearerToken, deleteUserAccount, getUserId, isAdmin, listUsers, setUserRole, userForToken } from "../../src/auth.js";
+import { autoHealth, autoProvider, isHosted, setHosted } from "../../src/cloud.js";
 import { selectDeletableAccounts, selectionToken, confirmPhrase } from "../../src/cleanup.js";
 import { identityStatus } from "../../src/ai/identity.js";
 import { roleAudit } from "../../src/ai/ollama.js";
@@ -13,10 +13,8 @@ import { clearAutoEvents, isPlan, limitConfig, planFor, PLANS, setPlan, usageByU
 import { mailConfigured } from "../../src/mail.js";
 import { DECKS } from "../../src/paths.js";
 import { donorStatus } from "../../src/report.js";
-import { settingValue, settingsReport, setSetting, SETTING_KEYS } from "../../src/runtime.js";
+import { settingsReport, setSetting, SETTING_KEYS } from "../../src/runtime.js";
 import { fail, ok, wrap } from "./http.js";
-
-const SWEEP_HOUR = Number(process.env.FORGE_SWEEP_HOUR || 3);
 
 export function registerAdminRoutes(app, { deckMeta, dirSize }) {
 app.get("/api/admin/hosted", wrap(async (_req, res) => {
@@ -49,12 +47,15 @@ app.get("/api/admin/auto/key", wrap(async (req, res) => {
   const user = await userForToken(bearerToken(req.headers.authorization));
   if (!user || !isAdmin(user)) return fail(res, 403, "admin only");
   const { loadGlobalKey } = await import("../../src/vault.js");
-  const envKey = process.env.FORGE_TCET_API_KEY ?? "";
+  const envKey = process.env[AUTO_KEY_ENV] || process.env[LEGACY_AUTO_KEY_ENV] || "";
   let storedKey = "";
   try { storedKey = loadGlobalKey(AUTO_PROVIDER) ?? ""; } catch { /* unreadable under the current pepper */ }
   const live = envKey || storedKey;
+  const provider = await autoProvider().catch(() => null);
   ok(res, {
     set: Boolean(live),
+    // A key alone serves nobody: the provider it belongs to has to be configured too.
+    serves: Boolean(provider && provider.kind !== "local"),
     source: envKey ? "env" : storedKey ? "stored" : null,
     hint: live ? `…${live.slice(-4)}` : null,
     storedShadowedByEnv: Boolean(envKey && storedKey),
@@ -78,7 +79,7 @@ app.put("/api/admin/auto/key", wrap(async (req, res) => {
   const { autoHealth } = await import("../../src/cloud.js");
   ok(res, {
     stored: true,
-    shadowedByEnv: Boolean(process.env.FORGE_TCET_API_KEY),
+    shadowedByEnv: Boolean(process.env[AUTO_KEY_ENV] || process.env[LEGACY_AUTO_KEY_ENV]),
     health: await autoHealth({ force: true }).catch(() => null),
   });
 }));
@@ -225,25 +226,6 @@ app.delete("/api/admin/users/:email", wrap(async (req, res) => {
   await deleteUserAccount(req.params.email);
   ok(res, {});
 }));
-app.get("/api/admin/decks", wrap(async (req, res) => {
-  const user = await userForToken(bearerToken(req.headers.authorization));
-  if (!user || !isAdmin(user)) return fail(res, 403, "admin only");
-  let entries = [];
-  try { entries = await readdir(DECKS, { withFileTypes: true }); } catch { return ok(res, { decks: [] }); }
-  const decks = [];
-  for (const e of entries) {
-    if (!e.isDirectory()) continue;
-    try { decks.push(await deckMeta(e.name)); } catch {}
-  }
-  decks.sort((a, b) => b.updated - a.updated);
-  for (const d of decks) {
-    try {
-      const outStat = await stat(path.join(DECKS, d.slug, "out", "deck.pptx"));
-      d.size = outStat.size;
-    } catch { d.size = 0; }
-  }
-  ok(res, { decks });
-}));
 app.get("/api/admin/stats", wrap(async (req, res) => {
   const user = await userForToken(bearerToken(req.headers.authorization));
   if (!user || !isAdmin(user)) return fail(res, 403, "admin only");
@@ -253,41 +235,15 @@ app.get("/api/admin/stats", wrap(async (req, res) => {
   const usersWeek = users.filter((u) => Date.parse(u.createdAt) > weekAgo).length;
   let entries = [];
   try { entries = await readdir(DECKS, { withFileTypes: true }); } catch {}
-  let totalDecks = 0, totalSlides = 0, totalReports = 0, totalSize = 0;
-  const byTheme = {};
-  const byOwner = {};
-  const recent = [];
+  let totalDecks = 0, totalSize = 0;
   for (const e of entries) {
     if (!e.isDirectory()) continue;
     try {
-      const m = await deckMeta(e.name);
+      await deckMeta(e.name);
       totalDecks++;
-      totalSlides += m.slides ?? 0;
-      if (m.report) totalReports++;
-      byTheme[m.theme ?? "none"] = (byTheme[m.theme ?? "none"] ?? 0) + 1;
-      byOwner[m.owner ?? "legacy"] = (byOwner[m.owner ?? "legacy"] ?? 0) + 1;
-      recent.push(m);
       totalSize += await dirSize(path.join(DECKS, e.name));
     } catch {}
   }
-  recent.sort((a, b) => b.updated - a.updated);
-  let usageAgg = { totalRequests: 0, totalSlides: 0, totalTokens: 0, byUser: [] };
-  let limits = limitConfig();
-  try {
-    const { getDb } = await import("../../src/db.js");
-    const db = getDb();
-    const rows = db.prepare("SELECT user_id, COUNT(*) as reqs, COALESCE(SUM(slides),0) as slides, COALESCE(SUM(tokens),0) as tokens FROM auto_events GROUP BY user_id ORDER BY reqs DESC LIMIT 10").all();
-    const userById = new Map();
-    for (const r of rows) {
-      const email = getUserEmailById(r.user_id);
-      if (email) userById.set(r.user_id, email);
-    }
-    usageAgg.byUser = rows.map((r) => ({ email: userById.get(r.user_id) ?? `id:${r.user_id}`, requests: r.reqs, slides: r.slides, tokens: r.tokens }));
-    const tot = db.prepare("SELECT COUNT(*) as reqs, COALESCE(SUM(slides),0) as slides, COALESCE(SUM(tokens),0) as tokens FROM auto_events").get();
-    usageAgg.totalRequests = tot.reqs ?? 0;
-    usageAgg.totalSlides = tot.slides ?? 0;
-    usageAgg.totalTokens = tot.tokens ?? 0;
-  } catch {}
   let ollamaOk = false, searxngOk = false;
   try { const r = await fetch("http://localhost:11434/api/tags", { signal: AbortSignal.timeout(2000) }); ollamaOk = r.ok; } catch {}
   try { const searx = process.env.SEARXNG_URL || "http://localhost:8888"; const r = await fetch(`${searx}/healthz`, { signal: AbortSignal.timeout(2000) }); searxngOk = r.ok; } catch {}
@@ -300,21 +256,15 @@ app.get("/api/admin/stats", wrap(async (req, res) => {
   } catch { /* not POSIX, or df is slow — the row renders as unknown */ }
   ok(res, {
     hosted: isHosted(),
-    users: { total: users.length, admins: users.filter((u) => u.admin).length, week: usersWeek, list: users.slice(0, 5) },
-    decks: { total: totalDecks, reports: totalReports, slides: totalSlides, size: totalSize, byTheme, byOwner, recent: recent.slice(0, 10) },
-    usage: usageAgg,
-    limits,
+    // Counts only: whose decks they are and what is in them is not the admin's to read here.
+    users: { total: users.length, week: usersWeek },
+    decks: { total: totalDecks, size: totalSize },
     system: {
       ollamaOk, searxngOk, diskFree, uptime: process.uptime(), node: process.version,
       auto: await autoHealth(),
       donor: await donorStatus(),
       identity: await identityStatus(),
       mailOk: mailConfigured(),
-      controls: {
-        openRegistration: settingValue("openRegistration"),
-        sweepDays: settingValue("sweepDays"),
-        sweepHour: Number.isFinite(SWEEP_HOUR) ? SWEEP_HOUR : null,
-      },
       settings: settingsReport(),
       vault: { pepperSet: Boolean(process.env.FORGE_KEY_PEPPER || process.env.FORGE_KEY) },
       roles: await roleAudit(),

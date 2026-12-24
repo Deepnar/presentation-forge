@@ -218,3 +218,48 @@ test("a theme is offered to the model by name and feel, and taken only if it exi
   assert.deepEqual(at(await pick("a ppt on tides, serious look", "bauhaus"), "theme"), ["bauhaus", "assumed"]);
   assert.equal((await pick("a ppt on tides", "made-up")).fields.theme, undefined);
 });
+
+test("what somebody says a file is for stands, whatever the model makes of it", async () => {
+  const TEMPLATE = "# Seminar report format\n1. Abstract\n2. Methodology\n3. Results\n4. References\nSubmitted by Old Student, roll 99";
+  const chat = model({ ...nothing, topic: "Tides", makes: ["report"], people: [{ name: "Old Student", roll: "99" }], documents: [{ document: "D1", is: "material" }] });
+  const u = await understand({ words: "A report on tides", chat, documents: [{ name: "format.docx", token: "up-1", text: TEMPLATE, is: "format", set: true }] });
+  assert.match(chat.calls[0].messages[1].content, /format\.docx \(they said: a format to follow\)/);
+  assert.equal(u.documents[0].is, "format");
+  assert.deepEqual(at(u, "cover"), [["Abstract", "Methodology", "Results", "References"], "document"], "its parts are the shape of the work");
+  assert.equal(u.fields.team, undefined, "the names on a sample are somebody else's");
+  assert.equal(u.fields.researchSource.value, "web", "nothing is written from it");
+});
+
+test("an attached picture is for the slides, and goes along with what it shows", async () => {
+  const sharp = (await import("sharp")).default;
+  const { stagePicture } = await import("../src/ai/upload.js");
+  const bytes = await sharp({ create: { width: 640, height: 400, channels: 3, background: "#336699" } }).png().toBuffer();
+  const staged = await stagePicture(bytes, "Turbine_hall.png");
+  assert.deepEqual([staged.picture, staged.shows, staged.width], [true, "Turbine hall", 640]);
+  assert.equal((await stagePicture(bytes, "IMG_2031.png")).shows, "", "a camera's name says nothing");
+  await assert.rejects(stagePicture(Buffer.from("<svg/>"), "x.png"), /could not be opened/);
+  const documents = await stagedDocuments([{ token: staged.token, name: staged.name, is: "picture", shows: "The turbine hall at La Rance" }]);
+  const chat = model({ ...nothing, topic: "Tidal power", makes: ["deck"] });
+  const u = await understand({ words: "Slides on tidal power", documents, chat });
+  assert.match(chat.calls[0].messages[1].content, /PICTURES THEY ATTACHED FOR THE SLIDES\n- The turbine hall at La Rance/);
+  assert.equal(u.fields.researchSource.value, "web");
+  assert.deepEqual(pipelineArgs(u).deck.pictures, [{ token: staged.token, name: "Turbine_hall.png", shows: "The turbine hall at La Rance" }]);
+  assert.equal(pipelineArgs(u).deck.upload, undefined);
+});
+
+test("a picture that was given is shown once, on the point that speaks of it", async () => {
+  const { placeFigures, slideTypeFor } = await import("../src/ai/talk.js");
+  const point = (says, picture) => ({ says, kind: "explain", facts: [], ...(picture ? { picture } : {}) });
+  const parts = [{ points: [point("Tides rise twice a day"), point("The turbine hall turns water into power", { from: "web", shows: "a turbine" }), point("Birds lose feeding ground")] }];
+  placeFigures(parts, [{ name: "Picture 1", caption: "Turbine hall", file: "research/figures/1.png" }, { name: "Picture 2", caption: "My cat", file: "research/figures/2.png" }]);
+  assert.deepEqual(parts[0].points.map((p) => p.picture?.file), [undefined, "research/figures/1.png", undefined]);
+  assert.equal(slideTypeFor(parts[0].points[1]), "illustrated-points");
+});
+
+test("only what was asked for is made, whatever the model adds", async () => {
+  const made = async (words, makes) => at(await understand({ words, chat: model({ ...nothing, topic: "tides", makes }) }), "makes");
+  assert.deepEqual(await made("Make a ppt on tides", ["deck", "report", "script"]), [["deck"], "said"]);
+  assert.deepEqual(await made("I need a report on tides", ["deck", "report"]), [["report"], "said"]);
+  assert.deepEqual(await made("A ppt and a report on tides", ["deck", "report", "script"]), [["deck", "report"], "said"]);
+  assert.deepEqual(await made("Tides and the moon", ["deck", "report", "script"]), [["deck"], "assumed"]);
+});

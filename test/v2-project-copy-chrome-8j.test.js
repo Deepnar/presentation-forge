@@ -33,7 +33,7 @@ async function setup(t,{standalone=false,cited=true}={}){
 async function editText(page,text){const selector='[data-scroll-container] [data-el="text"]';await click(page,selector);const point=await page.evaluate(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);await page.dblclick(...point);await wait(page,"document.querySelector('[data-text-edit]')");await page.evaluate("document.querySelector('[data-text-edit]').select()");await page.insertText(text);}
 async function stale(page,project,text='First copied wording'){
   const response=await f.request(`/api/v2/projects/${project.id}`,{token:f.token,method:'PATCH',body:JSON.stringify({baseRevision:project.revision,title:project.title+' newer'})});assert.equal(response.status,200);
-  await editText(page,text);await click(page,'[aria-label="Save project"]');await wait(page,"document.querySelector('[data-save-state]')?.dataset.saveState==='stale'");
+  await editText(page,text);await button(page,'Keep text');await wait(page,"document.querySelector('[data-save-state]')?.dataset.saveState==='stale'");
 }
 const copyButton=page=>button(page,'Save as new project');
 const binding=page=>page.evaluate("JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id");
@@ -53,8 +53,8 @@ check('dirty cited copy adopts a fresh engine and routed identity, preserves con
   const saved=await f.request(`/api/v2/projects/${id}`,{token:f.token}).then(r=>r.json());assert.equal(saved.project.scenes[0].citations[0].source.projectId,id);
   assert.equal(saved.project.scenes[0].elements[0].paragraphs[0].runs[0].text,'First copied wording');
   await capture(page,'copy-desktop',{before,id,selected:await page.evaluate("[...document.querySelectorAll('[data-selected=true]')].map(n=>n.dataset.el??n.dataset.overlay)")});
-  await page.viewport(420,840);await wait(page,"innerWidth===420 && !document.querySelector('aside[aria-label=Slides]').getClientRects().length && !document.querySelector('#editor-right-rail').getClientRects().length");await settled(page);await page.evaluate("(()=>{const bar=document.querySelector('[data-topbar]'),notice=document.querySelector('[data-copy-notice]');bar.scrollLeft=notice.offsetLeft-bar.offsetLeft-12;})()");await capture(page,'copy-narrow',{id});
-  await click(page,'[aria-label=Undo]');assert.equal(await text(page),oldText);assert.equal(await page.evaluate("document.querySelector('[data-save-state]').dataset.saveState"),'saved');
+  await page.viewport(420,840);await wait(page,"innerWidth===420 && document.querySelector('aside[aria-label=Slides]').classList.contains('film-foot') && !document.querySelector('#editor-right-rail').getClientRects().length");await settled(page);await page.evaluate("(()=>{const bar=document.querySelector('[data-topbar]'),notice=document.querySelector('[data-copy-notice]');bar.scrollLeft=notice.offsetLeft-bar.offsetLeft-12;})()");await capture(page,'copy-narrow',{id});
+  assert.equal(await page.evaluate("document.querySelector('[aria-label=Undo]').disabled"),true,'a fresh copy has nothing to undo');assert.equal(await text(page),oldText);assert.equal(await page.evaluate("document.querySelector('[data-save-state]').dataset.saveState"),'saved');
   await page.evaluate('location.reload()');await wait(page,`document.querySelector('[data-save-state]')?.dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id===${JSON.stringify(id)}`);assert.equal(await text(page),oldText);
 });
 check('late response preserves later human edits and the original binding',async t=>{
@@ -75,8 +75,9 @@ check('title grid and Assistant drafts block entry, and a new Assistant draft de
   const {page,project}=await setup(t);await stale(page,project);await gate(page);
   await fill(page,'[data-project-title]','Unapplied title');await page.evaluate("[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='Save as new project').click()");
   await wait(page,"document.querySelector('[data-copy-notice]')?.dataset.copyNotice.includes('drafts')");assert.equal(await page.evaluate('window.__copyRequests'),0);await page.key(27,'Escape');
-  await click(page,'[data-scroll-container] [data-el=table] rect');await wait(page,"document.querySelector('[data-table-editor] input')");await fill(page,'[data-table-editor] input','Unapplied cell');await copyButton(page);assert.equal(await page.evaluate('window.__copyRequests'),0);assert.equal(await page.evaluate("document.querySelector('[data-table-editor] input').value"),'Unapplied cell');await button(page,'Cancel',"document.querySelector('[data-table-editor]')");
-  await click(page,'[aria-label=Assistant]');await wait(page,"document.querySelector('[data-assistant-panel] textarea')");await fill(page,'[data-assistant-panel] textarea','Unsent message');await copyButton(page);assert.equal(await page.evaluate('window.__copyRequests'),0);
+  await page.click(...await page.evaluate("(()=>{const r=document.querySelector('[data-scroll-container] [data-stage]').getBoundingClientRect();return [r.right-6,r.bottom-6]})()"));
+  await click(page,'[data-scroll-container] [data-el=table] rect');await click(page,'#right-tab-inspector');await wait(page,"document.querySelector('[data-table-editor] input')");await fill(page,'[data-table-editor] input','Unapplied cell');await copyButton(page);assert.equal(await page.evaluate('window.__copyRequests'),0);assert.equal(await page.evaluate("document.querySelector('[data-table-editor] input').value"),'Unapplied cell');await settled(page);await button(page,'Cancel',"document.querySelector('[data-table-editor]')");assert.notEqual(await page.evaluate("document.querySelector('[data-table-editor] input').value"),'Unapplied cell');
+  await settled(page);await click(page,'#right-tab-assistant');await wait(page,"document.querySelector('[data-assistant-panel] textarea')");await fill(page,'[data-assistant-panel] textarea','Unsent message');await copyButton(page);assert.equal(await page.evaluate('window.__copyRequests'),0);
   await fill(page,'[data-assistant-panel] textarea','');await pending(page);await fill(page,'[data-assistant-panel] textarea','New draft while copying');await release(page);
   assert.equal(await binding(page),project.id);assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] textarea').value"),'New draft while copying');
 });
@@ -102,7 +103,7 @@ check('the Projects window stays where it is when its list arrives',async t=>{
 });
 check('standalone uncited creation installs a fresh document and updates its query identity',async t=>{
   const {page,project}=await setup(t,{standalone:true,cited:false});
-  await editText(page,'Saved before restore');await click(page,'[aria-label="Save project"]');
+  await editText(page,'Saved before restore');await button(page,'Keep text');
   await wait(page,"document.querySelector('[data-save-state]').dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===1");
   await page.evaluate(`(()=>{const raw=fetch.bind(window);window.__restorePending=false;window.__copyRequests=0;window.fetch=async(url,options={})=>{
     if(options.method==='POST'&&String(url).endsWith('/restore')){const result=await raw(url,options);window.__restorePending=true;await new Promise(r=>window.__releaseRestore=r);return result;}
@@ -116,5 +117,5 @@ check('standalone uncited creation installs a fresh document and updates its que
   await editText(page,'Standalone live copy');await button(page,'Projects');await click(page,'[data-project-save-current]');
   await wait(page,`document.querySelector('[data-save-state]')?.dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id!==${JSON.stringify(project.id)}`);
   const id=await binding(page);assert.equal(await page.evaluate("new URLSearchParams(location.search).get('project')"),id);assert.match(await text(page),/Standalone live copy/);assert.equal(await page.evaluate("Boolean(document.querySelector('[data-projects-panel]'))"),false);
-  await click(page,'[aria-label=Undo]');assert.match(await text(page),/Standalone live copy/);
+  assert.equal(await page.evaluate("document.querySelector('[aria-label=Undo]').disabled"),true,'a fresh copy has nothing to undo');assert.match(await text(page),/Standalone live copy/);
 });

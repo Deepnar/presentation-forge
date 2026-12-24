@@ -212,7 +212,7 @@ async function which(bin) {
   try { await run("which", [bin]); return true; } catch { return false; }
 }
 
-export async function locateSectionPages(donorPath, report, identity, present, { signal, imageCredits = [] } = {}) {
+export async function locateSectionPages(donorPath, report, identity, present, { signal, imageCredits = [], onStep } = {}) {
   if (!(await which("pdftotext"))) {
     throw new Error("pdftotext not found (install poppler) — needed to number the report's table of contents; pass --no-toc to skip");
   }
@@ -227,6 +227,7 @@ export async function locateSectionPages(donorPath, report, identity, present, {
       imageCredits: normalizeCredits(imageCredits),
     });
     await writeFile(pass, bytes);
+    onStep?.("numbering");
     const pdf = await libreofficeToPdf(pass, { outDir: path.join(dir, "pdf") });
     const { stdout } = await run("pdftotext", ["-layout", pdf, "-"], { timeout: 60_000 });
     return findPages(stdout, present);
@@ -255,7 +256,7 @@ export async function renderReport({ reportFile, donor, out, toc = true, identit
 
 // The .docx for a report held in memory — a project's report, which has no
 // deck directory. Same donor surgery and two-pass TOC as renderReport.
-export async function renderReportBytes({ report, identity = {}, donorPath, imageCredits = [], toc = true, signal } = {}) {
+export async function renderReportBytes({ report, identity = {}, donorPath, imageCredits = [], toc = true, signal, onStep } = {}) {
   const present = presentSections(report);
   if (!present.length) throw new Error("report has no section content — nothing to render");
   if (imageCredits.length) present.push(IMAGE_CREDITS);
@@ -263,7 +264,7 @@ export async function renderReportBytes({ report, identity = {}, donorPath, imag
   const cover = coverContext(identity);
   const normalized = normalizeCredits(imageCredits);
   const tocPages = toc
-    ? await locateSectionPages(donorPath, report, identity, present, { signal, imageCredits })
+    ? await locateSectionPages(donorPath, report, identity, present, { signal, imageCredits, onStep })
     : {};
   const bytes = await renderDocx(report, donorBytes, {
     cover, tocPages, includeToc: toc, imageCredits: normalized,

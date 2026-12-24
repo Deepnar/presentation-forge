@@ -30,7 +30,7 @@ async function open({ mode = 'light', inject = '', token = fixture.token, base =
   const page = await openViewer(`${base}/scenes.html?deck=mech-warm-humanist-plain`);
   try {
     if (inject) await page.onNewDocument(inject);
-    await page.evaluate(`${token ? `localStorage.setItem('forge.token',${JSON.stringify(token)})` : "localStorage.removeItem('forge.token')"};localStorage.setItem('forge.leftNav','0');localStorage.setItem('forge.theme',${JSON.stringify(mode)});location.href=${JSON.stringify(`${base}/${route}`)}`);
+    await page.evaluate(`${token ? `localStorage.setItem('forge.token',${JSON.stringify(token)})` : "localStorage.removeItem('forge.token')"};localStorage.setItem('forge.leftNav','0');sessionStorage.setItem('forge.editorPanel','inspector');localStorage.setItem('forge.theme',${JSON.stringify(mode)});location.href=${JSON.stringify(`${base}/${route}`)}`);
     await wait(page, `location.href===${JSON.stringify(`${base}/${route}`)} && document.querySelector('[data-topbar]')`); return page;
   } catch (error) { await page.close(); throw error; }
 }
@@ -85,8 +85,8 @@ test('saved-project editor excludes fixture/compiler/discovery diagnostics while
     assert.equal(await page.evaluate("!!document.querySelector('select[aria-label=Deck]')"), false);
     assert.equal(await page.evaluate("[...document.querySelectorAll('[data-toolbar] button')].some(n=>['Live','Projects'].includes(n.textContent.trim()))"), false);
     assert.equal(await page.evaluate("!!document.querySelector('[data-developer-controls],[data-developer-diagnostics],[data-live-panel],[data-projects-panel]')"), false);
-    for (const label of ['Back to workspace', 'Project title', 'Save project', 'Undo', 'Redo', 'Version history', 'Present']) assert.equal(await page.evaluate(`!!document.querySelector('[aria-label="${label}"]')`), true, label);
-    assert.ok(await page.evaluate("document.querySelector('[data-toolbar]').textContent.includes('Slide 1 of 3')"));
+    for (const label of ['Back to workspace', 'Project title', 'Undo', 'Redo', 'Version history', 'Present']) assert.equal(await page.evaluate(`!!document.querySelector('[aria-label="${label}"]')`), true, label);
+    assert.ok(await page.evaluate("document.querySelector('[data-statusbar]').textContent.includes('1 / 3')"));
     for (const id of project.scenes.map(s => s.id)) assert.equal(await page.evaluate(`document.querySelector('[data-toolbar]').innerText.includes(${JSON.stringify(id)})`), false);
     assert.equal((await stored(project.id)).revision, 0);
     await capture(page, 'editor-desktop');
@@ -111,7 +111,7 @@ test('text and all existing shape insertions persist with exact undo/redo and re
   const { project } = await make(), page = await editor(project), count = project.scenes[0].elements.length;
   try {
     let revision = 0;
-    for (const label of ['+ Text', '+ Rect', '+ Round', '+ Ellipse']) { await button(page, label); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision}`); revision = await page.evaluate(`${PROJECT}.revision`); }
+    for (const form of [null, 'rect', 'roundRect', 'ellipse']) { await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(27, 'Escape'); if (form) { await click(page, '[data-insert-shape]'); await click(page, `[data-shape="${form}"]`); } else await button(page, 'Text'); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision}`); revision = await page.evaluate(`${PROJECT}.revision`); }
     assert.equal((await stored(project.id)).scenes[0].elements.length, count + 4);
     const exported = await fixture.request(`/api/v2/projects/${project.id}/export.pptx`, { token: fixture.token }); assert.equal(exported.status, 200);
     const bytes = Buffer.from(await exported.arrayBuffer()), zip = await JSZip.loadAsync(bytes), slide = await zip.file('ppt/slides/slide1.xml').async('string');
@@ -146,7 +146,7 @@ test('Cancel during an in-flight Save-and-leave cannot later navigate away', asy
   const { project } = await make(), page = await editor(project);
   try {
     await page.evaluate("(()=>{const real=window.fetch;window.fetch=async function(url,opts){if(opts?.method==='PUT')await new Promise(resolve=>window.__releaseSave=resolve);return real.apply(this,arguments)}})()");
-    await button(page, '+ Text'); await wait(page, "typeof window.__releaseSave==='function'");
+    await button(page, 'Text'); await wait(page, "typeof window.__releaseSave==='function'");
     await click(page, '[aria-label="Back to workspace"]'); await wait(page, "document.querySelector('[data-leave-save]')"); await click(page, '[data-leave-save]');
     await button(page, 'Cancel', "document.querySelector('[data-leave-guard]')"); await page.evaluate('window.__releaseSave();true'); await ready(page, project.id);
     assert.equal(await page.evaluate('location.hash'), `#/project/${project.id}`);
@@ -158,10 +158,9 @@ test('chart/table selection keeps the canvas stable and production inspector lab
   const { project } = await make(), page = await editor(project), measurements = [];
   try {
     for (const [index, kind] of [[1, 'chart'], [2, 'table']]) {
-      await button(page, 'Slides', "document.querySelector('aside[aria-label=Slides]')");
       await click(page, `[data-thumb="${project.scenes[index].id}"]`);
       await wait(page, `JSON.parse(document.querySelector('[data-viewer-state]').dataset.viewerState).slideIndex===${index}`);
-      const element = project.scenes[index].elements.find(e => e.kind === kind); await button(page, 'Layers');
+      const element = project.scenes[index].elements.find(e => e.kind === kind); if (!await page.evaluate("document.querySelector('#right-tab-layers').getAttribute('aria-selected')==='true'")) await click(page, '#right-tab-layers');
       await wait(page, `document.querySelector('[data-layer="${element.id}"]')`);
       const before = await stageBox(page); await click(page, `[data-layer="${element.id}"] button[title^="Select "]`);
       await wait(page, `document.querySelector('[data-${kind}-editor]')`);
@@ -175,15 +174,77 @@ test('chart/table selection keeps the canvas stable and production inspector lab
   } finally { await page.close(); }
 });
 
-test('read-only mode keeps navigation and inspection usable without insertion or mutation', async () => {
+test('looking through a saved project changes and saves nothing', async () => {
   const { project } = await make(), page = await editor(project);
   try {
-    await button(page, 'Done'); await wait(page, "!document.querySelector('[data-editing=true]')");
-    assert.equal(await page.evaluate("document.querySelector('[data-toolbar]').innerText.includes('unsaved edits')"), false, 'an untouched saved project is not unsaved');
-    assert.equal(await page.evaluate("[...document.querySelectorAll('[data-toolbar] button')].some(n=>n.textContent.trim()==='+ Text')"), false);
-    await button(page, 'Next →'); await wait(page, "JSON.parse(document.querySelector('[data-viewer-state]').dataset.viewerState).slideIndex===1");
-    await capture(page, 'editor-readonly'); assert.equal((await stored(project.id)).revision, 0);
-    await button(page, 'Edit'); await ready(page, project.id);
+    await click(page, '[aria-label="Next slide"]'); await wait(page, "JSON.parse(document.querySelector('[data-viewer-state]').dataset.viewerState).slideIndex===1");
+    assert.equal(await page.evaluate("document.querySelector('[data-save-state]').dataset.saveState"), 'saved');
+    await capture(page, 'editor-looking'); assert.equal((await stored(project.id)).revision, 0);
+  } finally { await page.close(); }
+});
+
+test('a triangle stays where it is drawn when it is pressed, moved and pressed again', async () => {
+  const { project } = await make(), page = await editor(project);
+  const at = () => page.evaluate("(()=>{const o=[...document.querySelectorAll('[data-stage] [data-el][transform]')].at(-1)?.getBoundingClientRect(),s=document.querySelector('[data-stage]').getBoundingClientRect();return o&&[o.x-s.x,o.y-s.y].map(Math.round)})()");
+  const middle = () => page.evaluate("(()=>{const r=[...document.querySelectorAll('[data-stage] [data-el][transform]')].at(-1).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*.6]})()");
+  try {
+    await click(page, '#right-tab-elements'); await click(page, '[data-element][aria-label="Triangle"]'); await wait(page, `${SAVED} && ${PROJECT}.revision>0`);
+    const first = await at(); assert.ok(first && first[0] > 40, 'drawn in the slide, not in its corner');
+    await page.click(...await middle()); await new Promise(r => setTimeout(r, 300)); assert.deepEqual(await at(), first, 'a press leaves it there');
+    const from = await middle(), revision = await page.evaluate(`${PROJECT}.revision`);
+    await page.drag(...from, from[0] + 90, from[1] + 50); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision}`);
+    const second = await at(); assert.ok(Math.abs(second[0] - first[0] - 90) < 20 && Math.abs(second[1] - first[1] - 50) < 20, `moved from ${first} to ${second}`);
+    await page.click(...await middle()); await new Promise(r => setTimeout(r, 300)); assert.deepEqual(await at(), second);
+    // An icon is changed for another one, and stays in its place.
+    await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(27, 'Escape');
+    await click(page, '[data-element="icon:rocket"]'); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision + 1}`);
+    const icon = async () => (await stored(project.id)).scenes[0].elements.find(e => e.shape?.icon)?.shape.icon;
+    const was = await icon(), placed = await at(); assert.ok(was);
+    await button(page, 'Change icon'); await click(page, 'button[aria-pressed][aria-label="Heart"]'); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision + 2}`);
+    assert.equal(await icon(), 'heart'); assert.deepEqual(await at(), placed);
+  } finally { await page.close(); }
+});
+
+test('the slides are looked at in four ways, and a slide pressed in the scrolling view is the one worked on', async () => {
+  const { project } = await make(), page = await editor(project), count = project.scenes.length;
+  const view = async (key) => { await click(page, '[data-view-menu]'); await click(page, `[data-page-view="${key}"]`); await wait(page, "!document.querySelector('[data-glide]')"); };
+  try {
+    await view('scroll');
+    await wait(page, `document.querySelectorAll('[data-stage-page]').length===${count - 1} && document.querySelector('[data-film-handle]').getAttribute('aria-expanded')==='false'`);
+    await page.evaluate(`document.querySelector('[data-stage-page="${project.scenes[1].id}"]').click()`);
+    await wait(page, `document.querySelector('[data-stage-live] [data-stage]').dataset.stage===${JSON.stringify(project.scenes[1].id)} && document.querySelector('[data-stage-page="${project.scenes[0].id}"]')`);
+    await capture(page, 'view-scroll');
+    // Scrolled to rest elsewhere, that slide takes over, once the view has opened.
+    await new Promise(r => setTimeout(r, 500));
+    await page.evaluate("document.querySelector('[data-scroll-container]').scrollTo({top:0,behavior:'instant'})");
+    await wait(page, `document.querySelector('[data-stage-live] [data-stage]').dataset.stage===${JSON.stringify(project.scenes[0].id)}`);
+    await view('grid'); await wait(page, "document.querySelector('[data-slide-grid]')"); await click(page, `[data-grid-slide="${project.scenes[1].id}"]`); await wait(page, "!document.querySelector('[data-slide-grid]')");
+    await view('single'); await wait(page, "!document.querySelector('[data-stage-page]') && document.querySelector('[data-film-handle]').getAttribute('aria-expanded')==='false'");
+    await view('thumbnails'); await wait(page, "document.querySelector('[data-film-handle]').getAttribute('aria-expanded')==='true'");
+  } finally { await page.close(); }
+});
+
+test('a guide pulled out of the ruler stays for next time, catches what is moved, and goes when dropped outside', async () => {
+  const { project } = await make(), page = await editor(project);
+  try {
+    await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(82, 'R', { modifiers: 8, text: 'R' });
+    await wait(page, "document.querySelectorAll('[data-ruler]').length===2 && !document.querySelector('[data-glide]')");
+    const at = await page.evaluate("(()=>{const r=document.querySelector('[data-ruler=y]').getBoundingClientRect(),s=document.querySelector('[data-stage-live]').getBoundingClientRect();return {from:[r.x+10,r.y+r.height/2],to:[s.x+s.width*.3,r.y+r.height/2],off:[s.x-60,r.y+r.height/2]}})()");
+    await page.drag(...at.from, ...at.to); await wait(page, "document.querySelectorAll('[data-guide=x]').length===1");
+    const value = Number(await page.evaluate("document.querySelector('[data-guide=x]').getAttribute('aria-valuenow')")); assert.ok(value > 9 && value < 11, `guide at ${value} cm`);
+    await capture(page, 'guides');
+    const kept = await page.evaluate(`JSON.parse(localStorage.getItem('forge.guides.${project.id}')).x[0]`);
+    // A box moved to within a few pixels of it lands on it exactly.
+    await click(page, '[data-insert-shape]'); await click(page, '[data-shape="rect"]'); await wait(page, `${SAVED} && ${PROJECT}.revision>0`);
+    const id = (await stored(project.id)).scenes[0].elements.at(-1).id;
+    const move = await page.evaluate(`(()=>{const n=document.querySelector('[data-stage-live] [data-el="${id}"]').getBoundingClientRect(),g=document.querySelector('[data-guide=x]').getBoundingClientRect();return {from:[n.x+n.width/2,n.y+n.height/2],dx:g.x+4.5-n.x+3}})()`);
+    await page.drag(...move.from, move.from[0] + move.dx, move.from[1] + 1); await wait(page, `${SAVED} && ${PROJECT}.revision>1`);
+    const moved = (await stored(project.id)).scenes[0].elements.find((e) => e.id === id); assert.ok(Math.abs(moved.x - kept) < 0.002, `${moved.x} on the guide at ${kept}`);
+    await page.evaluate('location.reload()'); await ready(page, project.id); await wait(page, "document.querySelectorAll('[data-guide=x]').length===1");
+    await wait(page, "document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity) && !document.querySelector('[data-glide]')");
+    const out = await page.evaluate("(()=>{const g=document.querySelector('[data-guide=x]').getBoundingClientRect(),s=document.querySelector('[data-stage-live]').getBoundingClientRect();return {from:[g.x+g.width/2,g.y+g.height/2],to:[s.x-60,g.y+g.height/2]}})()");
+    await page.drag(...out.from, ...out.to); await wait(page, "!document.querySelector('[data-guide]')");
+    assert.equal(await page.evaluate(`localStorage.getItem('forge.guides.${project.id}')`), null);
   } finally { await page.close(); }
 });
 
@@ -195,14 +256,14 @@ test('narrow light/dark controls remain reachable without toolbar height changes
       await page.viewport(480, 900);
       await wait(page, "document.getAnimations().every(a=>a.playState!=='running')");
       const height = await page.evaluate("document.querySelector('[data-toolbar]').getBoundingClientRect().height");
-      for (const label of ['+ Text', '+ Rect', '+ Round', '+ Ellipse', 'Fit']) {
+      for (const label of ['Text', 'Shape', 'Picture', 'Table', 'Layout']) {
         const selector = await page.evaluate(`(()=>{const n=[...document.querySelectorAll('[data-toolbar] button')].find(n=>n.textContent.trim()===${JSON.stringify(label)});n.dataset.controlTarget='yes';n.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});return '[data-control-target=yes]'})()`);
         const targets = await settledTargets(page, [selector]); assert.ok(targets[0].hit); assert.equal(await page.evaluate("document.querySelector('[data-toolbar]').getBoundingClientRect().height"), height);
         await page.evaluate("document.querySelector('[data-control-target]').removeAttribute('data-control-target')");
       }
-      await click(page, '[aria-label="Version history"]'); await wait(page, "document.querySelector('[data-history-panel]')");
+      await click(page, '[data-file-menu]'); await button(page, 'Version history', "document.querySelector('[role=menu]:popover-open')"); await wait(page, "document.querySelector('[data-history-panel]')");
       await page.key(27, 'Escape'); await wait(page, "!document.querySelector('[data-history-panel]')");
-      assert.equal(await page.evaluate("document.activeElement.textContent.trim()"), 'History');
+      assert.equal(await page.evaluate("document.activeElement !== document.body && document.querySelector('[data-topbar]').contains(document.activeElement)"), true, 'focus goes back to the top bar');
       await page.evaluate("document.querySelector('[data-toolbar]').scrollLeft=0;document.querySelector('[data-topbar]').scrollLeft=0");
       await capture(page, `editor-narrow-${mode}`); await data(`narrow-${mode}`, { backend: fixture.env.FORGE_PROJECTS_BACKEND, height });
     } finally { await page.close(); }

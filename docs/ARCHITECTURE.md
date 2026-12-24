@@ -1067,7 +1067,7 @@ body → conclusion/closing) regardless of what the brief says.
 
 ### Admin — RBAC, analytics and hosted toggle
 
-`#/admin` (`app/web/src/views/Admin.jsx`) is the operator surface, gated by `src/auth.js:isAdmin` — `role=admin` in `users` table, or `email==18deepnar@gmail.com` (hardcoded seed, auto-promoted on `register`/`findOrCreateGoogleUser`), or `FORGE_ADMIN_EMAIL` env. `App.jsx:139` `isAdminUser` controls the Sidebar shield link (`Sidebar.jsx:287`) and `App.jsx:244` `#/admin` route; the view itself also handles `403` from the API.
+`#/admin` (`app/web/src/views/Admin.jsx`) is the operator surface, for accounts whose `role` is `admin`; an address never decides it. `App.jsx` offers it in the account menu, and the view also handles a `403` from the API.
 
 The HTTP server is composed in `app/server/index.js`, which keeps route order
 explicit. `app/server/auth-routes.js` owns authentication and throttling,
@@ -1868,7 +1868,7 @@ logic. Scenes arrive as committed compiler-output fixtures
 out of the bundle for size and round-trip locally in the eval
 driver. No AI, no persistence, no PPTX, no planning, no scene
 mutation in the browser: scenes deep-freeze on mount,
-selection is an id set, locked chrome never selects, and V2-5
+selection is an id set, and V2-5
 will bind commands to the same stable `data-el` identities.
 The shared projection converts scene points at `pt × 96/72`
 with the first baseline at box top + 0.05in PPTX margin +
@@ -1975,16 +1975,10 @@ collection (`docs/V2-5I-EVAL.md`). Layers arrange through the
 same engine: an authoritative panel tree, `element.reorder`
 under a z-is-the-rank contract both projections share, user
 locks with system-chrome protection, and truthful hide/show
-with native PPTX parity (`docs/V2-5J-EVAL.md`). New slides come
-from a manual gallery independent of the composition selector: a
-deterministic registry of 15 editable skeletons
-(`packages/editor/layout-templates.js`) built against the live
-sibling for theme sampling, previewed as the same scene they
-insert, and committed through the accepted `slide.insert` path
-with `customized` + human ownership (`docs/V2-5K-EVAL.md`; the
-legacy 74-type audit in `docs/V2-LAYOUT-CATALOG-MAP.md`).
-Editor contracts are specified but not implemented
-(V2-5A; `docs/V2-5A-EDITOR-ARCHITECTURE.md`): command
+with native PPTX parity (`docs/V2-5J-EVAL.md`). New slides are chosen from
+every slide type (*Every slide type by its picture*, below); the 15 skeletons
+of `packages/editor/layout-templates.js` remain for a document that is not a
+project. The editor's contracts (V2-5A; `docs/V2-5A-EDITOR-ARCHITECTURE.md`): command
 envelope with revision log and history, copy-on-write
 atomicity, (slideId, elementId) addressing, batch entries,
 two-layer provenance, and regeneration-suppression rules
@@ -2288,117 +2282,119 @@ normal authentication gate. Logout first requests guarded navigation to `#/home`
 and only clears the session when departure is allowed. Settings remains a modal
 over the active view; the old `#/identity` hash resolves to chat.
 
-Route views are loaded through React `lazy`, so the shell does not download the
-chat, deck, admin, legal and tour surfaces at startup. Large surfaces keep their
-state machines in the route module and move independently reusable panels into
-`ChatPanels`, `AdminPanels` and `SettingsSections`.
+Route views are loaded through React `lazy`. How every screen should look and
+behave is in [`design/workspace-redesign.md`](design/workspace-redesign.md);
+this is what is built. The landing page, the themes tour and the footer pages
+(guide, usage, contact, legal) keep their own header and design; everything
+below is the signed-in workspace.
 
-**Entry flow — landing-first.** The `#/home` landing page is the front door, now with a pinned scroll tour (GSAP `ScrollTrigger` pin `2000%`, `scrub 1.2`) and a `fixed` header that auto-hides on scroll down and reappears at the footer. An unauthenticated visitor normally sees it; explicit `#/projects` exposes the signed-out workspace/sign-in state. The landing carries ONE strong CTA — "Start a chat" leads to sign-up — with the rest as quiet links. The `AuthModal` is split screen. Login retains explicit routes such as projects; the default chat entry is a **pending New chat** (lazy, not in sidebar until first prompt) — `pendingChat` in `App.jsx` holds it, `handleChatChanged` saves on `topic`.
+**The parts every screen shares** are in `components/ui.jsx` (buttons, fields,
+`Dialog`, `ConfirmModal`, `Page`, `Skeleton`, `Working`, `Empty`, `Toast`) and
+`components/ActionMenu.jsx`. Windows are the browser's own `<dialog>`, menus
+its own popovers, so focus, Escape and stacking are not reimplemented. Colours,
+corners, type sizes and the three durations of movement are tokens in
+`styles.css`; everything that moves stops for `prefers-reduced-motion`. Dark is
+the look a new visitor gets (`lib/appearance.js`, and the same words in
+`index.html`, which decides before the first paint); light and the computer's
+own setting are in Settings. The public pages have no bar: their logo and
+buttons stand on the page and scroll away with it (`.site-head`).
 
-- **`HeaderBar` / `LandingHeader`** — `fixed` on `isTourView` (`home`, `tour-themes`, legal) with auto-hide on scroll down (reappear on up or footer `IntersectionObserver`), `sticky` elsewhere. Wordmark `href="#/home"` vs `"#/chat"`, `AUTO/CLOUD` toggle hidden on tour (now in `Sidebar` top bar and `ChatView` composer), GitHub link, auth buttons. `isTourView` drives the `pt-14` offset. For `view==="chat"` the global header is hidden and `ChatView`'s own header carries the left-nav `PanelLeft` and slides-panel toggle.
-- **`Home`** — the landing at `#/home`, the front door, the same page for a
-  visitor and a signed-in user. It tells how a deck is made in one scroll
-  (see *Landing scenes* below); its main button is the one ember action. The
-  dot field that once sat behind the whole shell was removed on 2026-11-28.
-- **`App.jsx` — the chat store and its cross-tab sync.** Chats live in
-  localStorage keyed by account (`lib/chats.js`), persisted on every change and
-  loaded at boot. Because a middle-clicked tab is a fresh load over the same
-  storage, the shell listens for the `storage` event on its chat key: any other
-  tab that writes the list triggers a reload here (the active chat survives
-  unless the other tab deleted it, and the deck list refreshes when a produced
-  chat appears). "New chat" (sidebar button, Home, Ctrl+N) returns to the
-  account's existing empty chat of that kind — nothing sent, nothing produced —
-  instead of stacking another empty row, so repeated clicks stay one thread
-  until a topic is actually sent.
-- **`Sidebar`** — the per-user navigation. Chats and Decks tabs (the old All
-  decks / Reports split is now the Decks tab, `report`-flagged rows open the
-  report's full-document view). Search filters title/slug/theme client-side
-  and greps content server-side; the rail collapses to an icon strip and both
-  states persist via localStorage. Every row — chat or deck — is a real
-  `<a href="#/chat/<id>">` / `<a href="#/deck/<slug>">` so middle-click and
-  copy-link work, and carries a hover "⋯" popover: a chat deletes locally, a
-  deck opens or deletes server-side (`DELETE /api/decks/:slug`, behind a
-  confirm modal). Deck names clamp to two lines so long titles stop truncating
-  to initials. The one creation entry app-wide lives here, "+ New chat". The
-  footer's bottom-left is a **profile chip** (`ProfileChip.jsx`) — avatar +
-  name, avatar-only in the collapsed rail — that opens the **Settings modal**
-  (`SettingsModal.jsx`), the ONE management surface. Three sections: Account
-  (the person, cloud status/key/routing, logout behind the shared confirm),
-  Saved formats (full preset CRUD — create/edit/delete a briefing format
-  without any chat, shared with the briefing via a module-level presets store),
-  and Identity (the long-term facts — institution and guide — edited inline;
-  brand-marks upload kept; the per-submission fields subject/year/semester/
-  exam-type/team are asked in the briefing and never stored here). The sidebar
-  Settings row opens the same modal.
-- **`ChatView`** — the chat window IS the app. A message thread with the input
-  bar at the bottom: send a topic, the assistant walks the guided briefing one
-  question at a time (each with a default), then a summary card whose "Plan the
-  deck" is the only trigger of research and planning; the outline lands back in
-  the thread for approval and "Open the deck" reaches the artefact. A
-  Chat/Report toggle flips the same input bar between products. The input bar's
-  model pill persists the pick on the chat. **Runs survive leaving the chat**:
-  a generation's `AbortController` and status live in the module-level
-  `lib/runs.js` registry, never in component state, so navigating away
-  unmounts the view without touching the run — re-entering adopts the live run
-  (busy, live status, working Stop button) and errors are persisted onto the
-  chat so a failure that lands while the user is away is shown on return.
-  **After the deck is ready the same thread leads to the editor**: the
-  briefing cards collapse into a compact "Deck briefing" recap block (expandable
-  to the full Q&A record), the input stays live, and a message there goes to
-  the editor's Assistant (see *The chat, and what happens to a message*). A produced *report* chat keeps its
-  readable record instead — input disabled with a hint.
+- **`Sidebar`** — away until it is wanted: only the logo stands in the corner.
+  Pointed at, it turns into the button that opens the list and the list comes
+  out over the work; pressed, the list stays and the work makes room. The same
+  button, in the same place, puts it away. A menu or a name being typed keeps
+  a glance open, Escape ends it, and a pointer that was already in the corner
+  when the page came (Back in the editor is there) opens nothing. A phone has
+  a bar along the bottom instead. Open, it holds New chat, search (`SearchDialog`, Ctrl+K: chats,
+  projects by name or by what their slides say, themes), the library, what is
+  pinned, the last five projects and the chats. **A project row shows its first
+  slide and a chat row is only words**, because they are different things: a
+  chat is where a presentation is talked through, a project is what came out.
+  Both have pin, rename and delete; a project also duplicates, downloads, opens
+  its history and leads to its chat (`SideProjects`), and a chat leads to its
+  presentation. Pins are kept in the browser per account, as chats are
+  (`lib/projectPins.js`); a change made in one list reaches the others through
+  one event.
+- **`ChatView`** — the start of everything. One box takes words and any number
+  of files; under it, in the same tray, stand what the message is for, the look
+  and the model. With a project chosen there, the message goes to that
+  project's Assistant in the editor, where its change waits for a yes
+  (`ProjectPick`). In the box the + menu says what a file is for (source, the truth, the look,
+  an assignment). *What was asked for, read once* turns it into a card of what
+  was understood, then at most three questions, then the outline to approve
+  (`components/chat/`). The line over an empty chat changes with each new chat
+  (`lib/openers.js`). A run's `AbortController` and status live in
+  `lib/runs.js`, never in a component, so leaving the chat does not touch it.
+  Chats are kept in `localStorage` per account (`lib/chats.js`), and another
+  tab's change is picked up through the `storage` event.
+- **`Making`** — what every long wait shows: a drawing of the thing being made,
+  the real steps as the server reports them, and the seconds. Drawing a
+  report's pages is a stream for this reason
+  (`POST /api/v2/projects/:id/documents/:documentId/pages`).
+- **`Workspace`** — the projects page. One entry per project (`projectCatalog`
+  joins a deck with the project made from it), pinned ones first.
+- **`Themes`** — every theme large, with search and light or dark, the
+  person's own beside them (`ThemeForm`), and one window for a theme that shows
+  its slides, colours and fonts (`ThemeShow`, shared with the public tour).
+  From there: make it the usual look, start a presentation, make it one's own.
 - **`DeckGate`** — a deck's address, `#/deck/<slug>`. A deck lives in the
   editor, so this finishes what the deck still needs and goes there, replacing
-  its own history entry so Back does not open the editor again. It stays on
-  screen only while a deck is being written (progress, Stop), was stopped
-  partway (*Write the rest*), had its project deleted (*Make it again*, which
-  sends `again: true`), or cannot be converted: then it says why and offers
-  the PowerPoint, research, report and script.
-- **In the editor**, with nothing selected, the side panel carries what the
-  old deck page did: who presents the slide and *Share the slides between
-  people* (`SlidePresenter`), and for a project written from a brief the
-  amount of text and links to its research, report and script
-  (`ProjectSource`). *More* beside *Export* downloads the PDF, the words as
-  Markdown, or everything as a zip.
-- **`ReportView`** — the full-document view of a report: a cover block (title,
-  subtitle, subject, guide, team from the merged identity), then every section
-  in the fixed graded order with paragraphs and tables rendered as prose, never
-  YAML. Render `.docx` / download, a "Generate companion deck" button that
-  plans from the report's sections and routes through the outline gate (the
-  reverse flow), and — after a render — **the rasterised pages of the actual
-  document** under "The rendered document" (LibreOffice → PDF → PNG via
-  `reportPreview` in `src/preview.js`), so what the user sees is the real Word
-   output. Report-only cards in Projects and the home "from a brief" flow open
-   it; a missing report renders an empty state. Each section
-    also offers *Add as slide*, which appends the section's prose as a bullets
-    slide of the companion deck — the report-as-deck hybrid (F20). Render .docx
-    and the Download link are gated by the report's **write state**: a report
-    generation in flight for this slug (started from the deck's Report panel) is
-    mirrored in the module-level `lib/reportWrites.js` registry (slug-keyed, the
-    report counterpart of `runs.js`), and the view subscribes — while the write
-    runs, Render .docx / Download / Plan / Add-as-slide disable with the write's
-    status and a Stop affordance, so a report being rewritten can never be
-    double-rendered. The write and the render share ONE busy state, so a
-    "Writing section N of M" can never leave a stuck "Rendering…" behind — the
-    registry's `end()` fires the terminal patch that clears it. The Download
-    link is derived from server state, not component state: the report GET
-    probes whether `out/report.docx` exists, so re-opening the view shows
-    Download immediately without a re-render.
-- **The outline's generation storyboard (F15).** While a plan generates, one
-  tile per planned slide appears in the review, the slide being written
-  highlighted as the SSE status frames stream in. This is the light form of the
-  stretch canvas builder: a live filmstrip of *rendered* slides as they land
-  would need a new SSE phase emitting each validated slide, which remains open.
-- **Model pickers filter by mode.** `lib/modelMode.js` is a tiny client
-  pub/sub holding LOCAL or CLOUD (default LOCAL), rehydrated at boot from the
-  persisted routing preference. `lib/useModels.js` fetches the grouped model
-  list once and exposes it filtered to the active mode, so the header toggle
-  takes effect in the prompt, chat and report pickers without each re-fetching.
-- **Motion.** Every transition rides one easing
-  (`cubic-bezier(0.2,0.8,0.2,1)`, `--ease-shell`) — view switches (a keyed
-  fade-and-rise), the sidebar collapse, the chat rail, card hover, the carousel —
-  animating transform/opacity only, and a `prefers-reduced-motion` media query
-  collapses them all to instant state changes.
+  its own history entry. It stays on screen only while a deck is being written,
+  was stopped partway, had its project deleted, or cannot be converted.
+- **`ReportView`, `ResearchView`, `ScriptView`** — what a deck was made from
+  and with, under one bar (`ProjectNav`).
+- **Settings and Admin** — Settings is one window over whatever is open. Admin
+  shows what an admin acts on and keeps the rest a press away.
+- **Model pickers** — `useModels` fetches every model the connection's key can
+  use; the picker searches them and marks the free ones.
+
+### The editor
+
+`SceneViewer.jsx` is the shell: the bar on top (File, Notes, undo, the name,
+Present, Export), notes at the left, the slide in the middle with its toolbar,
+the slides along the bottom, and at the right one panel at a time (Assistant,
+Format, Elements, Design, Animate, Layers, Files, Speakers, Report), each
+named for its one job. **View**, at the bottom
+beside the slides it arranges, shows them one at a time, along the bottom, at
+the left, one under another or all at once, with rulers, guides and margins.
+Rulers, guides and the chosen view are kept in the browser, not the project.
+
+Each change goes through `lib/projectSession.js` and the command engine, so
+each is one undo and is saved by itself. The pieces: `EditorStage` (what floats
+over the slide: the selection bar, handles, rulers), `EditorFormat` with
+`ColourPanel` and `PictureTools`, `EditorElements`, `EditorLayers`,
+`EditorMotion`, `StageMenu` (right-click on a thing, the slide or its
+thumbnail), `SlideNotes` (with how long the words take to say).
+
+- **Every slide type by its picture** (`SlideTypes`, "Choose a layout" and "Add
+  a slide"). `src/slide-starters.js` holds a small filled-in example of each of
+  the 73 editable types and `src/projects/slide-types.js` compiles it in the
+  project's own theme, so the picture is the slide that will be added. Its
+  content goes into the project's intent under `added`, which is what lets a
+  change of theme and the Layout picker treat it like any other slide.
+  `freeform`, a picture drawn once by the browser, is the one type left out.
+- **Only what is asked for is made.** `makes` in the brief says slides, a
+  report, a script or several; nothing else is written until it is asked for.
+- **Locked chrome can be chosen.** A press on the header or emblem selects it
+  and offers what may be done: hide it here, change it for the deck, or make it
+  an ordinary part of this slide. Nothing moves until it is unlocked.
+- **Movement** (`packages/model/motion.ts`): a transition into a slide and an
+  entrance for an object. The presenter plays them and
+  `packages/renderer-pptx/movement.ts` writes them as PowerPoint's own.
+- **Presenting** (`PresentView`): full screen with a pointer, a pen and a
+  timer. The speaker's window, with the notes and the next slide, is a second
+  browser window, so pop-ups have to be allowed for it.
+- **Find and replace** (`packages/editor/scene-find.js`, `FindBar`): the words
+  on every slide and in the notes; replacing all is one undo. The marks are the
+  browser's own highlights, so the slide is not changed by a search.
+- **Rewrite** on a selection asks the Assistant for shorter, simpler, longer,
+  more formal, corrected or translated words. It is a proposal like any other.
+- **Reading a report** (`ReportReader`): over the slides, as text with its
+  sections beside it, or as the pages of the real Word file. Those are drawn by
+  LibreOffice on request (about 20 seconds for 13 pages) and sent as pictures;
+  nothing is left on the server. The report itself is a spec in
+  `v2_project_documents`; the page on screen and the `.docx` are both made
+  from it.
 
 ### Metering — tokens, tiers, and a reservation that settles
 
@@ -2426,7 +2422,7 @@ pass through.
 **Reserve, then settle.** A reservation must be taken BEFORE the work or
 concurrent requests all read an unspent budget (`reserveAuto` is synchronous
 from count to insert for exactly that reason), and before the work the cost is
-unknown — so what is held is an estimate from `estimateTokens`. `settleAuto`
+unknown — so what is held is an estimate from `estimateTokens`, set from measured runs: a 15-slide deck is about 216,000 tokens over 48 to 61 calls. `settleAuto`
 replaces it with the measured total afterwards, including when the run failed
 or was aborted: a generation that died in its third slide still spent those
 three slides' tokens, and charging it a full deck is a refund request. A

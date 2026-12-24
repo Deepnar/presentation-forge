@@ -105,8 +105,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -176,7 +177,7 @@ async function editFirstText(page, suffix) {
   await waitFor(page, `document.querySelector('[data-text-edit="${first}"]') !== null`, 60000);
   await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${first}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return true; })()`);
   await page.insertText(suffix);
-  const commit = await page.evaluate(clickText("Commit"));
+  const commit = await page.evaluate(clickText("Keep text"));
   await page.click(commit[0], commit[1]);
 }
 

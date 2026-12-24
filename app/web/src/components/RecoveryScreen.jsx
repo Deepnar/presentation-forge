@@ -9,10 +9,10 @@ export default function RecoveryScreen({ kind, token, onDone, onSignIn }) {
     <div className="relative grid min-h-screen place-items-center bg-base px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
-          <span className="text-[13px] font-semibold tracking-tight">Presentation Forge</span>
+          <img src="/logo.svg" alt="" className="h-8 w-8 rounded-md" />
+          <span className="text-ui font-semibold tracking-tight">Presentation Forge</span>
         </div>
-        <div className="panel-surface rounded-[var(--radius-lg)] border border-line bg-panel p-6 shadow-[var(--shadow-float)] sm:p-7">
+        <div className="panel-surface rounded-card border border-line bg-panel p-6 shadow-[var(--shadow-float)] sm:p-7">
           {reset
             ? <ResetPanel token={token} onSignIn={onSignIn} />
             : <VerifyPanel token={token} onDone={onDone} onSignIn={onSignIn} />}
@@ -33,7 +33,7 @@ function Notice({ tone = "info", children }) {
       ? "border-accent/30 bg-accent/10 text-fg"
       : "border-line bg-sunken text-fg-muted";
   return (
-    <div className={`rounded-lg border px-3 py-2.5 text-[12.5px] leading-relaxed ${cls}`}>
+    <div className={`rounded-md border px-3 py-2.5 text-ui leading-relaxed ${cls}`}>
       {children}
     </div>
   );
@@ -50,8 +50,8 @@ function ResetPanel({ token, onSignIn }) {
   if (!token) {
     return (
       <>
-        <h1 className="text-[17px] font-semibold tracking-tight">This link is incomplete</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
+        <h1 className="text-title font-semibold tracking-tight">This link is incomplete</h1>
+        <p className="mt-2 text-ui leading-relaxed text-fg-muted">
           The address is missing its token — some mail readers break long links
           across lines. Copy the whole link out of the message, or ask for a new one.
         </p>
@@ -63,8 +63,8 @@ function ResetPanel({ token, onSignIn }) {
   if (done) {
     return (
       <>
-        <h1 className="text-[17px] font-semibold tracking-tight">Password changed</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
+        <h1 className="text-title font-semibold tracking-tight">Password changed</h1>
+        <p className="mt-2 text-ui leading-relaxed text-fg-muted">
           Every session that was open on this account has been signed out — including
           any the reset was prompted by. Log in with the new password.
         </p>
@@ -97,14 +97,14 @@ function ResetPanel({ token, onSignIn }) {
 
   return (
     <>
-      <h1 className="text-[17px] font-semibold tracking-tight">Choose a new password</h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
+      <h1 className="text-title font-semibold tracking-tight">Choose a new password</h1>
+      <p className="mt-2 text-ui leading-relaxed text-fg-muted">
         This link works once. Setting a password here signs out every device the
         account is open on.
       </p>
       <form onSubmit={submit} className="mt-5 space-y-3" noValidate>
         <label className="block">
-          <div className="mb-1.5 text-[12px] font-medium text-fg-faint">New password</div>
+          <div className="mb-1.5 text-ui font-medium text-fg-faint">New password</div>
           <input
             type="password"
             value={password}
@@ -113,10 +113,10 @@ function ResetPanel({ token, onSignIn }) {
             autoFocus
             className={inputCls}
           />
-          <div className="mt-1 text-[12px] text-fg-faint">at least 8 characters</div>
+          <div className="mt-1 text-ui text-fg-faint">at least 8 characters</div>
         </label>
         <label className="block">
-          <div className="mb-1.5 text-[12px] font-medium text-fg-faint">Repeat it</div>
+          <div className="mb-1.5 text-ui font-medium text-fg-faint">Repeat it</div>
           <input
             type="password"
             value={confirm}
@@ -124,7 +124,7 @@ function ResetPanel({ token, onSignIn }) {
             autoComplete="new-password"
             className={`${inputCls} ${mismatch ? "border-danger/70 focus:border-danger" : ""}`}
           />
-          {mismatch && <div className="mt-1 text-[12px] text-danger">the two do not match</div>}
+          {mismatch && <div className="mt-1 text-ui text-danger">the two do not match</div>}
         </label>
 
         {error && <Notice tone="bad">{error}</Notice>}
@@ -161,7 +161,7 @@ function VerifyPanel({ token, onDone, onSignIn }) {
 
   if (state === "working") {
     return (
-      <div className="flex items-center gap-3 text-[13px] text-fg-muted">
+      <div className="flex items-center gap-3 text-ui text-fg-muted">
         <Spinner /> Confirming your address…
       </div>
     );
@@ -170,8 +170,8 @@ function VerifyPanel({ token, onDone, onSignIn }) {
   if (state === "good") {
     return (
       <>
-        <h1 className="text-[17px] font-semibold tracking-tight">Address confirmed</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
+        <h1 className="text-title font-semibold tracking-tight">Address confirmed</h1>
+        <p className="mt-2 text-ui leading-relaxed text-fg-muted">
           The account can create and generate now. Sign in to start.
         </p>
         <Button variant="primary" className="mt-5 w-full" onClick={onSignIn}>Continue</Button>
@@ -181,9 +181,9 @@ function VerifyPanel({ token, onDone, onSignIn }) {
 
   return (
     <>
-      <h1 className="text-[17px] font-semibold tracking-tight">That link did not work</h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">{error}</p>
-      <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
+      <h1 className="text-title font-semibold tracking-tight">That link did not work</h1>
+      <p className="mt-2 text-ui leading-relaxed text-fg-muted">{error}</p>
+      <p className="mt-2 text-ui leading-relaxed text-fg-muted">
         The account still exists — it just cannot create anything yet.
       </p>
       <Button variant="primary" className="mt-5 w-full" onClick={onSignIn}>Sign in</Button>

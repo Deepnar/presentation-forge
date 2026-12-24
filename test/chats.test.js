@@ -30,15 +30,12 @@ test("chatsKey is per-account and case-insensitive", () => {
   assert.match(chatsKey("a@b.com"), /forge\.chats\.a@b\.com/);
 });
 
-test("image supply defaults to off, and a chat written before it existed reads as off", () => {
-  assert.equal(createChat({ kind: "deck" }).briefing.imageSupply, "none");
-  // The question is newer than the stored chats, and the behaviour those chats
-  // already had is "no images" — so an absent value must not become "auto".
-  assert.equal(normalizeChat({ briefing: {} }).briefing.imageSupply, "none");
-  assert.equal(normalizeChat({ briefing: { imageSupply: "auto" } }).briefing.imageSupply, "auto");
-  for (const junk of ["yes", true, 1, "AUTO", null]) {
-    assert.equal(normalizeChat({ briefing: { imageSupply: junk } }).briefing.imageSupply, "none", `${junk} is not opt-in`);
-  }
+test("a chat keeps what was said, and what was read from it", () => {
+  const chat = { ...createChat(), topic: "Tides", said: [{ text: "Tides", documents: [] }], brief: { fields: {} }, answers: "junk", wanted: "junk", briefStep: 4 };
+  const kept = normalizeChat(chat);
+  assert.deepEqual([kept.said, kept.brief], [chat.said, chat.brief]);
+  for (const key of ["answers", "wanted", "briefStep"]) assert.equal(key in kept, false, key);
+  assert.deepEqual(normalizeChat(kept), kept, "reading it again changes nothing");
 });
 
 test("a chat keeps the editor project its generation opened, and nothing else under that name", async () => {

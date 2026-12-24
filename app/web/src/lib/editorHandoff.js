@@ -13,15 +13,17 @@ export function handoffError(error) {
     default:
       if (error.status === 401) message = "Sign in again to open this deck in the editor.";
       else if (error.status === 403) message = error.message || "This account cannot open this deck in the editor.";
-      else if (error.status === 404) message = "This deck is unavailable to this account.";
+      else if (error.status === 404) message = "This deck belongs to another account.";
       else if (error.status === 422) message = "This deck has something the editor cannot open yet. The deck is unchanged.";
       else if (error.status === 503) message = "Project storage is unavailable. Try again later; the deck is unchanged.";
       else message = "The presentation could not be opened. It is safe to try again.";
   }
   const details = Array.isArray(error.errors) ? error.errors.flatMap(item => {
     if (typeof item === "string") return [item.slice(0, 1000)];
-    return typeof item?.reason === "string" ? [`${typeof item.path === "string" ? `${item.path}: ` : ""}${item.reason}`.slice(0, 1000)] : [];
-  }) : [];
+    if (typeof item?.reason !== "string") return [];
+    const slide = /(?:^|\.)legacy-s(\d+)/.exec(item.path ?? "")?.[1], where = slide ? `Slide ${slide}` : item.path;
+    return [`${where ? `${where}: ` : ""}${item.reason}`.slice(0, 1000)];
+  }).filter((line, i, all) => all.indexOf(line) === i) : [];
   return { message, details, code: error.code ?? null };
 }
 

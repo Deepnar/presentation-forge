@@ -119,6 +119,14 @@ export async function apiUploadAsset(id, file, fetchFn = fetch) {
   return body.asset;
 }
 
+// The pictures the project already holds, newest first.
+export async function apiListAssets(id, fetchFn = fetch) {
+  const res = await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/assets`, { headers: authHeaders() });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.assets) throw new Error(body.error ?? `HTTP ${res.status}`);
+  return body.assets;
+}
+
 export async function apiLoad(id, fetchFn = fetch) {
   const res = await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}`, { headers: { ...authHeaders() } });
   const body = await res.json().catch(() => null);
@@ -172,6 +180,20 @@ export const apiRemoveFile = (id, fileId, fetchFn = fetch) => filesCall(`/api/v2
 // Slide layouts saved in a project (F4c).
 export const apiSlideLayouts = (id, slideId, { scene, index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/slides/${encodeURIComponent(slideId)}/layouts`, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scene, index, total }) }, fetchFn);
+// Every kind of slide in a project's look (or, with no project, a theme's),
+// with the pictures behind them put back in place.
+export async function apiSlideTypes({ id = null, theme = "" } = {}, fetchFn = fetch) {
+  const out = await filesCall(id ? `/api/v2/projects/${encodeURIComponent(id)}/slide-types` : `/api/v2/slide-types?theme=${encodeURIComponent(theme)}`, {}, fetchFn);
+  for (const { scene } of out.types) {
+    const n = /^ground:(\d+)$/.exec(scene.background?.image?.src ?? "")?.[1];
+    if (n) scene.background.image.src = out.grounds[n];
+  }
+  return out;
+}
+export const apiSlideOfType = (id, type, { index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/slide-types/${encodeURIComponent(type)}`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ index, total }) }, fetchFn).then((b) => b.scene);
+export const apiStartFromType = ({ title, type, theme }, fetchFn = fetch) => filesCall("/api/v2/projects/from-slide-type", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, type, theme }) }, fetchFn).then((b) => b.project);
 export const apiListDocuments = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/documents`, {}, fetchFn).then((b) => b.documents);
 export const apiGetDocument = (id, documentId, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`, {}, fetchFn).then((b) => b.document);
 export const apiReportSlides = (id, documentId, { sections, index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/slides`, {
@@ -206,6 +228,9 @@ export const apiSetPresenters = (id, change, fetchFn = fetch) => filesCall(`/api
 // The saved project as a "pdf", its words as "md", or everything as a "zip".
 export async function apiDownloadProject(id, format, fetchFn = fetch) {
   await saveFile(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/download/${format}`, { headers: authHeaders() }), `presentation.${format}`);
+}
+export async function apiDownloadSlide(id, slide, name, fetchFn = fetch) {
+  await saveFile(await fetchFn(`/api/v2/projects/${encodeURIComponent(id)}/download/png?slide=${encodeURIComponent(slide)}`, { headers: authHeaders() }), name);
 }
 export const apiListLayouts = (id, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {}, fetchFn).then((b) => b.layouts);
 export const apiSaveLayout = (id, name, scene, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/layouts`, {

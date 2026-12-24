@@ -80,8 +80,8 @@ test("a funnel narrows band by band, centred, keeping each stage's value", async
   });
 });
 
-test("a legacy pyramid keeps its top-widest shape and level order", async () => {
+test("a pyramid written from the base up stands on its base", async () => {
   const { intent } = await convertGeneratedDeck({ title: "P", slides: [{ type: "pyramid", headline: "Needs", levels: [{ label: "Base" }, { label: "Middle" }, { label: "Top" }] }] });
-  assert.deepEqual(intent.slides[0].layoutHint, { arrangement: "funnel" });
-  assert.deepEqual(intent.slides[0].blocks.map(b => b.label), ["Base", "Middle", "Top"]);
+  assert.deepEqual(intent.slides[0].layoutHint, { arrangement: "pyramid" });
+  assert.deepEqual(intent.slides[0].blocks.map(b => b.label), ["Top", "Middle", "Base"]);
 });

@@ -20,6 +20,12 @@ import { runBold, visibleText } from "../core/text-run.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { uniquePptxShapeIds } from "./shape-ids.ts";
 import { CORNER_RADIUS, isSystemChrome } from "../model/scene-constants.ts";
+import { finishDrawing, finishMovement, pictureName, iconName } from "./finish.ts";
+import { moves, type Drawn } from "./movement.ts";
+import { SHAPE_FORMS } from "../core/shapes.ts";
+import { iconSquare, iconSteps, iconWeight } from "../core/icons.ts";
+import { cropWindow } from "../model/picture.ts";
+import { scatterX } from "../core/chartpalette.ts";
 import { SourceNotesTrace, sourceNotesSnapshot, type QualifiedSourceNotes } from "./source-notes.ts";
 
 // The library's default-export typing does not expose its constructor
@@ -29,6 +35,7 @@ import { SourceNotesTrace, sourceNotesSnapshot, type QualifiedSourceNotes } from
 // typed because pptxgenjs itself types them as Function.
 interface PptxSlide {
   background: unknown;
+  hidden?: boolean;
   addText(...args: unknown[]): void;
   addShape(...args: unknown[]): void;
   addImage(...args: unknown[]): void;
@@ -140,7 +147,7 @@ export interface PptxRenderOptions {
 }
 
 const CHART_TYPE: Record<string, string> = {
-  bar: "bar", hbar: "bar", line: "line", pie: "pie", doughnut: "doughnut", area: "area",
+  bar: "bar", hbar: "bar", stacked: "bar", scatter: "scatter", line: "line", pie: "pie", doughnut: "doughnut", area: "area",
 };
 
 function addTextElement(slide: PptxSlide, el: SceneElement): void {
@@ -160,10 +167,11 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
         bold: runBold(r),
         italic: r.italic,
         ...(r.underline ? { underline: { style: "sng" } } : {}),
+        ...(r.strike ? { strike: "sngStrike" } : {}),
         fontSize: size,
         color: r.color,
         align: ri === 0 ? (p.align ?? "left") : undefined,
-        bullet: ri === 0 ? (p.bullet ? { code: "2022" } : false) : undefined,
+        bullet: ri === 0 ? (p.bullet ? { code: "2022" } : p.numbered ? { type: "number" } : false) : undefined,
         ...(ri === 0 && pi > 0 && p.spaceBefore ? { paraSpaceBefore: p.spaceBefore } : {}),
         breakLine: ri === p.runs.length - 1 && pi < paras.length - 1,
       };
@@ -180,7 +188,7 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
           ...options,
           ...(i === 0 || (i === 1 && pieces[0] === "") ? {} : { align: undefined, bullet: undefined, paraSpaceBefore: undefined }),
           breakLine: options.breakLine && i === (last < 0 ? 0 : last),
-          ...(i % 2 ? { hyperlink: { url: text } } : {}),
+          ...(r.link ? { hyperlink: { url: r.link } } : i % 2 ? { hyperlink: { url: text } } : {}),
         } });
       });
     });
@@ -200,21 +208,52 @@ function addTextElement(slide: PptxSlide, el: SceneElement): void {
   });
 }
 
+// The editor's one shadow: four pixels down, soft.
+const SHADOW = { type: "outer", color: "000000", opacity: 0.32, blur: 7, offset: 3, angle: 90 } as const;
+
+// An icon is a freeform of open lines, so it recolours in PowerPoint like any
+// outline. Its name says which one it is, and brings it back on import.
+function addIconElement(slide: PptxSlide, el: SceneElement, name: string): void {
+  const { x, y, side } = iconSquare(el.w, el.h), seen = (el.opacity ?? 1) * (el.shape?.strokeAlpha ?? 1);
+  const points = iconSteps(name, side).map(([step, ...n]) => {
+    const [a, b, c, d, e, f] = n as number[];
+    return step === "Z" ? { close: true } : step === "C" ? { x: e, y: f, curve: { type: "cubic", x1: a, y1: b, x2: c, y2: d } } : { x: a, y: b, moveTo: step === "M" };
+  });
+  slide.addShape("custGeom", {
+    x: el.x + x, y: el.y + y, w: side, h: side, objectName: iconName(name), points,
+    ...(el.rotation ? { rotate: el.rotation } : {}), ...(el.shadow ? { shadow: { ...SHADOW } } : {}),
+    line: { color: el.shape?.stroke ?? "888888", width: Math.round(iconWeight(el.w, el.h, el.shape?.strokeWidth) * 100) / 100, ...(seen < 1 ? { transparency: Math.round((1 - seen) * 100) } : {}) },
+  });
+}
+
 function addShapeElement(slide: PptxSlide, el: SceneElement): void {
-  const form = { rect: "rect", roundRect: "roundRect", ellipse: "ellipse" }[el.shape?.form ?? "rect"];
+  if (el.shape?.icon) return addIconElement(slide, el, el.shape.icon);
+  const outline = SHAPE_FORMS[el.shape?.form ?? "rect"], form = outline.preset;
+  const through = el.opacity ?? 1;
+  if (outline.stroke) {
+    slide.addShape("line", {
+      x: el.x, y: el.y + el.h / 2, w: el.w, h: 0,
+      ...(el.rotation ? { rotate: el.rotation } : {}),
+      line: {
+        color: el.shape?.stroke ?? el.shape?.fill ?? "888888", width: el.shape?.strokeWidth ?? 2,
+        ...(through * (el.shape?.strokeAlpha ?? 1) < 1 ? { transparency: Math.round((1 - through * (el.shape?.strokeAlpha ?? 1)) * 100) } : {}),
+        ...(outline.heads ? { endArrowType: "triangle" } : {}), ...(outline.heads === 2 ? { beginArrowType: "triangle" } : {}),
+      },
+      ...(el.shadow ? { shadow: { ...SHADOW } } : {}),
+    });
+    return;
+  }
   // Fill alpha projects to OOXML transparency, the inverse scale the
   // legacy decor path uses: round((1 - alpha) * 100). Absent or fully
   // opaque alpha omits the property, preserving historical bytes.
-  const fillT = el.shape?.fillAlpha !== undefined && el.shape.fillAlpha < 1
-    ? Math.round((1 - el.shape.fillAlpha) * 100)
-    : undefined;
-  const strokeT = el.shape?.strokeAlpha !== undefined && el.shape.strokeAlpha < 1
-    ? Math.round((1 - el.shape.strokeAlpha) * 100)
-    : undefined;
+  const fillA = (el.shape?.fillAlpha ?? 1) * through, strokeA = (el.shape?.strokeAlpha ?? 1) * through;
+  const fillT = fillA < 1 ? Math.round((1 - fillA) * 100) : undefined;
+  const strokeT = strokeA < 1 ? Math.round((1 - strokeA) * 100) : undefined;
   slide.addShape(form, {
     x: el.x, y: el.y, w: el.w, h: el.h,
     ...(el.rotation ? { rotate: el.rotation } : {}),
     ...(form === "roundRect" ? { rectRadius: Math.min(CORNER_RADIUS, Math.min(el.w, el.h) / 2) } : {}),
+    ...(el.shadow ? { shadow: { ...SHADOW } } : {}),
     fill: {
       color: el.shape?.fill ?? "FFFFFF",
       ...(fillT !== undefined ? { transparency: fillT } : {}),
@@ -262,7 +301,19 @@ function addImageElement(slide: PptxSlide, el: SceneElement): void {
   // resolved. Data URIs ride the PptxGenJS data path; everything else
   // rides the path as before. Nothing is fetched, probed, or read
   // here beyond what PptxGenJS itself embeds.
-  const at = { x: el.x, y: el.y, w: el.w, h: el.h, ...(el.rotation ? { rotate: el.rotation } : {}), sizing: { type: el.image.fit === "contain" ? "contain" : "cover", w: el.w, h: el.h } };
+  const at = { x: el.x, y: el.y, w: el.w, h: el.h, ...(el.image.alt ? { altText: el.image.alt } : {}), ...(el.rotation ? { rotate: el.rotation } : {}), sizing: { type: el.image.fit === "contain" ? "contain" : "cover", w: el.w, h: el.h } };
+  Object.assign(at, {
+    ...(el.image.flipH ? { flipH: true } : {}), ...(el.image.flipV ? { flipV: true } : {}),
+    ...(el.opacity !== undefined && el.opacity < 1 ? { transparency: Math.round((1 - el.opacity) * 100) } : {}),
+    ...(el.shadow ? { shadow: { ...SHADOW } } : {}),
+    ...(el.image.radius || el.image.stroke ? { objectName: pictureName(el) } : {}),
+  });
+  if (el.image.crop) {
+    const win = cropWindow(el.image.crop, el.w, el.h);
+    Object.assign(at, { w: el.w / win.w, h: el.h / win.h, sizing: { type: "crop", x: (win.x * el.w) / win.w, y: (win.y * el.h) / win.h, w: el.w, h: el.h } });
+    slide.addImage({ [/^data:/i.test(el.image.src) ? "data" : "path"]: el.image.src, ...at });
+    return;
+  }
   if (/^data:/i.test(el.image.src)) {
     // PptxGenJS crops from the w/h it is given, so they carry the image's
     // own aspect while sizing carries the box.
@@ -294,7 +345,10 @@ function zeroBaseline(series: { values?: number[] }[]): { valAxisMinVal?: number
 function addChartElement(slide: PptxSlide, el: SceneElement, ground?: string): void {
   const c = el.chart;
   if (!c) return;
-  const data = (c.series ?? []).map((s) => ({ name: s.name, labels: c.categories, values: s.values }));
+  const scatter = c.chartKind === "scatter";
+  const data = scatter
+    ? [{ name: "X", values: scatterX(c.categories) }, ...(c.series ?? []).map((s) => ({ name: s.name, values: s.values }))]
+    : (c.series ?? []).map((s) => ({ name: s.name, labels: c.categories, values: s.values }));
   if (!data.length) return;
   // Label typography resolves once in Layer C and projects here
   // verbatim; PowerPoint never guesses sizes, and labels never
@@ -306,8 +360,12 @@ function addChartElement(slide: PptxSlide, el: SceneElement, ground?: string): v
     {
       x: el.x, y: el.y, w: el.w, h: el.h,
       barDir: c.chartKind === "hbar" ? "bar" : "col",
+      ...(c.chartKind === "stacked" ? { barGrouping: "stacked" } : {}),
+      ...(scatter ? { lineSize: 0, lineDataSymbol: "circle", lineDataSymbolSize: 9 } : {}),
       showTitle: false, showLegend: true, legendPos: "r",
-      ...(c.colors?.length ? { chartColors: [...c.colors] } : {}),
+      // Given more colours than series, the library paints a lone series'
+      // columns each their own. Only a pie means that.
+      ...(c.colors?.length ? { chartColors: c.colors.slice(0, c.chartKind === "pie" || c.chartKind === "doughnut" ? undefined : Math.max(1, (c.series ?? []).length)) } : {}),
       ...zeroBaseline(c.series ?? []),
       ...(labels ? {
         catAxisLabelFontFace: labels.family || undefined,
@@ -454,8 +512,13 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
   if (options.subject !== undefined) pres.subject = options.subject;
   if (options.company !== undefined) pres.company = options.company;
   if (options.revision !== undefined) pres.revision = options.revision;
+  const drawn: Drawn[] = [];
   for (const [index, scene] of scenes.entries()) {
     const slide = pres.addSlide();
+    // The library keeps one object for each shape it will write, in order.
+    const written = (slide as unknown as { _slideObjects: unknown[] })._slideObjects, places: Drawn = new Map();
+    drawn.push(places);
+    if (scene.hidden) slide.hidden = true;
     // The background (image when the adapter resolved one, flat fill
     // otherwise) is assigned BEFORE any element is drawn: pptxgenjs
     // numbers a later background relationship against chart parts and
@@ -471,7 +534,11 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
     }
     for (const d of scene.background.decor ?? []) addDecorShape(trace ? trace.emitter(slide, index, []) as PptxSlide : slide, d);
     const els = [...scene.elements].sort((a, b) => a.z - b.z);
-    for (const el of els) drawElement(slide, el, 0, 0, trace, index, [], false, scene.background.fill);
+    for (const el of els) {
+      const from = written.length;
+      drawElement(slide, el, 0, 0, trace, index, [], false, scene.background.fill);
+      if (el.entrance) places.set(el.id, [from, written.length]);
+    }
     // Authored notes come first; consented source notes follow them so a
     // presenter reads their own script before the reference trail.
     const notes = trace ? trace.notes(index, scene.notes ?? "") : scene.notes ?? "";
@@ -481,7 +548,9 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
   if (!(out instanceof Uint8Array)) {
     throw new Error(`renderPptx expected uint8array output, received ${typeof out}`);
   }
-  const bytes = await uniquePptxShapeIds(out);
+  const dressed = scenes.some((s) => [...walkElements(s.elements)].some((el) => !el.hidden && (el.shape?.icon || (el.kind === "image" && (el.image?.radius || el.image?.stroke)))));
+  const named = await uniquePptxShapeIds(dressed ? await finishDrawing(out) : out);
+  const bytes = scenes.some(moves) ? await finishMovement(named, scenes, drawn) : named;
   if (trace) await trace.verify(bytes);
   return bytes;
 }

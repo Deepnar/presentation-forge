@@ -172,6 +172,14 @@ export function createViewer(rootEl, scenes, opts = {}) {
     return authoritativeId(node);
   }
 
+  // The outermost unit a locked thing belongs to, so it can be pressed and
+  // unlocked; everything that changes the slide still refuses it.
+  function lockedId(node) {
+    const t = node?.closest?.("[data-el]");
+    return t && rootEl.contains(t) && resolveId(t.getAttribute("data-el")) === null ? authoritativeId(t) : null;
+  }
+  const known = (id) => resolveId(id) ?? lockedId(rootEl.querySelector(`[data-el="${String(id ?? "").replace(/["\\]/g, "")}"]`));
+
   // Outermost unlocked units in DOM order: the Tab cycle and the
   // keyboard anchor. Nested group children never list; locked
   // groups never list.
@@ -241,7 +249,9 @@ export function createViewer(rootEl, scenes, opts = {}) {
     if (!svg || !node || typeof node.getBoundingClientRect !== "function") return null;
     const s = svg.getBoundingClientRect();
     if (!s || !(s.width > 0) || !(s.height > 0)) return null;
-    const r = node.getBoundingClientRect();
+    // What reaches past its own box (a cropped picture, a speech bubble's
+    // tail) says which box is meant.
+    const r = (node.querySelector?.("[data-box]") ?? node).getBoundingClientRect();
     const k = s.width / (SCENE_W * IN_PX);
     if (!(k > 0)) return null;
     return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
@@ -403,6 +413,15 @@ export function createViewer(rootEl, scenes, opts = {}) {
       emit();
       return snapshot();
     },
+    // One locked thing on its own: to say so, and to offer to unlock it.
+    selectLocked(id) {
+      const held = known(id);
+      if (held === null) return snapshot();
+      state.selectedIds = [held];
+      applySelection();
+      emit();
+      return snapshot();
+    },
     clearSelection() {
       if (state.selectedIds.length > 0) {
         state.selectedIds = [];
@@ -431,8 +450,17 @@ export function createViewer(rootEl, scenes, opts = {}) {
     selectableIds,
     // Authoritative scene-geometry bounds in SVG px (DOM-free).
     bounds(id) {
-      const resolved = resolveId(id);
+      const resolved = known(id);
       return resolved === null ? null : sceneRect(resolved);
+    },
+    // What is seen of a thing, on screen: a text box is often far larger
+    // than its words. Null where nothing has been laid out.
+    seenRect(id) {
+      const node = rootEl.querySelector(`[data-el="${String(id ?? "").replace(/["\\]/g, "")}"]`);
+      const parts = [...(node?.querySelectorAll?.(":scope > text") ?? [])].map((t) => t.getBoundingClientRect?.()).filter((r) => r && r.width > 0);
+      if (!parts.length) return null;
+      const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
+      return { left, top, right: Math.max(...parts.map((r) => r.right)), bottom: Math.max(...parts.map((r) => r.bottom)) };
     },
     // Measured DOM bounds in SVG px, or null without layout.
     measuredBounds(id) {
@@ -486,7 +514,7 @@ export function createViewer(rootEl, scenes, opts = {}) {
       frozen = freezeScenes(scenes);
       state.slideIndex = clampIndex(state.slideIndex, frozen.length);
       render();
-      state.selectedIds = state.selectedIds.filter((id) => resolveId(id) !== null);
+      state.selectedIds = state.selectedIds.filter((id) => known(id) !== null);
       applySelection();
       emit();
       return snapshot();
@@ -512,6 +540,9 @@ export function createViewer(rootEl, scenes, opts = {}) {
     },
   };
 
+  // A press answers for its own click only: one let go outside the slide
+  // never clicks here, and must not swallow the next.
+  rootEl.addEventListener("pointerdown", () => { suppressClick = false; }, true);
   rootEl.addEventListener("click", (ev) => {
     if (suppressClick) {
       suppressClick = false;
@@ -519,7 +550,9 @@ export function createViewer(rootEl, scenes, opts = {}) {
     }
     const id = api.resolveNode(ev.target);
     if (id === null) {
-      api.clearSelection();
+      const locked = lockedId(ev.target);
+      if (locked !== null && !ev.shiftKey) api.selectLocked(locked);
+      else api.clearSelection();
       return;
     }
     if (ev.shiftKey) api.toggle(id);
@@ -575,6 +608,12 @@ export function createViewer(rootEl, scenes, opts = {}) {
       // where the clipboard's files can be read.
       if (mod && !ev.altKey && k.toLowerCase() === "g" && state.selectedIds.length > 0) {
         editAction({ type: ev.shiftKey ? "ungroup" : "group" });
+        ev.preventDefault();
+        return;
+      }
+      // With Shift, as PowerPoint has it; Alt is Canva's.
+      if (mod && (ev.shiftKey || ev.altKey) && /^[cv]$/i.test(k) && state.selectedIds.length > 0) {
+        editAction({ type: /c/i.test(k) ? "copyStyle" : "pasteStyle" });
         ev.preventDefault();
         return;
       }

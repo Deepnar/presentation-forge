@@ -128,9 +128,6 @@ function assertContent(intent, scenes) {
       const text = elements.flatMap(e => e.paragraphs?.map(p => p.runs.map(r => r.text).join("")) ?? []).join("\n");
       const missing = reason => details.push({ path: `${source.id}.${block.id}`, reason });
       if (!elements.length) { missing("compiler omitted the semantic carrier"); continue; }
-      if (block.icon && !text.includes(block.icon)) {
-        missing("compiler omitted the block's icon");
-      }
       if (block.kind === "chart") {
         const actual = elements.find(e => e.kind === "chart")?.chart;
         if (!actual || JSON.stringify(actual.categories) !== JSON.stringify(block.categories) || JSON.stringify(actual.series) !== JSON.stringify(block.series)) missing("native chart data cannot be preserved exactly");
@@ -230,7 +227,7 @@ async function projectLook(store, owner, id) {
 
 // A slide a person has touched: a layout they changed, anything they added,
 // or notes they wrote. Kept when a regeneration no longer has it.
-const touched = (scene) => scene.layoutState !== "managed" || scene.notesEdited === true || scene.elements.some((e) => e.provenance === "human");
+const touched = (scene) => scene.layoutState !== "managed" || scene.notesEdited === true || scene.backgroundEdited === true || scene.elements.some((e) => e.provenance === "human");
 
 // Carry a person's work onto a rewritten deck. The project stays theirs: its
 // theme, its slides' order, what they deleted, who presents what. A slide the

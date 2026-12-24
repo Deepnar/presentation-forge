@@ -108,8 +108,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -264,7 +265,7 @@ describe("v2-6a projects in real chrome", () => {
       await waitFor(page, `document.querySelector('[data-text-edit="${first}"]') !== null`, 60000);
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${first}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return true; })()`);
       await page.insertText(" — reopened");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       await page.click(commit[0], commit[1]);
       await waitFor(page, `${SAVE} === 'saved'`, 60000);
       const proj = await page.evaluate(PROJ);
@@ -345,7 +346,7 @@ describe("v2-6a projects in real chrome", () => {
       await waitFor(clientA, `document.querySelector('[data-text-edit="${elA}"]') !== null`, 60000);
       await clientA.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${elA}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return true; })()`);
       await clientA.insertText(" — A wins");
-      await clientA.click(...(await clientA.evaluate(clickText("Commit"))));
+      await clientA.click(...(await clientA.evaluate(clickText("Keep text"))));
       await waitFor(clientA, `${SAVE} === 'saved'`, 60000);
       assert.equal((await clientA.evaluate(PROJ)).revision, 1);
       // Client B edits independently on the stale base and saves.
@@ -355,7 +356,7 @@ describe("v2-6a projects in real chrome", () => {
       await waitFor(clientB, `document.querySelector('[data-text-edit="${elB}"]') !== null`, 60000);
       await clientB.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${elB}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return true; })()`);
       await clientB.insertText(" — B stale");
-      await clientB.click(...(await clientB.evaluate(clickText("Commit"))));
+      await clientB.click(...(await clientB.evaluate(clickText("Keep text"))));
       // Autosave may already be saving; force an explicit save to
       // surface the conflict deterministically.
       await waitFor(clientB, `(${SAVE} === 'dirty' || ${SAVE} === 'saving' || ${SAVE} === 'stale')`, 60000);

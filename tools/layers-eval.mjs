@@ -54,7 +54,7 @@ async function enterEdit(page) {
 }
 
 async function openLayers(page) {
-  const tab = await page.evaluate(clickText("Layers"));
+  const tab = await page.evaluate(`(() => { const b = document.querySelector('#right-tab-layers'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
   if (!tab) throw new Error("Layers tab missing");
   await page.click(tab[0], tab[1]);
   await waitFor(page, `document.querySelector('[data-layers]') !== null`);

@@ -269,16 +269,44 @@ export async function documentPictures(bytes, ext) {
 const FOLDER = "figures";
 const INDEX = "figures.json";
 
+/** Kept beside whatever pictures are there already. Answers with what each is now called. */
 export async function writePictures(dir, pictures) {
   const at = path.join(dir, FOLDER);
-  if (!pictures.length) return;
+  if (!pictures.length) return [];
   await mkdir(at, { recursive: true });
-  const index = await Promise.all(pictures.map(async ({ bytes, name, caption, ext, width, height, from }, i) => {
-    const file = `${i + 1}.${ext === "jpg" ? "jpg" : "png"}`;
+  const before = await listPictures(dir);
+  const index = await Promise.all(pictures.map(async ({ bytes, name, caption, ext, width, height, from, given }, i) => {
+    const file = `${before.length + i + 1}.${ext === "jpg" ? "jpg" : "png"}`;
     await writeFile(path.join(at, file), bytes);
-    return { file, name, caption, width, height, ...(from ? { from } : {}) };
+    return { file, name, caption, width, height, ...(from ? { from } : {}), ...(given ? { given } : {}) };
   }));
-  await writeFile(path.join(at, INDEX), JSON.stringify(index), "utf8");
+  await writeFile(path.join(at, INDEX), JSON.stringify([...before, ...index]), "utf8");
+  return index;
+}
+
+/** A picture somebody attached as one, ready to be put on a slide. */
+export async function attachedPicture(bytes, name) {
+  let image, format;
+  try { image = sharp(bytes, { failOn: "error" }); ({ format } = await image.metadata()); } catch { format = null; }
+  if (!["png", "jpeg", "webp", "gif"].includes(format)) throw new Error("this picture could not be opened: use a PNG, JPEG or WebP");
+  return kept(image, { name: "Picture", caption: pictureSubject(name) });
+}
+
+/** What a picture's file name says it shows, or nothing when a camera or a screenshot tool named it. */
+export function pictureSubject(name) {
+  const said = tidy(String(name ?? "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "));
+  return /[a-z]{3}/i.test(said) && !/^(?:img|image|dsc|dscn|pxl|photo|picture|screen ?shot|screenshot|whatsapp|untitled|download|snapchat|signal|scan)\b/i.test(said) ? said.slice(0, 120) : "";
+}
+
+/** The first page of a PDF, small, to know a file by. */
+export async function firstPage(bytes) {
+  return inOwnFolder(async (dir) => {
+    const file = path.join(dir, "file.pdf"), out = path.join(dir, "page");
+    await writeFile(file, bytes);
+    await run("pdftoppm", ["-png", "-r", "50", "-f", "1", "-l", "1", "-singlefile", file, out], { timeout: 15_000 });
+    const small = await sharp(`${out}.png`).resize({ width: 240, height: 240, fit: "cover", position: "top" }).webp({ quality: 50 }).toBuffer();
+    return `data:image/webp;base64,${small.toString("base64")}`;
+  });
 }
 
 export async function listPictures(dir) {

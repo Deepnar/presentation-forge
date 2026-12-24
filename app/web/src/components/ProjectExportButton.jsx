@@ -8,7 +8,7 @@ export function useProjectExport({projectId,title,revision,returnTo}) {
   return {active,mine,start(){scope.trigger.current=returnTo.current;scope.controller.start(scope.capture({id:projectId,title,revision}));},
     status:mine&&(active||scope.state.phase==='error'||scope.state.phase==='done')?<p role={scope.state.phase==='error'?'alert':'status'}
       {...(scope.state.phase==='error'?{'data-export-error':''}:scope.state.phase==='done'?{'data-export-done':''}:{})}
-      className={`mt-1 text-[13px] ${scope.state.phase==='error'?'text-danger':'text-fg-muted'}`}>{active?'Exporting…':scope.state.phase==='error'?scope.state.error:'Download requested'}</p>:null};
+      className={`mt-1 text-ui ${scope.state.phase==='error'?'text-danger':'text-fg-muted'}`}>{active?'Exporting…':scope.state.phase==='error'?scope.state.error:'Download requested'}</p>:null};
 }
 export default function ProjectExportButton({projectId,title,revision,children='Export',disabled,...props}) {
   const scope=useExportScope();
@@ -25,7 +25,7 @@ export default function ProjectExportButton({projectId,title,revision,children='
     <button {...props} type="button" disabled={disabled||active} onPointerDown={pointer} onMouseDown={pointer} onClick={start}>
       {active&&mine?'Exporting…':children}
     </button>
-    {mine&&scope.state.phase==='error'&&<span role="alert" data-export-error className="text-[12px] text-danger">{scope.state.error}</span>}
-    {mine&&scope.state.phase==='done'&&<span role="status" data-export-done className="text-[12px] text-fg-muted">Download requested</span>}
+    {mine&&scope.state.phase==='error'&&<span role="alert" data-export-error className="text-ui text-danger">{scope.state.error}</span>}
+    {mine&&scope.state.phase==='done'&&<span role="status" data-export-done className="text-ui text-fg-muted">Download requested</span>}
   </>;
 }

@@ -1,9 +1,11 @@
 // A project as files other than PowerPoint: a PDF to hand in, its words as
-// Markdown, or everything it holds in one zip. The PowerPoint in the zip
+// Markdown, or everything it holds in one zip; or one slide as a picture. The PowerPoint in the zip
 // carries no source notes, so the sources go beside it as a list.
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import JSZip from "jszip";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
@@ -25,12 +27,16 @@ async function pptxBytes(store, who, doc) {
   return renderPptx(await scenesForExport(store, { ...who, id: doc.id }, plain), { title: doc.title });
 }
 
-async function pdfBytes(pptx) {
+async function pdfBytes(pptx, { picture = false } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "forge-pdf-"));
   try {
     const file = path.join(dir, "deck.pptx");
     await writeFile(file, pptx);
-    return await readFile(await libreofficeToPdf(file, { outDir: path.join(dir, "pdf") }));
+    const pdf = await libreofficeToPdf(file, { outDir: path.join(dir, "pdf") });
+    if (!picture) return await readFile(pdf);
+    // 1920 pixels across, whatever the slide measures.
+    await promisify(execFile)("pdftoppm", ["-png", "-singlefile", "-scale-to-x", "1920", "-scale-to-y", "-1", pdf, path.join(dir, "slide")], { timeout: 60_000 });
+    return await readFile(path.join(dir, "slide.png"));
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -74,15 +80,21 @@ async function deckFiles(doc, owner) {
 }
 
 export const DOWNLOADS = Object.freeze({
-  pdf: "application/pdf", md: "text/markdown; charset=utf-8", zip: "application/zip",
+  pdf: "application/pdf", md: "text/markdown; charset=utf-8", zip: "application/zip", png: "image/png",
 });
 
-export async function projectDownload({ owner = null, admin = false, id, format }) {
-  if (!Object.hasOwn(DOWNLOADS, format)) throw refuse("bad-format", "choose pdf, md or zip");
+export async function projectDownload({ owner = null, admin = false, id, format, slide = null }) {
+  if (!Object.hasOwn(DOWNLOADS, format)) throw refuse("bad-format", "choose pdf, md, zip or png");
   const store = await projectStore(), who = { owner, admin };
   const { doc } = await store.getProject({ ...who, id });
   if (!doc) throw refuse("not-found", "no such project");
   const out = (bytes) => ({ bytes, type: DOWNLOADS[format], title: doc.title });
+  if (format === "png") {
+    // Shown on its own, a slide hidden from the talk is still a picture.
+    const scenes = doc.scenes.filter((s) => s.id === slide).map(({ hidden: _hidden, ...scene }) => scene);
+    if (!scenes.length) throw refuse("not-found", "no such slide");
+    return { ...out(await pdfBytes(await pptxBytes(store, who, { ...doc, scenes }), { picture: true })), part: `slide ${doc.scenes.findIndex((s) => s.id === slide) + 1}` };
+  }
   if (format === "pdf") return out(await pdfBytes(await pptxBytes(store, who, doc)));
   const { slides } = await projectPresenters({ ...who, id });
   const words = scenesToMarkdown(doc.title, doc.scenes, slides);

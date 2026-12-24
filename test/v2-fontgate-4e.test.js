@@ -76,8 +76,9 @@ before(async () => {
         if (file.endsWith(".woff2")) {
           await new Promise((r) => setTimeout(r, 3000));
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         try {
           res.writeHead(404);

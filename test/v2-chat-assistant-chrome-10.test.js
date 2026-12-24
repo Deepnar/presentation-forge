@@ -10,10 +10,12 @@ import { openViewer } from "../tools/chrome-shot.mjs";
 
 const EVIDENCE = path.resolve("out/evidence/v2-10-chat"), KEY = "house-key-000001";
 let service, address, fixture, asked = [];
-// Shortens the title of every slide the request came with.
+// Shortens the title of every slide the request came with, or what was selected.
 function answer(body) {
   const { request, revision, context } = JSON.parse(body.messages[1].content);
   const slides = context.filter((c) => c.query.tool === "get_slide").map((c) => c.data);
+  const chosen = context.filter((c) => c.query.tool === "get_selected_elements").flatMap((c) => c.data.elements);
+  for (const { slideId, element } of chosen) slides.push({ slideId, position: "picked", elements: [element] });
   asked.push({ request, positions: slides.map((s) => s.position), tools: body.tools.map((t) => t.function.name) });
   const edits = slides.map((s) => {
     const e = s.elements.find((x) => x.kind === "text" && x.editable);
@@ -44,7 +46,7 @@ before(async () => {
   await mkdir(fixture.env.FORGE_CONFIG_DIR, { recursive: true });
   await copyFile("config/models.yaml", path.join(fixture.env.FORGE_CONFIG_DIR, "models.yaml"));
 });
-after(async () => { await fixture?.stop(); service?.close(); });
+after(async () => { await fixture?.stop(); service?.close(); service?.closeAllConnections(); });
 
 async function wait(page, expression, timeout = 20000) {
   const end = Date.now() + timeout;
@@ -59,7 +61,7 @@ async function openChat(slug, size = { w: 1360, h: 900 }) {
   const page = await openViewer(`${fixture.base}/scenes.html?deck=mech-warm-humanist-plain`, size);
   const chat = { id: `chat-${slug}`, kind: "deck", topic: "Measured results", title: "Imported results", produced: true, deckSlug: slug, turns: [], briefStep: 99, briefing: {}, createdAt: "2026-12-23T00:00:00Z" };
   await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(fixture.token)});localStorage.setItem(${JSON.stringify(`forge.chats.${fixture.owner}`)},${JSON.stringify(JSON.stringify([chat]))});location.href=${JSON.stringify(`${fixture.base}/#/projects`)}`);
-  await wait(page, "document.querySelector('[data-workspace-create]')");
+  await wait(page, "document.querySelector('[data-project-catalog]')");
   await page.evaluate(`location.hash=${JSON.stringify(`#/chat/${chat.id}`)}`);
   await wait(page, "document.querySelector('[data-editor-handoff] button') && !document.querySelector('[data-editor-handoff] button').disabled");
   return page;
@@ -105,10 +107,30 @@ test("a slide named by its number is the only one sent, on a phone too", async (
   } finally { await page.close(); }
 });
 
+test("the Rewrite menu asks about the text in hand, and changes it only when approved", async () => {
+  const { slug } = await fixture.source(), page = await openChat(slug);
+  try {
+    await page.evaluate("[...document.querySelectorAll('[data-editor-handoff] button')].find((b) => b.textContent === 'Open in editor').click()");
+    await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState === 'saved' && document.querySelector('[data-stage] [data-el]:has(text)')");
+    await new Promise((r) => setTimeout(r, 800));
+    const point = await page.evaluate("(() => { const r = document.querySelector('[data-stage] [data-el]:has(text)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");
+    await page.click(...point); await wait(page, "document.querySelector('[data-rewrite]')");
+    const count = asked.length;
+    await page.evaluate("document.querySelector('[data-rewrite]').click()"); await wait(page, "document.querySelector('[data-rewrite-as=shorter]')?.getClientRects().length");
+    await page.evaluate("document.querySelector('[data-rewrite-as=shorter]').click()");
+    await wait(page, `${PANEL}?.querySelector('[data-turn-status=awaiting-decision]')`);
+    assert.equal(asked.length, count + 1); assert.match(asked.at(-1).request, /shorter/i); assert.deepEqual(asked.at(-1).positions, ["picked"], "only the text it is about");
+    assert.equal(await page.evaluate("document.querySelector('[data-stage]').textContent.includes('Short picked')"), false, "nothing changes before a yes");
+    await page.evaluate(`[...${PANEL}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Approve').click()`);
+    await wait(page, "document.querySelector('[data-stage]').textContent.includes('Short picked')");
+    await page.screenshot(path.join(EVIDENCE, "rewrite.png"));
+  } finally { await page.close(); }
+});
+
 test("a message is kept when the editor cannot be opened", async () => {
   const { slug } = await fixture.source(), page = await openChat(slug), count = asked.length;
   try {
-    await page.evaluate("(() => { const real = window.fetch; window.fetch = (url, o) => String(url).endsWith('/v2-project') ? Promise.reject(new TypeError('offline')) : real(url, o); })()");
+    await page.evaluate("(() => { const real = window.fetch; window.fetch = (url, o) => /\\/v2-project/.test(String(url)) ? Promise.reject(new TypeError('offline')) : real(url, o); })()");
     await say(page, "Make slide 2 shorter");
     await wait(page, "document.querySelector('[data-editor-handoff] [role=alert], [role=alert]')");
     await wait(page, `${COMPOSER}.value === 'Make slide 2 shorter'`);

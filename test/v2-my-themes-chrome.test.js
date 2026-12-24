@@ -8,6 +8,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import JSZip from "jszip";
 import { importApiFixture } from "./v2-import-fixture.js";
+import { pickColour } from "./colour-panel.js";
 import { seed } from "./v2-tool-fixture.js";
 import { openViewer } from "../tools/chrome-shot.mjs";
 import { renderPptx } from "../packages/renderer-pptx/render.ts";
@@ -57,26 +58,28 @@ async function collegePptx() {
 test("a theme is made, refused when unreadable, edited, taken from a PowerPoint, and deleted", { timeout: 90000 }, async (t) => {
   const page = await open("#/themes");
   t.after(() => page.close());
-  await click(page, "New theme");
+  const colour = (key, hex) => pickColour(page, `[data-theme-colour="${key}"] button`, hex), name = "[data-my-theme-form] input:not([type])";
+  await click(page, "[data-new-theme]");
   await wait(page, "document.querySelectorAll('[data-my-theme-preview] svg').length === 2");
-  await set(page, "[data-my-theme-form] input[name=text]", "#f0f0f0");
+  await colour("text", "#f0f0f0");
   await wait(page, "document.querySelector('[data-my-theme-form] [role=alert]')?.textContent.includes('too close to read')");
-  await set(page, "[data-my-theme-form] input[name=text]", "#14213d");
-  await set(page, "[data-my-theme-form] input[name=accent]", "#7c3aed");
+  await colour("text", "#14213d");
+  await colour("accent", "#7c3aed");
   await wait(page, "document.querySelector('[data-my-theme-preview]').innerHTML.includes('7C3AED') && !document.querySelector('[data-my-theme-form] [role=alert]')");
   await page.screenshot(path.join(OUT, "form.png"));
-  await set(page, "[data-my-theme-form] input:not([type])", "College violet");
+  await set(page, name, "College violet");
   await click(page, "Save theme");
   await wait(page, "document.querySelectorAll('[data-my-theme]').length === 1 && !document.querySelector('[data-my-theme-form]')");
   assert.equal((await saved())[0].palette.accent, "#7C3AED");
 
-  await click(page, "Edit College violet");
-  await wait(page, "document.querySelector('[data-my-theme-form] input[name=accent]')?.value === '#7c3aed'");
-  await set(page, "[data-my-theme-form] input:not([type])", "College purple");
+  await click(page, "See College violet");
+  await click(page, "Edit");
+  await wait(page, "document.querySelector('[data-theme-colour=accent] button')?.dataset.colourValue === '7C3AED'");
+  await set(page, name, "College purple");
   await click(page, "Save theme");
   await wait(page, "document.querySelector('[data-my-theme]')?.textContent.includes('College purple')");
 
-  await page.evaluate(`(() => { const bytes = Uint8Array.from(atob(${JSON.stringify(await collegePptx())}), (c) => c.charCodeAt(0)), d = new DataTransfer(); d.items.add(new File([bytes], "SPIT template.pptx")); const n = document.querySelector('[data-my-themes] input[type=file]'); n.files = d.files; n.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await page.evaluate(`(() => { const bytes = Uint8Array.from(atob(${JSON.stringify(await collegePptx())}), (c) => c.charCodeAt(0)), d = new DataTransfer(); d.items.add(new File([bytes], "SPIT template.pptx")); const n = document.querySelector('[data-theme-file]'); n.files = d.files; n.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await wait(page, "document.querySelectorAll('[data-my-theme]').length === 2");
   const [taken] = await saved();
   assert.equal(taken.label, "SPIT template");
@@ -84,9 +87,13 @@ test("a theme is made, refused when unreadable, edited, taken from a PowerPoint,
   assert.equal(taken.fonts.heading, "Playfair Display");
   await page.screenshot(path.join(OUT, "list.png"));
 
-  await click(page, "Delete College purple");
-  await wait(page, "document.querySelector('[role=dialog]')");
-  await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find((n) => n.textContent.trim() === 'Delete').click()");
+  // The one just taken is open to be looked at.
+  await wait(page, "document.querySelector('[data-theme-dialog] h2')?.textContent === 'SPIT template'");
+  await page.key(27, "Escape");
+  await wait(page, "!document.querySelector('[data-theme-dialog]')");
+  await click(page, "See College purple");
+  await click(page, "Delete…");
+  await click(page, "Delete");
   await wait(page, "document.querySelectorAll('[data-my-theme]').length === 1");
   assert.deepEqual((await saved()).map((x) => x.label), ["SPIT template"]);
 });
@@ -98,27 +105,25 @@ test("a project from a deck takes a saved theme, then its changes, then goes bac
   const now = async () => (await f.request(`/api/v2/projects/${project.id}`, { token: f.token }).then((r) => r.json())).project;
   const page = await open(`#/project/${project.id}`);
   t.after(() => page.close());
-  const ready = `document.querySelector('#project-theme optgroup[label="Your themes"]') && !document.querySelector('#project-theme').disabled`;
-  const applied = "document.querySelector('[data-theme-apply]')?.disabled && document.querySelector('[data-theme-apply]').textContent.trim() === 'Apply theme'";
-  await wait(page, ready);
-  await set(page, "#project-theme", theme.name);
-  await click(page, "Apply theme");
-  await wait(page, `document.querySelector('[data-scroll-container]').innerHTML.includes('14213D') && ${applied}`);
+  const card = (name) => `[data-theme-picker] [data-theme-option="${name}"]`;
+  const inUse = (name) => `document.querySelector('${card(name)}')?.getAttribute('aria-checked') === 'true' && !document.querySelector('[data-theme-picker]').dataset.busy`;
+  const design = async () => { await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState === 'saved'"); await page.evaluate("document.querySelector('#right-tab-design').getAttribute('aria-selected') === 'true' || document.querySelector('#right-tab-design').click()"); await wait(page, `document.querySelector('${card("letterpress")}')`); };
+  await design();
+  await click(page, card(theme.name));
+  await wait(page, `document.querySelector('[data-scroll-container]').innerHTML.includes('14213D') && ${inUse(theme.name)}`);
   assert.equal((await now()).theme.look.id, theme.name);
-  assert.equal(await page.evaluate("document.querySelector('#project-theme').value"), theme.name, "shown as the current theme");
   await page.screenshot(path.join(OUT, "project.png"));
 
   const edited = await f.request(`/api/my-themes/${theme.id}`, { token: f.token, method: "PUT", body: JSON.stringify({ colours: { ...theme.colours, accent: "#0E7490" } }) });
   assert.equal(edited.status, 200);
   await page.evaluate("location.reload()");
-  await wait(page, ready);
+  await design();
   await click(page, "Take your theme's changes");
-  await wait(page, applied);
+  await wait(page, `!document.querySelector('[data-theme-apply]') && ${inUse(theme.name)}`);
   assert.equal((await now()).theme.look.tokens.palette.accent, "#0E7490");
 
-  await set(page, "#project-theme", "letterpress");
-  await click(page, "Apply theme");
-  await wait(page, `${applied} && document.querySelector('#project-theme').value === 'letterpress'`);
+  await click(page, card("letterpress"));
+  await wait(page, inUse("letterpress"));
   assert.equal((await now()).theme.look, undefined);
 });
 
@@ -131,8 +136,9 @@ test("a saved theme and a layout from another project are there in the editor", 
   const page = await open(`#/project/${second.id}`);
   t.after(() => page.close());
   await wait(page, `document.querySelector('[data-save-state]')?.dataset.saveState === 'saved' && document.querySelector('[data-scroll-container] [data-el=text]')`);
-  await wait(page, `document.querySelector('#project-theme optgroup[label="Your themes"] option')?.value === ${JSON.stringify(theme.name)}`);
-  const slides = "document.querySelectorAll('aside[aria-label=Slides] svg').length";
+  await page.evaluate("document.querySelector('#right-tab-design').click()");
+  await wait(page, `document.querySelector('[data-theme-picker] [data-theme-option="${theme.name}"]')?.textContent.includes('Yours')`);
+  const slides = "document.querySelectorAll('aside[aria-label=Slides] [data-thumb]').length";
   await wait(page, `${slides} > 0`);
   const had = await page.evaluate(slides);
   await click(page, "[data-new-slide]");

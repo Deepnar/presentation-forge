@@ -401,6 +401,9 @@ export async function coherencePass({
           deck: base,
           instruction: buildFixInstruction(findings.filter((f) => f.index === index), sections),
           onlySlides: [index],
+          othersByName: true,
+          // The outline is approved, so a slide keeps its type.
+          onlyTypes: [base.slides[index].type],
           theme, model, signal, chat,
         });
         if (!turn.ok) { problems.push(`coherence: ${name}: ${(turn.errors ?? []).slice(0, 3).join("; ")}`); continue; }

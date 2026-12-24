@@ -7,7 +7,6 @@ export function normalizeChat(raw) {
   c.kind = c.kind === "report" ? "report" : "deck";
   c.title = typeof c.title === "string" && c.title.trim() ? c.title : (typeof c.topic === "string" && c.topic.trim() ? c.topic.trim().slice(0, 48) : "New chat");
   c.topic = typeof c.topic === "string" ? c.topic : "";
-  c.briefStep = Number.isFinite(c.briefStep) ? c.briefStep : 0;
   c.createdAt = c.createdAt || c.updatedAt || new Date().toISOString();
   c.updatedAt = c.updatedAt || c.createdAt || new Date().toISOString();
   c.plan = c.plan ?? null;
@@ -22,51 +21,11 @@ export function normalizeChat(raw) {
   // Kept by older chats for pictures and choices the editor has now.
   delete c.deckThumbs; delete c.selectedSlides;
 
-  const b = c.briefing && typeof c.briefing === "object" ? { ...c.briefing } : {};
-  b.title = typeof b.title === "string" ? b.title : "";
-  b.presetId = b.presetId ?? null;
-  b.unskip = Array.isArray(b.unskip) ? b.unskip : [];
-  const team = b.team && typeof b.team === "object" ? b.team : {};
-  b.team = {
-    label: typeof team.label === "string" ? team.label : "",
-    members: Array.isArray(team.members)
-      ? team.members.map((m) => ({
-          name: typeof m?.name === "string" ? m.name : "",
-          roll: typeof m?.roll === "string" ? m.roll : "",
-          presenting: Boolean(m?.presenting),
-        }))
-      : [],
-  };
-  const guide = b.guide && typeof b.guide === "object" ? b.guide : {};
-  b.guide = {
-    name: typeof guide.name === "string" ? guide.name : "",
-    designation: typeof guide.designation === "string" ? guide.designation : "",
-  };
-  const acad = b.academic && typeof b.academic === "object" ? b.academic : {};
-  b.academic = {
-    subject: typeof acad.subject === "string" ? acad.subject : "",
-    year: typeof acad.year === "string" ? acad.year : "",
-    semester: typeof acad.semester === "string" ? acad.semester : "",
-    exam_type: typeof acad.exam_type === "string" ? acad.exam_type : "",
-  };
-  b.thesis = typeof b.thesis === "string" ? b.thesis : "";
-  b.audience = typeof b.audience === "string" ? b.audience : "";
-  b.emphasis = typeof b.emphasis === "string" ? b.emphasis : "";
-  b.evidence = typeof b.evidence === "string" ? b.evidence : "";
-  b.theme = typeof b.theme === "string" ? b.theme : "";
-  b.maxSlides = Number.isFinite(b.maxSlides) ? b.maxSlides : 0;
-  b.slidesPerMember = b.slidesPerMember == null ? null : (Number.isFinite(Number(b.slidesPerMember)) ? Number(b.slidesPerMember) : null);
-  b.density = ["sparse", "balanced", "dense"].includes(b.density) ? b.density : "balanced";
-  b.branding = ["full", "minimal", "none"].includes(b.branding) ? b.branding : "full";
-  b.depth = ["full", "brief"].includes(b.depth) ? b.depth : "full";
-  if (!["web", "upload", "none"].includes(b.researchSource)) {
-    b.researchSource = "web";
-  }
-  b.imageSupply = b.imageSupply === "auto" ? "auto" : "none";
-  b.uploadedSource = b.uploadedSource && typeof b.uploadedSource === "object" ? b.uploadedSource : null;
-  b.research = Boolean(b.research);
-  b.papers = Boolean(b.papers);
-  c.briefing = b;
+  // The form older chats were filled in with; lib/chatBrief.js reads it.
+  if (!c.briefing || typeof c.briefing !== "object") delete c.briefing;
+  for (const key of ["said", "wanted"]) if (key in c && !Array.isArray(c[key])) delete c[key];
+  for (const key of ["brief", "answers"]) if (key in c && (typeof c[key] !== "object" || !c[key])) delete c[key];
+  delete c.briefStep;
   return c;
 }
 
@@ -125,25 +84,7 @@ export function createChat({ kind = "deck" } = {}) {
     topic: "",
     createdAt: now,
     updatedAt: now,
-    briefStep: 0,          // briefing questions completed (0..9)
-    briefing: {
-      title: "",
-      thesis: "",
-      team: { label: "", members: [] },
-      guide: { name: "", designation: "" },
-      academic: { subject: "", year: "", semester: "", exam_type: "" },
-      audience: "",
-      emphasis: "",
-      evidence: "",
-      theme: "",
-      maxSlides: 0,        // 0 = auto (legacy, collapsed into density)
-      slidesPerMember: null,
-      density: "balanced",
-      researchSource: "web",
-      imageSupply: "none",
-      uploadedSource: null,
-      research: false,
-    },
+    said: [],              // what was written before the outline, with its files
     plan: null,            // approved outline (title/subtitle/sections/slides)
     deckSlug: null,        // the deck or report this chat produced
     turns: [],             // post-production deck-edit turn log (user/assistant pairs)

@@ -57,8 +57,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -108,7 +109,7 @@ async function enterEdit(page) {
 }
 
 async function openLayers(page) {
-  const tab = await page.evaluate(clickText("Layers"));
+  const tab = await page.evaluate(`(() => { const b = document.querySelector('#right-tab-layers'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
   assert.ok(tab, "Layers tab present");
   await page.click(tab[0], tab[1]);
   await waitFor(page, `document.querySelector('[data-layers]') !== null`);
@@ -171,7 +172,7 @@ describe("layers panel in real chrome", () => {
       // Send the body backward past its frame: white card covers it.
       const down = await page.evaluate(`(() => {
         const row = document.querySelector('[data-layer="${content}"]');
-        const b = [...row.querySelectorAll('button')].find((x) => x.textContent === '↓');
+        const b = [...row.querySelectorAll('button')].find((x) => /^Send .* backward$/.test(x.getAttribute('aria-label') || ''));
         if (!b) return null;
         const r = b.getBoundingClientRect();
         return [r.left + r.width / 2, r.top + r.height / 2];
@@ -180,7 +181,7 @@ describe("layers panel in real chrome", () => {
       await page.click(down[0], down[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       const after = await layerOrder(page);
-      assert.ok(after.indexOf(content) < before.indexOf(content), "row moved down the stack");
+      assert.ok(after.indexOf(content) > before.indexOf(content), "row moved down the list, which starts at the front");
       await page.screenshot(`${OUT}/restacked.png`);
       const undo = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Undo'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(undo[0], undo[1]);

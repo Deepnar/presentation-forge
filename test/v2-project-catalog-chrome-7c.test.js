@@ -99,14 +99,14 @@ test('one Projects destination discovers both copies without automatic conversio
   try {
     await wait(page, `document.querySelector('${savedSelector(project)}')`);
     assert.equal(await page.evaluate(`document.querySelector('${generatedSelector(source)}')`), null, 'one project, not two');
-    assert.equal(await page.evaluate("document.querySelectorAll('aside a[href=\"#/projects\"]').length"), 1);
+    assert.equal(await page.evaluate("document.querySelectorAll('nav[data-sidebar] a[href=\"#/projects\"]').length"), 1);
     assert.equal(await page.evaluate("window.__catalogRequests.filter(r=>r.route.endsWith('/v2-project')).length"), 0);
     await wait(page, `document.querySelector('[data-project-cover="${project.id}"]')?.dataset.coverState==='ready'`);
     await settledTargets(page, [`[data-project-cover-open="${project.id}"]`, `[data-project-open="${project.id}"]`]);
     await capture(page, 'catalog-desktop'); await data('discovery', { backend: fixture.env.FORGE_PROJECTS_BACKEND, msAfterRoot: Date.now() - start, requests: await page.evaluate('window.__catalogRequests') });
     await click(page, `[data-project-beside="${source.slug}"]`);
     await wait(page, `location.hash===${JSON.stringify(`#/research/${source.slug}`)}`);
-    await wait(page, "[...document.querySelectorAll('nav [aria-current=page]')].some(n=>n.textContent==='Research')"); await button(page, 'Deck');
+    await wait(page, "[...document.querySelectorAll('nav [aria-current=page]')].some(n=>n.textContent==='Research')"); await button(page, 'Slides');
     await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState==='saved'");
     assert.equal(await page.evaluate("JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).id"), project.id);
     assert.equal((await fixture.request('/api/v2/projects', { token: fixture.token }).then(r => r.json())).projects.length, 1);
@@ -118,8 +118,8 @@ test('report-only sources open the report, retain companion routes and return to
   try {
     await click(page, `[data-generated-open="${source.slug}"]`); await wait(page, "document.body.innerText.includes('A report without a deck.')");
     assert.equal(await page.evaluate('location.hash'), `#/report/${source.slug}`);
-    for (const destination of ['Research', 'Script', 'Report']) { await button(page, destination, "document.querySelector('nav')"); await wait(page, `location.hash===${JSON.stringify(`#/${destination.toLowerCase()}/${source.slug}`)}`); await wait(page, `[...document.querySelectorAll('nav [aria-current=page]')].some(n=>n.textContent===${JSON.stringify(destination)}&&n.getBoundingClientRect().width>0)`); }
-    await button(page, 'All projects'); await wait(page, "document.querySelector('[data-project-catalog]')");
+    for (const destination of ['Script', 'Report']) { await button(page, destination, "document.querySelector('nav[aria-label=Project]')"); await wait(page, `location.hash===${JSON.stringify(`#/${destination.toLowerCase()}/${source.slug}`)}`); await wait(page, `[...document.querySelectorAll('nav [aria-current=page]')].some(n=>n.textContent===${JSON.stringify(destination)}&&n.getBoundingClientRect().width>0)`); }
+    await click(page, '[aria-label="All projects"]'); await wait(page, "document.querySelector('[data-project-catalog]')");
     await wait(page, `document.querySelector('${generatedSelector(source)}')`);
   } finally { await page.close(); }
 });
@@ -222,17 +222,18 @@ test('account changes clear settled cards, cancel pending search and block a sta
     assert.equal(await page.evaluate('document.activeElement.getAttribute("role")'), 'alert');
   } finally { await page.close(); }
 });
-test('keyboard project search respects pending text navigation guards and restores focus on entry', async () => {
+test('search opened from the keyboard respects pending text before it goes anywhere', async () => {
   const { project } = await make(), page = await open();
   const shortcut = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))";
   try {
     await click(page, `[data-project-open="${project.id}"]`); await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState==='saved'");
     const point = await page.evaluate("(()=>{const r=document.querySelector('[data-stage] [data-el]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
     await page.dblclick(...point); await wait(page, "document.querySelector('[data-text-edit]')"); await page.insertText('Pending catalog navigation');
-    await page.evaluate(shortcut); await wait(page, "document.querySelector('[data-leave-guard]')"); await button(page, 'Cancel', "document.querySelector('[data-leave-guard]')");
+    const search = async () => { await page.evaluate(shortcut); await wait(page, "document.activeElement===document.querySelector('[data-search-input]')"); await page.insertText('aurora'); await click(page, '[data-search-row="t-aurora-mesh"]'); };
+    await search(); await wait(page, "document.querySelector('[data-leave-guard]')"); await button(page, 'Cancel', "document.querySelector('[data-leave-guard]')");
     assert.equal(await page.evaluate('location.hash'), `#/project/${project.id}`);
-    await page.evaluate(shortcut); await wait(page, "document.querySelector('[data-leave-save]')"); await click(page, '[data-leave-save]');
-    await wait(page, "document.activeElement===document.querySelector('[data-catalog-search]')");
+    await search(); await wait(page, "document.querySelector('[data-leave-save]')"); await click(page, '[data-leave-save]');
+    await wait(page, "location.hash.startsWith('#/themes')&&document.querySelector('[data-theme-tile]')");
     const saved = await fixture.request(`/api/v2/projects/${project.id}`, { token: fixture.token }).then(r => r.json()); assert.ok(JSON.stringify(saved.project.scenes).includes('Pending catalog navigation'));
   } finally { await page.close(); }
 });
@@ -267,11 +268,11 @@ test('empty and signed-out hosted catalogs show truthful recovery without false 
 test('content-search failure preserves title matches and has an independent retry', async () => {
   const { source } = await make(), page = await open({ inject: "window.__searchFailures=[];window.__failSearch=true;const previousFetch=window.fetch;window.fetch=function(url){if(String(url).endsWith('/api/decks/search')&&window.__failSearch){window.__searchFailures.push(JSON.parse(arguments[1].body).q);return Promise.reject(new TypeError('injected search outage'));}return previousFetch.apply(this,arguments)};" });
   try {
-    await fill(page, 'Imported results'); await wait(page, "document.body.innerText.includes('content search is unavailable')");
+    await fill(page, 'Imported results'); await wait(page, "document.body.innerText.includes('The words on the slides could not be searched')");
     assert.equal(await page.evaluate("document.querySelectorAll('[data-project-card],[data-generated-card]').length"), 1);
-    await fill(page, 'Conductivity'); await wait(page, "window.__searchFailures.at(-1)==='conductivity'&&document.body.innerText.includes('content search is unavailable')&&document.querySelectorAll('[data-project-card],[data-generated-card]').length===0");
-    await page.evaluate('window.__failSearch=false'); await button(page, 'Retry content search'); await wait(page, "document.querySelectorAll('[data-project-card]').length===1");
-    assert.ok(!(await page.evaluate('document.body.innerText')).includes('content search is unavailable'));
+    await fill(page, 'Conductivity'); await wait(page, "window.__searchFailures.at(-1)==='conductivity'&&document.body.innerText.includes('The words on the slides could not be searched')&&document.querySelectorAll('[data-project-card],[data-generated-card]').length===0");
+    await page.evaluate('window.__failSearch=false'); await button(page, 'Try again'); await wait(page, "document.querySelectorAll('[data-project-card]').length===1");
+    assert.ok(!(await page.evaluate('document.body.innerText')).includes('The words on the slides could not be searched'));
   } finally { await page.close(); }
 });
 test('leaving discovery aborts pending search and remounting starts a fresh lifetime', async () => {

@@ -26,7 +26,7 @@ test("an icon heads its card, above the title and body", async () => {
   const [scene] = compileDeck(intent, await warmDesign());
   assert.ok((await validateScene(scene)).ok);
   const icons = scene.elements.filter(e => e.id.endsWith(":icon"));
-  assert.deepEqual(icons.map(e => e.paragraphs[0].runs[0].text), ["⚡", "🛡️"]);
+  assert.deepEqual(icons.map(e => e.shape.icon), ["zap", "shield"]);
   for (const icon of icons) {
     const frame = scene.elements.find(e => e.id === icon.id.replace(/:icon$/, ":frame"));
     const content = scene.elements.find(e => e.semanticRef === icon.semanticRef && e.kind === "text" && e !== icon);

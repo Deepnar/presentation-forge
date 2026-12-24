@@ -48,7 +48,7 @@ async function launch(url, w, h) {
     "--no-first-run", `--user-data-dir=${profile}`, "--hide-scrollbars",
     `--window-size=${w},${h}`, `--ozone-override-screen-size=${w},${h}`,
     `--remote-debugging-port=${dbgPort}`, "about:blank",
-  ], { stdio: ["ignore", "pipe", "pipe"] });
+  ], { stdio: "ignore" });
   return { chrome, profile, dbgPort };
 }
 
@@ -58,9 +58,11 @@ async function launch(url, w, h) {
 async function killAndClean(chrome, profile) {
   // Signal, wait for actual exit (locked profile files fail rm),
   // then remove with one retry for stragglers.
-  chrome.kill();
-  await new Promise((resolve) => {
-    const t = setTimeout(resolve, 5000);
+  // One that will not stop when asked would keep the test process waiting for
+  // it, and a whole CI job with it.
+  if (chrome.exitCode === null && chrome.signalCode === null) await new Promise((resolve) => {
+    chrome.kill();
+    const t = setTimeout(() => { chrome.kill("SIGKILL"); setTimeout(resolve, 1000); }, 5000);
     chrome.once("exit", () => {
       clearTimeout(t);
       resolve();
@@ -235,6 +237,10 @@ export async function openViewer(url, { w = 1440, h = 900, timeoutMs = 90000 } =
         type: "mouseReleased", x: Math.round(x2), y: Math.round(y2),
         button: "left", clickCount: 1, modifiers,
       });
+    },
+    // One turn of a real wheel: what is under it scrolls as it does for a person.
+    async wheel(x, y, deltaY, { deltaX = 0, modifiers = 0 } = {}) {
+      await send(g.ws, seq++, "Input.dispatchMouseEvent", { type: "mouseWheel", x: Math.round(x), y: Math.round(y), deltaX, deltaY, modifiers });
     },
     async allowDownloads(directory) {
       await send(g.ws, seq++, "Browser.setDownloadBehavior", { behavior: "allow", downloadPath: path.resolve(directory) });

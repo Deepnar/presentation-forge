@@ -4,6 +4,7 @@
 // style commits, cascade placement, and dblclick without a stage
 // jump. Behavioral detail lives in the headless 5e suites.
 import { describe, it, before, after } from "node:test";
+import { pickColour } from "./colour-panel.js";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -58,8 +59,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -252,37 +254,24 @@ describe("v2-5e chrome resize and style", () => {
     const page = await open(PROSE);
     try {
       await enterEdit(page);
-      const addRect = await page.evaluate(clickText("+ Rect"));
+      const addRect = await page.evaluate(`(() => { document.querySelector('[data-insert-shape]').click(); const r = document.querySelector('[data-shape="rect"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       assert.ok(addRect, "Add Rect present");
       await page.click(addRect[0], addRect[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       await waitFor(page, `document.querySelector('[data-style-panel]') !== null`);
       await page.screenshot(`${OUT}/style-panel.png`);
-      // React state settles between tasks: set the value first, blur
-      // in a later task so the commit reads settled state.
-      await page.evaluate(`(() => {
-        const input = document.querySelector('[data-style-panel] input[aria-label="Shape fill"]');
-        input.focus();
-        const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-        set.call(input, '#112233');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        return input.value;
-      })()`);
-      await new Promise((r) => setTimeout(r, 500));
-      await page.evaluate(`document.querySelector('[data-style-panel] input[aria-label="Shape fill"]').blur()`);
+      await pickColour(page, '[data-style-panel] [aria-label="Shape fill"]', '#112233');
       await waitFor(page, `(${EDIT}).rev === 2`, 60000);
-      const fillValue = await page.evaluate(`document.querySelector('[data-style-panel] input[aria-label="Shape fill"]').value`);
-      assert.equal(fillValue.toLowerCase(), "#112233", "panel reflects the committed fill");
+      const fillValue = await page.evaluate(`document.querySelector('[data-style-panel] [aria-label="Shape fill"]').dataset.colourValue`);
+      assert.equal(fillValue, "112233", "panel reflects the committed fill");
       await page.screenshot(`${OUT}/styled-shape.png`);
       const undo = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Undo'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(undo[0], undo[1]);
       await waitFor(page, `(${EDIT}).rev === 3`, 60000);
       const back = await page.evaluate(`(() => {
-        const input = document.querySelector('[data-style-panel] input[aria-label="Shape fill"]');
-        return input ? input.value : null;
+        return document.querySelector('[data-style-panel] [aria-label="Shape fill"]')?.dataset.colourValue ?? null;
       })()`);
-      assert.ok(back && back.toLowerCase() !== "#112233", `undo refreshes the panel (got ${back})`);
+      assert.ok(back && back !== "112233", `undo refreshes the panel (got ${back})`);
     } finally {
       await page.close();
     }
@@ -298,7 +287,10 @@ describe("v2-5e chrome resize and style", () => {
       await enterEdit(page);
       const centers = [];
       for (let i = 0; i < 3; i++) {
-        const add = await page.evaluate(clickText("+ Text"));
+        // The toolbar makes room for the text tools while something is chosen.
+        if (i) { await page.key(27, 'Escape'); await waitFor(page, `[...document.querySelectorAll('button')].find((n) => n.textContent.trim() === 'Text')?.getClientRects().length > 0`); }
+        await waitFor(page, `document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)`);
+        const add = await page.evaluate(clickText("Text"));
         await page.click(add[0], add[1]);
         await waitFor(page, `(${EDIT}).rev === ${i + 1}`, 60000);
         const c = await page.evaluate(`(() => {

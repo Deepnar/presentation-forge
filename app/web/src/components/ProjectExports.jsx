@@ -42,17 +42,17 @@ function SourceNotesDialog({scope}) {
     onClick={event=>{if(event.target===event.currentTarget)controller.cancel();}}>
     <div ref={root} role="dialog" aria-modal="true" aria-labelledby="source-export-title" aria-describedby="source-export-disclosure" data-source-export-dialog tabIndex={-1}
       className="flex max-h-full w-full max-w-md flex-col overflow-y-auto rounded-card border border-line bg-panel p-4 text-fg shadow-[var(--shadow-float)]">
-      <h2 id="source-export-title" className="shrink-0 text-[16px] font-semibold text-fg">Export with source notes</h2>
-      <p className="mt-1 shrink-0 text-xs text-fg-muted">Saved revision {state.metadata.snapshot.projectRevision} · {state.metadata.citationCount} source references</p>
+      <h2 id="source-export-title" className="shrink-0 text-body font-semibold text-fg">Export with source notes</h2>
+      <p className="mt-1 shrink-0 text-ui text-fg-muted">Saved revision {state.metadata.snapshot.projectRevision} · {state.metadata.citationCount} source references</p>
       <p id="source-export-disclosure" className="my-4 min-h-[4.5em] shrink-0 overflow-y-auto text-sm leading-relaxed text-fg-muted">
         This PowerPoint file will include full retained source titles and URLs in speaker notes, including private query values.
         Clearing sources or deleting this project will not remove notes from a downloaded file. Claim support is not assessed.
         Long notes may overflow printed notes pages.
       </p>
       <div className="flex shrink-0 flex-wrap justify-end gap-2">
-        <button ref={cancel} type="button" onClick={()=>controller.cancel()} className="rounded border border-line px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Cancel</button>
+        <button ref={cancel} type="button" onClick={()=>controller.cancel()} className="rounded-sm border border-line px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Cancel</button>
         <button type="button" data-source-export-confirm disabled={state.phase==='rendering'} onClick={()=>controller.confirm()}
-          className="rounded bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          className="rounded-sm bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           {state.phase==='rendering'?'Exporting…':'Download with source notes'}
         </button>
       </div>

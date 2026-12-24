@@ -22,7 +22,7 @@ import { fail, ok, wrap } from "./http.js";
 
 const budgetStatus = (userId) => ({
   ...byokUsage(userId),
-  typicalDeckEstimate: estimateTokens({ slides: 22, research: true }),
+  typicalDeckEstimate: estimateTokens({ slides: 22, research: true, deck: true }),
 });
 
 export function registerAccountRoutes(app) {
