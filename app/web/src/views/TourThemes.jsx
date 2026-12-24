@@ -101,13 +101,13 @@ export default function TourThemes({ onAuth, authed = false }) {
           </ul>
         </div>
       </div>
-      {current && <ThemeDetail theme={current} scenes={gallery?.get(current.name)} authed={authed} onChoose={choose} onClose={() => setOpen(null)} />}
+      {current && <ThemeDetail theme={current} scenes={gallery?.get(current.name)} authed={authed} onChoose={choose} onPair={setOpen} onClose={() => setOpen(null)} />}
       <Footer />
     </div>
   );
 }
 
-function ThemeDetail({ theme, scenes, authed, onChoose, onClose }) {
+function ThemeDetail({ theme, scenes, authed, onChoose, onPair, onClose }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -128,7 +128,7 @@ function ThemeDetail({ theme, scenes, authed, onChoose, onClose }) {
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4 sm:px-8">
-          <ThemeSheet theme={theme} scenes={scenes} />
+          <ThemeSheet theme={theme} scenes={scenes} onPair={onPair} />
         </div>
         <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4 sm:px-8">
           <button onClick={onClose} className="press rounded-pill px-5 py-2.5 text-[15px] font-medium text-fg-muted transition hover:text-fg">Back to themes</button>

@@ -102,7 +102,7 @@ coverage` (before deleting a theme), `npm run deckscore <slug>` (compare runs),
 `tools/slideqa.mjs` and `tools/pixels.mjs` (contrast on painted pixels). All
 take `--deck decks/<slug>/deck.yaml`: audit real generated content, not the
 specimen, which is written to behave. Look at the eight `COVERING_THEMES`
-(`src/coverage.js`), not all 34 — layouts branch on composition axes, not
+(`src/coverage.js`), not all 68 — layouts branch on composition axes, not
 themes. None of these replaces looking.
 
 ## Where things are

@@ -1,0 +1,30 @@
+# The other version of swiss-international: everything not said here is taken from it.
+name: swiss-international-dark
+extends: swiss-international
+label: Swiss International Dark
+summary: "The strict grid in negative — white on black, one red accent."
+swap:
+  "#B9B9B9": "#6A6A6A"
+tokens:
+  palette:
+    bg: "#111111"
+    surface: "#1E1E1E"
+    ink: "#F5F5F3"
+    ink_muted: "#B0B0AC"
+    accent: "#FF5A65"
+    accent_alt: "#8FB0E3"
+    rule: "#3D3D3B"
+    on_accent: "#16080A"
+  surfaces:
+    title:
+      bg: "#000000"
+      ink: "#FFFFFF"
+      muted: "#B9B9B9"
+      accent: "#FF5A65"
+    section:
+      bg: "#C92836"
+      ink: "#FFFFFF"
+      muted: "#FFEDEE"
+  shape:
+    border:
+      color: "#3D3D3B"

@@ -7,6 +7,7 @@ import path from "node:path";
 import YAML from "yaml";
 import { ROOT, DECKS, THEMES } from "../../src/paths.js";
 import { loadTheme, listThemes } from "../../src/theme.js";
+import { listFullThemes, themePairs } from "../../src/theme-loader.js";
 import { validateDeck } from "../../src/validate.js";
 import { runAsAccount } from "../../src/account.js";
 import { registerMyThemeRoutes } from "./my-themes-routes.js";
@@ -257,24 +258,30 @@ async function themeList() {
   if (themesRead.at !== at) themesRead = { at, list: readThemes(names) };
   return themesRead.list.catch((err) => { themesRead = { at: null, list: null }; throw err; });
 }
-const readThemes = (names) => Promise.all(names.map(async (name) => {
-  const t = await loadTheme(name);
-  const raw = YAML.parse(await readFile(path.join(THEMES, `${name}.yaml`), "utf8"));
-  return {
-    name: t.name,
-    label: t.label,
-    summary: raw.summary ?? "",
-    palette: t.palette,
-    surfaces: t.surfaces,
-    fonts: {
-      heading: t.type.heading?.family,
-      body: t.type.body?.family,
-    },
-    voice: t.voice,
-    plate: t.plate?.enabled === true,
-    thumb: `/api/themes/${name}/thumb.png`,
-  };
-}));
+const readThemes = async (all) => {
+  const [full, pairs] = await Promise.all([listFullThemes(), themePairs()]);
+  // Each theme with its other version next to it.
+  const names = [...new Set([...full.sort().flatMap((n) => [n, pairs.get(n)]).filter(Boolean), ...all])];
+  return Promise.all(names.map(async (name) => {
+    const t = await loadTheme(name);
+    return {
+      name: t.name,
+      label: t.label,
+      summary: t.summary,
+      // The same theme in light, or in dark.
+      pair: pairs.get(name) ?? null,
+      palette: t.palette,
+      surfaces: t.surfaces,
+      fonts: {
+        heading: t.type.heading?.family,
+        body: t.type.body?.family,
+      },
+      voice: t.voice,
+      plate: t.plate?.enabled === true,
+      thumb: `/api/themes/${name}/thumb.png`,
+    };
+  }));
+};
 
 app.get("/api/themes", wrap(async (_req, res) => ok(res, { themes: await themeList() })));
 
@@ -295,7 +302,9 @@ app.get("/api/landing/:file", wrap(async (req, res) => {
   const file = path.join(LANDING_DIR, req.params.file);
   try {
     await stat(file);
-    if (req.params.file.endsWith(".webp")) res.set("Cache-Control", "public, max-age=604800");
+    // Sent as words, so that it goes out squeezed: every theme's sample is half a megabyte.
+    if (req.params.file.endsWith(".json")) return res.type("json").send(await readFile(file, "utf8"));
+    res.set("Cache-Control", "public, max-age=604800");
     res.sendFile(file);
   } catch {
     res.status(404).end();

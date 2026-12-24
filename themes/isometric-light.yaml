@@ -1,0 +1,38 @@
+# The other version of isometric-dark: everything not said here is taken from it.
+name: isometric-light
+extends: isometric-dark
+label: Isometric Light
+summary: "A wireframe grid on drafting white — architectural and precise."
+swap:
+  "#00000066": "#17203326"
+  "{{tokens.palette.bg}}b3": "#0E2347b3"
+tokens:
+  palette:
+    bg: "#F2F5FA"
+    surface: "#FFFFFF"
+    ink: "#172033"
+    ink_muted: "#566178"
+    accent: "#1F66DB"
+    accent_alt: "#5B4BD6"
+    rule: "#D3DBE8"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#E3EBF7"
+      ink: "#172033"
+      muted: "#4F5B74"
+      accent: "#1F66DB"
+    section:
+      bg: "#1A3A6E"
+      ink: "#EAF0FA"
+      muted: "#A8C4F0"
+  shape:
+    border:
+      color: "#C9D4E6"
+    card_fill:
+      color: "#FFFFFF"
+      transparency: 0
+  shadow:
+    card:
+      color: "172033"
+      opacity: 0.12

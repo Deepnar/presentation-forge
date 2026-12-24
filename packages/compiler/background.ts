@@ -12,6 +12,7 @@
 // elements rather than as editable content. QA geometry and semantic
 // projections iterate elements only, so dressing can never read as a
 // content defect or alter authored semantics.
+import { contrast, luminance } from "../core/chartpalette.ts";
 import type { DesignSystem } from "../model/design.generated.ts";
 import type { BackgroundDecor, SlideScene } from "../model/scene.generated.ts";
 import type { SlideCompositionPlan } from "./composition.ts";
@@ -98,41 +99,43 @@ export function sceneBackground(
   backgrounds?: SlideBackgrounds | null,
 ): SlideScene["background"] {
   const out = flatSceneBackground(design);
-  const asset = backgrounds?.[surfaceForPlan(comp)];
+  const surface = surfaceForPlan(comp);
+  const asset = backgrounds?.[surface];
+  if (surface !== "content") out.fill = design.surfaces[surface].bg.hex;
   if (asset) {
     out.image = { src: asset.src, hash: asset.hash };
   }
   return out;
 }
 
-// Divider text ground rule. Divider slides read the institutional
-// surface grounds (title/section), but the scene background stays the
-// flat palette ground on every family — so palette ink is correct
-// until a plate image actually replaces the ground. When the adapter
-// resolved a plate for the slide's surface, the divider compiles
-// against that surface's ink/muted/accent instead: the surface
-// contract exists precisely for text on its ground, and without this
-// a dark title plate would render dark palette text unreadably (six
-// light themes flip lightness on title plates, three on section
-// plates; content plates never flip, so other families are
-// untouched). No plate means the input design passes through
-// untouched, and fitting is unaffected (metrics never read color).
+/** One colour laid over another at a given strength. */
+function tint(over: string, under: string, amount: number): string {
+  const at = (hex: string, i: number): number => parseInt(hex.slice(i, i + 2), 16);
+  return [0, 2, 4].map((i) => Math.round(at(over, i) * amount + at(under, i) * (1 - amount)).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+// Covers and dividers stand on the ground the theme draws for them, painted
+// or flat, and everything on them is coloured for it: the words from the
+// surface's own ink, a card and a line from its ground.
 export function designForSurface(
   design: DesignSystem,
   comp: Pick<SlideCompositionPlan, "family" | "variantKey">,
-  backgrounds?: SlideBackgrounds | null,
 ): DesignSystem {
-  if (comp.family !== "divider") return design;
   const surface = surfaceForPlan(comp);
-  if (!backgrounds?.[surface]) return design;
-  const contracted = surface === "title" ? design.surfaces.title : design.surfaces.section;
+  if (surface === "content") return design;
+  const { bg, ink, muted, accent } = design.surfaces[surface];
+  // On a strong colour a card goes away from the ink, so its words gain by it;
+  // on a near black or white ground it needs the ink to be seen at all.
+  const away = luminance(ink.hex) > luminance(bg.hex) ? "000000" : "FFFFFF";
+  const card = { hex: contrast(ink.hex, bg.hex) > 9 ? tint(ink.hex, bg.hex, 0.1) : tint(away, bg.hex, 0.16) };
   return {
     ...design,
     palette: {
-      ...design.palette,
-      ink: contracted.ink,
-      inkMuted: contracted.muted,
-      ...(contracted.accent !== undefined ? { accent: contracted.accent } : {}),
+      ...design.palette, bg, ink, inkMuted: muted, surface: card, rule: { hex: tint(ink.hex, bg.hex, 0.28) },
+      // A divider is often the accent itself; a mark on it takes the ink.
+      accent: accent ?? ink,
+      onAccent: bg,
     },
+    shape: { ...design.shape, cardFill: card },
   };
 }

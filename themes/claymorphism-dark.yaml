@@ -1,0 +1,43 @@
+# The other version of claymorphism: everything not said here is taken from it.
+name: claymorphism-dark
+extends: claymorphism
+label: Claymorphism Dark
+summary: "Soft clay in low light — rounded, warm and playful."
+swap:
+  "#FBF1E6": "#463527"
+  "#FFFFFF80": "#FFFFFF1A"
+  "#FFFFFF9e": "#FFFFFF24"
+  "{{tokens.palette.ink}}24": "#00000066"
+  "{{tokens.palette.ink}}1f": "#00000052"
+  "{{tokens.palette.ink}}": "#0F0A06"
+tokens:
+  palette:
+    bg: "#2B221A"
+    surface: "#40342A"
+    ink: "#F6ECDD"
+    ink_muted: "#C4B39B"
+    accent: "#EE8D72"
+    accent_alt: "#F2CC8F"
+    rule: "#5A4A3B"
+    on_accent: "#1E140D"
+  surfaces:
+    title:
+      bg: "#36291F"
+      ink: "#F6ECDD"
+      muted: "#C9B8A2"
+      accent: "#EE8D72"
+    section:
+      bg: "#9A4F3C"
+      ink: "#FFFFFF"
+      muted: "#F9DDD3"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    card_fill:
+      color: "#40342A"
+      transparency: 18
+  clay:
+    pebble_a: "#8A4E3C"
+    pebble_b: "#7A6038"

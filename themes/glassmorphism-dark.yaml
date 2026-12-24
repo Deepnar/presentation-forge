@@ -1,0 +1,37 @@
+# The other version of glassmorphism: everything not said here is taken from it.
+name: glassmorphism-dark
+extends: glassmorphism
+label: Glassmorphism Dark
+summary: "Smoked glass over colour — translucent panels on deep slate."
+swap:
+  "{{tokens.palette.ink}}": "#1E2A3A"
+tokens:
+  palette:
+    bg: "#121826"
+    surface: "#222D42"
+    ink: "#ECF1F9"
+    ink_muted: "#AEBBD0"
+    accent: "#A193FF"
+    accent_alt: "#3FDCD7"
+    rule: "#2E3B55"
+    on_accent: "#14102E"
+  surfaces:
+    title:
+      bg: "#0C111C"
+      ink: "#FFFFFF"
+      muted: "#B9C5D6"
+      accent: "#3FDCD7"
+    section:
+      bg: "#5B4BD6"
+      ink: "#FFFFFF"
+      muted: "#E4DFFF"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    border:
+      color: "#FFFFFF33"
+    card_fill:
+      color: "#26324A"
+      transparency: 30

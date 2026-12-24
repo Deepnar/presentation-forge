@@ -178,7 +178,7 @@ describe("v2 design crosswalk", () => {
 });
 
 describe("v2 design sweep", () => {
-  it("all 34 themes normalize and validate in both modes", async () => {
+  it("every theme normalizes and validates in both modes", async () => {
     for (const name of await listThemeNames()) {
       for (const mode of ["light", "dark"]) {
         const theme = await loadThemeDocument(name);

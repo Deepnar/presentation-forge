@@ -1,0 +1,35 @@
+# The other version of sci-fi-hud: everything not said here is taken from it.
+name: sci-fi-hud-light
+extends: sci-fi-hud
+label: Sci-Fi HUD Light
+summary: "A daylight cockpit — teal and magenta linework on pale steel."
+swap:
+  "#E85AD4": "#B0279B"
+  "#33D6E0": "#0A7F8A"
+tokens:
+  palette:
+    bg: "#EFF5F7"
+    surface: "#FFFFFF"
+    ink: "#0C2630"
+    ink_muted: "#4A6670"
+    accent: "#0A7580"
+    accent_alt: "#B0279B"
+    rule: "#C4D8DE"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#DCEAEE"
+      ink: "#0C2630"
+      muted: "#43606A"
+      accent: "#B0279B"
+    section:
+      bg: "#12303A"
+      ink: "#DFF3F2"
+      muted: "#8FC3CC"
+  shape:
+    border:
+      color: "#8FB5BF"
+  shadow:
+    card:
+      color: "0C2630"
+      opacity: 0.12
