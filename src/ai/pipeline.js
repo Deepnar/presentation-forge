@@ -1029,7 +1029,6 @@ export async function finalizeDeck({
     }
     throw err;
   }
-  const p = await preview(rendered.outFile, { dpi: 110 });
 
   let criticReport = null;
   let recut = null;
@@ -1077,8 +1076,8 @@ export async function finalizeDeck({
     editor,
     deck: tr.grounded.deck,
     plan,
-    slides: recut?.slides ?? criticReport?.slides ?? p.pages.map((f) => path.basename(f)),
-    thumbs: recut?.thumbs ?? criticReport?.thumbs ?? p.thumbs.map((f) => path.basename(f)),
+    slides: recut?.slides ?? criticReport?.slides ?? [],
+    thumbs: recut?.thumbs ?? criticReport?.thumbs ?? [],
     problems: [
       ...tr.grounded.problems,
       ...(write?.problems ?? []),

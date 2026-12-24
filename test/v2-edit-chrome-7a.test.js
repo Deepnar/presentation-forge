@@ -742,6 +742,11 @@ describe("v2-7a editor shell", () => {
       const dt = Date.now() - t0;
       await writeFile(`${OUT}/large-deck.json`, JSON.stringify({ project: id, slides: 120, thumbs: 120, openMs: dt }, null, 2));
       assert.ok(dt < 120000, `large deck opens in reasonable time (${dt}ms)`);
+      const at = () => page.evaluate("[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected)");
+      const first = await at();
+      await page.key(34, "PageDown"); await waitFor(page, `[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected) === ${first + 1}`, 10000);
+      await new Promise((r) => setTimeout(r, 600));
+      await page.key(33, "PageUp"); await waitFor(page, `[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected) === ${first}`, 10000);
     } finally {
       await page.close();
     }

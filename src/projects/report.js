@@ -4,8 +4,8 @@
 // evidence (a source-of-truth file first), the account's identity the cover.
 // The report is kept with the project as a structured spec and rendered to
 // .docx when downloaded.
-import { randomBytes } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -157,6 +157,11 @@ export async function projectReportPages({ onStep, ...who }) {
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
+// The Word files made last. Looking at a report's pages and then downloading
+// it is one file asked for twice, and numbering its contents takes LibreOffice
+// about ten seconds each time.
+const made = new Map(), KEPT = 8;
+
 export async function renderProjectReport({ owner = null, admin = false, id, documentId, toc = true, signal, onStep } = {}) {
   const store = await projectStore();
   const { document } = await store.getProjectDocument({ owner, admin, id, documentId });
@@ -164,6 +169,10 @@ export async function renderProjectReport({ owner = null, admin = false, id, doc
   let donor;
   try { donor = await donorFor(owner); } catch { throw refuse("no-donor", "no report template is installed — an admin uploads one under Admin → Reports"); }
   const identity = await loadIdentity(null, { owner });
-  const { bytes, problems } = await renderReportBytes({ report: document.body, identity, donorPath: donor.donorPath, toc, signal, onStep });
+  const { mtimeMs, size } = await stat(donor.donorPath);
+  const key = createHash("sha256").update(JSON.stringify([owner, document.body, identity, donor.donorPath, mtimeMs, size, toc])).digest("hex");
+  const { bytes, problems } = made.get(key) ?? await renderReportBytes({ report: document.body, identity, donorPath: donor.donorPath, toc, signal, onStep });
+  made.delete(key); made.set(key, { bytes, problems });
+  if (made.size > KEPT) made.delete(made.keys().next().value);
   return { bytes, title: document.title, problems };
 }

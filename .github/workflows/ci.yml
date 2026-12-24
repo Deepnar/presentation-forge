@@ -51,6 +51,11 @@ jobs:
       # The options of test:browser, plus the shard, which has to come before
       # the pattern: node ignores options after it.
       - run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"
+      # What each page weighs and how much it jumps. Times are printed and not
+      # judged: a shared runner's are not a person's laptop.
+      - name: Keep the pages light
+        if: matrix.shard == 3
+        run: npm run speed -- --no-build --machine laptop --check
 
   image:
     runs-on: ubuntu-latest

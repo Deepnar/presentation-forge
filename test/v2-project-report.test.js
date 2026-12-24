@@ -87,6 +87,7 @@ test("a generated report is kept with the project and renders to .docx on the do
   assert.deepEqual(documents.map((d) => d.id), [out.document.id]);
   assert.equal("body" in documents[0], false, "the list never carries the body");
   const rendered = await renderProjectReport({ owner, id: doc.id, documentId: out.document.id, toc: false });
+  assert.equal((await renderProjectReport({ owner, id: doc.id, documentId: out.document.id, toc: false })).bytes, rendered.bytes, "looking and then downloading makes the file once");
   const xml = await (await JSZip.loadAsync(rendered.bytes)).file("word/document.xml").async("string");
   assert.ok(xml.includes("The interface is where cells fail."));
   await assert.rejects(renderProjectReport({ owner: "other@example.test", id: doc.id, documentId: out.document.id }), { code: "not-found" });

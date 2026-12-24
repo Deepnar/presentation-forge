@@ -5,27 +5,38 @@ import { createGuardedHashRouter } from "./lib/guarded-hash-router.js";
 import { projectSessionKey } from './lib/v2project.js';
 import HeaderBar from "./components/HeaderBar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
-import SearchDialog from "./components/SearchDialog.jsx";
-import AuthModal from "./components/AuthModal.jsx";
-import RecoveryScreen from "./components/RecoveryScreen.jsx";
 import VerifyBanner from "./components/VerifyBanner.jsx";
 import { defaultProjectPage } from "./components/ProjectNav.jsx";
-import SettingsDialog from "./components/SettingsDialog.jsx";
 import { Button, Empty, PageSkeleton } from "./components/ui.jsx";
 import LimitDialog from "./components/LimitDialog.jsx";
 import RunNotice from "./components/RunNotice.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
+// Windows nobody has opened yet. They are fetched when the page has settled
+// (below), so opening one never waits for it.
+const WINDOWS = {
+  settings: () => import("./components/SettingsDialog.jsx"),
+  search: () => import("./components/SearchDialog.jsx"),
+  signIn: () => import("./components/AuthModal.jsx"),
+};
+const SettingsDialog = lazy(WINDOWS.settings), SearchDialog = lazy(WINDOWS.search), AuthModal = lazy(WINDOWS.signIn);
+const VIEWS = {
+  chat: () => import("./views/ChatView.jsx"),
+  workspace: () => import("./views/Workspace.jsx"),
+  editor: () => import("./components/SceneViewer.jsx"),
+};
+const RecoveryScreen = lazy(() => import("./components/RecoveryScreen.jsx"));
+
 const Home = lazy(() => import("./views/Home.jsx"));
-const ChatView = lazy(() => import("./views/ChatView.jsx"));
+const ChatView = lazy(VIEWS.chat);
 const DeckGate = lazy(() => import("./views/DeckGate.jsx"));
 const ReportView = lazy(() => import("./views/ReportView.jsx"));
 const ResearchView = lazy(() => import("./views/ResearchView.jsx"));
 const ScriptView = lazy(() => import("./views/ScriptView.jsx"));
 const Themes = lazy(() => import("./views/Themes.jsx"));
-const Workspace = lazy(() => import("./views/Workspace.jsx"));
-const SceneViewer = lazy(() => import("./components/SceneViewer.jsx"));
+const Workspace = lazy(VIEWS.workspace);
+const SceneViewer = lazy(VIEWS.editor);
 const TourThemes = lazy(() => import("./views/TourThemes.jsx"));
 const Admin = lazy(() => import("./views/Admin.jsx"));
 const legalView = (name) => lazy(() => import("./views/Legal.jsx").then((module) => ({ default: module[name] })));
@@ -77,6 +88,14 @@ function AppContent() {
       setAuthConfig(config);
     });
   }, []);
+
+  // Once the page has settled, what is likely to be opened next.
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    const next = user ? [WINDOWS.settings, WINDOWS.search, VIEWS.chat, VIEWS.workspace, VIEWS.editor] : [WINDOWS.signIn];
+    const id = setTimeout(async () => { for (const load of next) await load().catch(() => {}); }, 2500);
+    return () => clearTimeout(id);
+  }, [Boolean(user)]);
 
   useEffect(() => {
     if (!user) { setIdentity({}); setOrg(""); return; }
@@ -465,11 +484,13 @@ function AppContent() {
           </div>
         </div>
         {authOpen && (
-          <AuthModal
-            mode={authMode}
-            onDone={(u) => { setUser(u); setAuthOpen(false); }}
-            onClose={() => setAuthOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              mode={authMode}
+              onDone={(u) => { setUser(u); setAuthOpen(false); }}
+              onClose={() => setAuthOpen(false)}
+            />
+          </Suspense>
         )}
       </div>
     );
@@ -635,17 +656,21 @@ function AppContent() {
         </div>
 
         {authOpen && (
-          <AuthModal
-            mode={authMode}
-            onDone={(u) => { setUser(u); setAuthOpen(false); }}
-            onClose={() => setAuthOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              mode={authMode}
+              onDone={(u) => { setUser(u); setAuthOpen(false); }}
+              onClose={() => setAuthOpen(false)}
+            />
+          </Suspense>
         )}
 
-        <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} user={user} identity={identity} onLogout={doLogout}
-          onIdentityChanged={(next) => { setIdentity(next); setOrg(next?.institution?.short ?? ""); }} />
+        <Suspense fallback={null}>
+        {settingsTab && <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} user={user} identity={identity} onLogout={doLogout}
+          onIdentityChanged={(next) => { setIdentity(next); setOrg(next?.institution?.short ?? ""); }} />}
         {searching && <SearchDialog chats={chats} onClose={() => setSearching(false)} onNew={() => newChat("deck")} onChat={openChat}
           onProject={(id) => navigate("project", { projectId: id })} onGenerated={(p) => navigate(defaultProjectPage(p), { slug: p.slug })} onThemes={() => navigate("themes")} />}
+        </Suspense>
         <LimitDialog />
         <RunNotice titleOf={runTitle} isWatching={isWatchingRun} onOpen={(id) => navigate("chat", { chatId: id })} />
       </div>

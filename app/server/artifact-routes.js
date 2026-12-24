@@ -5,7 +5,7 @@ import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
 import { readCredits, isCitable } from "../../src/credits.js";
-import { reportPreview } from "../../src/preview.js";
+import { deckThumb, reportPreview } from "../../src/preview.js";
 import { renderReport, validateReport, donorStatus, donorDirForDeck } from "../../src/report.js";
 import { DECKS } from "../../src/paths.js";
 import { sweepDensity, reportUnavailable } from "../../src/ai/pipeline.js";
@@ -200,13 +200,8 @@ app.get("/api/decks/:slug/preview/report/:file", wrap(async (req, res) => {
 }));
 
 app.get("/api/decks/:slug/preview/thumbs/:file", wrap(async (req, res) => {
-  const file = path.join(DECKS, req.params.slug, "out", "preview", "thumbs", path.basename(req.params.file));
-  try {
-    await stat(file);
-    res.sendFile(file);
-  } catch {
-    res.status(404).end();
-  }
+  const file = await deckThumb(path.join(DECKS, req.params.slug, "out"), req.params.file).catch(() => null);
+  if (file) res.sendFile(file); else res.status(404).end();
 }));
 
 app.get("/api/decks/:slug/download/:file", wrap(async (req, res) => {

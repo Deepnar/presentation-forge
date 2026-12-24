@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 export default function DeckThumb({ slug, title, theme, className = "", alt }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false), [drawn, setDrawn] = useState(false);
 
   if (failed) {
     return (
@@ -23,7 +23,8 @@ export default function DeckThumb({ slug, title, theme, className = "", alt }) {
       src={`/api/decks/${slug}/preview/thumbs/slide-01.png`}
       alt={alt ?? title ?? slug}
       onError={() => setFailed(true)}
-      className={`${className} object-cover`}
+      onLoad={() => setDrawn(true)}
+      className={`${className} object-cover ${drawn ? "" : "skeleton"}`}
     />
   );
 }
