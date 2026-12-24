@@ -1277,13 +1277,15 @@ function metricScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     // what each says stands in its middle.
     const alone = !rest.length;
     const tileH = Math.max(1.2, alone ? room : Math.min(room, Math.max(room * 0.55, need)));
+    const own = stats.map((b, i) => Math.min(tileH - 0.4, textDemand(design, b, widths[i] - 0.6) + 0.25));
+    // One height for all of them, the tallest's, or the numbers stand on a stair.
+    const from = alone ? (tileH - Math.max(...own)) / 2 : 0.2;
     let x = box.x;
     stats.forEach((block, i) => {
-      const w = ((box.w - gap * (stats.length - 1)) * shares[i]) / total;
+      const w = widths[i];
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x, y, w, h: tileH }, "roundRect", design, takeZ()));
-      const own = Math.min(tileH - 0.4, textDemand(design, block, w - 0.6) + 0.25);
-      placePrimary(ctx, els, block, { x: x + 0.3, y: alone ? y + (tileH - own) / 2 : y + 0.2, w: w - 0.6, h: alone ? own : tileH - 0.4 }, takeZ);
+      placePrimary(ctx, els, block, { x: x + 0.3, y: y + from, w: w - 0.6, h: alone ? own[i] : tileH - 0.4 }, takeZ);
       x += w + gap;
     });
     y += tileH + gap;

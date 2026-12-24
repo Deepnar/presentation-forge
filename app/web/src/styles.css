@@ -1477,7 +1477,7 @@ button.file-use:is(:hover, [aria-expanded="true"]) { color: var(--color-fg); }
 .making-said { min-width: 0; }
 .making.making-large { width: min(26rem, 100% - 2rem); margin: auto; background: none; box-shadow: none; }
 .panel-body .making:not(.making-large) { padding: 0.75rem; background: var(--color-sunken); box-shadow: none; }
-.scene { position: relative; display: grid; justify-items: center; padding: 1.25rem 1rem 0; overflow: hidden; border-radius: var(--radius-card); background: var(--color-sunken); }
+.scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 1.25rem 1rem 0; overflow: hidden; border-radius: var(--radius-card); background: var(--color-sunken); }
 .panel-body .making:not(.making-large) > .scene { padding: 0; background: none; overflow: visible; }
 .making.making-large > .scene { max-height: none; padding: 0.25rem 0.25rem 1rem; background: none; }
 .scene-sheet { display: flex; flex-direction: column; gap: 0.5rem; width: min(15rem, 100%); padding: 1rem 1.125rem; border-radius: 0.5rem; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-line), var(--shadow-card); }

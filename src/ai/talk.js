@@ -337,6 +337,41 @@ export function mustTell(document) {
     out && { ...out, ask: `What came out of it, with its figures (their section "${out.title}")` },
   ].filter(Boolean);
 }
+const MORE_FACTS = [
+  "You find facts for a talk. Each claim below has one fact told already. From the NOTES only, give",
+  "two or three MORE facts that prove or explain that same claim: another case, the mechanism, a",
+  "measured result, a condition. Each is one plain sentence of at most 30 words, with the label of",
+  "the source it stands in, figures exactly as given. Say it as a fact about the subject, never as",
+  "\"we found\". Do not say the told fact again in other words. If the NOTES hold no more for a",
+  "claim, give it an empty list.",
+].join("\n");
+
+const factsSchema = ({ labels, ids }) => ({
+  type: "object",
+  required: ["claims"],
+  properties: {
+    claims: {
+      type: "array",
+      minItems: ids.length,
+      maxItems: ids.length,
+      items: {
+        type: "object",
+        required: ["id", "facts"],
+        properties: {
+          id: { enum: ids },
+          facts: { type: "array", maxItems: 3, items: pointSchema({ labels, figures: [] }).properties.facts.items },
+        },
+      },
+    },
+  },
+});
+
+/** Whether two sentences tell one thing: most of the shorter one's words are in the other. */
+function sameFact(a, b) {
+  const [p, q] = [headWords(a), headWords(b)], shared = [...p].filter((w) => q.has(w)).length;
+  return shared >= Math.max(3, Math.min(p.size, q.size) * 0.7);
+}
+
 const PROOF_CHARS = 18_000;
 const PROVE_AT_ONCE = 4;
 const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
@@ -621,6 +656,26 @@ export async function thinkTalk({
         : proven.filter((p) => p.part === part)));
     }
   }
+
+  // Asked for two facts a small model often gives one, and one is a slide with
+  // a sentence on it. The notes usually hold more: they are asked again, for
+  // that and nothing else.
+  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < 2) : [];
+  const batchesOfLean = [];
+  for (let at = 0; at < lean.length; at += PROVE_AT_ONCE) batchesOfLean.push(lean.slice(at, at + PROVE_AT_ONCE));
+  await Promise.all(batchesOfLean.map(async (batch) => {
+    const data = await ask(MORE_FACTS, factsSchema({ labels, ids: batch.map((_, i) => `c${i + 1}`) }), [
+      passages(batch.map((p) => p.point.says).join(" ")),
+      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts[0].text}`).join("\n")}`,
+    ].join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
+    batch.forEach((p, i) => {
+      const more = readPoint({ says: p.point.says, facts: (data.claims ?? []).find((c) => c?.id === `c${i + 1}`)?.facts }, { labels, figures, read })?.facts ?? [];
+      for (const fact of more) {
+        if (p.point.facts.length >= FACTS_MOST) break;
+        if (fact.source != null && !proven.some((q) => q.point.facts.some((f) => sameFact(f.text, fact.text)))) p.point.facts.push(fact);
+      }
+    });
+  }));
 
   // A part the brief names is somebody's, in their words.
   const inBrief = (title) => { const words = [...headWords(title)], theirs = headWords(`${brief} ${briefing}`); return words.length > 0 && words.every((w) => theirs.has(w)); };
