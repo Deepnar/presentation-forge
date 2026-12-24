@@ -63,6 +63,7 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
   const scenes = doc.scenes.map((prev) => {
     const fresh = freshById.get(prev.id);
     if (prev.layoutState === "detached") return prev;
+    if (!fresh && prev.backgroundEdited) return prev;
     if (!fresh) return { ...prev, background: structuredClone(ground) };
     return keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev);
   });

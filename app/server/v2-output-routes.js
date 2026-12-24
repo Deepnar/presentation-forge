@@ -1,12 +1,12 @@
 // Who presents which slide, and a project as a PDF, Markdown or a zip. The
 // work is src/projects/presenters.js and downloads.js; this carries it.
-import { fail, ok, wrap } from "./http.js";
+import { fail, failure, ok, wrap } from "./http.js";
 import { validProjectId } from "../../packages/projects/document.js";
 import { projectsAllowed, resolveProjectOwner } from "./v2-projects-routes.js";
 
-const STATUS = { "not-found": 404, "bad-presenters": 422, "bad-format": 404, "export-unsafe": 422, "invalid-document": 422 };
+const STATUS = { "not-found": 404, "bad-presenters": 422, "bad-format": 404, "export-unsafe": 422, "invalid-document": 422, "no-donor": 409 };
 
-export function registerV2OutputRoutes(app, { withRenderSlot }) {
+export function registerV2OutputRoutes(app, { withRenderSlot, startSSE }) {
   const gate = (run) => async (req, res) => {
     if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
     if (!validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
@@ -38,12 +38,22 @@ export function registerV2OutputRoutes(app, { withRenderSlot }) {
     ok(res, { project: out.doc });
   })));
 
+  // Drawing the pages takes long enough to be told how it is going.
+  app.post("/api/v2/projects/:id/documents/:documentId/pages", withRenderSlot(gate(async (req, res, who) => {
+    const { projectReportPages } = await import("../../src/projects/report.js");
+    const sse = startSSE(res), ctrl = new AbortController();
+    sse.done.catch(() => ctrl.abort());
+    try { sse.send("result", { pages: await projectReportPages({ ...who, documentId: String(req.params.documentId), signal: ctrl.signal, onStep: (step) => sse.send("step", { step }) }) }); }
+    catch (err) { sse.send("error", { code: err.code ?? null, ...failure(err) }); }
+    sse.close();
+  })));
+
   app.get("/api/v2/projects/:id/download/:format", withRenderSlot(gate(async (req, res, who) => {
     const { projectDownload } = await import("../../src/projects/downloads.js");
-    const out = await projectDownload({ ...who, format: req.params.format });
+    const out = await projectDownload({ ...who, format: req.params.format, slide: typeof req.query.slide === "string" ? req.query.slide : null });
     const base = String(out.title).replace(/[^\w .-]+/g, "").trim().slice(0, 80) || "presentation";
     res.set("Content-Type", out.type);
-    res.set("Content-Disposition", `attachment; filename="${base}.${req.params.format}"`);
+    res.set("Content-Disposition", `attachment; filename="${base}${out.part ? `, ${out.part}` : ""}.${req.params.format}"`);
     res.set("Cache-Control", "private, no-store");
     res.send(Buffer.from(out.bytes));
   })));

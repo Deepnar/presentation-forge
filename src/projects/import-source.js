@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { isHosted } from "../cloud.js";
+import { isAdmin } from "../auth.js";
 import { loadIdentity, deepMerge } from "../ai/identity.js";
 import { DIVIDER_TYPES, REFERENCE_TYPES } from "../ai/team.js";
 import { effectiveBranding } from "../../packages/core/chrome.ts";
@@ -162,7 +163,11 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   const authorizedMetaText = await boundedText(path.join(dir, "meta.yaml"));
   let meta;
   try { meta = parse(authorizedMetaText); } catch { throw importError("not-found", "no such source deck"); }
-  if (!meta || typeof meta !== "object" || Array.isArray(meta) || (meta.owner ?? null) !== owner) throw importError("not-found", "no such source deck");
+  // A deck made before there were accounts, or from the command line, has no
+  // owner. Whoever runs the install already reads and downloads those, so they
+  // may open one as their own copy. Never a deck that has an owner.
+  const mine = (meta?.owner ?? null) === owner, unclaimed = isAdmin(principal);
+  if (!meta || typeof meta !== "object" || Array.isArray(meta) || !(mine || (unclaimed && meta.owner == null))) throw importError("not-found", "no such source deck");
   const read = async () => ({
     metaText: await boundedText(path.join(dir, "meta.yaml")),
     deckText: await boundedText(path.join(dir, "deck.yaml")),
@@ -178,8 +183,8 @@ export async function readImportSource({ slug, requestId, principal = null, loca
   if (!deck || typeof deck !== "object" || Array.isArray(deck) || !Array.isArray(deck.slides) || deck.slides.some(slide => !slide || typeof slide !== "object" || Array.isArray(slide))) {
     throw importError("invalid-source", "source must be a deck object containing slide objects");
   }
-  // Source ownership and target ownership are independent. Even an administrator
-  // must not turn somebody else's or an ownerless legacy deck into their project.
+  // Source ownership and target ownership are independent: even an
+  // administrator must not turn somebody else's deck into their project.
   if (bytes.metaText !== authorizedMetaText) throw importError("source-changed", "source ownership changed during import");
   // A deck that stopped partway opens only when that is what was asked for;
   // the slides written later arrive through the next import.
