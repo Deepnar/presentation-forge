@@ -5,9 +5,9 @@ import { test, after } from "node:test";
 import pg from "pg";
 import { layoutContract } from "./v2-account-layouts-contract.js";
 
-const url = process.env.FORGE_COPY_TEST_PG_URL;
+const url = process.env.TEST_PG_URL;
 if (!url) {
-  test("PostgreSQL saved layouts: backend unavailable, unexecuted", (t) => t.skip("Owned isolated FORGE_COPY_TEST_PG_URL required."));
+  test("PostgreSQL saved layouts: backend unavailable, unexecuted", (t) => t.skip("TEST_PG_URL is required: a PostgreSQL these tests may write to."));
 } else {
   const database = `forge_layouts_${process.pid}_${Date.now().toString(36)}`, target = new URL(url);
   target.pathname = `/${database}`;

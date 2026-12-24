@@ -535,14 +535,18 @@ designed twice, and the old deck page is deleted, not restyled.
      image. F7, F8 and F9 are ticked but owe these;
   2. **an export opened in real Microsoft PowerPoint** and Google Slides. Only
      LibreOffice has ever opened one. Needs somebody's PowerPoint;
-  3. **PostgreSQL in CI.** The hosted setup uses it by default and its tests
-     are skipped there, so nothing checks it on a change;
-  4. **links on the References slide**: its sources are plain text and cannot
-     be clicked ([below](#references-links));
+  3. **[x] PostgreSQL in CI** (2026-12-24). Every change is now checked against
+     a real one. The tests without a browser run in three parts at once, and
+     those that only checked unused code or compared with old recordings are
+     gone: about sixty of them, with the Assistant's never-connected web search
+     (V2-8F, V2-8J-1) and `packages/model/semantics.ts`;
+  4. **[x] links on the References slide** ([below](#references-links));
   5. **does each slide say something?** A slide can fit and look right and
      still make no point ("Slides that look right but do not say anything");
   6. **a report template from a second college**: only TCET's was ever tried;
-  7. small public pages: FAQ, accessibility statement, what's new;
+  7. **[x] small public pages** (2026-12-24): Questions, Accessibility and
+     What's new, `app/web/src/views/Help.jsx`. *What's new* gets an entry with
+     every change a person would notice;
   8. the README's two clips and its editor picture, taken again;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product.
 - *The very last addition, after everything above* (owner, 2026-12-23):

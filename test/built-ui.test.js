@@ -36,6 +36,9 @@ test("the built interface goes out small, is kept by the browser, and is whole f
   const home = await ask("/", { "accept-encoding": "br" });
   assert.equal(home.headers["cache-control"], "no-cache"); assert.match(home.headers["content-type"], /html/); assert.equal(brotliDecompressSync(home.body).toString(), page);
   assert.equal((await ask("/assets/gone.js", { "accept-encoding": "br" })).status, 404);
+  await rm(path.join(dir, "assets", "app-1a2b.js.br"));
+  const again = await ask("/assets/app-1a2b.js", { "accept-encoding": "br" });
+  assert.equal(again.headers["content-encoding"], undefined); assert.equal(again.body.toString(), code, "a build under a running server");
   assert.equal((await ask("/../package.json", { "accept-encoding": "br" })).status, 404);
 });
 

@@ -273,6 +273,10 @@ execution and preserved limitations; future work remains only in the roadmap.
 
 ## V2-8F shared search boundary
 
+> **Removed 2026-12-24.** Nothing in the product called it. What follows is how
+> it was built, for whoever gives the Assistant a web search one day; the code
+> is in the Git history before that date.
+
 `packages/agent/search.ts` defines SearchProvider separately from ModelProvider;
 `src/agent/search-provider.js` supplies the SearXNG implementation and
 `src/agent/search-sources.js` owns Node/schema/HTML/hash normalization. The pure
