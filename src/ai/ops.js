@@ -5,15 +5,31 @@ const OP_NAMES = [
   "duplicate_slide",
 ];
 
+const IN_PLACE = ["replace_slide", "update_slide"];
+
+/**
+ * What an answer about one slide may do: write that slide again. A slide added
+ * or put somewhere is that slide written; removing and moving are left out,
+ * and nothing about the deck itself is changed.
+ */
+export function opsInPlace(ops, index) {
+  const own = (ops ?? []).filter((o) => o && (o.index == null || o.index === index || !IN_PLACE.includes(o.op)));
+  const kept = own.find((o) => IN_PLACE.includes(o.op) && (o.slide || o.patch)) ?? own.find((o) => ["append_slide", "insert_slide"].includes(o.op) && o.slide);
+  if (!kept) return [];
+  return [IN_PLACE.includes(kept.op) ? { ...kept, index } : { op: "replace_slide", index, slide: kept.slide }];
+}
+
 export function buildOpsSchema(
   deckSchema,
-  { slideCount = 0, onlyTypes = null, patchTypes = null, excludeProps = null } = {},
+  { slideCount = 0, onlyTypes = null, patchTypes = null, excludeProps = null, inPlace = null } = {},
 ) {
   const slide = deckSchema.definitions.slide;
 
-  const available = slideCount === 0
-    ? ["set_meta", "append_slide"]
-    : OP_NAMES;
+  const available = inPlace != null
+    ? IN_PLACE
+    : slideCount === 0
+      ? ["set_meta", "append_slide"]
+      : OP_NAMES;
 
   const deref = (node, seen = new Set()) => {
     if (Array.isArray(node)) return node.map((n) => deref(n, seen));
@@ -76,7 +92,7 @@ export function buildOpsSchema(
       },
       ops: {
         type: "array",
-        maxItems: Math.max(12, slideCount + 8),
+        maxItems: inPlace != null ? 1 : Math.max(12, slideCount + 8),
         items: {
           type: "object",
           required: ["op"],
@@ -84,8 +100,8 @@ export function buildOpsSchema(
             op: { enum: available },
             index: {
               type: "integer",
-              minimum: 0,
-              ...(slideCount > 0 ? { maximum: slideCount } : {}),
+              minimum: inPlace ?? 0,
+              ...(inPlace != null ? { maximum: inPlace } : slideCount > 0 ? { maximum: slideCount } : {}),
               description: "0-based target slide",
             },
             to: {

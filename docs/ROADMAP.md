@@ -209,7 +209,7 @@ designed twice, and the old deck page is deleted, not restyled.
      > Not done: pictures are not lifted out of an uploaded Word file or PDF,
      > the frame only names them (8b, built since); step 2's whole part in one
      > conversation was not needed.
-  8c. **[ ] what the drawn deck still shows** (the first-impressions deck as a
+  8c. **[x] what the drawn deck still shows** (the first-impressions deck as a
      `.pptx`, looked at on 2026-12-23). The owner's word on it, same day:
      better than before and fine, not amazing, still flawed.
      - [x] the title slide printed its title again under itself. It now takes
@@ -232,9 +232,18 @@ designed twice, and the old deck page is deleted, not restyled.
        and section slides);
      - [x] cards were as tall as the slide however little they said. They are as
        tall as what they hold, with as much space above the text as below;
-     - [ ] no deck has been made with a model since the last review's rewrites
-       were checked: make this one again when free calls allow (count 100) and
-       read it.
+     - [x] the deck was made again and read (2026-12-24, 18 slides, 81 calls,
+       7 minutes, Nemotron 3.5 Lightning on OpenRouter). It is even and tidy.
+       It still said things twice: two slides carried the same cards under the
+       same line. A card or a line another slide has shown is left out now.
+       The review had seen it, and its rewrites were thrown away: told to write
+       one slide again, the model removed it and put a new one in. It is only
+       offered writing it again now, and a slide taken out and put back counts
+       as that;
+     - [ ] thirteen of fourteen slides were lists or cards although the research
+       held 68 figures. The planner is told of figures it can chart, and this
+       model still did not choose one: see "does each slide say something?"
+       under Release.
      > **Learned.** 24 points filled the slides better and read worse: it
      > rivalled the 30-point headings and made neighbouring slides look like
      > two decks. Evenness was worth more than a full page.
