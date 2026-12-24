@@ -2941,8 +2941,8 @@ editor's renderer (`sceneToSvg`), never screenshots. `npm run landing:scenes`
 
 The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 
-The older `tools/landing.mjs` raster frames (webp, gif, mp4) are no longer
-read by the page. The README still embeds its gifs.
+The README's film and pictures are in `docs/media/`, not here: `app/` goes into
+the Docker image.
 
 The same tool compiles **the neutral specimen**
 (`decks/_public/specimen/deck.yaml`, words about no topic) in every theme.

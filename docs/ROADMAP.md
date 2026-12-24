@@ -1195,10 +1195,9 @@ designed twice, and the old deck page is deleted, not restyled.
       - **For the front end:** the slide is not fitted again when the side
         panel opens, so its right edge is cut off; the thumbnail strip does
         not follow the current slide; a hub's centre text touches its oval.
-      - **README, once the new look is in:** record two short clips again,
-        topic to outline and a deck in the editor, and retake the editor
-        picture. The September clips (`app-workflow`, `briefing-workflow`)
-        show the old app and were taken off the page; the files are kept.
+      - **[x] README, once the new look is in** (2026-12-24): one film and new
+        pictures in `docs/media/`. The September clips and the landing page's
+        old raster pictures are gone, with the tool that made them.
     - **Then, on Nemotron 3.5 Lightning, locally:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.
