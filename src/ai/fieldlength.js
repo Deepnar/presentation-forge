@@ -1,5 +1,6 @@
 import { chatJSON } from "./ollama.js";
 import { deckSchema } from "./catalog.js";
+import { selectResearch } from "./retrieve.js";
 import { capOf, slideFieldMeta, walkStrings } from "./trim.js";
 import { validateDeck } from "../validate.js";
 import { auditDeckFit, auditThemes, fitTargets, setValueAt, valueAt } from "../v2-fit.js";
@@ -52,6 +53,8 @@ async function rewriteFields({ slide, fields, refused, research, model, signal, 
       },
     },
   };
+  // Only enough to check a figure against: these texts are written already.
+  const notes = selectResearch(research, [slide.headline, ...fields.map((f) => f.whole ?? f.text)].filter(Boolean).join(" "), { budget: 3_000 });
   const list = fields.map((f, k) => `${k + 1}. ${f.label}, at most ${limitOf(f)} characters (now ${f.length}): "${f.whole ?? f.text}"${refused.get(f) ? `\n   Your last text was refused: ${refused.get(f)}` : ""}`);
   const res = await chat({
     role: "author",
@@ -75,7 +78,7 @@ async function rewriteFields({ slide, fields, refused, research, model, signal, 
       {
         role: "user",
         content: [
-          research ? `RESEARCH NOTES (keep every figure verbatim)\n${research}\n` : "",
+          notes ? `RESEARCH NOTES (keep every figure verbatim)\n${notes}\n` : "",
           `THE SLIDE IS ABOUT: ${slide.headline ?? slide.standfirst ?? slide.type}`,
           `\nTEXTS TO SHORTEN\n${list.join("\n")}`,
         ].filter(Boolean).join("\n"),

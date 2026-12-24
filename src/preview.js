@@ -97,9 +97,11 @@ export async function preview(pptxFile, { outDir, dpi = 110 } = {}) {
   };
 }
 
-export async function reportPreview(docxFile, { dpi = 110 } = {}) {
+export async function reportPreview(docxFile, { dpi = 110, onStep } = {}) {
   const dir = path.resolve(path.join(path.dirname(docxFile), "report-preview"));
+  onStep?.("laying-out");
   const pdf = await libreofficeToPdf(docxFile, { outDir: dir });
+  onStep?.("drawing");
 
   if (await which("pdftoppm")) {
     await run("pdftoppm", ["-png", "-r", String(dpi), pdf, path.join(dir, "page")], { timeout: 180_000 });

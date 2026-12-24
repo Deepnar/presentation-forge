@@ -198,7 +198,7 @@ function looksFurther({ topic, pages, web, model, signal, onProgress }) {
  * The outline, from the whole talk thought through first. The plain planner
  * stands in only when no plan came of it.
  */
-async function thinkAndPlan({ dir, topic, briefing, pages, document, identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
+async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
   const presenters = presentingNames(identity);
   const { total, exact } = talkLength({ maxSlides, slidesPerMember, people: presenters.length });
   // Parts somebody presents, or a number of them that was asked for, are
@@ -206,7 +206,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, identity, s
   const fixed = subtopics?.length && (owners?.length || partCount) ? subtopics : null;
   const looked = looksFurther({ topic, pages, web: pages.some((p) => p.url), model, signal, onProgress });
   const thought = await thinkTalk({
-    brief: topic, briefing, pages, document, identity, asks: briefAsks(topic), seek: looked.seek,
+    brief: topic, briefing, pages, document, given, identity, asks: briefAsks(topic), seek: looked.seek,
     parts: fixed, searched: subtopics ?? [], owners: fixed ? owners : null,
     // Unasked, a talk is as long as its argument and no longer than people sit through.
     total: exact ? total : Math.min(total, Math.max(AUTO_POINTS, presenters.length)), exact,
@@ -325,6 +325,17 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
 
 const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
 
+// Pictures somebody attached to be shown, numbered as the plan calls them.
+async function attachPictures(dir, list) {
+  const found = [];
+  for (const p of (Array.isArray(list) ? list : []).slice(0, 24)) {
+    const [picture] = await readStagedPictures(p?.token);
+    if (!picture) throw new Error(`${p?.name ? `"${String(p.name).slice(0, 120)}"` : "An attached picture"} is no longer here. Attach it again.`);
+    found.push({ ...picture, name: `Picture ${found.length + 1}`, caption: String(p.shows ?? picture.caption ?? "").trim().slice(0, 120), from: String(p.name ?? "").slice(0, 120), given: true });
+  }
+  return (await writePictures(path.join(dir, "research"), found)).map(({ name, caption, file }) => ({ name, caption, file: `research/figures/${file}` }));
+}
+
 async function uploadedFiles(upload) {
   const files = [];
   for (const u of [upload].flat()) {
@@ -394,7 +405,7 @@ async function groundNotesLabel(dir) {
 export async function createDeck({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
-  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null,
+  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [],
   model, identity, owner, onProgress, signal, look = null,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -477,12 +488,13 @@ export async function createDeck({
   }
 
   const found = await gather({ dir, topic, briefing, src, subtopics, sources, papers, model, signal, onProgress });
+  const given = await attachPictures(dir, pictures);
   // Asked for research and finding none, a deck written anyway is the
   // model's memory passed off as evidence. The person decides, not the run.
   if (src.mode === "web" && !found.text) throw new Error(NOTHING_FOUND);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic, briefing, ...found, research: found.text, identity: identityObj, subtopics, owners,
+    dir, topic, briefing, ...found, given, research: found.text, identity: identityObj, subtopics, owners,
     partCount: Number(subtopicCount) > 0 ? Number(subtopicCount) : null,
     theme: theme ? await loadTheme(theme) : undefined,
     maxSlides, slidesPerMember: splitMode === "solo" ? null : slidesPerMember, model, signal, onProgress,

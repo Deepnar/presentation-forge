@@ -156,7 +156,8 @@ export function reportByokRunUsage(run, tokens) {
 
 export function settleByokRun(run) {
   if (!run?.eventId) return false;
-  if (!run.reported) return true;
+  // Every request reports what it used, one cut off half-way too; a run that
+  // reports none used none, and gives back what was set aside for it.
   return settleByokCall(run.eventId, Math.max(1, Math.ceil(run.actual)));
 }
 

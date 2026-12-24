@@ -744,7 +744,8 @@ function mintedSpec(sections, sec) {
 }
 
 async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = null, theme, research, model, signal, chat = chatJSON, refused = [] }) {
-  const catalog = await slideCatalog();
+  // Its own type alone. The guide to all of them was half of every request.
+  const catalog = await catalogForType(spec.type);
   const schema = await deckSchema();
   const buildOps = buildOpsSchema(schema, {
     slideCount: deck.slides.length,
@@ -870,6 +871,7 @@ const pointOf = (talk, spec) => (talk && spec?.point ? talkPoints(talk).find((p)
 
 /** What an empty picture frame asks for: which picture, and where the person has it. */
 export function frameLabel(picture) {
+  if (picture.file) return `Your picture: ${picture.shows}`;
   if (picture.from === "document") return `Put ${picture.figure} from your document here: ${picture.shows}`;
   return picture.from === "person" ? `Put your own picture here: ${picture.shows}` : `Put a picture here: ${picture.shows}`;
 }
@@ -893,7 +895,8 @@ function withPoint(slide, spec, talk, previous) {
   const lines = [link && !notes.includes(link) ? link : "", notes].filter(Boolean);
   if (point.picture && slide.type === "illustrated-points") {
     // What only the person has is asked of them; anything else is looked for first.
-    if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
+    if (point.picture.file) out.image = point.picture.file;
+    else if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
     else out.image = `[image] ${frameLabel(point.picture)}`;
   }
   delete out.notes;
@@ -1207,6 +1210,7 @@ export async function sweepDeck({
       synthesisNote(fullStrength ? "full" : "local"),
     ].filter(Boolean).join("\n");
 
+    const notes = selectResearch(research, current, { budget: CALL_RESEARCH_CHARS });
     let res;
     try {
       res = await chat({
@@ -1219,7 +1223,7 @@ export async function sweepDeck({
           {
             role: "user",
             content: [
-              research ? `RESEARCH NOTES\n${research}\n` : "",
+              notes ? `RESEARCH NOTES\n${notes}\n` : "",
               `CURRENT SLIDE [index ${i}]\n${current}`,
               `\nRewrite this slide's content at ${density} density.`,
             ].filter(Boolean).join("\n"),

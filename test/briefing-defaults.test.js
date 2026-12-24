@@ -9,7 +9,7 @@ process.env.FORGE_DB_PATH = path.join(scratch, "forge.db");
 process.env.FORGE_CONFIG_DIR = scratch;
 const auth = await import("../src/auth.js");
 const { briefingDefaults, saveBriefingDefaults } = await import("../src/briefing-defaults.js");
-const { initialBriefing, rememberBriefing } = await import("../app/web/src/lib/briefing.js");
+const { understand } = await import("../src/ai/understand.js");
 after(() => rm(scratch, { recursive: true, force: true }));
 
 test("names and preferences come back for the next deck, its subject does not", async () => {
@@ -27,16 +27,11 @@ test("names and preferences come back for the next deck, its subject does not", 
   assert.deepEqual(kept.team.members, [{ name: "Asha", roll: "12", presenting: true }]);
   assert.equal("branding" in kept, false, "not a choice there is");
 
-  rememberBriefing(kept);
-  const next = initialBriefing({ guide: { name: "Default guide", designation: "Professor" } });
-  assert.equal(next.team.members[0].name, "Asha");
-  assert.deepEqual(next.guide, { name: "Dr. Rao", designation: "Professor" });
-  assert.equal(next.density, "dense");
-  assert.equal(next.branding, "full");
-  assert.equal(next.thesis, "");
-  assert.equal(next.title, "");
-  next.team.members[0].name = "Changed";
-  assert.equal(initialBriefing({}).team.members[0].name, "Asha", "one deck's names are its own");
-  rememberBriefing(null);
-  assert.deepEqual(initialBriefing({}).team.members, []);
+  const next = (themes) => understand({ words: "Tides and the moon", kept: { ...kept, theme: "my:gone" }, themes, chat: async () => ({ data: { topic: "Tides and the moon", makes: ["deck"], cover: [], people: [], settings: [], questions: [] } }) });
+  const u = await next([{ name: "swiss-international", label: "Swiss" }]);
+  assert.deepEqual([u.fields.team.value.members[0].name, u.fields.team.from], ["Asha", "kept"]);
+  assert.equal(u.fields.density.value, "dense");
+  assert.equal(u.fields.branding.value, "full");
+  assert.equal(u.fields.thesis, undefined);
+  assert.equal(u.fields.theme, undefined, "a theme since removed is not a choice");
 });
