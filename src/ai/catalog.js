@@ -288,9 +288,14 @@ export const TYPE_USE_WHEN = {
   freeform: "use sparingly for a hero moment no native layout can express — the whole slide rasterises and text stops being editable",
 };
 
+const TYPE_NAMES = {
+  "pros-cons": "Pros and cons", "before-after": "Before and after", vs: "Head to head", compare: "Comparison", faq: "Questions and answers",
+  "kpi-dashboard": "Key figures", stats: "Numbers", "grid-items": "Small tiles", "image-text": "Image and text", callout: "Note",
+  emphasis: "Main idea", attribution: "Thanks and credits", image: "Picture", "hero-image": "Full picture", "image-grid": "Picture grid", "layered-architecture": "Layers",
+  "team-grid": "Team", sparklines: "Small trends", "data-source": "Where the data is from",
+};
 export function typeLabel(type) {
-  const pretty = (String(type ?? "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
-  return pretty || "Slide";
+  return TYPE_NAMES[type] ?? (String(type ?? "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) || "Slide");
 }
 
 export const CHART_KINDS = ["bar", "hbar", "line", "area", "pie", "doughnut", "scatter", "radar", "stacked-bar"];

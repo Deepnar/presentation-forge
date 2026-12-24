@@ -59,7 +59,13 @@ export const TOKENS_SLIDE_OUTPUT = 800;
 
 export const RESEARCH_CARRYING_PASSES = 4;
 
-export function estimateTokens({ slides = 0, research = false, depth = null, excerptChars = null } = {}) {
+// A whole deck is written, then its lengths are checked and its slides are read
+// against each other, and what fails is written again: about three calls a
+// slide more than the writing itself. Measured on 15-slide decks at 216,000 to
+// 217,000 tokens each, 48 to 61 calls.
+export const TOKENS_SLIDE_CHECKS = 8_800;
+
+export function estimateTokens({ slides = 0, research = false, depth = null, excerptChars = null, deck = false } = {}) {
   const n = Number(slides) > 0 ? Number(slides) : 0;
   const excerpt = Math.max(0, Number(excerptChars ?? CALL_RESEARCH_CHARS));
   const perExcerpt = research || n > 0 ? Math.round(excerpt / CHARS_PER_TOKEN) : 0;
@@ -67,5 +73,5 @@ export function estimateTokens({ slides = 0, research = false, depth = null, exc
   const outPer = depth === "full" ? TOKENS_SLIDE_OUTPUT * 4 : TOKENS_SLIDE_OUTPUT;
 
   const calls = n + (research ? RESEARCH_CARRYING_PASSES : 1);
-  return calls * (perExcerpt + TOKENS_CALL_OVERHEAD) + n * outPer;
+  return calls * (perExcerpt + TOKENS_CALL_OVERHEAD) + n * (outPer + (deck ? TOKENS_SLIDE_CHECKS : 0));
 }

@@ -58,7 +58,9 @@ export const FIELDS = {
 export const FROM = ["said", "document", "kept", "assumed"];
 
 const valueOf = (u, key) => u.fields[key]?.value;
-const contentOf = (u) => (u.documents ?? []).filter((d) => d.is !== "instructions");
+/** What an attached file is for. Left unsaid, the model works it out from what is in it. */
+export const FILE_USES = ["material", "instructions", "format", "picture"];
+const contentOf = (u) => (u.documents ?? []).filter((d) => !d.is || d.is === "material");
 
 /** The same brief with one line set by the person. An empty value clears it. */
 export function setField(u, key, value) {
@@ -73,13 +75,16 @@ export function setField(u, key, value) {
   return withDefaults({ ...u, fields });
 }
 
+// Fewer words than this are a note about the work, not facts to write from.
+const ENOUGH = 40;
+
 /** Lines nobody spoke of take their usual value, marked as assumed. */
 export function withDefaults(u) {
   const fields = { ...u.fields };
   for (const [key, { unsaid }] of Object.entries(FIELDS)) if (unsaid !== undefined && !fields[key]) fields[key] = { value: unsaid, from: "assumed" };
-  const holds = contentOf(u).length > 0;
+  const holds = contentOf(u).length > 0, enough = contentOf(u).some((d) => (d.words ?? ENOUGH) >= ENOUGH);
   const source = fields.researchSource;
-  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: holds ? "upload" : "web", from: "assumed" };
+  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: enough ? "upload" : holds ? "both" : "web", from: "assumed" };
   return { ...u, fields };
 }
 
@@ -191,6 +196,7 @@ export function pipelineArgs(u, { model } = {}) {
   const solo = v("mode") === "solo";
   const source = v("researchSource");
   const upload = ["upload", "both"].includes(source) ? contentOf(u).filter((d) => d.token).map((d) => ({ token: d.token, name: d.name })) : [];
+  const pictures = (u.documents ?? []).filter((d) => d.token && d.is === "picture").map((d) => ({ token: d.token, name: d.name, ...(d.shows ? { shows: d.shows } : {}) }));
   const identity = {
     team: solo ? { label: "", members: [] } : v("team") ?? { label: "", members: [] },
     guide: v("guide") ?? {}, academic: v("academic") ?? {}, chrome: { branding: v("branding") },
@@ -205,7 +211,7 @@ export function pipelineArgs(u, { model } = {}) {
     deck: {
       ...shared, theme: v("theme"), maxSlides: v("maxSlides"), imageSupply: v("imageSupply"), subtopicCount: v("subtopicCount"),
       ...(solo ? { mode: "solo" } : { mode: "team", slidesPerMember: v("slidesPerMember") }),
-      ...(covers.length ? { covers } : {}),
+      ...(covers.length ? { covers } : {}), ...(pictures.length ? { pictures } : {}),
     },
     report: { ...shared, depth: v("depth") },
   };

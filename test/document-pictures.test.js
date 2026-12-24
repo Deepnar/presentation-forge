@@ -145,3 +145,13 @@ test("the frame's own words find its picture, by caption where two files have th
   assert.equal(pictureFor(frameLabel({ from: "person", shows: "Figure 1 of your album" }), list), null);
   assert.deepEqual([captionIn("Figure 2 shows the pump."), isListed("Figure 2 The pump ........ 12"), isListed("Figure 2: The pump")], [null, true, false]);
 });
+
+test("a PDF is read as text and known by its first page; one that cannot be opened says so plainly", { skip: poppler }, async () => {
+  const { ingestUpload } = await import("../src/ai/upload.js");
+  const { firstPage } = await import("../src/ai/document-pictures.js");
+  const file = pdf([[prose(80), prose(95)], [["text", 72, 80, 11, "The second page"]]]);
+  const read = await ingestUpload(file, { name: "notes.pdf" });
+  assert.match(read.text, /opens the valve when the soil is dry again\.[\s\S]*The second page/);
+  assert.match(await firstPage(file), /^data:image\/webp;base64,/);
+  await assert.rejects(ingestUpload(Buffer.from("not a pdf at all"), { name: "x.pdf" }), (err) => /could not be opened/.test(err.message) && !/pdftotext|\/tmp/.test(err.message));
+});

@@ -36,6 +36,12 @@ user message of every single slide call. The cloud excerpt cap
 disk run 126,000 to 594,000 characters, so that cap binds for most decks rather
 than being a ceiling nothing reaches.
 
+> **Measured 2026-12-24** on the free `nemotron-3.5-lightning`: the same
+> 15-slide deck took 46 calls and 552,000 tokens before the checks were cut
+> down to what each call needs, and 48 to 61 calls and 216,000 to 217,000
+> tokens after. A 22-slide deck with research is about 330,000. The figures
+> below are the older ones, kept because they explain how the cost was found.
+
 A 22-slide deck sent that excerpt **26 times**: once per slide, plus the plan,
 the field-length pass, the coherence pass and the critic's fix turn.
 

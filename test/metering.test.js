@@ -255,7 +255,7 @@ test("the free tier's SHIPPED token budget agrees with its slide budget", async 
   // Read the DEFAULTS, not this box's configuration: the env overrides above
   // are the test's own, and asserting against them would check nothing.
   const { settingDefault } = await import("../src/runtime.js");
-  const perDeck = estimateTokens({ slides: 22, research: true });
+  const perDeck = estimateTokens({ slides: 22, research: true, deck: true });
   const decksByTokens = settingDefault("autoWeeklyTokens") / perDeck;
   const decksBySlides = settingDefault("autoWeeklySlides") / 22;
   assert.ok(decksByTokens >= 2, `token budget allows only ${decksByTokens.toFixed(1)} decks`);
@@ -278,7 +278,7 @@ test("the estimator's research size tracks what a call actually carries", async 
 test("retrieval is what makes the free tier affordable, and the budget says so", async () => {
   const { settingDefault } = await import("../src/runtime.js");
   const { estimateTokens } = await import("../src/usage.js");
-  const perDeck = estimateTokens({ slides: 22, research: true });
+  const perDeck = estimateTokens({ slides: 22, research: true, deck: true });
   // Before per-slide retrieval a deck was ~1.6M tokens and no student price
   // point worked at all (docs/ECONOMICS.md).
   assert.ok(perDeck < 400_000, `a deck should not cost ${perDeck.toLocaleString()} tokens`);

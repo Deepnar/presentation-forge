@@ -249,10 +249,11 @@ the surface that sells against it, and a calibration run.
   outlives the request that started it.
 - **[x] The old token caps contradicted the slide allowance in both directions.**
   80,000 was too small for even one deck; 1,000,000 was too large for the
-  stated four-deck week. The shipped defaults are now 550,000 tokens per week
-  (about four ~135,000-token decks) and a 420,000-token lifetime free trial
-  (about three). They remain estimates until one provider-backed run replaces
-  the constants in `src/usage.js` with measurements.
+  stated four-deck week. The constants in `src/usage.js` are now set from
+  provider-backed runs (a 15-slide deck is about 216,000 tokens, a 22-slide one
+  about 330,000 with research), so the shipped defaults are 1,100,000 tokens
+  per week and a 1,000,000-token lifetime free trial: about three decks each.
+  They apply only where an operator offers a shared model.
 - **A refusal is still a dead end in the UI.** The data is there now — a 429
   carries the tier and what is left of each budget, and `/api/auto/usage`
   reports the same so it can be seen coming — but nothing renders it. A 429
