@@ -10,6 +10,7 @@ import { DECKS } from "../../src/paths.js";
 import { sweepDensity, reportUnavailable } from "../../src/ai/pipeline.js";
 import { generateScript } from "../../src/ai/script.js";
 import { ingestUpload, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT, requireSource } from "../../src/ai/upload.js";
+import { listPictures, pictureFile } from "../../src/ai/document-pictures.js";
 import { generateReport } from "../../src/ai/report.js";
 import { researchSummary } from "../../src/ai/research.js";
 import { loadIdentity } from "../../src/ai/identity.js";
@@ -45,7 +46,7 @@ app.post("/api/briefing/upload", (req, res, next) => {
     (async () => {
       try {
         const ingested = requireSource(await ingestUpload(req.body, { name, ext }));
-        const staged = await stageUpload(ingested);
+        const staged = await stageUpload(ingested, { bytes: req.body });
         ok(res, { ...staged, preview: ingested.text.slice(0, 500) });
       } catch (err) {
         fail(res, 400, err.message);
@@ -255,6 +256,21 @@ app.get("/api/decks/:slug/research", wrap(async (req, res) => {
     .map((c) => ({ ...c, citable: isCitable(c) }));
 
   ok(res, { exists: notes != null, notes, sources, summary: researchSummary(sources, notes), figures, imageCredits });
+}));
+
+// The pictures of the document a deck was made from, for the frames that ask for them.
+app.get("/api/decks/:slug/figures", wrap(async (req, res) => {
+  const list = await listPictures(path.join(DECKS, req.params.slug, "research"));
+  ok(res, { figures: list.map((p) => ({ ...p, url: `/api/decks/${req.params.slug}/preview/figures/${p.file}` })) });
+}));
+
+// Under preview/, where a picture tag may use the session cookie.
+app.get("/api/decks/:slug/preview/figures/:file", wrap(async (req, res) => {
+  const dir = path.join(DECKS, req.params.slug, "research");
+  const known = (await listPictures(dir)).find((p) => p.file === req.params.file);
+  if (!known) return res.status(404).end();
+  res.setHeader("Cache-Control", "private, max-age=3600");
+  res.sendFile(pictureFile(dir, known.file));
 }));
 
 app.put("/api/decks/:slug/research", wrap(async (req, res) => {

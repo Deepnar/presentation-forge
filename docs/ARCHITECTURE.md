@@ -600,6 +600,7 @@ not a good deck. It exists so a defect somebody already found cannot quietly
 come back.
 
 **How a slide's type size is chosen.** `compilePlannedSlide` draws a slide at
+20 (text, cards and figures only, and never past 0.8 of the heading's size),
 18, 16.5, 15 and 14pt body text, then the theme's own size, then the same with a
 smaller title, then once at a compact size, and keeps the first where every text
 fits at its full size and nothing is moved to the notes. One size serves the
@@ -609,6 +610,11 @@ misfits reported. Text is measured with each font's own glyph widths
 from the installed fonts; run it after changing the font manifest). `npm run
 v2capfit` measures what every field holds, and the schema's caps are set from
 it: `aim` is what a model is told, `maxLength` where text is cut.
+
+A slide's one list then gets space between its points out of what room is left
+(`spacedPoints`; `spaceBefore` on a scene paragraph). It never makes the text
+smaller, and none is drawn above the first paragraph of a box. The fitter, the
+editor's drawing, the PowerPoint export and the PowerPoint import all read it.
 
 **The same fit question against the V2 compiler: `npm run v2fit -- --deck
 decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures
@@ -1202,7 +1208,66 @@ draws a placeholder for a null source — so a model that puts
 deck that fails at write time. Both the planner and the writer are told to avoid
 image-requiring types unless the brief names real files.
 
+## What was asked for, read once
+
+`src/ai/understand.js` turns whatever somebody wrote, and up to twelve files
+they attached, into a brief with one model call. `packages/brief/brief.js` holds what a
+brief is: its fields and how each is checked, the questions still open, the
+answers folded in, and the arguments the pipeline takes. It asks no model and
+touches no disk, so the browser and the server run the same code.
+
+- **The model reads and is not believed.** Every line carries `from`: `said`
+  (in the message), `document`, `kept` (saved from last time) or `assumed`.
+  Code decides which, by finding the line's words in the message or the files.
+  Names, roll numbers, the guide and the course must stand there word for word;
+  names in a document count only from its opening pages, so a cited author is
+  not a presenter. A setting (slides, text amount, sources) needs the exact
+  words that asked for it, and a number must be the one in those words. What is
+  not found is left out, never shown as known.
+- **At most three questions**, the most telling first: what to make, who
+  presents, the model's own (two at most, two to four choices, always room for
+  another answer), how many slides. Only a missing topic must be answered.
+  They are asked once; a line set by the person (`set`) survives a second
+  reading.
+- **Without the model** (its answer unusable, the service silent) the message is
+  read by rule and the brief is marked `unread`. A refused key or a reached
+  limit is raised instead: the deck would meet it too.
+- **The person's own words go along** in the briefing, up to 4,000 characters,
+  since fields lose how something was put.
+- **Who covers what.** Everybody named a subject: those subjects are the parts
+  and nothing is split by the model (`partsByPerson`). Only some did: each gets
+  the part nearest to theirs (`ownersAsked`).
+
+`POST /api/briefing/understand` streams it and creates nothing;
+`forge read "<anything>" --upload <file>` prints it.
+
+## Pictures from the person's document
+
+`src/ai/document-pictures.js` finds the captioned pictures of an uploaded
+`.docx` or `.pdf`. How a caption is recognised is `packages/brief/captions.js`,
+the same for the plan, the pages and the editor.
+
+- **Word**: the picture nearest above its caption (below it when the caption
+  comes first), with the crop Word applies. A figure of several pictures, or one
+  drawn in Word, is taken from the document's PDF instead.
+- **PDF**: Poppler lays out the pages that have a caption and two that do not.
+  What nearly every page repeats (watermark, letterhead) is set aside; the rest
+  above a caption is cut out of the drawn page, so it looks as it does there. A
+  figure made only of lines is taken when something other than words is in the
+  gap above the caption.
+- It runs after the upload has answered, one document at a time, waits beside
+  the staged file and is copied to `research/figures/` when a deck is made.
+  A failure only means nothing is offered.
+
+An empty frame reading "Put Figure 3.1 from your document here" opens with that
+picture shown and **Use this picture**; nothing is put on a slide unasked.
+
 ## Upload-only research — the user's file is the source of truth
+
+Since 2026-12-23 `upload` may be a list, each file its own source, and
+`researchSource: "both"` adds the web to them; a search that fails or finds
+nothing leaves the files standing and says so (`files_only`). On the command
+line that is `--upload` with `--research`.
 
 The briefing's research question is a three-way choice — Web search (default) |
 My uploaded file (no search) | No research — and the upload path is a new

@@ -1,11 +1,9 @@
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import path from "node:path";
 import { CONFIG } from "../paths.js";
-
-const run = promisify(execFile);
+import { convertOffice } from "./office.js";
+import { documentPictures, readPictures, writePictures } from "./document-pictures.js";
 
 export const UPLOAD_EXT = new Set(["md", "txt", "markdown", "docx", "pdf"]);
 export const UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
@@ -13,18 +11,11 @@ export const UPLOAD_MAX_WORDS = 60_000;
 
 const STAGE_TTL_MS = 48 * 60 * 60 * 1000;
 
-async function which(bin) {
-  try {
-    await run("which", [bin]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function uploadStageDir() {
   return path.join(CONFIG, "uploads");
 }
+
+const picturesDir = (token) => path.join(uploadStageDir(), `${token}.d`);
 
 function tokenFile(token) {
   if (!/^up-[a-z0-9-]{4,}$/.test(token)) return null;
@@ -45,30 +36,7 @@ function decodeText(buf) {
   return text;
 }
 
-async function sofficeToText(buf, name, ext) {
-  if (!(await which("soffice"))) {
-    throw new Error("LibreOffice (soffice) not found — needed to read .docx/.pdf uploads");
-  }
-  const tmp = path.join(uploadStageDir(), ".convert");
-  await mkdir(tmp, { recursive: true });
-  const src = path.join(tmp, `src.${ext}`);
-  await writeFile(src, buf);
-  const profile = path.join(tmp, ".lo-profile");
-  try {
-    await run("soffice", [
-      `-env:UserInstallation=file://${profile}`,
-      "--headless", "--norestore", "--invisible",
-      "--convert-to", "txt:Text (encoded):UTF8",
-      "--outdir", tmp,
-      src,
-    ], { timeout: 120_000 });
-    const out = path.join(tmp, `src.txt`);
-    const text = await readFile(out, "utf8");
-    return text.replace(/^\uFEFF/, "");
-  } finally {
-    await rm(tmp, { recursive: true, force: true });
-  }
-}
+const officeText = async (buf, ext) => (await convertOffice(buf, { ext, to: "txt:Text (encoded):UTF8", out: "txt" })).toString("utf8").replace(/^\uFEFF/, "");
 
 export async function ingestUpload(buf, { name = "", ext = "" } = {}) {
   if (!buf?.length) throw new Error("the file is empty");
@@ -82,7 +50,7 @@ export async function ingestUpload(buf, { name = "", ext = "" } = {}) {
 
   const text = (e === "md" || e === "txt" || e === "markdown")
     ? decodeText(buf)
-    : await sofficeToText(buf, name, e);
+    : await officeText(buf, e);
   const trimmed = text.trim();
   if (!trimmed) throw new Error("the file produced no readable text");
   const words = trimmed.split(/\s+/).filter(Boolean).length;
@@ -105,7 +73,7 @@ export function requireSource(ingested) {
     : `it holds only ${count}, too little to make a presentation from`);
 }
 
-export async function stageUpload({ text, name, ext, words }) {
+export async function stageUpload({ text, name, ext, words }, { bytes = null } = {}) {
   await mkdir(uploadStageDir(), { recursive: true });
   await sweepStagedUploads();
   const token = `up-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -114,6 +82,7 @@ export async function stageUpload({ text, name, ext, words }) {
     JSON.stringify({ text, name, ext, words, at: new Date().toISOString() }),
     "utf8",
   );
+  if (bytes) findPictures(token, bytes, ext);
   return { token, name, ext, words };
 }
 
@@ -128,6 +97,23 @@ export async function readStagedUpload(token) {
   }
 }
 
+// Finding a document's pictures takes seconds and nothing needs them until a
+// deck is made, so the upload does not wait. One document at a time: twelve
+// attached at once would otherwise be twelve times the work at once.
+const looking = new Map();
+let turn = Promise.resolve();
+function findPictures(token, bytes, ext) {
+  const found = turn = turn.then(async () => writePictures(picturesDir(token), await documentPictures(bytes, ext))).catch(() => {}).finally(() => looking.delete(token));
+  looking.set(token, found);
+}
+
+/** The pictures of a staged document, once they have been looked for. */
+export async function readStagedPictures(token) {
+  if (!tokenFile(token ?? "")) return [];
+  await looking.get(token);
+  return readPictures(picturesDir(token));
+}
+
 export async function sweepStagedUploads() {
   let entries = [];
   try {
@@ -138,7 +124,9 @@ export async function sweepStagedUploads() {
     if (!e.isFile() || !/^up-[a-z0-9-]+\.json$/.test(e.name)) continue;
     try {
       const s = await stat(path.join(uploadStageDir(), e.name));
-      if (now - s.mtimeMs > STAGE_TTL_MS) await rm(path.join(uploadStageDir(), e.name), { force: true });
+      if (now - s.mtimeMs <= STAGE_TTL_MS) continue;
+      await rm(path.join(uploadStageDir(), e.name), { force: true });
+      await rm(picturesDir(e.name.slice(0, -".json".length)), { recursive: true, force: true });
     } catch { /* already gone */ }
   }
 }

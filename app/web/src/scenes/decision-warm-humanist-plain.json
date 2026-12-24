@@ -116,7 +116,7 @@
      "x": 0.7,
      "y": 1.4522222222222223,
      "w": 5.766500000000001,
-     "h": 1.8125,
+     "h": 2.3722222222222222,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "dr-compare-s",
@@ -131,7 +131,7 @@
      "x": 1,
      "y": 1.6522222222222223,
      "w": 5.166500000000001,
-     "h": 1.4125,
+     "h": 1.9722222222222223,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -139,7 +139,7 @@
        "runs": [
         {
          "text": "Sulfide",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -155,7 +155,7 @@
        "runs": [
         {
          "text": "12.5 mS/cm; moisture-sensitive handling adds 15% facility cost; 200-cycle data only",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -176,7 +176,7 @@
      "x": 6.866500000000001,
      "y": 1.4522222222222223,
      "w": 5.766500000000001,
-     "h": 1.8125,
+     "h": 2.3722222222222222,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "dr-compare-o",
@@ -191,7 +191,7 @@
      "x": 7.166500000000001,
      "y": 1.6522222222222223,
      "w": 5.166500000000001,
-     "h": 1.4125,
+     "h": 1.9722222222222223,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -199,7 +199,7 @@
        "runs": [
         {
          "text": "Oxide",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -215,7 +215,7 @@
        "runs": [
         {
          "text": "1.2 mS/cm; air-stable handling; 2000-cycle data",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -234,9 +234,9 @@
      "id": "dr-compare:dr-compare-v:content",
      "kind": "text",
      "x": 0.7,
-     "y": 3.664722222222222,
+     "y": 4.224444444444444,
      "w": 11.933000000000002,
-     "h": 0.6375,
+     "h": 0.6805555555555556,
      "z": 60,
      "provenance": "compiler",
      "paragraphs": [
@@ -244,7 +244,7 @@
        "runs": [
         {
          "text": "Sulfide pilots; oxide stays the fallback",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -273,7 +273,7 @@
        "runs": [
         {
          "text": "Sulfide pilots, oxide waits in reserve",
-         "size": 18,
+         "size": 20,
          "color": "C05D4E",
          "role": "body",
          "family": "Inter",
@@ -358,7 +358,7 @@
        "runs": [
         {
          "text": "Fallback trigger",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -374,7 +374,7 @@
        "runs": [
         {
          "text": "Oxide takes the pilot if the moisture-control line exceeds budget.",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -504,7 +504,7 @@
        "runs": [
         {
          "text": "Fund the sulfide pilot with the oxide fallback written into the plan.",
-         "size": 18,
+         "size": 20,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -533,7 +533,7 @@
        "runs": [
         {
          "text": "A recommendation that survives its own caveats",
-         "size": 18,
+         "size": 20,
          "color": "C05D4E",
          "role": "body",
          "family": "Inter",

@@ -8,7 +8,8 @@ import { DECKS } from "../paths.js";
 import { fetchPage } from "../search.js";
 import { excerptResearch, deepResearch, pagesForClaims, pagesOnTopic, readResearchPages } from "./research.js";
 import { shareOfNotes } from "./retrieve.js";
-import { readStagedUpload } from "./upload.js";
+import { readStagedPictures, readStagedUpload } from "./upload.js";
+import { writePictures } from "./document-pictures.js";
 import { briefAsks, planDeck, generateDeck, outlineFromTalk, sweepDeck } from "./generate.js";
 import { keepTalk, readTalk, talkDigest, thinkTalk } from "./talk.js";
 import { trimDeckToFit } from "./trim.js";
@@ -18,7 +19,7 @@ import { endsRun, stopOf } from "./stops.js";
 import { coherencePass, withoutEchoes } from "./coherence.js";
 import { groundDeck } from "./grounding.js";
 import { assignPresenters, presentingNames } from "./team.js";
-import { planSubtopics, subtopicCountFor, ownersFor } from "./subtopics.js";
+import { planSubtopics, subtopicCountFor, ownersAsked, ownersFor, partsByPerson } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, talkLength, withoutShape } from "./share.js";
 import { researchSubtopic, subjectTerms } from "./research.js";
 import { unsourcedInText, withoutInvitations, withoutUnsourced } from "./chartfacts.js";
@@ -117,9 +118,20 @@ const ENOUGH_PAGES = 6;
 async function gather({ dir, topic, briefing = "", src, subtopics = null, sources = [], papers = false, model, signal, onProgress }) {
   if (src.mode === "upload") {
     onProgress?.({ status: "researching", source: "upload" });
-    const pages = [{ url: null, title: src.name, words: src.words, kind: "user-provided", text: src.text }];
-    await writeResearch(dir, { text: src.text, sources: [{ kind: "user-provided", name: src.name, title: src.name, words: src.words }], pages });
-    return { text: src.text, pages, document: src.text };
+    const own = src.files.map((f) => ({ url: null, title: f.name, words: f.words, kind: "user-provided", text: f.text }));
+    const theirs = own.map(({ title, words }) => ({ kind: "user-provided", name: title, title, words }));
+    // Their files are what the work is made of; the web only adds to them, so
+    // a search that finds nothing takes nothing away.
+    const web = src.web ? await gather({ dir, topic, briefing, src: { mode: "web" }, subtopics, sources, papers, model, signal, onProgress }).catch((err) => {
+      if (signal?.aborted || endsRun(err)) throw err;
+      return null;
+    }) : null;
+    if (src.web && !web?.pages.length) onProgress?.({ status: "files_only" });
+    const pages = [...own, ...(web?.pages ?? [])];
+    const text = [src.text, web?.text].filter(Boolean).join("\n\n");
+    await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? [])], pages });
+    await writePictures(path.join(dir, "research"), src.files.flatMap((f) => f.pictures.map((p) => ({ ...p, from: f.name }))));
+    return { text, pages, document: src.text };
   }
   if (src.mode !== "web") return { text: "", pages: [], document: null };
   onProgress?.({ status: "researching" });
@@ -156,7 +168,7 @@ async function gather({ dir, topic, briefing = "", src, subtopics = null, source
   }
   if (r.pages.length || r.sources.length) await writeResearch(dir, { text: r.text, sources: r.sources, pages: r.pages });
   // Counted as they are kept on disk, where a page with no text is left out.
-  return { text: r.text, pages: r.pages.filter((p) => String(p.text ?? "").trim()), document: null };
+  return { text: r.text, pages: r.pages.filter((p) => String(p.text ?? "").trim()), sources: r.sources, document: null };
 }
 
 /** One more search while the talk is thought through, and its pages kept with the rest. */
@@ -192,7 +204,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, identity, s
   // Parts somebody presents, or a number of them that was asked for, are
   // kept. Others were only a way to search: the argument finds its own.
   const fixed = subtopics?.length && (owners?.length || partCount) ? subtopics : null;
-  const looked = looksFurther({ topic, pages, web: !document && pages.some((p) => p.url), model, signal, onProgress });
+  const looked = looksFurther({ topic, pages, web: pages.some((p) => p.url), model, signal, onProgress });
   const thought = await thinkTalk({
     brief: topic, briefing, pages, document, identity, asks: briefAsks(topic), seek: looked.seek,
     parts: fixed, searched: subtopics ?? [], owners: fixed ? owners : null,
@@ -311,30 +323,33 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
   };
 }
 
-export async function resolveResearchSource({ researchSource, research, papers, sources, upload }) {
-  if (researchSource === "upload") {
-    let text = "";
-    let name = "upload";
-    if (upload && typeof upload === "object") {
-      if (upload.token) {
-        const staged = await readStagedUpload(upload.token);
-        if (!staged) {
-          throw new Error("the uploaded file is missing — re-upload it from the briefing before planning");
-        }
-        text = staged.text;
-        name = staged.name || name;
-      } else if (typeof upload.text === "string") {
-        text = upload.text;
-        name = upload.name || name;
-      }
+const countWords = (text) => text.split(/\s+/).filter(Boolean).length;
+
+async function uploadedFiles(upload) {
+  const files = [];
+  for (const u of [upload].flat()) {
+    if (!u || typeof u !== "object") continue;
+    let { text, name, pictures = [] } = u;
+    if (u.token) {
+      const staged = await readStagedUpload(u.token);
+      if (!staged) throw new Error(`${u.name ? `"${String(u.name).slice(0, 120)}"` : "the uploaded file"} is missing — re-upload it from the briefing before planning`);
+      text = staged.text;
+      name = staged.name || name;
+      pictures = await readStagedPictures(u.token);
     }
-    if (!text?.trim()) throw new Error("no uploaded file content — re-upload the document in the briefing");
-    return {
-      mode: "upload",
-      text: text.trim(),
-      name,
-      words: text.trim().split(/\s+/).filter(Boolean).length,
-    };
+    text = typeof text === "string" ? text.trim() : "";
+    if (text) files.push({ name: name || "upload", text, words: countWords(text), pictures: (Array.isArray(pictures) ? pictures : []).filter((p) => Buffer.isBuffer(p?.bytes)) });
+  }
+  if (!files.length) throw new Error("no uploaded file content — re-upload the document in the briefing");
+  return files;
+}
+
+/** Where the content comes from: the person's own files, the web, both, or neither. */
+export async function resolveResearchSource({ researchSource, research, papers, sources, upload }) {
+  if (researchSource === "upload" || researchSource === "both") {
+    const files = await uploadedFiles(upload);
+    const text = files.map((f) => f.text).join("\n\n");
+    return { mode: "upload", text, name: files.map((f) => f.name).join(", "), words: countWords(text), files, ...(researchSource === "both" ? { web: true } : {}) };
   }
   if (researchSource === "none") return { mode: "none" };
   if (researchSource === "web") return { mode: "web" };
@@ -379,7 +394,7 @@ async function groundNotesLabel(dir) {
 export async function createDeck({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
-  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null,
+  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null,
   model, identity, owner, onProgress, signal, look = null,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -435,7 +450,13 @@ export async function createDeck({
   const splitMode = mode === "team" || mode === "solo" ? mode : null;
   let subtopics = null;
   let owners = null;
-  if (splitMode) {
+  const presenting = presentingNames(identityObj);
+  const byPerson = splitMode === "team" ? partsByPerson(covers, presenting) : null;
+  if (byPerson) {
+    subtopics = meta.subtopics = byPerson;
+    owners = meta.owners = presenting;
+    await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
+  } else if (splitMode) {
     onProgress?.({ status: "splitting" });
     try {
       const split = await planSubtopics({
@@ -447,8 +468,7 @@ export async function createDeck({
         subtopics = split.subtopics;
         // Fewer parts than people leaves nobody to own a whole one: the
         // slides are shared out instead.
-        const names = presentingNames(identityObj);
-        owners = names.length && names.length <= subtopics.length ? ownersFor(subtopics, names) : null;
+        owners = presenting.length && presenting.length <= subtopics.length ? ownersAsked(subtopics, ownersFor(subtopics, presenting), covers) : null;
         meta.subtopics = subtopics;
         if (owners) meta.owners = owners;
         await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
@@ -517,7 +537,7 @@ export async function createReport({
   if (!found.text) throw new Error("Research produced nothing to write the report from.");
   // The same thinking a deck gets, kept with the report: slides made from it
   // later argue the same thing.
-  const looked = looksFurther({ topic, pages: found.pages, web: !found.document && found.pages.some((p) => p.url), model, signal, onProgress });
+  const looked = looksFurther({ topic, pages: found.pages, web: found.pages.some((p) => p.url), model, signal, onProgress });
   const thought = await thinkTalk({
     brief: topic, briefing, pages: found.pages, document: found.document, identity: identity ?? null, asks: briefAsks(topic), seek: looked.seek,
     total: AUTO_POINTS, cap: await researchExcerptCap({ model }), model, signal, onProgress,

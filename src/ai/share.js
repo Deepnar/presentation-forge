@@ -3,9 +3,9 @@ import { DIVIDER_TYPES } from "./team.js";
 /** The slide budget when nobody chose one. */
 export const AUTO_SLIDES = 24;
 
-const UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+export const UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 const N = `(\\d{1,2}|a single|single|${UNITS.slice(1).join("|")})`;
-const WHO = "(?:people|persons?|members?|students?|presenters?|speakers?|classmates|friends)";
+const WHO = "(?:people|ppl|persons?|members?|students?|presenters?|speakers?|classmates|friends)";
 const EACH = `(?:each|a head|(?:per|for each|for every|by each)\\s+(?:${WHO}|one|head))`;
 const RANGE = `${N}(?:\\s*(?:-|\\u2013|to|or|max|and)\\s*${N})?`;
 const re = (source) => new RegExp(source, "i");
@@ -17,7 +17,7 @@ const PER_PERSON = [
 const PEOPLE = [
   re(`\\b(?:group|team|batch)\\s+of\\s+${N}\\b`),
   re(`\\b${N}[-\\s]+${WHO}\\s+(?:group|team|batch)\\b`),
-  re(`\\b(?:we are|we're|there are|there will be|we have|us)\\s+(?:a (?:group|team) of\\s+)?${N}\\s+(?:${WHO}|of us)\\b`),
+  re(`\\b(?:we are|we r|we're|there are|there will be|we have|us)\\s+(?:a (?:group|team) of\\s+)?${N}\\s+(?:${WHO}|of us)\\b`),
   re(`\\bfor\\s+(?:us\\s+)?${N}\\s+${WHO}\\b`),
   re(`\\b${N}\\s+(?:presenters|speakers|of us)\\b`),
   // "3 people, 10 slides": said of the talk, since nothing else is said.
