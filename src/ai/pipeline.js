@@ -13,6 +13,7 @@ import { writePictures } from "./document-pictures.js";
 import { briefAsks, planDeck, generateDeck, outlineFromTalk, sweepDeck } from "./generate.js";
 import { keepTalk, readTalk, talkDigest, thinkTalk } from "./talk.js";
 import { trimDeckToFit } from "./trim.js";
+import { withUnits } from "./units.js";
 import { keepWords, readKept, saveKept } from "./kept.js";
 import { fieldLengthPass } from "./fieldlength.js";
 import { critiqueDeck } from "./critic.js";
@@ -960,7 +961,8 @@ export async function finalizeDeck({
     .map((s) => `slide ${s.index + 1}: no image supplied for "${s.description}" — ${s.reason}`);
 
   const identityObj = identity ?? (await loadIdentity(dir));
-  const assignAndPersist = async (d) => {
+  const assignAndPersist = async (written) => {
+    const d = withUnits(written, { talk, plan });
     assignPresenters(d, identityObj, meta.slidesPerMember ?? null, plan.owners ?? null);
     await writeFile(deckFile, YAML.stringify(d), "utf8");
     return d;

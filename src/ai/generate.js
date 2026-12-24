@@ -890,7 +890,7 @@ function withPoint(slide, spec, talk, previous) {
   const point = pointOf(talk, spec);
   if (!point) return slide;
   const out = { ...slide };
-  const notes = String(slide.notes ?? "").replace(/^[ \t]*\[image\].*$/gim, "").trim();
+  const notes = String(slide.notes ?? "").replace(/^[ \t]*\[image\].*$/gim, "").replace(/^[ \t]*speaker(?: notes for slide \d+\.?[ \t]*$|:[ \t]*)/gim, "").trim();
   const link = point.link && point.after === previous && spec.purpose === point.says ? point.link : "";
   // Said twice, the same line would be read aloud twice.
   const lines = [link && !notes.includes(link) ? link : "", notes].filter(Boolean);

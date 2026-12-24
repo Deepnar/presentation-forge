@@ -2403,3 +2403,10 @@ about, take the answer for that slide (`opsInPlace`).
 
 Clearing the inline value left a turned object standing straight until the next
 redraw. Keep what was there and put it back.
+
+## A number without its unit passes every check
+
+"90" over "Fresh snow reflects sunlight", with "90%" in the fact beneath it: the
+number is in the notes, so grounding was content, and the slide said nothing.
+`withUnits` (`src/ai/units.js`) puts back the unit its own facts give that very
+number, and only when they agree on one.

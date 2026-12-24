@@ -1262,13 +1262,17 @@ function metricScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const stats = slide.blocks.filter((b) => b.kind === "stat");
   const rest = slide.blocks.filter((b) => b.kind !== "stat");
   const gap = 0.3;
+  const restNeeds = rest.map((b) => supportDemand(ctx, b, box.w));
   if (stats.length) {
     // Primary stats claim double width shares; tone never changes shares.
     const shares = stats.map((b) => (comp.emphasisTargets.includes(b.id) ? 2 : 1));
     const total = shares.reduce((a, b) => a + b, 0);
     // Tiles take 55% of the room, or what their tallest stat needs (value,
     // label and its line of detail) when that is more, up to all of it.
-    const room = bottom - y - (rest.length ? 1.4 : 0);
+    // What stands below keeps the height its words need, or a short number
+    // stands large over a paragraph squeezed small.
+    const under = restNeeds.reduce((sum, n) => sum + n * AIR + 0.1, gap);
+    const room = bottom - y - (rest.length ? Math.min((bottom - y) * 0.6, Math.max(1.4, under)) : 0);
     const widths = shares.map((sh) => ((box.w - gap * (stats.length - 1)) * sh) / total);
     // 0.4in of padding plus a line of slack: the value's tall line and the
     // label's short ones sit less tightly than the estimate assumes.
@@ -1290,7 +1294,7 @@ function metricScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     });
     y += tileH + gap;
   }
-  const heights = distribute(Math.max(0.4, bottom - y) - 0.1 * rest.length, rest.map(() => 1), 0.4);
+  const heights = snug(Math.max(0.4, bottom - y) - 0.1 * rest.length, restNeeds, 0.4);
   rest.forEach((block, i) => {
     const h = heights[i];
     placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ);
