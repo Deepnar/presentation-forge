@@ -52,6 +52,7 @@ const NEWS = [
     "Every theme comes in light and in dark, and a deck moves between the two with one click.",
     "Covers and section slides stand on their theme's own colour.",
     "Another theme or layout no longer changes your speaker notes.",
+    "Slides hold more facts from the research, and are no longer padded where there is only one.",
     "Pages open with a third of the download.",
     "Words that do not fit on a slide are kept and can be put back.",
     "The editor draws, crops, groups, finds and replaces, and has rulers and guides.",
