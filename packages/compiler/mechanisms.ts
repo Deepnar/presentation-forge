@@ -2123,6 +2123,10 @@ function framedProseScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[
       els.push(shapeEl(`${slide.id}:${block.id}:rule`, block.id,
         { x: box.x, y, w: box.w, h: 0.08 }, "rect", design.palette.accent.hex, takeZ()));
       placePrimary(ctx, els, block, { x: box.x + 0.4, y: y + 0.08 + inset, w: box.w - 0.8, h: Math.max(0.2, h - 0.08 - inset - 0.2) }, takeZ);
+    } else if (standsAlone(slide)) {
+      const at = y + 0.15, primary = placePrimary(ctx, els, block, { x: box.x + 0.35, y: at, w: box.w - 0.35, h: h - 0.15 }, takeZ, undefined, { sparse: "top" });
+      els.splice(els.indexOf(primary), 0, shapeEl(`${slide.id}:${block.id}:rule`, block.id,
+        { x: box.x, y: at, w: 0.08, h: Math.min(h - 0.15, textDemand(design, block, box.w - 0.35) + 0.1) }, "rect", design.palette.accent.hex, takeZ()));
     } else {
       placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ, undefined, { sparse: "top" });
     }
@@ -2159,6 +2163,12 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
 // body size is the smallest it reads well at; a slide with room to spare is
 // set larger, as a person would, rather than leaving its lower half empty.
 const ROOMY_BODY = [20, 18, 16.5, 15, 14, 13];
+// One statement is all its slide says, and is set to be read from the back row.
+const ALONE_BODY = [28, 25, 22.5];
+const standsAlone = (slide: SlideIntent): boolean => {
+  const own = slide.blocks.filter((b) => !isContext(b));
+  return own.length === 1 && ["text", "callout"].includes(own[0].kind);
+};
 // Past this a slide has little to say. Running text and cards may grow into
 // the room; a table, a chart or a drawing has its own use for it.
 const SPACIOUS = 18;
@@ -2199,7 +2209,7 @@ export function compilePlannedSlide(
   const headline = roleSize(design, "heading", 30);
   const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
   const steps = [
-    ...ROOMY_BODY.filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= UNDER_HEADING * headline))).map((size) => ({ size, title: 1 })),
+    ...[...(standsAlone(slide) ? ALONE_BODY : []), ...ROOMY_BODY].filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= (standsAlone(slide) ? 0.95 : UNDER_HEADING) * headline))).map((size) => ({ size, title: 1 })),
     { size: base, title: 1 },
     { size: base, title: 0.8 },
     ...(compact < base ? [{ size: compact, title: 0.8 }] : []),

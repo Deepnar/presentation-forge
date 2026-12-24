@@ -82,6 +82,7 @@ test("one slide written again in place cannot be removed, moved or joined by ano
   assert.deepEqual(opsInPlace([{ op: "update_slide", patch: { headline: "x" } }, { op: "move_slide", index: 4, to: 0 }], 4), [{ op: "update_slide", patch: { headline: "x" }, index: 4 }]);
   assert.deepEqual(opsInPlace([{ op: "delete_slide", index: 4 }], 4), []);
   assert.deepEqual(opsInPlace([{ op: "replace_slide", index: 2, slide }], 4), [], "a neighbour is not this slide");
+  assert.deepEqual(opsInPlace([{ op: "replace_slide", index: 5, slide }], 4), [{ op: "replace_slide", index: 4, slide }], "slide 5, as it was called when asked for");
   const { deckSchema } = await import("../src/ai/catalog.js");
   const { ops } = buildOpsSchema(await deckSchema(), { slideCount: 9, onlyTypes: ["bullets"], inPlace: 4 }).properties;
   assert.deepEqual([ops.maxItems, ops.items.properties.op.enum, ops.items.properties.index.minimum, ops.items.properties.index.maximum], [1, ["replace_slide", "update_slide"], 4, 4]);

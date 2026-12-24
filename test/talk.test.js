@@ -255,6 +255,17 @@ test("a before and after is drawn only for something that changed", () => {
   assert.equal(slideTypeFor({ kind: "compare", facts: facts("Classmates become colleagues.") }), "bullets", "one thing is not a comparison");
 });
 
+test("a claim that numbers prove shows the numbers", () => {
+  const facts = (...texts) => texts.map((text) => ({ text }));
+  const drawn = (says, ...texts) => slideTypeFor({ kind: "reasons", says, facts: facts(...texts) });
+  assert.equal(drawn("Water is about 830 times denser than air", "Water is about 830 times denser than air.", "Turbines must be sturdier."), "big-number");
+  assert.equal(drawn("Tidal power costs far more than wind", "Tidal energy costs about $130 per megawatt-hour.", "Wind energy costs about $20 per megawatt-hour."), "stats");
+  assert.equal(drawn("Follow up soon", "Send a note within 24-48 hours.", "Speak for under 2 minutes."), "cards", "how long to wait is advice");
+  assert.equal(drawn("Alumni help", "The network has 830 million members.", "Ask alumni for advice.", "Send a note."), "cards", "one number among reasons is a detail");
+  assert.equal(slideTypeFor({ kind: "explain", says: "The gateway decides", facts: facts("The gateway compares readings.", "It switches the relay itself.") }), "bullets");
+  assert.equal(slideTypeFor({ kind: "explain", says: "The gateway decides", facts: facts("The gateway compares readings.") }), "emphasis", "one fact is one statement, not a list");
+});
+
 test("the cover's second line is not its title again", () => {
   const title = "First Impressions for Students";
   assert.equal(coverLine({ subtitle: "What the first seconds decide", question: "Why?" }, title), "What the first seconds decide");

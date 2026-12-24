@@ -6,7 +6,7 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
-import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide } from "./coherence.js";
+import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -1053,7 +1053,8 @@ export async function generateDeck({
         const again = headlineEchoes(written);
         const long = !DIVIDER_TYPES.has(as.type) && String(written.headline ?? "").split(/\s+/).length > HEADLINE_WORDS;
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
-        return { a, ok: v.ok && !invented, figures, again, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const stray = strayLines(written);
+        return { a, ok: v.ok && !invented && !stray.some(isOrder), figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1062,10 +1063,11 @@ export async function generateDeck({
         ...(r.figures?.length ? [`the RESEARCH NOTES do not give these figures for this: ${r.figures.slice(0, 6).join(", ")}. State only figures the notes give, or make the point without one`] : []),
         ...(r.repeats != null ? [`slide ${r.repeats + 1} already says "${deck.slides[r.repeats].headline}": make this slide's own point`] : []),
         ...(r.again?.length ? [`"${r.again[0]}" only says the headline again: put a reason, a cause, an example or a consequence from the notes in its place`] : []),
+        ...(r.stray?.length ? [`"${r.stray[0]}" is not something to show an audience, or is there twice: put another point from the notes in its place, or leave it out`] : []),
         ...(r.shared?.length ? [`"${r.shared[0].text}" is already on slide ${r.shared[0].earlier + 1}: say something only this slide says`] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.shared.length + (r.long ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {

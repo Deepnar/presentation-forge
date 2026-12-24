@@ -13,7 +13,11 @@ const IN_PLACE = ["replace_slide", "update_slide"];
  * and nothing about the deck itself is changed.
  */
 export function opsInPlace(ops, index) {
-  const own = (ops ?? []).filter((o) => o && (o.index == null || o.index === index || !IN_PLACE.includes(o.op)));
+  const all = (ops ?? []).filter(Boolean);
+  // Slides are named from 1 in what a model is told and counted from 0 in what
+  // it answers; the only thing it writes is the slide it was asked for.
+  const only = all.length === 1 && all[0].index === index + 1;
+  const own = all.filter((o) => only || o.index == null || o.index === index || !IN_PLACE.includes(o.op));
   const kept = own.find((o) => IN_PLACE.includes(o.op) && (o.slide || o.patch)) ?? own.find((o) => ["append_slide", "insert_slide"].includes(o.op) && o.slide);
   if (!kept) return [];
   return [IN_PLACE.includes(kept.op) ? { ...kept, index } : { op: "replace_slide", index, slide: kept.slide }];
