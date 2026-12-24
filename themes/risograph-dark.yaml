@@ -1,0 +1,30 @@
+# The other version of risograph: everything not said here is taken from it.
+name: risograph-dark
+extends: risograph
+label: Risograph Dark
+summary: "Red and cream ink on navy stock, printed a little off."
+swap:
+  "#1F2A44": "#3A4B78"
+tokens:
+  palette:
+    bg: "#141B2D"
+    surface: "#222C45"
+    ink: "#F4EDDA"
+    ink_muted: "#B5BED2"
+    accent: "#F26A62"
+    accent_alt: "#8C9CC6"
+    rule: "#3D4A6B"
+    on_accent: "#1A0C0C"
+  surfaces:
+    title:
+      bg: "#0E1422"
+      ink: "#F2EBD8"
+      muted: "#B8C2D8"
+      accent: "#F26A62"
+    section:
+      bg: "#B5322E"
+      ink: "#FFFFFF"
+      muted: "#FFE6E2"
+  shape:
+    border:
+      color: "#F4EDDA"

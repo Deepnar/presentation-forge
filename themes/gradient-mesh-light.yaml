@@ -1,0 +1,41 @@
+# The other version of gradient-mesh-dark: everything not said here is taken from it.
+name: gradient-mesh-light
+extends: gradient-mesh-dark
+label: Gradient Mesh Light
+summary: "The aurora by day — lilac, mint and apricot on white."
+swap:
+  "#ffffff1f": "#ffffffcc"
+  "#00000059": "#2b1d5526"
+tokens:
+  palette:
+    bg: "#F7F4FD"
+    surface: "#FFFFFF"
+    ink: "#241A40"
+    ink_muted: "#675B86"
+    accent: "#6A48E0"
+    accent_alt: "#0B7F78"
+    rule: "#DDD5F0"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#F1EAFE"
+      ink: "#241A40"
+      muted: "#5D5180"
+      accent: "#0B7F78"
+    section:
+      bg: "#E4DAFD"
+      ink: "#241A40"
+      muted: "#56497A"
+  shape:
+    border:
+      color: "#DDD5F0"
+  shadow:
+    card:
+      color: "241A40"
+      opacity: 0.12
+  aurora:
+    edge: "#EDE4FB"
+    plum: "#D9B3E2"
+    violet: "#B9A6F8"
+    teal: "#9CE4DF"
+    amber: "#F8D6A2"

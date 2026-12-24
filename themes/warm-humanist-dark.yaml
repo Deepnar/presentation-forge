@@ -1,0 +1,29 @@
+# The other version of warm-humanist: everything not said here is taken from it.
+name: warm-humanist-dark
+extends: warm-humanist
+label: Warm Humanist Dark
+summary: "The same calm warmth by evening — charcoal, clay and amber."
+tokens:
+  palette:
+    bg: "#211F1C"
+    surface: "#302D29"
+    ink: "#F1ECE4"
+    ink_muted: "#BAB4AA"
+    accent: "#E58E7E"
+    accent_alt: "#F0A046"
+    rule: "#4A453E"
+    on_accent: "#1F100C"
+  surfaces:
+    title:
+      bg: "#171512"
+      ink: "#FFFFFF"
+      muted: "#BAB4AA"
+      accent: "#F0A046"
+    section:
+      bg: "#A94B3D"
+      ink: "#FFFFFF"
+      muted: "#FBE2DD"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

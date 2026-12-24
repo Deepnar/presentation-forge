@@ -1,0 +1,29 @@
+# The other version of material-you: everything not said here is taken from it.
+name: material-you-dark
+extends: material-you
+label: Material You Dark
+summary: "Tonal dusk surfaces and soft lilac — rounded and gentle."
+tokens:
+  palette:
+    bg: "#16151C"
+    surface: "#25232F"
+    ink: "#EBE6F2"
+    ink_muted: "#B5AFC0"
+    accent: "#BDB2FF"
+    accent_alt: "#F6B6CE"
+    rule: "#3D3A4A"
+    on_accent: "#1B1730"
+  surfaces:
+    title:
+      bg: "#2C2550"
+      ink: "#F1EDFF"
+      muted: "#C3BBE4"
+      accent: "#F6B6CE"
+    section:
+      bg: "#5D50CF"
+      ink: "#FFFFFF"
+      muted: "#E9E6FF"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { listThemes, loadTheme } from "../src/theme.js";
+import { loadTheme } from "../src/theme.js";
+import { listFullThemes } from "../src/theme-loader.js";
 
 /**
  * The font manifest against the themes it claims to serve.
@@ -23,7 +24,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 async function familiesInUse() {
   const byFamily = new Map();
-  for (const name of await listThemes()) {
+  for (const name of await listFullThemes()) {
     const theme = await loadTheme(name);
     for (const token of Object.values(theme.type ?? {})) {
       if (!token?.family) continue;

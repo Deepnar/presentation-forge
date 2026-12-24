@@ -550,20 +550,17 @@ designed twice, and the old deck page is deleted, not restyled.
   8. the README's two clips and its editor picture, taken again;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product.
 - *The very last addition, after everything above* (owner, 2026-12-23):
-  **[ ] every theme in a light and a dark version**, so that about twice as
-  many are offered: 34 become 68.
-  - Where it stands: the 27 light themes already carry a dark palette, used
-    only through the light/dark switch. The 7 dark ones (blueprint,
-    chalkboard, gradient-mesh-dark, isometric-dark, linear-dark, retro-crt,
-    sci-fi-hud) have no light palette: that is the new design work.
-  - Each version is shown as a theme of its own wherever one is chosen, with
-    its own picture, and the pair is linked so a deck can move between them.
-  - The 27 dark palettes were never judged as themes. Each is looked at on
-    real slides, backdrops and chart colours included, and redrawn where it is
-    only the light one turned over.
-  - The theme count in the README and on the site follows.
-  *Done when:* all 34 have both, each passes the contrast and fit checks, and
-  each has been looked at.
+  **[x] every theme in a light and a dark version** (2026-12-24): 34 became
+  68. Each is a theme of its own wherever one is chosen, with its own picture,
+  and Light / Dark moves a deck between the two. The old dark palettes were
+  redrawn and the 7 dark themes got light ones. Covers and dividers now stand
+  on the theme's own title and section colours in every theme; before, only
+  the ten painted ones did.
+
+  > **Learned.** A change of theme or layout put the slides' first notes back
+  > in place of a script written since, because only words typed by hand were
+  > marked as the person's. A recompile that is not about words must take the
+  > notes from the slide it replaces (`keepNotes`), whoever wrote them.
 
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.

@@ -1,0 +1,37 @@
+# The other version of chalkboard: everything not said here is taken from it.
+name: chalkboard-light
+extends: chalkboard
+label: Whiteboard
+summary: "Marker on a clean whiteboard — the lesson, in daylight."
+swap:
+  "{{tokens.palette.accent_alt}}": "#3E7A5C"
+tokens:
+  palette:
+    bg: "#EEF3EE"
+    surface: "#FFFFFF"
+    ink: "#1F3A2D"
+    ink_muted: "#4F6457"
+    accent: "#C2410C"
+    accent_alt: "#1D6FB8"
+    rule: "#CBD8CD"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#E4ECE3"
+      ink: "#1F3A2D"
+      muted: "#4E6256"
+      accent: "#C2410C"
+    section:
+      bg: "#2F5C45"
+      ink: "#FFFFFF"
+      muted: "#D3E3D8"
+  shape:
+    border:
+      color: "#A9BDAE"
+    card_fill:
+      color: "#FFFFFF"
+      transparency: 0
+  shadow:
+    card:
+      color: "1F3A2D"
+      opacity: 0.1

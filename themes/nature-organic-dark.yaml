@@ -1,0 +1,31 @@
+# The other version of nature-organic: everything not said here is taken from it.
+name: nature-organic-dark
+extends: nature-organic
+label: Nature Organic Dark
+summary: "A forest floor at dusk — moss greens and clay, soft edges."
+swap:
+  "#6A8E5A": "#9AC284"
+tokens:
+  palette:
+    bg: "#1E241A"
+    surface: "#2B3325"
+    ink: "#F0F2E8"
+    ink_muted: "#AEB7A2"
+    accent: "#9AC284"
+    accent_alt: "#E29A74"
+    rule: "#444E3B"
+    on_accent: "#141C0F"
+  surfaces:
+    title:
+      bg: "#151A12"
+      ink: "#F4F2E9"
+      muted: "#AEB7A2"
+      accent: "#E29A74"
+    section:
+      bg: "#4C6E3E"
+      ink: "#FFFFFF"
+      muted: "#DDEAD5"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

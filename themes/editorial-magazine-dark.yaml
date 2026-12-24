@@ -1,0 +1,29 @@
+# The other version of editorial-magazine: everything not said here is taken from it.
+name: editorial-magazine-dark
+extends: editorial-magazine
+label: Editorial Magazine Dark
+summary: "The night edition — serif headlines on warm black, soft red."
+tokens:
+  palette:
+    bg: "#1A1917"
+    surface: "#282623"
+    ink: "#F4F0E7"
+    ink_muted: "#B5B0A4"
+    accent: "#E8685E"
+    accent_alt: "#8FB0DA"
+    rule: "#454139"
+    on_accent: "#1A1210"
+  surfaces:
+    title:
+      bg: "#100F0E"
+      ink: "#F4F0E7"
+      muted: "#B5B0A4"
+      accent: "#E8685E"
+    section:
+      bg: "#B0322A"
+      ink: "#FFFFFF"
+      muted: "#F2D4D1"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

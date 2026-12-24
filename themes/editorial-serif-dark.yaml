@@ -1,0 +1,28 @@
+# The other version of editorial-serif-light: everything not said here is taken from it.
+name: editorial-serif-dark
+extends: editorial-serif-light
+label: Editorial Serif Dark
+summary: "Fraunces on near-black — generous leading, one warm accent."
+tokens:
+  palette:
+    bg: "#161616"
+    surface: "#222222"
+    ink: "#F4F2EC"
+    ink_muted: "#B4B2AC"
+    accent: "#E2825F"
+    accent_alt: "#8DB1CF"
+    rule: "#3E3C38"
+    on_accent: "#1A100B"
+  surfaces:
+    title:
+      bg: "#1E3A4F"
+      ink: "#FDFDFB"
+      muted: "#C3D3DE"
+      accent: "#E8936F"
+    section:
+      bg: "#8A3B2E"
+      ink: "#FFFFFF"
+      muted: "#F4D5C6"
+  shape:
+    border:
+      color: "#3E3C38"

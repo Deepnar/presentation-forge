@@ -137,7 +137,18 @@ treatments expressible as plain translucent shapes. `drawBackground()` in
 `render.js` reads it and nothing in deck.yaml can reach it — same three-layer
 boundary as the palette.
 
-The gallery sits at **34 themes**: the native reference (warm-humanist), a
+The gallery sits at **68 themes: 34 designs, each in light and in dark**. The
+second version is a file of its own that says `extends: <theme>` and holds only
+colours (`tokens`), with an optional `swap` that replaces words inside the
+inherited strings, plate templates included; type, grid, layout and voice come
+from the first (`loadThemeDocument`, `src/theme-loader.js`). `themePairs()`
+gives each theme its other version, `/api/themes` lists the two together, and
+the editor's Light / Dark moves a deck from one to the other. The older `dark:`
+block and a project's `variant: "dark"` still work, for saved decks and
+people's own themes. `themematrix` measures the 34, because a partner has the
+same type and boxes; `test/themes.test.js` checks the colours of all 68.
+
+The designs are: the native reference (warm-humanist), a
 broad native family (Swiss grid, editorial magazine, Muji, neubrutalism,
 brutalist paper, Bauhaus, Memphis, Art Deco, Linear, Material You, newsprint,
 editorial serif, Notion, Alegria, corporate blue, nature organic, blueprint,
@@ -146,7 +157,8 @@ chalkboard, sci-fi HUD) and plated ones (glassmorphism, claymorphism,
 neumorphism, aurora-mesh, soft glass, sunset, gradient mesh dark, isometric
 dark, retro CRT). It sat at 38 until four were culled as duplicates of a
 survivor rather than designs of their own — a theme earns its place by being a
-different design, and palette alone is not one. Theme cards are REAL renders — two surfaces
+different design, and palette alone is not one: a second palette is a version
+of a theme, never a new theme. Theme cards are REAL renders — two surfaces
 side by side, a title and a body slide, produced by `npm run landing:scenes` from the
 neutral specimen deck with institutional branding off, so the card shows the
 design and never an institution. That branding is why they were once switched
@@ -154,8 +166,8 @@ off, leaving every card a flat block of the title colour: two themes with
 similar title grounds became indistinguishable, and type, which is most of what
 separates these designs, was not shown at all. The images are committed —
 without them the picker falls back to a token synthesis that cannot show a
-plate background, and regenerating 34 themes needs LibreOffice and several
-minutes, which is the wrong thing to do on a container's first boot. The
+plate background, and drawing them all is work for a build, not for a
+container's first boot. The
 specimen slides are neutral the same way (`src/specimens.js`
 carries hand-written payloads rather than reaching into demo decks, which is
 what broke when those decks were pruned).
@@ -1653,9 +1665,10 @@ Layer C carries three background truths, all resolved by the compiler
 from renderer-neutral inputs, all projected behind editable content
 by both renderers:
 
-- **Flat ground.** `background.fill` — the palette ground, as before.
-  Themes without dressing compile byte-identical scenes to the
-  pre-decor output.
+- **Flat ground.** `background.fill` — the palette ground on a content
+  slide; the theme's own `surfaces.title` and `surfaces.section` ground on a
+  cover or a divider. `designForSurface` gives everything drawn there that
+  surface's ink, and a card and a line taken from its ground.
 - **Native decor.** `background.decor` — theme-owned shapes resolved
   from `DesignSystem.background.decor` (with alpha), drawn after the
   slide background and before every element. Dressing lives in the
@@ -1694,10 +1707,9 @@ hostile templates (scripts, remote/file references) fail explicitly
 before reaching Chrome.
 
 Deliberately deferred: shadow projection (declared widely, projected
-nowhere — a real channel, not a constant tweak), live frost over
+nowhere — a real channel, not a constant tweak) and live frost over
 native cards (the baked panel plus flat translucent fills is the
-honest static approximation), and divider title/section grounds
-(scenes still render the single palette ground on every family).
+honest static approximation).
 
 ## V2 quality measurement (V2-3A)
 

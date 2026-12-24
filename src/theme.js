@@ -1,6 +1,6 @@
 import YAML from "yaml";
 import { withLook } from "./projects/look.js";
-import { listThemeNames, listStyleNames, readThemeFile, readStyleFile } from "./theme-loader.js";
+import { listThemeNames, listStyleNames, loadThemeDocument, readStyleFile } from "./theme-loader.js";
 
 export function hex(c) {
   if (!c) return undefined;
@@ -38,14 +38,14 @@ function deepMerge(a, b) {
 }
 
 export async function loadTheme(name, { mode = "light", style, look = null } = {}) {
-  let raw;
+  let t;
   try {
-    raw = await readThemeFile(name);
-  } catch {
+    t = await loadThemeDocument(name);
+  } catch (err) {
+    if (err?.code !== "ENOENT") throw err;
     const available = await listThemes();
     throw new Error(`Unknown theme "${name}". Available: ${available.join(", ")}`);
   }
-  let t = YAML.parse(raw);
 
   if (style) {
     const s = await loadStyle(style);
@@ -83,6 +83,7 @@ export async function loadTheme(name, { mode = "light", style, look = null } = {
   return {
     name: t.name ?? name,
     label: t.label ?? name,
+    summary: t.summary ?? "",
     mode,
     palette,
     surfaces,

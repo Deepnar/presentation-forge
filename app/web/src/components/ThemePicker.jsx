@@ -1,10 +1,11 @@
-// A project's look: press a theme and every slide is restyled, the person's
+// A project's look, light and dark versions side by side: press a theme and every slide is restyled, the person's
 // own edits kept.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import ThemeMiniCard, { moveBetweenRadios } from "./ThemeMiniCard.jsx";
-import { Button, IconButton, SearchField, Segmented, Skeleton } from "./ui.jsx";
-import { CloseIcon, MoonIcon, SunIcon, UploadIcon } from "./icons.jsx";
+import { Button, IconButton, SearchField, Skeleton } from "./ui.jsx";
+import { CloseIcon, UploadIcon } from "./icons.jsx";
+import { Ground, toneOf } from "./ThemeShow.jsx";
 
 export default function ThemePicker({ current, busy, error, onApply, look = null, onTakeLook = null, onRemoveLook = null, onKeepLook = null }) {
   const lookInput = useRef(null);
@@ -12,10 +13,16 @@ export default function ThemePicker({ current, busy, error, onApply, look = null
   const [query, setQuery] = useState("");
   // One of the person's saved themes is chosen by its own reference; the
   // project's theme record holds the built-in one underneath.
-  const chosen = look?.id ?? current?.name ?? "", mode = current?.variant === "dark" ? "dark" : "light";
   const [asked, setAsked] = useState(null);
   const [keeping, setKeeping] = useState(null);
   const [reload, setReload] = useState(0);
+  // A deck darkened before themes came in pairs keeps its own dark colours and
+  // stands with the dark version. One of the person's own is darkened as it was.
+  const mode = current?.variant === "dark" ? "dark" : "light";
+  const base = themes?.find((t) => t.name === current?.name), other = !look?.id && base?.pair ? base.pair : null;
+  const turned = mode === "dark" && other && toneOf(base) === "light";
+  const chosen = look?.id ?? (turned ? other : current?.name) ?? "";
+  const ground = !other || turned ? mode : toneOf(base);
   useEffect(() => {
     let live = true;
     api.allThemes().then((r) => { if (live) setThemes(r.themes); }).catch(() => { if (live) setThemes([]); });
@@ -24,7 +31,8 @@ export default function ThemePicker({ current, busy, error, onApply, look = null
   useEffect(() => { if (!busy) setAsked(null); }, [busy, chosen, mode]);
   useEffect(() => { setKeeping(null); }, [look?.source]);
   const edited = look?.id && themes?.some((t) => t.name === look.id && t.updatedAt !== look.updatedAt);
-  function apply(name, how = mode) { if (busy || (name === chosen && how === mode)) return; setAsked(name); onApply(name, how); }
+  function apply(name, how = name.startsWith("my:") ? mode : "light") { if (busy || (name === chosen && how === mode)) return; setAsked(name); onApply(name, how); }
+  const turn = (to) => { if (to === ground) return; if (!other) apply(chosen, to); else apply(turned ? current.name : other); };
   async function keep() {
     setKeeping({ busy: true });
     try { const theme = await onKeepLook(look.source.replace(/\.[a-z0-9]+$/i, "").slice(0, 60)); setKeeping({ said: `Saved as “${theme.label}”` }); setReload((n) => n + 1); }
@@ -36,8 +44,7 @@ export default function ThemePicker({ current, busy, error, onApply, look = null
   const shown = [...(themes ?? [])].sort((a, b) => (b.name === first.current) - (a.name === first.current)).filter((t) => !q || `${t.label} ${t.summary ?? ""}`.toLowerCase().includes(q));
   return (
     <div data-theme-picker data-busy={busy || undefined} className="space-y-4">
-      <Segmented label="Light or dark" className="flex w-full" value={mode} disabled={busy} onChange={(m) => apply(chosen, m)}
-        options={[{ value: "light", label: "Light", icon: <SunIcon className="h-4 w-4" /> }, { value: "dark", label: "Dark", icon: <MoonIcon className="h-4 w-4" /> }]} />
+      <Ground className="flex w-full" value={ground} disabled={busy} onChange={turn} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {edited && <Button variant="outline" data-theme-apply loading={busy} className="w-full" onClick={() => { setAsked(look.id); onApply(look.id, mode); }}>Take your theme's changes</Button>}
       {onTakeLook && !look?.id && (

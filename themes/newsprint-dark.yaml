@@ -1,0 +1,28 @@
+# The other version of newsprint: everything not said here is taken from it.
+name: newsprint-dark
+extends: newsprint
+label: Newsprint Dark
+summary: "The late edition — serif on ink-brown with a faded red."
+tokens:
+  palette:
+    bg: "#1F1C17"
+    surface: "#2D2922"
+    ink: "#F2EDE2"
+    ink_muted: "#B5AD9E"
+    accent: "#E0796A"
+    accent_alt: "#93B5A0"
+    rule: "#4B4538"
+    on_accent: "#1C100D"
+  surfaces:
+    title:
+      bg: "#15130F"
+      ink: "#F7F3EA"
+      muted: "#B5AD9D"
+      accent: "#E0796A"
+    section:
+      bg: "#A63D2F"
+      ink: "#FFFFFF"
+      muted: "#F1D5D0"
+  shape:
+    border:
+      color: "#4B4538"

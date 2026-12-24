@@ -49,6 +49,9 @@ export function Accessibility() {
 const NEWS = [
   ["24 December 2026", "A new look, and faster", [
     "The whole workspace, the chat and the editor were redesigned. Dark is the first look; light is in Settings.",
+    "Every theme comes in light and in dark, and a deck moves between the two with one click.",
+    "Covers and section slides stand on their theme's own colour.",
+    "Another theme or layout no longer changes your speaker notes.",
     "Pages open with a third of the download.",
     "Words that do not fit on a slide are kept and can be put back.",
     "The editor draws, crops, groups, finds and replaces, and has rulers and guides.",

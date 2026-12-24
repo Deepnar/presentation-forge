@@ -1,0 +1,36 @@
+# The other version of neumorphism: everything not said here is taken from it.
+name: neumorphism-dark
+extends: neumorphism
+label: Neumorphism Dark
+summary: "Soft raised shapes in slate — calm, minimal, low light."
+swap:
+  "{{tokens.palette.ink}}": "#3B4453"
+  "{{tokens.palette.accent}}": "#5A7DF0"
+tokens:
+  palette:
+    bg: "#262B35"
+    surface: "#303744"
+    ink: "#E9EDF4"
+    ink_muted: "#AAB4C4"
+    accent: "#8FA8FF"
+    accent_alt: "#B3C0E8"
+    rule: "#3D4553"
+    on_accent: "#141A2A"
+  surfaces:
+    title:
+      bg: "#1B1F27"
+      ink: "#FFFFFF"
+      muted: "#B7C0CF"
+      accent: "#8FA8FF"
+    section:
+      bg: "#3F5FD0"
+      ink: "#FFFFFF"
+      muted: "#E3E9FF"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    card_fill:
+      color: "#303744"
+      transparency: 40

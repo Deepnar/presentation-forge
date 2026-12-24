@@ -9,7 +9,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
-import { listThemeNames, loadThemeDocument } from "../src/theme-loader.js";
+import { listFullThemes, listThemeNames, loadThemeDocument } from "../src/theme-loader.js";
 import { loadTheme } from "../src/theme.js";
 import { plateHtmlFor } from "../src/plate.js";
 import { normalizeDesign } from "../packages/core/design.ts";
@@ -19,7 +19,8 @@ import { compileDeck, compileDeckDetailed, recompileSlide } from "../packages/co
 import { planDeckComposition } from "../packages/compiler/composition.ts";
 import { analyzeDeck } from "../packages/compiler/quality.ts";
 import { checkSceneGeometry, checkElementIds, semanticProjection } from "../packages/core/scene-quality.ts";
-import { surfaceForPlan, cardFillOf, flatSceneBackground, designForSurface } from "../packages/compiler/background.ts";
+import { contrast } from "../packages/core/chartpalette.ts";
+import { surfaceForPlan, cardFillOf, flatSceneBackground, designForSurface, sceneBackground } from "../packages/compiler/background.ts";
 import {
   resolvePlateBackgrounds,
   slideBackgrounds,
@@ -55,8 +56,8 @@ async function designOf(name, mode = "light") {
 }
 
 describe("v2-3f-5 theme audit", () => {
-  it("classifies all 34 themes: 10 plate, 12 decor, 7 declared cardFill", async () => {
-    const names = await listThemeNames();
+  it("classifies the 34 themes drawn in full: 10 plate, 12 decor, 7 declared cardFill", async () => {
+    const names = await listFullThemes();
     assert.equal(names.length, 34);
     const plate = [];
     const decor = [];
@@ -102,8 +103,9 @@ describe("v2-3f-5 theme audit", () => {
 describe("v2-3f-5 native resolution", () => {
   it("solid-only themes keep the legacy background shape exactly", async () => {
     const design = await designOf("warm-humanist");
-    const [scene] = compileDeck(mechanismDeck(), design);
-    assert.deepEqual(scene.background, { fill: design.palette.bg.hex });
+    const [scene, second] = compileDeck(mechanismDeck(), design);
+    assert.deepEqual(scene.background, { fill: design.surfaces.title.bg.hex });
+    assert.deepEqual(second.background, { fill: design.palette.bg.hex });
     const v = await validateScene(scene);
     assert.equal(v.ok, true, v.errors.join("; "));
   });
@@ -162,25 +164,23 @@ describe("v2-3f-5 native resolution", () => {
     });
   });
 
-  it("dividers read surface ink only when their surface plate is present", async () => {
-    const design = await designOf("glassmorphism");
-    const opening = { family: "divider", variantKey: "divider/opening" };
+  it("covers and dividers stand on the theme's own ground, and are coloured for it", async () => {
+    const opening = { family: "divider", variantKey: "divider/opening" }, transition = { family: "divider", variantKey: "divider/transition" };
     const prose = { family: "prose-list", variantKey: "prose-list/standard" };
-    assert.equal(designForSurface(design, opening), design, "no backgrounds: passthrough");
-    assert.equal(designForSurface(design, prose, { title: { src: "x", hash: "0".repeat(64) } }), design, "non-divider: passthrough");
-    const withTitle = designForSurface(design, opening, { title: { src: "x", hash: "0".repeat(64) } });
-    assert.equal(withTitle.palette.ink.hex, design.surfaces.title.ink.hex, "title ink contracted");
-    assert.equal(withTitle.palette.inkMuted.hex, design.surfaces.title.muted.hex, "title muted contracted");
-    assert.equal(withTitle.palette.accent.hex, design.surfaces.title.accent.hex, "title accent contracted");
-    assert.equal(withTitle.palette.bg.hex, design.palette.bg.hex, "ground untouched");
-    const transition = { family: "divider", variantKey: "divider/transition" };
-    const withSection = designForSurface(design, transition, { section: { src: "x", hash: "0".repeat(64) } });
-    assert.equal(withSection.palette.ink.hex, design.surfaces.section.ink.hex, "section ink contracted");
-    // A surface without its own accent keeps the palette accent.
+    const glass = await designOf("glassmorphism");
+    assert.equal(designForSurface(glass, prose), glass, "an ordinary slide keeps the palette");
+    for (const name of await listThemeNames()) {
+      const design = await designOf(name);
+      for (const [plan, surface] of [[opening, "title"], [transition, "section"]]) {
+        const own = design.surfaces[surface], drawn = designForSurface(design, plan);
+        assert.equal(sceneBackground(design, plan).fill, own.bg.hex);
+        assert.deepEqual([drawn.palette.ink, drawn.palette.inkMuted, drawn.palette.bg], [own.ink, own.muted, own.bg], `${name} ${surface}`);
+        assert.ok(contrast(own.ink.hex, drawn.shape.cardFill.hex) > 4.5, `${name} ${surface}: words on a card there`);
+      }
+    }
+    // A divider is often the accent itself, so a mark on it takes the ink.
     const chalk = await designOf("chalkboard");
-    const chalkSection = designForSurface(chalk, transition, { section: { src: "x", hash: "0".repeat(64) } });
-    assert.equal(chalkSection.palette.accent.hex, chalk.palette.accent.hex, "missing surface accent falls back");
-    assert.equal(chalkSection.palette.ink.hex, chalk.surfaces.section.ink.hex, "section ink still contracted");
+    assert.equal(designForSurface(chalk, transition).palette.accent.hex, chalk.surfaces.section.ink.hex);
   });
 });
 
@@ -195,8 +195,8 @@ describe("v2-3f-5 adapter seam", () => {
     const r = await resolvePlateBackgrounds({ themeName: "warm-humanist", mode: "light", design, cacheDir: dir });
     assert.deepEqual(r, { hasPlate: false, assets: {} });
     assert.deepEqual(slideBackgrounds(r), {});
-    for (const surface of ["content", "title", "section"]) {
-      assert.equal(contrastBackground(r, surface, design), `#${design.palette.bg.hex}`, `${surface}: the ground it is drawn on`);
+    for (const [surface, ground] of [["content", design.palette.bg], ["title", design.surfaces.title.bg], ["section", design.surfaces.section.bg]]) {
+      assert.equal(contrastBackground(r, surface, design), `#${ground.hex}`, `${surface}: the ground it is drawn on`);
     }
   });
 

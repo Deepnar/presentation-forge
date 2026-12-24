@@ -2246,7 +2246,7 @@ function drawPlannedSlide(
   roomy: boolean,
 ): SlideScene {
   slide = { ...slide, blocks: slide.blocks.map(unlabelled) as SlideIntent["blocks"] };
-  const grounded = designForSurface(design, comp, backgrounds);
+  const grounded = designForSurface(design, comp);
   const box = contentBox(grounded);
   const context = comp.family === "divider" ? [] : slide.blocks.filter(isContext);
   const carriers = slide.blocks.filter((b) => !context.includes(b));
