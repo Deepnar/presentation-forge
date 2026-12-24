@@ -247,16 +247,27 @@ designed twice, and the old deck page is deleted, not restyled.
      > rewritten slides into an open project failed on the click; a test now
      > keeps the two apart. Two Word files uploaded at once also shared one
      > folder and could swap texts; each has its own now.
-- *Front end, after it* (**tell the owner before starting it**: they have
-  changes to add, 2026-12-23):
-  1. **one shape everywhere, and it is the soft one** (owner, 2026-12-23):
+- *Front end, after it* (started 2026-12-23, told to the owner first).
+  **Built and approved by the owner on 2026-12-24** ("satisfied with all the
+  front end"), all but item 6 and sharing (item 5, step 11). How it works now
+  is in ARCHITECTURE, *The web shell* and *The editor*. The
+  audit, the scope and the rules every screen follows are in
+  [`design/workspace-redesign.md`](design/workspace-redesign.md). The landing
+  page and its footer pages stay; every working screen is redesigned. From the
+  owner, 2026-12-23: the menu is closed on arrival, explanations leave the
+  working area, and the admin screen, never touched before, is cut to what an
+  admin acts on. Thumbnails are rounded and smooth, and using the site is an
+  experience: opening, closing, choosing and adding all move, and one thing
+  leads into the next. The editor takes the best of PowerPoint, Canva and
+  Figma.
+  1. **[x] one shape everywhere, and it is the soft one** (owner, 2026-12-23):
      the projects page and the editor are the two sharp-edged screens; they
      take the rounded corners of all the others, with one set of buttons,
      fields and menus. This replaces "square slide edges, small radii" in
      earlier notes;
-  2. the editor, completely (F5): an icon toolbar, fewer words, side panels
+  2. [x] the editor, completely (F5): an icon toolbar, fewer words, side panels
      a newcomer understands, easier adding and re-laying out of slides;
-  3. chat and creation: the briefing, the outline, watching a deck being
+  3. [x] chat and creation: the briefing, the outline, watching a deck being
      made; theme names there are cut to "B…". The options themselves need a
      better look and feel, not only the list of them (owner, 2026-12-23).
      Also from the owner, 2026-12-23:
@@ -310,7 +321,7 @@ designed twice, and the old deck page is deleted, not restyled.
        and running a report and a script beside the deck when `makes` has
        them. An assignment sheet under 40 words is refused at upload as too
        little to write from; the box should let one in;
-  4. settings, themes, sign-in and small faults across the site. Seen on the
+  4. [x] settings, themes, sign-in and small faults across the site. Seen on the
      way: a project opens at 100 %, not fitted, so on a laptop the side panel
      covers the right of the slide; the way back from the editor to the chat
      a deck came from is not marked; a project whose outline is not yet
@@ -318,7 +329,136 @@ designed twice, and the old deck page is deleted, not restyled.
      gets its name. The Themes page speaks of YAML files,
      and its cards do not fill their column on a narrow window. The title
      slide could take a strong colour of the theme (F6b, *Learned*);
-  5. the new identity, last.
+  5. **[~] what people expect a presentation maker to be able to do** (steps
+     0–10 built 2026-12-24; gradients and step 11 open) (owner,
+     2026-12-23, from a set of Canva screenshots: "these are far more than the
+     look, they are common features"). Built one step at a time, each finished
+     and usable before the next, starting now (owner, 2026-12-23) with the
+     colour panel, and the remaining screens of 1–4 between them. Each step
+     carries its engine command, undo, `carryEdits`, the browser drawing
+     and the native PowerPoint export together; a thing that shows on screen
+     and is lost in the `.pptx` is not finished.
+     0. **one colour panel for every colour a person can change**: text, fill,
+        outline, background, table and chart. The theme's colours first, then
+        those already in the deck, those taken from its pictures, a plain set,
+        a full picker with an eyedropper, and a box that takes "blue" or a hex
+        code. Gradients come after it: a scene fill is one flat colour today,
+        so they need the model, the browser drawing and the export;
+     1. **the menus everybody knows.** Right-click on an object: icons and
+        shortcuts, lock, copy style and paste style, one step forward and
+        back, describe the picture (alt text). Right-click on the slide or its
+        thumbnail: copy, paste, duplicate, delete, add a slide after, notes,
+        download this slide. Full screen, and a list of the shortcuts;
+     2. **text.** Strikethrough, capitals, bulleted and numbered lists, line
+        and letter spacing, links; "Text" offers a heading, a subheading and
+        body text in the theme's own type;
+     3. **the slide itself.** Its background colour or picture (no command
+        exists), hide a slide when presenting, lock a slide;
+     4. **pictures.** A panel of every picture uploaded to the project, used
+        again by a click or a drag; crop, flip, rounded corners, outline,
+        see-through, shadow;
+     5. **elements in one panel**, with a search and what was used last: more
+        shapes (triangle, star, arrows, callouts), lines with arrowheads,
+        icons, emoji, picture frames and grids of frames, dragged on;
+     6. **charts and tables chosen by their picture**: bars, rows, stacked,
+        lines, areas, pie and ring, scatter; and "start with data", pasted
+        from a sheet or read from a CSV;
+     7. **movement.** A transition between slides and a simple entrance for an
+        object, plain and few, played when presenting and written into the
+        `.pptx`;
+     8. **presenting.** A timer, a pointer and a pen, and the next slide with
+        the notes in a second window;
+     9. **writing help on the selection**: shorter, simpler, longer, translate,
+        through the Assistant's propose-and-approve;
+     10. **finding things.** Find and replace over every slide (Ctrl+F), the
+         notes included, as one undo;
+     11. **sharing**: a link that only shows the deck, then comments, then
+        people with access. It changes who can see a person's work, so the
+        owner decides how before it is built.
+     **Looking and measuring** (owner, 2026-12-23), built the same day: a View
+     menu with the slides one at a time, beside their list, one under another
+     or all at once; rulers in centimetres, guides pulled out of them (Shift+R)
+     and the theme's margins, which moved things catch on. Guides are kept in
+     the browser, not in the presentation, so they do not follow it to another
+     computer or into the `.pptx`.
+     Left out unless asked for: video, audio, AI voices, captions, 3D, mockups,
+     whiteboards, resizing into posters and an app store. Canva spends half its
+     menu on them and a talk needs none. **Also seen there:** an exported PDF
+     opened in Canva had lost the spaces in its subtitles
+     ("Thin-slicingisthebrain'sfastread…") while other lines kept theirs. Check
+     the PDF's own text before blaming the import;
+     **Smaller things asked for on 2026-12-23**, done with the screen each
+     belongs to:
+     - *editor*: opening or closing a panel moves everything smoothly. Today
+       the slide jumps to its new size when the left or a side panel goes; it
+       should glide there with the panel, and so should whatever is inside;
+     - *editor*: a layer is dragged up and down in the list to change what
+       lies in front, besides the buttons;
+     - *everywhere in the app*: the P opens a new chat, never the landing
+       page. The landing page keeps its own address and is reached by a link
+       of its own;
+     - *the sidebar*: away until it is wanted. Only the P stands in the corner;
+       pointed at, it turns into the opener and the list comes out over the
+       work, and a press keeps it there. The opener never moves, as in
+       Claude's (owner, 2026-12-24; this replaced a strip of icons).
+     - *the open sidebar* (built; owner, 2026-12-24, comparing it with
+       ChatGPT's): the site's **name written out** at the top left where only
+       the mark stands now, so the open sidebar says whose site it is; search
+       as a small button beside the close button instead of a row of its own;
+       a long title fades out at the edge instead of ending in "…"; the
+       projects themselves listed under their own heading, each with a folder,
+       below pinned; and a quiet second line under the account's name.
+     **Three notes from using the editor** (owner, 2026-12-24):
+     - [x] *drag select is unreliable*: a box drawn over the slide sometimes
+       picks nothing and sometimes far too much. Find out why first (what a
+       press begins on, the slide's full-size shapes, what "touching" means),
+       then make it behave as PowerPoint's and Canva's do;
+     - [x] *the header and the emblem cannot be selected.* They are the
+       institution's locked chrome, so a press on them does nothing and says
+       nothing. They should select like anything else, say what they are, and
+       offer what can be done: hide on this slide, change for the whole deck,
+       or make it an ordinary part of this one slide;
+     - [x] *a picture's colours can be turned round*: black to white and white
+       to black, for a dark logo or diagram on a dark slide. Browser drawing
+       and the PowerPoint file alike, undoable, kept through a recompile;
+  6. **no words are lost when a slide is too small for them** (owner,
+     2026-12-23; after step 5). While a deck is made, text that does not fit is
+     sometimes cut ("…but face funding…") and the rest is gone. Instead:
+     - the complete text is kept with the box it was written for, whenever the
+       making of the deck shortens, cuts or leaves some of it out;
+     - the slide carries a mark that text did not fit, on the thumbnail and at
+       the box itself;
+     - whoever opens that box gets the complete text beside it, to put back,
+       shorten themselves or move to a new slide; settling it clears the mark.
+     The editor's present "Text too long" only sees text that is still there
+     and runs over its box; it knows nothing of what was already cut. Core
+     first: where the pipeline and the fitter shorten, and a field that
+     survives saving, recompiling and changes of theme;
+  7. [x] the new identity: not needed. The look the front end ended with is the
+     identity (owner, 2026-12-24). Dark is what a new visitor sees, light is a
+     choice in Settings, and the landing page has no bar on top.
+
+  Also asked for and built on the way, 2026-12-24: the chat box in a tray of
+  its own with Project, Look and the model under it, and the dots round it;
+  waiting screens that draw the thing being made with its real steps; only what
+  was asked for is made; one job to each side panel; all 73 editable slide types
+  to choose from; the report opened from its panel; the notes panel; wheel and
+  scroll that turn to the next slide.
+
+  > **Learned.** Clicking through what the tests called finished found two
+  > faults no test had: an icon or a drawn shape jumped to the slide's corner
+  > when it was pressed (a move's preview wiped the transform that places it),
+  > and "Change icon" was refused by the engine every time. A command is
+  > finished when somebody has used its button.
+
+  Small things seen and left, none of them blocking:
+  - [ ] a generated card and the words on it move together when dragged;
+  - [ ] fills that run from one colour to another (the model, the drawing and
+    the export each hold one flat colour today);
+  - [ ] a swipe turns the slide on a phone;
+  - [ ] the theme's own accent as the first colour offered for a new shape, and
+    an empty picture frame that looks at home on a blue theme;
+  - [ ] a blank presentation starts on the person's usual theme's ground.
 - *Speed, after the front end* (owner, 2026-12-22), since what is drawn
   before the redesign would be tuned twice. Measure first, on a slow laptop
   and a phone as well as this machine, then fix what the numbers show:
@@ -334,7 +474,10 @@ designed twice, and the old deck page is deleted, not restyled.
   4. **the server**: slow requests, repeated database reads, previews and
      exports, several people at once;
   5. **making a deck**: where the minutes go between topic and editor, how
-     many model calls a slide takes, and what can run side by side. Each
+     many model calls a slide takes, and what can run side by side. Checking
+     the talk hangs together is half of all tokens (28 calls and 107,000 of
+     216,000 on a 15-slide deck). A report's pages are drawn by LibreOffice
+     twice, about 10 seconds each. Each
      finished deck is also drawn through LibreOffice (6–10 s), and only the
      first thumbnail and the critic use the result;
   6. a budget for each, checked in CI, so it stays fast.
@@ -375,7 +518,8 @@ designed twice, and the old deck page is deleted, not restyled.
 
 1. **[x] F0 — Process reset.** Protocol machinery, review records and committed
    test evidence removed; browser suites write to `out/evidence/`.
-2. **[ ] F1 — Every generation lands in the editor.** When a deck finishes
+2. **[x] F1 — Every generation lands in the editor.** Done; since 2026-12-24
+   a deck's own address goes there too. As planned: When a deck finishes
    (UI or CLI), its saved V2 project is created in the same step and the UI
    opens it in the editor. Re-generation and retries reuse the same project
    and keep human edits (the import path already guarantees that). The chat
@@ -556,21 +700,22 @@ designed twice, and the old deck page is deleted, not restyled.
      only start on empty slide, which dense slides barely have), a click
      there clears, what the box will select is outlined while dragging,
      and the box has a white outer ring so it reads on any ground.
-6. **[ ] F5 — Whole-site UI/UX redesign** (after the core items above). See
+6. **[x] F5 — Whole-site UI/UX redesign.** Finished 2026-12-24 and approved by
+   the owner (*Front end*, above). As planned: see
    [the entry](#editor-ui-redesign). *Done when:* every page reads at a glance
    with little text — the editor as a slide editor (icon toolbar with
    tooltips, no internal vocabulary), and the workspace, chat, settings and
    admin pages to the same standard, each checked by looking at it.
-   **The identity is reviewed and will be replaced, last** (owner,
-   2026-12-22): [`docs/design/identity-review.md`](design/identity-review.md)
-   says why Ember looks generated and proposes that the site wears the deck's
-   theme. Screens built before then stay plain.
+   A new identity was planned
+   ([`docs/design/identity-review.md`](design/identity-review.md)) and is not
+   needed: the owner keeps the one the redesign ended with.
    **The workspace is rebuilt** (2026-12-22): every way to start is in view
    (a topic, a document, a PowerPoint, a layout with real previews, blank);
    projects are their first slide with one menu; a deck and the presentation
    made from it are one project; sorting; phones have a way to the menu; and
    a refresh inside a chat returns to it.
-7. **[ ] F6 — Create from the workspace.** "New presentation" offers prompt,
+7. **[x] F6 — Create from the workspace.** Done 2026-12-24: one box is the
+   start of everything, and Projects has the same ways in. As planned: "New presentation" offers prompt,
    upload-as-source and blank; the prompt path runs the briefing and generation
    and lands in the editor (F1). *Done when:* a new user never needs the chat
    page to make a deck.
@@ -1009,7 +1154,7 @@ host — stay in [`BLOCKED.md`](BLOCKED.md) §2.
 
 <a id="editor-ui-redesign"></a>
 
-### [ ] Editor UI redesign — look like a slide editor, not a form
+### [x] Editor UI redesign — look like a slide editor, not a form
 
 Widened 2026-11-11 by the owner to the **whole site**: "there is just too
 much text everywhere in the entire site, small text everywhere,
