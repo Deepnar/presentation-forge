@@ -1,7 +1,7 @@
 // V2-3F-3 correction: the prose-list/evidence accent rule follows the
 // primary carrier's actual geometry. Previously it used the full
-// allocated region, leaving a full-height rule beside centered short
-// evidence text. The tone rail already follows the carrier; the
+// allocated region, leaving a full-height rule beside short evidence
+// text. The tone rail already follows the carrier; the
 // evidence rule now does the same, keeping its established array
 // position, z sequence, x, width, color, provenance, and ID.
 import { describe, it } from "node:test";
@@ -25,7 +25,7 @@ function ruleAndCarrier(scene) {
 }
 
 describe("v2-3f-3 evidence rule follows carrier", () => {
-  it("sparse evidence centers carrier and rule together", async () => {
+  it("sparse evidence starts under the title, its rule as tall as it is", async () => {
     const design = await warmDesign();
     const { scenes, fitDiagnostics } = compileDeckDetailed(
       evidenceDeck([{ id: "b1", kind: "list", items: ["Alpha", "Beta"] }]), design);
@@ -38,7 +38,9 @@ describe("v2-3f-3 evidence rule follows carrier", () => {
     assert.equal(rule.semanticRef, "b1");
     assert.equal(rule.x, 0.7, "rule x-position preserved");
     assert.equal(rule.w, 0.06, "rule width preserved");
-    assert.ok(carrier.y > 1.77, `carrier centered, y=${carrier.y}`);
+    const title = scene.elements.find((e) => e.id === "s1:title:heading");
+    assert.ok(Math.abs(carrier.y - (title.y + title.h + 0.15)) < 0.01, `carrier under the title, y=${carrier.y}`);
+    assert.ok(carrier.h < 2, `carrier as tall as its words, h=${carrier.h}`);
     assert.equal(rule.y, carrier.y, "rule y tracks carrier y");
     assert.equal(rule.h, carrier.h, "rule height tracks carrier height");
     assert.ok(rule.x + rule.w <= carrier.x, "rule stays outside the carrier");

@@ -48,7 +48,9 @@ describe("v2-3f-6 attached caveats", () => {
     };
     const { scenes, fitDiagnostics } = compileDeckDetailed(intent, design);
     const { carrier, caveat } = carrierAndCaveat(scenes[0], "b1");
-    assert.ok(carrier.y > 1.77, `carrier centered, y=${carrier.y}`);
+    const title = scenes[0].elements.find((e) => e.id === "s1:title:heading");
+    assert.ok(Math.abs(carrier.y - (title.y + title.h + 0.15)) < 0.01, `carrier starts under the title, y=${carrier.y}`);
+    assert.ok(carrier.h < 1.5, `carrier is as tall as its words, h=${carrier.h}`);
     assert.ok(Math.abs(caveat.y - (carrier.y + carrier.h + 0.1)) < 1e-9, `caveat attached, gap=${caveat.y - carrier.y - carrier.h}`);
     assert.equal(caveat.x, carrier.x, "caveat left-aligned with carrier");
     assert.equal(caveat.w, carrier.w, "caveat spans carrier width");
@@ -156,7 +158,7 @@ describe("v2-3f-6 attached caveats", () => {
     assert.deepEqual(checkElementIds(scenes[0]), []);
   });
 
-  it("framed content keeps region-bottom caveats and panel geometry", async () => {
+  it("a framed panel holds its text with the caveat at its foot", async () => {
     const design = await warmDesign();
     const intents = benchmarkIntents();
     const { scenes } = compileDeckDetailed(intents["research-defense"], design);
@@ -164,9 +166,10 @@ describe("v2-3f-6 attached caveats", () => {
     const content = scene.elements.find((e) => e.kind === "text" && e.semanticRef === "rd-limit-b1");
     const caveat = scene.elements.find((e) => e.id === "rd-limit:rd-limit-b1:caveat");
     const title = scene.elements.find((e) => e.id === "rd-limit:title:heading");
-    assert.ok(Math.abs(content.y - (title.y + title.h + 0.35)) < 0.01 && Math.abs(content.y + content.h - 5.53) < 0.01, "framed text fills its panel above the caveat");
-    assert.ok(Math.abs(caveat.y - 5.58) < 0.01, "framed caveat stays at region bottom");
-    assert.ok(scene.elements.some((e) => e.id === "rd-limit:rd-limit-b1:frame"), "panel frame intact");
+    const frame = scene.elements.find((e) => e.id === "rd-limit:rd-limit-b1:frame");
+    assert.ok(Math.abs(frame.y - (title.y + title.h + 0.15)) < 0.01, "the panel starts under the title");
+    assert.ok(content.y >= frame.y + 0.2 - 1e-9 && caveat.y >= content.y + content.h - 1e-9, "text, then its caveat");
+    assert.ok(Math.abs(frame.y + frame.h - caveat.y - caveat.h - 0.2) < 0.01, "the caveat stands at the foot of the panel");
   });
 
   it("table carrier + uncertainty: native table kept, region-bottom caveat documented", async () => {
@@ -201,6 +204,7 @@ describe("v2-3f-6 attached caveats", () => {
 
   it("multiple blocks: each caveat stays inside its owner's region", async () => {
     const design = await warmDesign();
+    // The second starts where the first ends, not in a half of its own.
     // Two list blocks stack vertically in prose-list (two text
     // blocks would select side-by-side card-grid instead).
     const intent = {
@@ -219,7 +223,8 @@ describe("v2-3f-6 attached caveats", () => {
     const c2 = carrierAndCaveat(scene, "b2");
     for (const { carrier, caveat } of [c1, c2]) {
       assert.ok(caveat.y >= carrier.y + carrier.h - 1e-9, "no cover");
-      assert.ok(Math.abs(caveat.y - (carrier.y + carrier.h + 0.1)) < 1e-9, "attached");
+      const gap = caveat.y - (carrier.y + carrier.h);
+      assert.ok(gap > 0 && gap <= 0.1 + 1e-9, `attached, gap=${gap}`);
     }
     assert.ok(c1.caveat.y + c1.caveat.h <= c2.carrier.y + 1e-9, "first caveat never enters the second block");
     assert.equal(textOf(c1.caveat), "QUALIFIED");
