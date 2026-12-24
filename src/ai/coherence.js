@@ -199,10 +199,20 @@ export async function withoutEchoes(deck) {
       if (lines.length < slide[key].length && lines.length >= 2) await settle({ ...kept, [key]: lines });
     }
     const told = deck.slides.filter((s) => s !== slide && !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type)).map((s) => s.headline);
-    const said = [kept.headline, ...told, body, ...LISTS.flatMap((k) => (texts(kept[k]) ? kept[k] : []))];
+    const before = slides.filter((s) => !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type));
+    const said = [kept.headline, ...told, ...before.map((s) => s.standfirst), body, ...LISTS.flatMap((k) => (texts(kept[k]) ? kept[k] : []))];
     if (kept.standfirst && said.some((line) => line && echoes(line, kept.standfirst))) {
       const { standfirst, ...rest } = kept;
       await settle(rest);
+    }
+    // A card another slide has already shown goes, where enough is left without
+    // it. Steps and figures stay: they are a whole.
+    const heard = before.flatMap((s) => { const { headline, title, notes, speaker_note, standfirst, ...rest } = s; return flattenSlide(rest); }).map(headWords).filter((w) => w.size >= 5);
+    for (const key of ["cards", "items"]) {
+      const list = kept[key];
+      if (!Array.isArray(list) || list.length < 3 || !list.every((x) => x && typeof x === "object")) continue;
+      const own = list.filter((item) => !flattenSlide({ item }).map(headWords).some((w) => w.size >= 5 && heard.some((h) => jaccard(h, w) >= 0.7)));
+      if (own.length < list.length && own.length >= 2) await settle({ ...kept, [key]: own });
     }
     for (const key of LISTS.filter((k) => texts(kept[k]))) {
       const lines = kept[key].map((l) => l.replace(/^[a-z](?=[a-z]*\s)/, (c) => c.toUpperCase()));
