@@ -398,6 +398,18 @@ export async function getProjectAssets({ owner = null, admin = false, id, hashes
   return out;
 }
 
+export async function listProjectAssets({ owner = null, admin = false, id }) {
+  if (!validProjectId(id)) throw Object.assign(new Error(`invalid project id ${id}`), { code: "invalid-id" });
+  try {
+    const p = await pool();
+    await ensureSchemaPool(p);
+    const row = (await p.query("SELECT owner FROM v2_projects WHERE id=$1", [id])).rows[0];
+    if (!row || !canAccessProject(row, { owner, admin })) return null;
+    const res = await p.query("SELECT hash,mime,width,height,size FROM v2_project_assets WHERE project_id=$1 ORDER BY created_at DESC, hash LIMIT 200", [id]);
+    return res.rows.map((a) => ({ ...a, size: Number(a.size), width: Number(a.width), height: Number(a.height) }));
+  } catch (err) { throw storageUnavailable(err); }
+}
+
 export async function getAccessibleAsset({ owner = null, admin = false, hash }) {
   try {
     const p = await pool();

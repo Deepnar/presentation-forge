@@ -5,6 +5,11 @@
 // The report is kept with the project as a structured spec and rendered to
 // .docx when downloaded.
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { reportPreview } from "../preview.js";
 import { projectStore } from "./backend.js";
 import { generateReport } from "../ai/report.js";
 import { factPages } from "../ai/talk.js";
@@ -141,13 +146,24 @@ export async function generateProjectReport({ owner = null, admin = false, id, d
 }
 
 // The .docx for a kept report, on the account's donor.
-export async function renderProjectReport({ owner = null, admin = false, id, documentId, toc = true, signal } = {}) {
+/** The pages of the real Word file, as pictures to look at: data addresses,
+ *  so nothing of a person's report is left behind on the server. */
+export async function projectReportPages({ onStep, ...who }) {
+  const { bytes } = await renderProjectReport({ ...who, onStep }), dir = await mkdtemp(path.join(tmpdir(), "forge-report-"));
+  try {
+    await writeFile(path.join(dir, "report.docx"), bytes);
+    const { pages } = await reportPreview(path.join(dir, "report.docx"), { onStep });
+    return await Promise.all(pages.slice(0, 60).map(async (file) => `data:image/webp;base64,${(await sharp(file).webp({ quality: 82 }).toBuffer()).toString("base64")}`));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+
+export async function renderProjectReport({ owner = null, admin = false, id, documentId, toc = true, signal, onStep } = {}) {
   const store = await projectStore();
   const { document } = await store.getProjectDocument({ owner, admin, id, documentId });
   if (!document || document.kind !== "report") throw refuse("not-found", "no such report");
   let donor;
   try { donor = await donorFor(owner); } catch { throw refuse("no-donor", "no report template is installed — an admin uploads one under Admin → Reports"); }
   const identity = await loadIdentity(null, { owner });
-  const { bytes, problems } = await renderReportBytes({ report: document.body, identity, donorPath: donor.donorPath, toc, signal });
+  const { bytes, problems } = await renderReportBytes({ report: document.body, identity, donorPath: donor.donorPath, toc, signal, onStep });
   return { bytes, title: document.title, problems };
 }

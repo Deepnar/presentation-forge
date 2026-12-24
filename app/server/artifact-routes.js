@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 
 import express from "express";
 import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -9,8 +10,8 @@ import { renderReport, validateReport, donorStatus, donorDirForDeck } from "../.
 import { DECKS } from "../../src/paths.js";
 import { sweepDensity, reportUnavailable } from "../../src/ai/pipeline.js";
 import { generateScript } from "../../src/ai/script.js";
-import { ingestUpload, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT, requireSource } from "../../src/ai/upload.js";
-import { listPictures, pictureFile } from "../../src/ai/document-pictures.js";
+import { ingestUpload, PICTURE_EXT, stagePicture, stageUpload, sweepStagedUploads, UPLOAD_MAX_BYTES, UPLOAD_EXT, requireSource } from "../../src/ai/upload.js";
+import { firstPage, listPictures, pictureFile } from "../../src/ai/document-pictures.js";
 import { generateReport } from "../../src/ai/report.js";
 import { researchSummary } from "../../src/ai/research.js";
 import { loadIdentity } from "../../src/ai/identity.js";
@@ -38,16 +39,19 @@ app.post("/api/briefing/upload", (req, res, next) => {
   let name = "";
   try { name = decodeURIComponent(String(req.headers["x-file-name"] ?? "")); } catch { name = ""; }
   name = name.replace(/[^\w .()-]/g, "").slice(0, 120);
-  if (!UPLOAD_EXT.has(ext)) {
-    return fail(res, 400, `unsupported file type — upload a .md, .txt, .docx or .pdf`);
+  const picture = PICTURE_EXT.has(ext);
+  if (!picture && !UPLOAD_EXT.has(ext)) {
+    return fail(res, 400, `this kind of file cannot be read here: use Word, PDF, text or a picture`);
   }
   express.raw({ type: () => true, limit: UPLOAD_MAX_BYTES })(req, res, (err) => {
     if (err) return fail(res, 413, `file too large — max ${Math.round(UPLOAD_MAX_BYTES / 1024 / 1024)} MB`);
     (async () => {
       try {
-        const ingested = requireSource(await ingestUpload(req.body, { name, ext }));
-        const staged = await stageUpload(ingested, { bytes: req.body });
-        ok(res, { ...staged, preview: ingested.text.slice(0, 500) });
+        if (picture) return ok(res, await stagePicture(req.body, name));
+        // An assignment sheet can be three lines long and still say it all.
+        const ingested = requireSource(await ingestUpload(req.body, { name, ext }), 3);
+        const [staged, thumb] = await Promise.all([stageUpload(ingested, { bytes: req.body }), ext === "pdf" ? firstPage(req.body).catch(() => null) : null]);
+        ok(res, { ...staged, preview: ingested.text.slice(0, 500), ...(thumb ? { thumb } : {}) });
       } catch (err) {
         fail(res, 400, err.message);
       }
@@ -261,7 +265,9 @@ app.get("/api/decks/:slug/research", wrap(async (req, res) => {
 // The pictures of the document a deck was made from, for the frames that ask for them.
 app.get("/api/decks/:slug/figures", wrap(async (req, res) => {
   const list = await listPictures(path.join(DECKS, req.params.slug, "research"));
-  ok(res, { figures: list.map((p) => ({ ...p, url: `/api/decks/${req.params.slug}/preview/figures/${p.file}` })) });
+  // Named by its content too, so one already on a slide is known to be.
+  const hashes = await Promise.all(list.map((p) => readFile(pictureFile(path.join(DECKS, req.params.slug, "research"), p.file)).then((b) => `asset:${createHash("sha256").update(b).digest("hex")}`)));
+  ok(res, { figures: list.map((p, i) => ({ ...p, src: hashes[i], url: `/api/decks/${req.params.slug}/preview/figures/${p.file}` })) });
 }));
 
 // Under preview/, where a picture tag may use the session cookie.

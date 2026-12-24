@@ -110,6 +110,11 @@ test("source and target owner checks prevent cross-owner and silent ownerless cl
   const local = await source({ owner: null });
   await assert.rejects(importGeneratedProject(local), { code: "not-found" });
   await assert.rejects(importGeneratedProject({ ...local, principal: null }), { code: "unauthorized" });
+  // The one who runs the install opens an unclaimed deck as their own copy; a
+  // deck with an owner stays shut, even to them.
+  const operator = { email: "operator@example.test", role: "admin", verified: true }, unclaimed = await source({ owner: null });
+  assert.equal((await importGeneratedProject({ ...unclaimed, principal: operator })).project.scenes.length, sourceDeck.slides.length);
+  await assert.rejects(importGeneratedProject({ ...args, principal: operator }), { code: "not-found" });
   const result = await importGeneratedProject({ ...local, principal: null, localOperator: true });
   assert.equal((await store.getProject({ owner: null, id: result.project.id })).doc.id, result.project.id);
   assert.equal((await store.getProject({ owner: principal.email, id: result.project.id })).doc, null);

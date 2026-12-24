@@ -392,12 +392,13 @@ rule("funnel", ["stages"], (s, c) => {
     c.add("text", { text: stage.body ?? "", label: stage.label, ...(stage.value ? { items: [stage.value] } : {}) });
   });
 });
-// The legacy pyramid drew its first level on top and widest, narrowing
-// downward; the converted slide keeps that shape and order.
+// Levels are written from the base up, as the model is told to, and a pyramid
+// stands on its base. The old renderer put the base on top, upside down.
 rule("pyramid", ["levels"], (s, c) => {
   c.slide.relationship = "hierarchy";
-  c.slide.layoutHint = { arrangement: "funnel" };
-  s.levels.forEach((level, i) => { c.keys(level, ["label", "body"], `${c.path}.levels[${i}]`); c.text(level.body ?? "", level.label); });
+  c.slide.layoutHint = { arrangement: "pyramid" };
+  s.levels.forEach((level, i) => c.keys(level, ["label", "body"], `${c.path}.levels[${i}]`));
+  [...s.levels].reverse().forEach((level) => c.text(level.body ?? "", level.label));
 });
 rule("venn", ["sets"], (s, c) => {
   c.slide.layoutHint = { arrangement: "venn" };
