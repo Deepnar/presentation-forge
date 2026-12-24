@@ -111,7 +111,7 @@ export interface ContentBlock {
    */
   fit?: "cover" | "contain";
   /**
-   * A short emoji or symbol that heads the block, drawn as text.
+   * What heads the block: an icon by name (rocket, shield, chart-line) or an emoji, drawn as the line icon it stands for.
    */
   icon?: string;
   /**

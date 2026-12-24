@@ -10,6 +10,10 @@
 import { runBold, visibleText } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
 import { CORNER_RADIUS } from "../model/scene-constants.ts";
+import { listMark } from "../model/commands.ts";
+import { SHAPE_FORMS } from "../core/shapes.ts";
+import { iconPath, iconSquare, iconWeight } from "../core/icons.ts";
+import { cropWindow } from "../model/picture.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { chartInner } from "./scene-chart.js";
 
@@ -72,8 +76,15 @@ function wrapCell(text, widthPx, style) {
 
 // What makes two runs look different on the page. Runs equal on all of
 // these draw as one.
-const LOOK_KEYS = ["family", "size", "bold", "weight", "italic", "underline", "color", "tracking", "transform"];
+const LOOK_KEYS = ["family", "size", "bold", "weight", "italic", "underline", "strike", "link", "color", "tracking", "transform", "line"];
 const uniform = (runs) => runs.every((r) => LOOK_KEYS.every((k) => r[k] === runs[0][k]));
+
+const decoration = (r) => {
+  const lines = [(r.underline || r.link) && "underline", r.strike && "line-through"].filter(Boolean);
+  return lines.length ? ` text-decoration="${lines.join(" ")}"` : "";
+};
+// A link opens only where someone is looking, not where they are editing.
+const linked = (r, drawn, opts) => (r?.link && opts.links ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${drawn}</a>` : drawn);
 
 function runAttrs(r) {
   const a = [` font-size="${pt2px(r.size).toFixed(1)}"`, ` fill="#${r.color ?? "111111"}"`];
@@ -81,7 +92,7 @@ function runAttrs(r) {
   if (runBold(r)) a.push(' font-weight="bold"');
   else if (r.weight != null) a.push(` font-weight="${r.weight}"`);
   if (r.italic) a.push(' font-style="italic"');
-  if (r.underline) a.push(' text-decoration="underline"');
+  a.push(decoration(r));
   if (r.tracking) a.push(` letter-spacing="${((r.tracking * 96) / 72).toFixed(2)}"`);
   return a.join("");
 }
@@ -89,7 +100,7 @@ function runAttrs(r) {
 // A paragraph whose runs differ — words someone styled — laid out run by
 // run: each word measured in its own run's type, lines broken greedily
 // the way wrapCell does, each line drawn as one <text> of <tspan>s.
-function mixedLines(p, widthPx, wrap) {
+function mixedLines(p, widthPx, wrap, opts = {}) {
   const widthIn = widthPx / IN;
   // Measured in the style it is drawn in: tracking and an uppercase
   // transform change a line's width, and the fitter counted them.
@@ -131,16 +142,17 @@ function mixedLines(p, widthPx, wrap) {
     return {
       size: pt2px(big.size),
       advance: pt2px(big.size) * (big.line ?? 1.35),
-      tspans: segs.map((g) => `<tspan${runAttrs(g.run)}>${esc(g.text)}</tspan>`).join(""),
+      tspans: segs.map((g) => linked(g.run, `<tspan${runAttrs(g.run)}>${esc(g.text)}</tspan>`, opts)).join(""),
     };
   });
 }
 
 function textSvg(el, opts = {}) {
   const valign = el.valign ?? "top";
-  const chunks = [];
-  for (const p of el.paragraphs ?? []) {
+  const chunks = [], from = [];
+  for (const [pi, p] of (el.paragraphs ?? []).entries()) {
     const before = chunks.length && p.spaceBefore ? pt2px(p.spaceBefore) : 0, start = chunks.length;
+    from.push(start);
     const open = () => { if (before && chunks.length > start) chunks[start].before = before; };
     const anchor = p.align === "center" ? "middle" : p.align === "right" ? "end" : "start";
     const tx = (p.align === "center" ? el.x + el.w / 2 : p.align === "right" ? el.x + el.w : el.x) * IN;
@@ -148,9 +160,9 @@ function textSvg(el, opts = {}) {
       // The fitter's width: the full box, as PowerPoint wraps it (its text
       // margin is 0.05pt). Eight pixels narrower broke a line the fitter
       // had planned to fit onto a third, which ran into the line below.
-      const lines = mixedLines(p, Math.max(8, el.w * IN), !!opts.wrapText);
+      const lines = mixedLines(p, Math.max(8, el.w * IN), !!opts.wrapText, opts), mark = listMark(el.paragraphs, pi);
       lines.forEach((ln, li) => {
-        const bullet = p.bullet && li === 0 ? `<tspan${runAttrs(p.runs[0])}>• </tspan>` : "";
+        const bullet = mark && li === 0 ? `<tspan${runAttrs(p.runs[0])}>${mark}</tspan>` : "";
         chunks.push({ tx, anchor, size: ln.size, attrs: [], tspans: bullet + ln.tspans, color: p.runs[0].color ?? "111111", advance: ln.advance });
       });
       open();
@@ -165,7 +177,7 @@ function textSvg(el, opts = {}) {
     if (bold) attrs.push(' font-weight="bold"');
     else if (first.weight != null) attrs.push(` font-weight="${first.weight}"`);
     if (first.italic) attrs.push(' font-style="italic"');
-    if (first.underline) attrs.push(' text-decoration="underline"');
+    attrs.push(decoration(first));
     if (first.tracking) attrs.push(` letter-spacing="${((first.tracking * 96) / 72).toFixed(2)}"`);
     // Interactive viewers need wrapped lines: split long chunks at
     // the contract width with the same heuristic the compiler
@@ -188,10 +200,10 @@ function textSvg(el, opts = {}) {
         ? wrapCell(chunk, Math.max(8, el.w * IN), wrapStyle)
         : [chunk];
       lines.forEach((ln, li) => {
-        const prefix = p.bullet && li === 0 ? "• " : "";
+        const prefix = li === 0 ? listMark(el.paragraphs, pi) : "";
         chunks.push({
           tx, anchor, size, attrs, text: prefix + ln,
-          color: first.color ?? "111111",
+          color: first.color ?? "111111", link: first,
           advance: size * (first.line ?? 1.35),
         });
       });
@@ -216,14 +228,16 @@ function textSvg(el, opts = {}) {
   } else {
     y = el.y * IN + TEXT_INSET_PX;
   }
-  const lines = chunks.map((c) => {
+  // Only the presenter tells paragraphs apart.
+  const at = (i) => (opts.paragraphs ? ` data-p="${from.findLastIndex((n) => n <= i)}"` : "");
+  const lines = chunks.map((c, i) => {
     y += c.before ?? 0;
     const s = c.tspans !== undefined
       // Spaces at a style boundary sit at a span's edge, where XML
       // whitespace handling drops them; the layout already made every gap
       // one space, so keep them as written (SVG 1.1 and SVG 2 ways).
-      ? `<text x="${c.tx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${c.anchor}" font-size="${c.size.toFixed(1)}" fill="#${c.color}" xml:space="preserve" style="white-space:pre">${c.tspans}</text>`
-      : `<text x="${c.tx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${c.anchor}" font-size="${c.size.toFixed(1)}" fill="#${c.color}"${c.attrs.join("")}>${esc(c.text)}</text>`;
+      ? `<text${at(i)} x="${c.tx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${c.anchor}" font-size="${c.size.toFixed(1)}" fill="#${c.color}" xml:space="preserve" style="white-space:pre">${c.tspans}</text>`
+      : `<text${at(i)} x="${c.tx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${c.anchor}" font-size="${c.size.toFixed(1)}" fill="#${c.color}"${c.attrs.join("")}>${linked(c.link, esc(c.text), opts)}</text>`;
     y += c.advance;
     return s;
   });
@@ -247,7 +261,10 @@ function refAttr(el) {
 // so hit-testing and the selection frame) stays the upright one.
 function elementSvg(el, opts = {}) {
   if (el.hidden === true) return "";
-  const body = elementBodySvg(el, opts);
+  let body = elementBodySvg(el, opts);
+  // Text and charts carry their own opacity.
+  const seen = el.opacity !== undefined && el.opacity < 1 && !["text", "chart"].includes(el.kind) ? ` opacity="${el.opacity}"` : "";
+  if (body && (seen || el.shadow)) body = `<g${seen}${el.shadow ? ' style="filter:drop-shadow(0 4px 7px rgb(0 0 0 / .32))"' : ""}>${body}</g>`;
   if (!el.rotation || !body) return body;
   const cx = (el.x + el.w / 2) * IN, cy = (el.y + el.h / 2) * IN;
   return `<g transform="rotate(${el.rotation} ${cx.toFixed(1)} ${cy.toFixed(1)})">${body}</g>`;
@@ -265,6 +282,10 @@ function elementBodySvg(el, opts = {}) {
     case "text":
       return textSvg(el, opts);
     case "shape": {
+      if (el.shape?.icon) {
+        const at = iconSquare(w, h), seen = el.shape.strokeAlpha ?? 1;
+        return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect data-hit="" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" pointer-events="all"/><path d="${iconPath(el.shape.icon)}" transform="translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) scale(${(at.side / 24).toFixed(4)})" fill="none" stroke="#${el.shape.stroke ?? "888888"}" stroke-width="${((pt2px(iconWeight(el.w, el.h, el.shape.strokeWidth)) * 24) / at.side).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"${seen < 1 ? ` stroke-opacity="${seen}"` : ""}/></g>`;
+      }
       const fill = `#${el.shape?.fill ?? "FFFFFF"}`;
       const fillOp = el.shape?.fillAlpha !== undefined && el.shape.fillAlpha < 1
         ? ` fill-opacity="${el.shape.fillAlpha}"`
@@ -276,6 +297,17 @@ function elementBodySvg(el, opts = {}) {
       const strokeOp = el.shape?.strokeAlpha !== undefined && el.shape.strokeAlpha < 1
         ? ` stroke-opacity="${el.shape.strokeAlpha}"`
         : "";
+      const outline = SHAPE_FORMS[el.shape?.form];
+      const own = `data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)}`, moved = `transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"`;
+      if (outline?.stroke) {
+        const ink = `#${el.shape.stroke ?? el.shape.fill ?? "888888"}`, thick = pt2px(el.shape.strokeWidth ?? 2), mid = h / 2;
+        // PowerPoint's own middle-sized triangle head: three strokes long and wide.
+        const head = thick * 3, from = outline.heads === 2 ? head : 0, to = outline.heads ? w - head : w;
+        const tip = (at, back) => `<path d="M${at.toFixed(1)},${mid.toFixed(1)}L${back.toFixed(1)},${(mid - head / 2).toFixed(1)}V${(mid + head / 2).toFixed(1)}Z" fill="${ink}"${strokeOp.replace("stroke", "fill")}/>`;
+        return `<g ${own} ${moved}><rect data-hit="" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" pointer-events="all"/><path d="M${from.toFixed(1)},${mid.toFixed(1)}H${Math.max(from, to).toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${thick.toFixed(2)}"${strokeOp}/>${outline.heads ? tip(w, w - head) : ""}${outline.heads === 2 ? tip(0, head) : ""}</g>`;
+      }
+      if (el.shape?.form === "callout") return `<g ${own} ${moved}><path d="${outline.path(w, h)}" fill="${fill}"${fillOp}${stroke}${strokeOp} stroke-linejoin="round"/><rect data-box="" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" pointer-events="none"/></g>`;
+      if (outline?.path) return `<path ${own} ${moved} d="${outline.path(w, h)}" fill="${fill}"${fillOp}${stroke}${strokeOp} stroke-linejoin="round"/>`;
       if (el.shape?.form === "ellipse") {
         return `<ellipse data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h / 2).toFixed(1)}" fill="${fill}"${fillOp}${stroke}${strokeOp}/>`;
       }
@@ -288,6 +320,8 @@ function elementBodySvg(el, opts = {}) {
       // local paths a browser cannot resolve) keeps the historical
       // gray seat so missing assets read as missing, never broken.
       if (/^(data:|https?:|blob:)/i.test(src) || src.startsWith(ASSET_ROUTE)) {
+        const pic = el.image;
+        if (pic.crop || pic.radius || pic.stroke || pic.flipH || pic.flipV) return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)}>${dressedPicture(pic, src, x, y, w, h)}</g>`;
         return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)}><image x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid ${el.image?.fit === "contain" ? "meet" : "slice"}" href="${esc(src)}"><title>${esc(el.image?.alt || "image")}</title></image></g>`;
       }
       const size = FRAME_PT * PT, step = size * 1.3;
@@ -384,6 +418,23 @@ function elementBodySvg(el, opts = {}) {
     default:
       return "";
   }
+}
+
+// A picture someone cropped, turned over, rounded or outlined.
+function dressedPicture(pic, src, x, y, w, h) {
+  const n = (v) => v.toFixed(1), r = ((pic.radius ?? 0) * Math.min(w, h)) / 2;
+  let at = { x, y, w, h }, keep = `xMidYMid ${pic.fit === "contain" ? "meet" : "slice"}`;
+  if (pic.crop) {
+    const win = cropWindow(pic.crop, w, h);
+    at = { w: w / win.w, h: h / win.h };
+    at.x = x - win.x * at.w; at.y = y - win.y * at.h; keep = "none";
+  }
+  // The name says what the clip is, so the same picture drawn twice on a
+  // page (the slide and its thumbnail) shares it and two never clash.
+  const id = `clip-${[x, y, w, h, r].map((v) => Math.round(v * 10)).join("-")}`;
+  const flip = pic.flipH || pic.flipV ? ` transform="translate(${n(pic.flipH ? 2 * x + w : 0)} ${n(pic.flipV ? 2 * y + h : 0)}) scale(${pic.flipH ? -1 : 1} ${pic.flipV ? -1 : 1})"` : "";
+  const box = `x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}"`;
+  return `<clipPath id="${id}"><rect ${box}/></clipPath><g clip-path="url(#${id})"><image${flip} x="${n(at.x)}" y="${n(at.y)}" width="${n(at.w)}" height="${n(at.h)}" preserveAspectRatio="${keep}" href="${esc(src)}"><title>${esc(pic.alt || "image")}</title></image></g><rect data-box="" ${box} fill="none" pointer-events="none"/>${pic.stroke ? `<rect ${box} fill="none" stroke="#${pic.stroke}" stroke-width="${pt2px(pic.strokeWidth ?? 2).toFixed(1)}"/>` : ""}`;
 }
 
 function backgroundSvg(scene, opts = {}) {

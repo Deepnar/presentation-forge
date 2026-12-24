@@ -8,6 +8,8 @@
 // byte-identical to historical output.
 
 import { SCENE_W, SCENE_H, compilerId, findElement } from "../model/scene.ts";
+import { TABLE_COLOURS } from "../model/commands.ts";
+import { isSystemChrome } from "../model/scene-constants.ts";
 import { planDeckComposition } from "./composition.ts";
 import { compilePlannedSlide } from "./mechanisms.ts";
 import { fittedTextEl, ownsMarker, refitTextEl } from "./text-fit.ts";
@@ -297,6 +299,9 @@ export function recompileSlide(intent, prev, design, planned = null, sink = [], 
 export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
   if (Object.hasOwn(prev, "citations")) fresh.citations = structuredClone(prev.citations);
   // Notes a human wrote outrank the intent's; untouched notes follow it.
+  if (prev.backgroundEdited) { fresh.background = prev.background; fresh.backgroundEdited = true; }
+  if (prev.hidden) fresh.hidden = true;
+  if (prev.transition) fresh.transition = prev.transition;
   if (prev.notesEdited) {
     if (prev.notes !== undefined) fresh.notes = prev.notes;
     else delete fresh.notes;
@@ -323,11 +328,20 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
   };
   for (const el of fresh.elements) {
     const p = findPrev(el);
+    // A header or an emblem a person unlocked stays theirs.
+    if (isSystemChrome(el) && p?.provenance === "human") {
+      if (!p.locked) delete el.locked;
+      el.provenance = "human";
+    }
+    // Icons were letters in a box as wide as the card before they were drawings.
+    const wasLetters = el.shape?.icon && p?.kind === "text";
     if (p?.customized) {
       el.x = p.x;
       el.y = p.y;
-      el.w = p.w;
-      el.h = p.h;
+      if (!wasLetters) {
+        el.w = p.w;
+        el.h = p.h;
+      }
       if (p.rotation !== undefined) el.rotation = p.rotation;
       el.customized = true;
       el.provenance = "human";
@@ -358,11 +372,23 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
     // always follow the fresh compile.
     if (p?.styleCustomized && el.kind === "shape" && el.kind === p.kind) {
       const kept = { ...(el.shape ?? {}) };
-      for (const k of ["fill", "stroke", "strokeWidth"]) {
+      for (const k of ["fill", "stroke", "strokeWidth", ...(p.shape?.icon && kept.icon ? ["icon"] : [])]) {
         if (p.shape?.[k] !== undefined) kept[k] = structuredClone(p.shape[k]);
         else delete kept[k];
       }
       el.shape = kept;
+      el.styleCustomized = true;
+      el.provenance = "human";
+    }
+    // What a person set beyond the payload: see-through, shadow, and the
+    // colours of a chart or a table.
+    if (p?.styleCustomized && el.kind === p.kind) {
+      for (const k of ["opacity", "shadow"]) if (p[k] !== undefined) el[k] = p[k];
+      if (el.kind === "chart" && p.chart?.colors) el.chart = { ...el.chart, colors: [...p.chart.colors] };
+      if (el.kind === "table" && p.table?.layout) {
+        const own = Object.fromEntries(TABLE_COLOURS.filter((k) => p.table.layout[k]).map((k) => [k, p.table.layout[k]]));
+        el.table = { ...el.table, layout: { ...el.table?.layout, ...own } };
+      }
       el.styleCustomized = true;
       el.provenance = "human";
     }
@@ -421,6 +447,7 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
         if (el.provenance === "compiler") el.provenance = "human";
       }
       if (p.hidden !== undefined) el.hidden = p.hidden;
+      if (p.entrance) el.entrance = { ...p.entrance };
     }
     // Table ownership is orthogonal to geometry: an edited table
     // keeps its human matrix while geometry follows the rule above

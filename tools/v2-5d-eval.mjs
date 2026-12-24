@@ -133,7 +133,7 @@ try {
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${id}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); })()`);
       await page.insertText(" (eval note)");
       await shot(page, "eval-overlay.png", "editing overlay positioned over the title box");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       await page.click(commit[0], commit[1]);
       await waitFor(page, `(${EDIT}).rev === 1`);
       await shot(page, "eval-committed.png", "committed title with the eval note");
@@ -171,10 +171,10 @@ try {
     const page = await openViewer(`http://127.0.0.1:${PORT}/scenes.html?deck=mech-warm-humanist-chromed&slide=1`);
     try {
       await enterEdit(page);
-      const addText = await page.evaluate(clickText("+ Text"));
+      const addText = await page.evaluate(clickText("Text"));
       await page.click(addText[0], addText[1]);
       await waitFor(page, `(${EDIT}).rev === 1`);
-      const addRect = await page.evaluate(clickText("+ Rect"));
+      const addRect = await page.evaluate(`(() => { document.querySelector('[data-insert-shape]').click(); const r = document.querySelector('[data-shape="rect"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(addRect[0], addRect[1]);
       await waitFor(page, `(${EDIT}).rev === 2`);
       await shot(page, "eval-chromed-inserts.png", "inserted text + rect centered on a chromed slide");

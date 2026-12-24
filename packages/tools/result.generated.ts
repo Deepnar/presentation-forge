@@ -221,7 +221,7 @@ export type ElementProjection =
       editable: boolean;
       kind: "chart";
       chart: {
-        chartKind: "bar" | "hbar" | "line" | "pie" | "doughnut" | "area";
+        chartKind: "bar" | "hbar" | "stacked" | "line" | "area" | "pie" | "doughnut" | "scatter";
         categories: string[];
         series: {
           name: string;

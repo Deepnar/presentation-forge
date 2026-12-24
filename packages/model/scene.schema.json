@@ -63,6 +63,18 @@
       "maxLength": 20000,
       "description": "Speaker notes for the presenter. Never drawn on the slide; exported as native PowerPoint notes."
     },
+    "backgroundEdited": {
+      "type": "boolean",
+      "description": "True once a human chose the background. Recompiling and restyling keep it."
+    },
+    "hidden": {
+      "type": "boolean",
+      "description": "Skipped when presenting; still in the deck and its export."
+    },
+    "transition": {
+      "enum": ["fade", "push", "wipe"],
+      "description": "How this slide takes over from the one before it. Absent: at once."
+    },
     "notesEdited": {
       "type": "boolean",
       "description": "True once a human set the notes. Regeneration keeps human notes instead of replacing them with the intent's."
@@ -238,6 +250,14 @@
         "bold": { "type": "boolean" },
         "italic": { "type": "boolean" },
         "underline": { "type": "boolean" },
+        "strike": {
+          "type": "boolean"
+        },
+        "link": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^(https?://|mailto:)[^\\s<>\"]+$"
+        },
         "size": { "type": "number", "exclusiveMinimum": 0 },
         "color": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" },
         "role": { "type": "string", "minLength": 1 },
@@ -256,6 +276,10 @@
         "runs": { "type": "array", "items": { "$ref": "#/definitions/textRun" } },
         "align": { "enum": ["left", "center", "right"] },
         "bullet": { "type": "boolean" },
+        "numbered": {
+          "type": "boolean",
+          "description": "Counted from the first of the numbered paragraphs it follows."
+        },
         "spaceBefore": { "type": "number", "minimum": 0, "maximum": 200, "description": "Points of space above the paragraph. None is drawn above the first in a box." }
       }
     },
@@ -272,6 +296,19 @@
         "h": { "type": "number", "exclusiveMinimum": 0 },
         "rotation": { "type": "number" },
         "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "shadow": { "type": "boolean", "description": "One soft shadow, the same for everything that has one." },
+        "entrance": {
+          "type": "object",
+          "required": ["effect", "start", "order"],
+          "additionalProperties": false,
+          "description": "A person's choice that this comes in while presenting, instead of being there from the start.",
+          "properties": {
+            "effect": { "enum": ["fade", "rise", "wipe"] },
+            "start": { "enum": ["click", "after", "with"], "description": "On a click, after the one before it, or together with it." },
+            "order": { "type": "integer", "minimum": 0, "maximum": 999 },
+            "lines": { "const": true, "description": "A text comes in one paragraph at a time." }
+          }
+        },
         "locked": { "type": "boolean" },
         "valign": { "enum": ["top", "middle", "bottom"] },
         "z": { "type": "integer", "minimum": 0 },
@@ -311,7 +348,8 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "form": { "enum": ["rect", "roundRect", "ellipse"] },
+                "form": { "enum": ["rect", "roundRect", "ellipse", "triangle", "rtTriangle", "diamond", "parallelogram", "trapezoid", "pentagon", "hexagon", "star5", "heart", "plus", "rightArrow", "leftRightArrow", "chevron", "homePlate", "callout", "straight", "arrow", "doubleArrow"] },
+                "icon": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40, "description": "A line icon by name, drawn in the stroke colour in place of a form." },
                 "fill": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" },
                 "fillAlpha": { "type": "number", "minimum": 0, "maximum": 1 },
                 "stroke": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" },
@@ -326,7 +364,25 @@
               "properties": {
                 "src": { "type": "string" },
                 "alt": { "type": "string" },
-                "fit": { "enum": ["cover", "contain"], "description": "cover fills the box and crops; contain shows the whole image inside it. Absent means cover." }
+                "fit": { "enum": ["cover", "contain"], "description": "cover fills the box and crops; contain shows the whole image inside it. Absent means cover." },
+                "crop": {
+                  "type": "object",
+                  "description": "The part of the picture a person kept, as fractions of it, with the picture's own width over height. Fills the box.",
+                  "required": ["x", "y", "w", "h", "ratio"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                    "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                    "ratio": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                },
+                "flipH": { "type": "boolean" },
+                "flipV": { "type": "boolean" },
+                "radius": { "type": "number", "minimum": 0, "maximum": 1, "description": "Corner rounding as a share of half the shorter side." },
+                "stroke": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" },
+                "strokeWidth": { "type": "number", "minimum": 0 }
               }
             },
             "line": {
@@ -345,7 +401,7 @@
               "required": ["chartKind", "categories", "series"],
               "additionalProperties": false,
               "properties": {
-                "chartKind": { "enum": ["bar", "hbar", "line", "pie", "doughnut", "area"] },
+                "chartKind": { "enum": ["bar", "hbar", "stacked", "line", "area", "pie", "doughnut", "scatter"] },
                 "categories": { "type": "array", "items": { "type": "string" } },
                 "series": {
                   "type": "array",

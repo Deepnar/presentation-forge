@@ -15,6 +15,7 @@
 // containment-by-construction (every coordinate maps inside the
 // plot box), so no clip paths are needed and none are emitted.
 import { measure } from "../core/fit.ts";
+import { scatterX } from "../core/chartpalette.ts";
 
 // measure() answers in inches; chart geometry here is in SVG pixels.
 const PX_PER_IN = 96;
@@ -30,6 +31,8 @@ export const INTERIM_SERIES_COLORS = ["C05D4E", "2F6F8F", "6A9E5F", "D97706", "7
 
 const fin = (v) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
 const has = (v) => Number.isFinite(v);
+
+export const chartColour = (i, colors) => seriesColor(i, { colors });
 
 function seriesColor(i, style) {
   const ramp = style?.colors?.length ? style.colors : INTERIM_SERIES_COLORS;
@@ -251,6 +254,38 @@ function hbarSvg(box, cats, series, style) {
   return out;
 }
 
+// One column a category, the series one on top of another; what is below zero
+// hangs from it.
+function stackedSvg(box, cats, series, style) {
+  const n = Math.max(1, (cats ?? []).length), at = (s, i) => (has(fin(s.values?.[i])) ? s.values[i] : 0);
+  const sum = (sign) => Array.from({ length: n }, (_, i) => series.reduce((t, s) => t + (Math.sign(at(s, i)) === sign ? at(s, i) : 0), 0));
+  const f = cartesianFrame(box, cats, series.map((s, i) => ({ name: s.name, values: i === 0 ? [...sum(1), ...sum(-1)] : [] })), style, false);
+  const { plot, lo, hi } = f, slot = plot.w / n, fs = style.sizePx;
+  const yOf = (v) => plot.y + plot.h - normPos(v, lo, hi) * plot.h;
+  let out = gridSvg(f, style, false);
+  for (let i = 0; i < n; i++) {
+    let up = 0, down = 0;
+    series.forEach((s, si) => {
+      const v = at(s, i), from = v < 0 ? down : up;
+      if (v < 0) down += v; else up += v;
+      const top = yOf(Math.max(from, from + v)), bottom = yOf(Math.min(from, from + v));
+      if (v) out += `<rect x="${(plot.x + i * slot + slot * 0.2).toFixed(1)}" y="${top.toFixed(1)}" width="${(slot * 0.6).toFixed(1)}" height="${Math.max(0, bottom - top).toFixed(1)}" fill="#${seriesColor(si, style)}"/>`;
+    });
+  }
+  (cats ?? []).forEach((c, i) => { out += text(plot.x + i * slot + slot / 2, plot.y + plot.h + fs, "middle", fs, style.color, style.family, c); });
+  return out + legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i, style)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
+}
+
+function scatterSvg(box, cats, series, style) {
+  const xs = scatterX(cats ?? []), f = cartesianFrame(box, cats, series, style, false), { plot, lo, hi } = f, fs = style.sizePx;
+  const wide = chartDomain([{ values: xs }]), { ticks, step } = niceTicks(wide.lo, wide.hi, 6);
+  const xOf = (v) => plot.x + normPos(v, wide.lo, wide.hi) * plot.w, yOf = (v) => plot.y + plot.h - normPos(v, lo, hi) * plot.h;
+  let out = gridSvg(f, style, false);
+  for (const t of ticks) out += text(xOf(t), plot.y + plot.h + fs, "middle", fs, style.color, style.family, fmtTick(step, t));
+  series.forEach((s, si) => (s.values ?? []).forEach((raw, i) => { if (has(fin(raw)) && has(xs[i])) out += `<circle cx="${xOf(xs[i]).toFixed(1)}" cy="${yOf(raw).toFixed(1)}" r="5" fill="#${seriesColor(si, style)}"/>`; }));
+  return out + legendSvg(f.entries, f.entries.map((_, i) => seriesColor(i, style)), box.x, plot.y + plot.h + f.catStrip + 6, fs, style.color, style.family);
+}
+
 const MARKERS = ["circle", "square", "diamond", "triangle"];
 
 function marker(si, cx, cy, color) {
@@ -410,6 +445,10 @@ export function chartInner(el, box, style) {
   if (!c || !(c.series ?? []).length) return "";
   style = { ...style, colors: c.colors };
   switch (c.chartKind) {
+    case "stacked":
+      return stackedSvg(box, c.categories, c.series, style);
+    case "scatter":
+      return scatterSvg(box, c.categories, c.series, style);
     case "hbar":
       return hbarSvg(box, c.categories, c.series, style);
     case "line":

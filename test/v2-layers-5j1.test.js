@@ -58,52 +58,34 @@ function chromeOf(r) {
   return r.doc.snapshot().scenes[0].elements.find((e) => e.id === "s:chrome:content-mark");
 }
 
-describe("v2-5j1 engine bypass repro", () => {
-  it("direct unlock of system chrome is rejected with state intact", async () => {
+describe("v2-5j1 the header and the emblem", () => {
+  const unlock = { type: "element.setLocked", id: "s:chrome:content-mark", locked: false };
+  it("come locked: nothing moves, hides or deletes them by accident", async () => {
     const r = await rig(chromeScene());
     assert.equal(isSystemChrome(chromeOf(r)), true, "fixture matches the guarded classification");
     const before = JSON.stringify(r.doc.snapshot().scenes);
-    const result = await r.doc.apply({
-      id: "bypass-1", slideId: "s",
-      op: { type: "element.setLocked", id: "s:chrome:content-mark", locked: false },
-      baseRevision: 0, actor: "human",
-    });
-    assert.equal(result.ok, false, "authoritative boundary refuses");
-    assert.match(result.message, /system chrome/);
-    assert.equal(chromeOf(r).locked, true, "lock remains set");
-    assert.equal(chromeOf(r).provenance, "compiler", "provenance unchanged");
-    assert.equal(JSON.stringify(r.doc.snapshot().scenes), before, "scene byte-identical");
-    assert.equal(r.doc.snapshot().revision, 0, "revision does not advance");
-    assert.equal(r.doc.status().historyLength, 0, "no history entry created");
+    for (const op of [{ type: "element.move", id: unlock.id, x: 1, y: 1 }, { type: "element.delete", id: unlock.id }, { type: "element.setVisibility", id: unlock.id, hidden: true }]) {
+      assert.equal((await r.doc.apply({ id: `try-${op.type}`, slideId: "s", op, baseRevision: 0, actor: "human" })).code, "locked");
+    }
+    assert.equal(JSON.stringify(r.doc.snapshot().scenes), before);
   });
 
-  it("batch unlock plus valid edit rejects atomically", async () => {
+  it("move once unlocked, and undo puts everything back", async () => {
     const r = await rig(chromeScene());
     const before = JSON.stringify(r.doc.snapshot().scenes);
-    const result = await r.doc.applyBatch({
-      id: "bypass-batch", baseRevision: 0, actor: "human",
-      ops: [
-        { slideId: "s", op: { type: "element.setLocked", id: "s:chrome:content-mark", locked: false } },
-        { slideId: "s", op: { type: "element.move", id: "s:body", x: 2, y: 2 } },
-      ],
-    });
-    assert.equal(result.ok, false, "the whole batch rejects");
-    assert.equal(JSON.stringify(r.doc.snapshot().scenes), before, "valid companion rolled back too");
-    assert.equal(r.doc.snapshot().revision, 0);
-    assert.equal(r.doc.status().historyLength, 0);
+    const done = await r.doc.applyBatch({ id: "u", baseRevision: 0, actor: "human", ops: [{ slideId: "s", op: unlock }, { slideId: "s", op: { type: "element.move", id: unlock.id, x: 2, y: 3 } }] });
+    assert.equal(done.ok, true, done.message);
+    assert.deepEqual([chromeOf(r).x, chromeOf(r).y, chromeOf(r).locked], [2, 3, undefined]);
+    await r.editor.undo();
+    assert.equal(JSON.stringify(r.doc.snapshot().scenes), before);
   });
 
-  it("actor strings buy no privilege", async () => {
-    const r = await rig(chromeScene());
-    for (const actor of ["agent", "human"]) {
-      const result = await r.doc.apply({
-        id: `bypass-${actor}`, slideId: "s",
-        op: { type: "element.setLocked", id: "s:chrome:content-mark", locked: false },
-        baseRevision: 0, actor, agentId: "root",
-      });
-      assert.equal(result.ok, false, `actor=${actor} still refused`);
+  it("no tool the Assistant has can unlock anything", async () => {
+    const { readdir, readFile } = await import("node:fs/promises");
+    for (const dir of ["../packages/tools/", "../packages/agent/"]) for (const name of await readdir(new URL(dir, import.meta.url))) {
+      if (!/\.(ts|js|json)$/.test(name)) continue;
+      assert.doesNotMatch(await readFile(new URL(dir + name, import.meta.url), "utf8"), /setLocked/, name);
     }
-    assert.equal(chromeOf(r).locked, true);
   });
 });
 
@@ -170,8 +152,8 @@ describe("v2-5j1 ordinary locking still works", () => {
       op: { type: "element.setLocked", id: copyChrome.id, locked: false },
       baseRevision: 1, actor: "human",
     });
-    assert.equal(result.ok, false, "copied chrome refuses too");
-    assert.equal(scenes.find((s) => s.id === copyId).elements.find((e) => e.id === copyChrome.id).locked, true);
+    assert.equal(result.ok, true);
+    assert.equal(isSystemChrome(chromeOf(r)), true, "the first slide's emblem is untouched");
   });
 
   it("nested locked groups still inherit through the panel path", async () => {
@@ -220,10 +202,19 @@ describe("v2-5j1 regeneration and export compatibility", () => {
     return { design, scenes: compileDeck(sampleDeckIntent(), design) };
   }
 
+  it("an unlocked emblem stays where it was put, and a deleted one stays away", async () => {
+    const { carryEdits } = await import("../packages/compiler/compile.js");
+    const r = await rig(chromeScene()), id = "s:chrome:content-mark", design = await warmDesign();
+    await r.editor.setElementLocked(id, false);
+    await r.doc.apply({ id: "m", slideId: "s", op: { type: "element.move", id, x: 2, y: 3 }, baseRevision: r.doc.snapshot().revision, actor: "human" });
+    const again = carryEdits(chromeScene()[0], structuredClone(r.doc.snapshot().scenes[0]), design).elements.find((e) => e.id === id);
+    assert.deepEqual([again.x, again.y, again.locked], [2, 3, undefined]);
+    await r.doc.apply({ id: "d", slideId: "s", op: { type: "element.delete", id }, baseRevision: r.doc.snapshot().revision, actor: "human" });
+    assert.equal(carryEdits(chromeScene()[0], structuredClone(r.doc.snapshot().scenes[0]), design).elements.some((e) => e.id === id), false);
+  });
+
   it("protected chrome exports locked and native", async () => {
     const r = await rig(chromeScene());
-    const refused = await r.editor.setElementLocked("s:chrome:content-mark", false);
-    assert.equal(refused.ok, false);
     const bytes = await renderPptx(r.doc.snapshot().scenes);
     assert.ok(bytes instanceof Uint8Array);
     const zip = await JSZip.loadAsync(bytes);
