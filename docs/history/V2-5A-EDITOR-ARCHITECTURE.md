@@ -205,7 +205,7 @@ decided there with a test, not here.
 > **D1 decided in V2-5C:** per-slide `suppressed`
 > (`{ id, semanticRef? }[]`, exact-ID matching, inert when
 > renamed, retained, carried across managed/customized
-> recompiles, detached untouched). See `docs/V2-5C-EVAL.md`
+> recompiles, detached untouched). See `docs/history/V2-5C-EVAL.md`
 > §§6–7 and `test/v2-tombstone-5c.test.js` (Cases A–I).
 
 ## 11. Interaction-to-command flow
@@ -251,7 +251,7 @@ revision integer beside the snapshot, tombstones if D1
 lands that way. Nothing in §§2–8 contradicts Neon/JSONB
 or filesystem/SQLite adapters.
 
-> **Bound in V2-6A** (`docs/V2-6-PERSISTENCE-ARCHITECTURE.md`):
+> **Bound in V2-6A** (`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md`):
 > the durable shape is a versioned project document (scenes +
 > save revision, `packages/projects/`), stored through the
 > `ProjectStore` interface over SQLite. Snapshot history stays
@@ -264,34 +264,34 @@ or filesystem/SQLite adapters.
 
 - D1 tombstones for deleted compiler elements — **decided
   in V2-5C** (per-slide `suppressed`, exact-ID match;
-  `docs/V2-5C-EVAL.md` §§6–7).
+  `docs/history/V2-5C-EVAL.md` §§6–7).
 - D2 text-edit granularity: per-commit (recommended)
   vs per-keystroke. **Decided in V2-5D:** one committed
   text-update command per editing session — typing never touches
   the engine; commit builds a single `element.updateText`
-  (`docs/V2-5D-EVAL.md` §§3–4). **Hardened in V2-5E:** a
+  (`docs/history/V2-5D-EVAL.md` §§3–4). **Hardened in V2-5E:** a
   per-session in-flight guard makes simultaneous triggers share
-  one submission with join semantics (`docs/V2-5E-EVAL.md` §8).
+  one submission with join semantics (`docs/history/V2-5E-EVAL.md` §8).
 - Multi-paragraph editing (V2-5F): the session draft joins
   paragraphs with newlines and the commit maps lines back onto
   per-paragraph style slots; formatting travels separately
   through `element.setTextStyle` under `formatCustomized`, never
-  through wording updates (`docs/V2-5F-EVAL.md` §§2–5).
+  through wording updates (`docs/history/V2-5F-EVAL.md` §§2–5).
 - Chart-data editing (V2-5G): one `element.setChartData` per
   Apply over categories/series/kind with length agreement and a
   fail-closed multi-series pie gate; appearance (label type)
   never travels with data, and `dataCustomized` carries the
-  payload across recompiles (`docs/V2-5G-EVAL.md` §§1–6).
+  payload across recompiles (`docs/history/V2-5G-EVAL.md` §§1–6).
 - Table-data editing (V2-5H): one `element.setTableData` per
   Apply over verbatim full matrices with rectangularity on both
   forward and restore paths; header/layout/typography never
   travel with cells, and `tableCustomized` carries the matrix
-  across recompiles (`docs/V2-5H-EVAL.md` §§2–7).
+  across recompiles (`docs/history/V2-5H-EVAL.md` §§2–7).
 - Slide management (V2-5I): slide ops ride the existing
   revisioned path with deckWide snapshot history; duplication
   remaps every identity (nested included) with compiler→human
   provenance on copies; detach is a one-way revisioned
-  transition with inverse restore (`docs/V2-5I-EVAL.md`
+  transition with inverse restore (`docs/history/V2-5I-EVAL.md`
   §§1–8).
 - Layer arrangement (V2-5J): `element.reorder` rewrites ranks
   both projections sort by; `element.setLocked`/`setVisibility`
@@ -299,8 +299,8 @@ or filesystem/SQLite adapters.
   user-command boundary — enforced at the canonical primitive
   over one shared predicate, so direct engine and batch
   callers cannot unlock protected chrome either (V2-5J1;
-  `docs/V2-5J1-EVAL.md`); recompile carries z, user locks, and
-  defined hidden values (`docs/V2-5J-EVAL.md` §§2–6).
+  `docs/history/V2-5J1-EVAL.md`); recompile carries z, user locks, and
+  defined hidden values (`docs/history/V2-5J-EVAL.md` §§2–6).
 - Manual layout gallery (V2-5K): a deterministic template
   registry independent of the composition selector builds
   human-owned `customized` skeletons against the live sibling
@@ -308,8 +308,8 @@ or filesystem/SQLite adapters.
   theme engine); insertion rides the accepted `slide.insert`
   path with per-build ids checked against the deck domain;
   previews render the same builder output; legacy names survive
-  as searchable aliases (`docs/V2-5K-EVAL.md`,
-  `docs/V2-LAYOUT-CATALOG-MAP.md`).
+  as searchable aliases (`docs/history/V2-5K-EVAL.md`,
+  `docs/history/V2-LAYOUT-CATALOG-MAP.md`).
 - D3 concurrency: stale-base rejection is specified;
   the UX for surfacing it (banner vs silent rebase
   offer) belongs to the slice that wires agent turns.

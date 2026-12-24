@@ -2,9 +2,9 @@
 
 Previous accepted baseline: `c71d65e189387684aac89ca9994acf8a9ff865c1`.
 Entry checkout: `661eedc70f3c3f8a4290449303438d391fe97755`; branch `v2`, push
-`origin/v2`. The [approved contract](ROADMAP.md#v2-8f-shared-search-boundary) is the
+`origin/v2`. The approved contract is the
 sole work entry. Exact implementation `0cab854bce04b862060829812a9ab6ff0b765fd9`
-is independently [accepted](reviews/V2-8F-0cab854.json). Implementation, final
+is independently accepted. Implementation, final
 validation, review, protected-file restoration and owned-service cleanup are
 complete. Later documentation/evidence commits have no product/test/tooling delta.
 This decision does not complete parent V2-8 or authorize another feature.
@@ -45,8 +45,8 @@ leaves and are excluded from that distinct total. Development runs remain separa
 | Separate focused repeats | 2 | 48 | 0 | 0 | 0 |
 | Separate standing locale probe | 1 | 9 | 1 | 0 | 0 |
 
-[Full matrix](v2-8f-evidence/full-matrix.json) and raw
-[coordinator records](v2-8f-evidence/logs/coordinator.json) retain actual commands,
+Full matrix and raw
+coordinator records retain actual commands,
 UTC exits, source/backend and complete file markers. PostgreSQL's designated
 23-case contract and 19-case concurrency/fault gates overlap its complete 166 cases.
 The separate en_IN locale failure is exactly the established 5,000,000 versus
@@ -55,11 +55,11 @@ The separate en_IN locale failure is exactly the established 5,000,000 versus
 Production build and final typecheck passed in 0.514591 s / 1.365154 s command wall
 time. Actual 50 cells completed in 495 ms compiler/ZIP time (0.665763 s wall).
 The benchmark records documentation HEAD 7b6b140; product/test/tooling source matches
-frozen 0cab854. [Performance](v2-8f-evidence/performance.json) records 120-slide opening
+frozen 0cab854. Performance records 120-slide opening
 in 1,541 ms with 120 thumbnails and maximum measured canvas displacement
 0.06939697265625 px across six cases, below 1 px.
 
-The new [search timing run](v2-8f-evidence/search-performance.json) made 30 actual
+The new search timing run made 30 actual
 loopback HTTP requests, ten each with 1 / 20 / 1,000 candidates. Observed ranges were
 1.275–21.713 ms, 1.946–3.094 ms and 34.473–81.220 ms respectively. Complete serialized
 outputs were 372 / 6,320 / 6,339 characters, with result-limit warnings for 1,000
@@ -68,8 +68,8 @@ fixtures qualify protocol and bounds, not live SearXNG relevance, Auto/provider
 quality or production percentiles.
 
 All 115 final hashed images were inspected: 76 browser, 23 native and 16 SVG.
-[Visual report](v2-8f-evidence/VISUAL-REVIEW.md) and
-[hash reconciliation](v2-8f-evidence/visual-hash-reconciliation.json) distinguish
+Visual report and
+hash reconciliation distinguish
 21 grouped inspection sheets plus full-size risk cases from the 20 generated final
 combined sheets, which were not separately all opened. No new foreground dialog
 regression was observed. Inherited narrow canvas/toolbar overflow, inspector
@@ -77,19 +77,19 @@ occlusion, C1 transition and C2 pending-search capture limits remain explicit.
 Native output keeps the edited text/chart/table values and italic final run;
 SVG retains its known first-run-style limitation. The repeated native shape IDs
 remain in all eight fresh headless archives, with a
-[separate observation](v2-8f-evidence/native-identity-observation.json) and
-[roadmap correction](ROADMAP.md#native-pptx-shape-id-uniqueness).
+separate observation and
+roadmap correction.
 
 Before generators, all 4,653 current evidence files, including 106 original PPTXs,
 and five canonical browser originals were copied/hash-verified. All were restored
 and rechecked after execution. Eight fresh headless plus five actual fresh browser
 original PPTXs were preserved before restoration; no archive bytes were reconstructed.
-[Restoration recheck](v2-8f-evidence/restoration-recheck.json) retains exact counts.
+Restoration recheck retains exact counts.
 No validation job remains running. After independent review, a fresh actual
-[zero-project-database observation](v2-8f-evidence/pre-removal-observation.json)
+zero-project-database observation
 was saved and fsynced, including its parent directory, before removing only the
 exact owned PostgreSQL15.18 container. Exact-ID absence and port5544 closure are
-[verified](v2-8f-evidence/owned-postgres-cleanup.json). Historical service identity
+verified. Historical service identity
 and executed PostgreSQL166/166 results remain evidence; future service absence
 must be reported as unexecuted, never reused as a pass.
 
@@ -97,7 +97,7 @@ Sustained qualification lasted 180.410 s: mean CPU 5.232%, iowait 8.783%, backin
 NVMe busy 1.267%, weighted queue 0.11526 and 11 fresh ready samples. Across 213
 resource observations, 82 pre-job samples withheld work; none was critical during
 execution. CPU peaks and storage bursts happened between files and were held.
-[Resource assessment](v2-8f-evidence/resource-assessment.json) preserves the unchanged
+Resource assessment preserves the unchanged
 thresholds and unresolved global PSI/iowait provenance; no unrelated work was stopped.
 
 No final-source product regression was found. The development and source-review
@@ -107,13 +107,13 @@ limits remain historical. Interactive PowerPoint, live search/provider/Auto qual
 new search tools, hosted approval lifetime and Assistant qualification are outside
 this bounded contract and unexecuted. The independent reviewer accepted the exact
 source with these residuals; parent V2-8 remains incomplete. The
-[older model-stream audit](ROADMAP.md#model-provider-stream-resource-bounds) is a
+older model-stream audit is a
 separate source-inspected risk, not a reported executed failure or this slice's scope.
 
 ## Independent exact-source acceptance
 
 The separate reviewer/context `/root/v28e_independent_review` issued
-[ACCEPT](reviews/V2-8F-0cab854.md), committed at `70d5fea`, after evidence commit
+ACCEPT, committed at `70d5fea`, after evidence commit
 `f3115e2`. The decision names exact source `0cab854`, previous accepted `c71d65e`
 and complete implementer packet `34b4b00`. There is no later product/test/tooling delta.
 
@@ -155,7 +155,7 @@ reverified after preserving 10 actual fresh original PPTXs, 11 captures and 3
 measurements. No original bytes were reconstructed. Its 180-second resource
 qualification and fresh per-job gates retained thresholds; 60 samples included
 7 pre-job holds and 0 critical running samples. Global PSI/iowait provenance
-remains unresolved. [Independent assessment](v2-8f-evidence/independent/assessment.json)
+remains unresolved. Independent assessment
 links commands, raw interruption, overlap, archive/image manifests, restoration
 and exclusions. The reviewer released the exclusive slot after its committed
 decision; root then performed the exact saved-count cleanup described above.
@@ -177,7 +177,7 @@ This was an incorrect expectation, not a backend data leak. The expanded rerun
 passed71/71,0fail/skip/cancel across search, governance and type checks. Initial
 TS2698 narrowing was corrected with the AJV-validated generated request type;
 its original diagnostic is in the tool transcript, not a retained raw log.
-[Development assessment](v2-8f-evidence/development/assessment.json) preserves these
+Development assessment preserves these
 classifications and raw paths. These are development runs, not final-source totals.
 
 At this historical development checkpoint, full regression, visual inspection,
@@ -221,7 +221,7 @@ typecheck passed. Corrected frozen implementation is0cab854.
 
 The initial preparation process was stopped during resource qualification after
 four samples, before any snapshot, service creation or test job. Its exit143 and
-raw samples are [retained](v2-8f-evidence/development/pre-matrix-interruption.json).
+raw samples are retained.
 No test leaf was cancelled and no test is credited from that wait. The final run
 uses a fresh scratch namespace, preserving the preliminary resource observations.
 

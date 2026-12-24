@@ -3,7 +3,7 @@
 Presentation Forge is becoming a unified presentation workspace: supply a topic
 or raw material, obtain a coherent themed deck, refine it through human editing
 and AI assistance, and export editable native PowerPoint. The V2 program in
-[ROADMAP.md §12](ROADMAP.md#12-v21--agent-native-re-architecture-program) is the
+[ROADMAP.md §12](../ROADMAP.md#12-v21--agent-native-re-architecture-program) is the
 source of this direction. Legacy generation and academic report workflows remain
 supported during migration; a Gamma-like experience is the goal, not a claim that
 every end-to-end link already exists.
@@ -17,7 +17,7 @@ every end-to-end link already exists.
 | C: authoritative scene | Exact editable objects consumed by browser SVG and native PPTX |
 
 The model never writes layout code. Theme `tokens` and model-facing `voice`
-stay disjoint. Institutional chrome remains locked. See [ARCHITECTURE.md](ARCHITECTURE.md)
+stay disjoint. Institutional chrome remains locked. See [ARCHITECTURE.md](../ARCHITECTURE.md)
 and [the editor contract](V2-5A-EDITOR-ARCHITECTURE.md), read with its later
 implementation evaluations and [persistence architecture](V2-6-PERSISTENCE-ARCHITECTURE.md).
 
@@ -45,16 +45,16 @@ separate from session-only undo/redo.
 
 AI composition families interpret semantic intent. Manual layout templates are
 editable scene skeletons for explicit human insertion. The template catalog
-must not become a rigid limit on AI generation. See [V2-5K](history/V2-5K-EVAL.md).
+must not become a rigid limit on AI generation. See [V2-5K](V2-5K-EVAL.md).
 
 ## Current workspace and remaining links
 
 V2-7A implements Workspace → Project → Editor, saved project cards, blank/layout
 creation, a shared editor shell, contextual inspector and history. Its validation
-and acceptance status are recorded in the roadmap ([ROADMAP.md](ROADMAP.md)).
+and acceptance status are recorded in the roadmap ([ROADMAP.md](../ROADMAP.md)).
 The existing Assistant tab now implements default-off, scoped editing of saved
 projects, with freeform requests and explicit proposal approval. Its source and
-review status are indexed in [V2-8I-8-EVAL.md](history/V2-8I-8-EVAL.md). “Create with AI” enters legacy chat;
+review status are indexed in [V2-8I-8-EVAL.md](V2-8I-8-EVAL.md). “Create with AI” enters legacy chat;
 completed presentations and the legacy deck page offer an explicit **Open in
 editor** action through the shared HTTP/headless conversion boundary. It creates
 or reopens a saved Layer-C project, preserves human edits on retry and retains
@@ -65,7 +65,7 @@ V2-7C-1 adds first-saved-slide previews to the existing project grid, using the
 authoritative scene and canonical SVG renderer. Previews are disposable reads;
 their loading, failure or retry never creates another project document. Its
 independently accepted source `f79ae07`, validation and review are indexed in
-[V2-7C-1-EVAL.md](history/V2-7C-1-EVAL.md).
+[V2-7C-1-EVAL.md](V2-7C-1-EVAL.md).
 C2 unifies generated originals and saved copies in one Projects catalog without
 merging documents or importing on reads. C3 separates standalone developer
 controls/diagnostics from normal saved-project editing; its current validation
@@ -75,11 +75,11 @@ and explicit preparation/queue boundary are independently accepted, including
 bounded host-instance tool conversations with correlated semantic read rounds.
 Scoped provider turns propose canonical semantic edits; an explicit trusted host
 action queues the opaque proposal and the editor/runtime retains authority.
-[The V2-8E evaluation](history/V2-8E-EVAL.md) distinguishes local protocol/persistence
+[The V2-8E evaluation](V2-8E-EVAL.md) distinguishes local protocol/persistence
 evidence from live content qualification and hosted cross-request approval.
 The shared web-search provider boundary is also independently accepted: SearXNG
 results normalize to project-scoped citation sources, separately from model
-providers. [V2-8F evidence](history/V2-8F-EVAL.md) qualifies the bounded local protocol;
+providers. [V2-8F evidence](V2-8F-EVAL.md) qualifies the bounded local protocol;
 live relevance retains its roadmap gate. J1 independently accepts a separate
 headless, inspect-only canonical search conversation with explicit single-use
 query-disclosure grants and ephemeral normalized sources. This does not give the
@@ -100,17 +100,17 @@ orchestration and semantic creation retain their roadmap gates.
 V2-8H independently accepts bounded project-linked visible chat and durable atomic
 approval over the existing run queue, with owner-only read/export/clear and CLI
 parity. Saved chat does not automatically become provider context. The
-[H evaluation](history/V2-8H-EVAL.md) distinguishes accepted headless continuity from
+[H evaluation](V2-8H-EVAL.md) distinguishes accepted headless continuity from
 authenticated hosted orchestration and visible Assistant integration.
 V2-8I-1 independently accepts owner-authenticated conversation read/export/decide/
 cancel/clear HTTP transport over H. It adds no public preparation/execution or
-worker loop; [its decision](reviews/V2-8I-1-5170adc.json) does not complete hosted
+worker loop; its decision does not complete hosted
 orchestration by itself. Later I2–I7 add canonical work/submit/discovery, Auto-only
 policy and explicit finite exact-turn wake. I8 connects those boundaries to the
 existing editor tab while preserving drafts, save barriers and Version history.
 Its validation uses offline fixtures; it does not activate a provider or establish
 live-model quality.
-The sole work registry is [ROADMAP.md](ROADMAP.md); AI editing integration,
+The sole work registry is [ROADMAP.md](../ROADMAP.md); AI editing integration,
 native assets/imports, frontend polish and deployment operations retain their
 roadmap dependencies.
 

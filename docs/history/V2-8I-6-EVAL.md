@@ -1,10 +1,10 @@
 # V2-8I-6 — authenticated finite wake evaluation
 
 Entry HEAD be0e1afe0ce4b28daced56e3f465027234cea86c; accepted baseline
-5cf5b5cff53c781291ba094163c68eb189bfbc66 ([independent I5 decision](reviews/V2-8I-5-5cf5b5c.json)).
+5cf5b5cff53c781291ba094163c68eb189bfbc66 (independent I5 decision).
 The human chose “Explicit wake endpoint (Recommended)” on 2026-10-27, approving
 [the bounded contract](V2-8I-6-PLAN.md). Source dce562834f2d4641280d8df6f61dd4872d566b87
-is independently accepted in [the exact-source decision](reviews/V2-8I-6-dce5628.json),
+is independently accepted in the exact-source decision,
 reviewer/context /root/turn_contract_review, from pushed packet fd2eed8. Branch/push
 v2/origin/v2. The decision covers this bounded default-disabled contract only.
 
@@ -56,10 +56,10 @@ listeners and stores closed; no persistent service/container/database slot exist
 
 Typecheck exited0 in1534ms; required fixture tests plus typecheck took6108ms.
 Governance is a separate37-case set (63 distinct final/affected leaves total).
-[Four gate records and raw commands](v2-8i-6-evidence/summary.json) retain actual
+Four gate records and raw commands retain actual
 results. No full-suite duplicate was run just to attach a commit SHA: final tests
 ran on the identical working bytes committed in the frozen source, bound by
-[the manifest](v2-8i-6-evidence/source-manifest.json). Only gate/schema mapping
+the manifest. Only gate/schema mapping
 followed the product runs; governance/typecheck followed all source changes.
 
 An earlier13-case coordinator TAP reported13passes before the new post-open enablement
@@ -90,8 +90,8 @@ file wrapper, original source/raw retained. Only reviewer import paths changed;
 the corrected final attempt passed3/3. A separate static audit assertion initially
 included docs in runtime scope; the scoped audit was corrected without product
 execution. Neither event is a product regression or final pass credit. No source
-fix or required-gate waiver was needed. [Review evidence](v2-8i-6-evidence/independent/packet-audit.json)
-and [report](reviews/V2-8I-6-dce5628.md) distinguish execution from inspection.
+fix or required-gate waiver was needed. Review evidence
+and report distinguish execution from inspection.
 The reviewer explicitly released its test slot; no persistent service/DB acquired.
 
 ## Applicability, uncertainty and stop

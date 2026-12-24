@@ -13,7 +13,7 @@
 // ownership metadata (semantic inverses retained for audit and
 // replay), duplicate-envelope rejection, and input immutability
 // (caller payloads are cloned on entry). See
-// docs/V2-5A-EDITOR-ARCHITECTURE.md §§2–8 for the design record.
+// docs/history/V2-5A-EDITOR-ARCHITECTURE.md §§2–8 for the design record.
 import { TRANSITIONS, isEntrance, type Transition } from "./motion.ts";
 import { pictureError } from "./picture.ts";
 import {

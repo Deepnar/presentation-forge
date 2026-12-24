@@ -2,9 +2,9 @@
 
 Updated: 2026-10-18. Accepted source and review are recorded in the roadmap and docs/history/
 V2-7C-2 discovery is independently accepted at `bf1bd8f`; see
-[decision](reviews/V2-7C-2-bf1bd8f.json). Parent V2-7 remains
+decision. Parent V2-7 remains
 in progress. C3 control separation is independently accepted at `484875f`; see
-[decision](reviews/V2-7C-3-484875f.json).
+decision.
 
 ## 1. Product model: Workspace → Project → Editor
 
@@ -238,7 +238,7 @@ Refusals keep their diagnostics and take focus.
 
 A deck rewritten since updates the same project around the person's edits. A
 deleted project is refused until the person asks for it again. How the project
-follows its deck is in [ARCHITECTURE.md](ARCHITECTURE.md).
+follows its deck is in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## 9. Saved-project cover cards (V2-7C-1)
 

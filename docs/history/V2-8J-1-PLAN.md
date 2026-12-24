@@ -5,11 +5,11 @@ the human selected Approve scoped implementation (Recommended), approving the
 explicit grant/query-disclosure mechanism below. No live calls or activation.
 Separate plan readiness is recorded; implementation acceptance still requires
 exact-source independent review.
-[Readiness record](reviews/V2-8J-1-plan-11696f9.json) verifies all six pinned
+Readiness record verifies all six pinned
 clarifications at2a640cd and forms part of this contract.
 Accepted baseline b9c2d2075da21608a92a458c1395ede0bbe67297; planning entry
 2e6bf40a4549d987384bda113fc056a3a34cb00f, branch v2, origin/v2 only.
-Parent and sole work registry: [canonical search/source integrity](ROADMAP.md#assistant-search-source-integrity).
+Parent and sole work registry: canonical search/source integrity.
 I8 is accepted, not reopened. This contract authorizes no code until direction
 is recorded; no product/model/browser/database check has run in preparing it.
 
@@ -45,7 +45,7 @@ included. No new Forge query/transcript/source-registry persistence is added;
 results live only in the bounded invocation. The configured search backend may retain its own
 query logs under its policy; Forge cannot promise deletion or non-retention there.
 Persistent sources/retention need the separate
-[registry contract in the parent entry](ROADMAP.md#assistant-search-source-integrity).
+registry contract in the parent entry.
 
 ## Concrete implementation contract
 

@@ -176,7 +176,7 @@ be inspected without running the application:
 | **First Impressions and Networking** | 20 slides + report + script | [PDF](./published/first-impressions-presentation.pdf) · [PPTX](./published/first-impressions-presentation.pptx) · [DOCX](./published/first-impressions-report.docx) · [script](./published/first-impressions-script.md) |
 | **Perovskite Solar Cells** | 14 slides + report + script | [PDF](./published/perovskite-solar-cells-presentation.pdf) · [PPTX](./published/perovskite-solar-cells-presentation.pptx) · [DOCX](./published/perovskite-solar-cells-report.docx) · [script](./published/perovskite-solar-cells-script.md) |
 
-Browse [`published/`](./published/). Private decks live in `decks/<slug>/` and
+Browse [`published/`](published/). Private decks live in `decks/<slug>/` and
 are gitignored.
 
 ---

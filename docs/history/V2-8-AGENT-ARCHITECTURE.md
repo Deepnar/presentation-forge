@@ -3,7 +3,7 @@
 Implementation independently accepted on 2026-10-18 at `d4f446c`; acceptance/evidence
 are indexed in state.
 The approved task and later-work ownership are in
-[ROADMAP.md](ROADMAP.md#v2-8a-scope-proposal).
+[ROADMAP.md](../ROADMAP.md#v2-8a-scope-proposal).
 
 `packages/tools/session.ts` binds an existing live EditorHandle and trusted
 application authority. The application supplies project/owner/actor identity,
@@ -143,8 +143,8 @@ it makes no claim about arbitrary future network/provider side effects.
 
 No live provider, Assistant UI, public run route, search, new composition, persistent
 undo, framework adoption, production migration or deployment is part of this slice.
-Exact source1fb39ff is [independently accepted](reviews/V2-8B-1fb39ff.md).
-Validation, retained limitations and cleanup are indexed by state/[evaluation](history/V2-8B-EVAL.md).
+Exact source1fb39ff is independently accepted.
+Validation, retained limitations and cleanup are indexed by state/[evaluation](V2-8B-EVAL.md).
 
 
 <a id="v2-8c-provider-exchange-boundary-implementation-under-review"></a>
@@ -152,8 +152,8 @@ Validation, retained limitations and cleanup are indexed by state/[evaluation](h
 ## V2-8C provider exchange boundary
 
 Source `e41d509c20fca21a70b9a0c587ccb83684aee7e6` is independently
-[accepted](reviews/V2-8C-e41d509.json) for this bounded exchange contract.
-[The evaluation](history/V2-8C-EVAL.md) records execution, inspection and limitations.
+accepted for this bounded exchange contract.
+[The evaluation](V2-8C-EVAL.md) records execution, inspection and limitations.
 
 `packages/agent/provider.ts` defines the typed ModelProvider, explicit capability
 profile, bounded request preparation and normalized response/tool validation.
@@ -177,7 +177,7 @@ vision, files and streaming are explicit unsupported features; there is no live
 provider loop, conversation persistence, Assistant UI, public transport, new key
 storage, search or provider qualification claim. Protocol fixtures exercise actual
 HTTP and canonical persistence on both backends. Current review/evidence is in
-[the evaluation](history/V2-8C-EVAL.md).
+[the evaluation](V2-8C-EVAL.md).
 
 Normalized usage inputTokens includes reported cached input once. Anthropic's
 uncached/cache-read/cache-write fields are summed; Chat Completions prompt_tokens
@@ -229,7 +229,7 @@ cannot be recovered after host restart; queued runs retain accepted recovery.
 No prompt, raw response, credential, transcript or new journal/table is stored.
 An explicit new preparation may call the provider again; no network exactly-once
 or conversational runtime claim is made. Exact source8c1e5c4 is independently
-[accepted](reviews/V2-8D-8c1e5c4.json). [The evaluation](history/V2-8D-EVAL.md) and state
+accepted. [The evaluation](V2-8D-EVAL.md) and state
 index validation/review; later scope lives in the roadmap.
 
 
@@ -264,8 +264,8 @@ execution/recovery. No durable transcript, new schema/table, public route, UI or
 provider-default/configuration change is introduced. Conversations/proposals are
 host-instance ephemeral; queued runs retain accepted durability. This is not the
 hosted cross-request approval contract or live provider/content qualification.
-Exact source `c71d65e` is [independently accepted](reviews/V2-8E-c71d65e.json).
-[Evaluation](history/V2-8E-EVAL.md) and state index complete validation, independent
+Exact source `c71d65e` is independently accepted.
+[Evaluation](V2-8E-EVAL.md) and state index complete validation, independent
 execution and preserved limitations; future work remains only in the roadmap.
 
 
@@ -315,9 +315,9 @@ before the reader lock is released on self-detected or timer-driven expiry.
 Visible block/BR boundaries remain spaces while inline word fragments stay joined. Failure messages contain no raw upstream body, endpoint or
 credentials. Snippets remain untrusted data, not instructions or HTML to render.
 
-Exact source `0cab854` is [independently accepted](reviews/V2-8F-0cab854.json).
-[The evaluation](history/V2-8F-EVAL.md) and state index complete validation, independent
-execution, preservation and limitations. [The roadmap](ROADMAP.md#v2-8-remaining) owns
+Exact source `0cab854` is independently accepted.
+[The evaluation](V2-8F-EVAL.md) and state index complete validation, independent
+execution, preservation and limitations. [The roadmap](../ROADMAP.md#v2-8-remaining) owns
 later tool/source/Assistant scope and the separate hosted approval-lifetime seam.
 
 
@@ -330,23 +330,23 @@ checks and periodic event-loop yielding bound immediately resolved empty reads.
 It fences late header/body results and requests cancellation before releasing the
 reader on expiry/abort. This is a transport correction, not model streaming output,
 new provider capability, conversation persistence or framework adoption.
-[Evaluation](history/V2-8G-EVAL.md) records failed probes, unchanged assertions, complete
+[Evaluation](V2-8G-EVAL.md) records failed probes, unchanged assertions, complete
 224-file validation and current native/visual/resource observations. Exact source
-`f3e784a` is [independently accepted](reviews/V2-8G-f3e784a.json); 668 independent
+`f3e784a` is independently accepted; 668 independent
 executions and retained-image inspection found no blocking issue. No live-model
 quality or process peak-memory claim follows from these bounded fixture checks.
 
 ## V2-8H durable visible conversations and approval
 
 Implemented boundary, **independently accepted at `22e7c97`** in
-[the exact-source decision](reviews/V2-8H-22e7c97.json).
+the exact-source decision.
 `packages/agent/turns.ts` is backend-injected; `src/agent/index.js:turnService`
 selects the existing project store. `agent-chat` exposes read/export, submit,
 prepare, decide, cancel and clear to trusted local operators. It adds no HTTP route
 or Assistant UI itself. The separately accepted I1 lifecycle transport derives
 owner/project binding from its session; JSON never supplies authority. Future
 worker/provider and Assistant integration is tracked
-in [the roadmap](ROADMAP.md#v2-8-remaining).
+in [the roadmap](../ROADMAP.md#v2-8-remaining).
 
 The project owns conversation/header, turn, proposal and attempt child tables in
 both backends. SQLite serializes through `BEGIN IMMEDIATE`; PostgreSQL uses the
@@ -355,7 +355,7 @@ conversation revision and seven cumulative safe-integer counters. Visible reques
 reply and trusted preparation inputs occupy private payloads; canonical pending
 plans are stored separately from operational metadata. Both budgets are 4 MiB per
 project; simultaneous count/record limits and final-result reservations are in
-`turn-limits.ts` (re-exported by `turn-state.ts`) and the [approved contract](history/V2-8H-EVAL.md). Schemas own runtime
+`turn-limits.ts` (re-exported by `turn-state.ts`) and the [approved contract](V2-8H-EVAL.md). Schemas own runtime
 validation and generated TypeScript types. Serialized UTF-8 bounds include JSON
 escaping and multibyte text, with matching save/load bounds.
 
@@ -408,31 +408,31 @@ storage protections apply, without a new encryption or secure-erasure guarantee.
 
 ## V2-8I-1 authenticated lifecycle transport
 
-The independently accepted [I1 transport](reviews/V2-8I-1-5170adc.json) supplies
+The independently accepted I1 transport supplies
 five thin authenticated HTTP operations over the H service: read, export, stored
 decision, cancel and clear. It keeps owner-only chat authority even when project
 CRUD grants an administrator bypass. Its bounded private JSON parser and late
 raw-path error boundary sanitize failures that precede route execution. H retains
 revision, replay, queue, cancellation and clear authority; session revocation is
 resolved per request. No public submission, preparation, execution or worker loop
-is introduced. The [main architecture](ARCHITECTURE.md#v2-8i-1-authenticated-conversation-lifecycle-transport)
+is introduced. The [main architecture](../ARCHITECTURE.md#v2-8i-1-authenticated-conversation-lifecycle-transport)
 records the transport as built; future integration remains only in the roadmap.
 
 
 ## V2-8I-2 explicit-turn worker and I3 submission
 
-The independently accepted [I2 worker](reviews/V2-8I-2-58662ec.json) consumes one
+The independently accepted I2 worker consumes one
 explicit generation/turn identity under the canonical owner binding, using H's
 stored preparation and approval authority and B's run/receipt transactions.
 `agent-chat work` supplies operator parity; no browser lifetime owns execution.
-[The main architecture](ARCHITECTURE.md#v2-8i-2-bounded-explicit-turn-worker)
+[The main architecture](../ARCHITECTURE.md#v2-8i-2-bounded-explicit-turn-worker)
 records bounded advancement, recovery, shutdown and truthful status behavior.
 
-The independently accepted [I3 submission](reviews/V2-8I-3-2ba82cb.json) adds only
+The independently accepted I3 submission adds only
 owner-authenticated durable HTTP ingress over H submit, with the existing
 request/revision/generation and private-parser contracts. It performs no provider
-dispatch or execution. [Its architecture](ARCHITECTURE.md#v2-8i-3-authenticated-turn-submission)
-and [evaluation](history/V2-8I-3-EVAL.md) distinguish acceptance from later host policy.
+dispatch or execution. [Its architecture](../ARCHITECTURE.md#v2-8i-3-authenticated-turn-submission)
+and [evaluation](V2-8I-3-EVAL.md) distinguish acceptance from later host policy.
 
 ## V2-8I-4 owner-scoped discovery
 
@@ -441,6 +441,6 @@ bounded binary-ordered pages from the same canonical rows. SQL byte guards and
 domain identity checks exclude private chat/project/run bodies; filtered rows
 still advance the cursor. A hint grants no claim, reconciliation, provider or edit
 authority and must re-enter I2. No schema/index, HTTP/UI, scheduler or provider
-selection is added. [The main architecture](ARCHITECTURE.md#v2-8i-4-owner-scoped-work-discovery)
-and [I4 evaluation](history/V2-8I-4-EVAL.md) record exact scope and limits; source8378a20
-is [independently accepted](reviews/V2-8I-4-8378a20.json).
+selection is added. [The main architecture](../ARCHITECTURE.md#v2-8i-4-owner-scoped-work-discovery)
+and [I4 evaluation](V2-8I-4-EVAL.md) record exact scope and limits; source8378a20
+is independently accepted.

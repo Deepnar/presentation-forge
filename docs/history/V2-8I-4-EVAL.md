@@ -11,7 +11,7 @@ The existing trusted operator can already address each same-owner turn explicitl
 this adds bounded metadata enumeration over that same owner scope.
 
 Accepted baseline `2ba82cb5c321c21d5648f577469f69e82cdcfb24`, separately accepted in
-[the I3 decision](reviews/V2-8I-3-2ba82cb.json). Entry HEAD
+the I3 decision. Entry HEAD
 `dbaa73ab99ddaf7d73d3b786e6c65f056b646aae`; branch/push `v2`/`origin/v2`.
 The original `.agents/` and both untracked master/architecture prompt files remain
 untouched. I3 tests, original archives and cleanup are accepted prerequisites, not
@@ -128,7 +128,7 @@ The future host supplies an eligible owner set, provider policy and bounded pick
 cycle, consumes these metadata pages, and delegates actual work to I2. Stale hints
 cannot authorize spending or edits. The Assistant settles drafts before revision
 capture and uses accepted HTTP status/decision routes. These dependencies remain
-only in [the roadmap](ROADMAP.md#assistant-surface-integration); discovery does not
+only in the roadmap; discovery does not
 complete hosted orchestration or the parent V2-8 promise. No later subsystem needs
 to replace the authoritative rows, canonical worker or document.
 
@@ -192,9 +192,9 @@ follows automatically.
 ## Current execution status — corrected source
 
 Entry baseline wasI3 `2ba82cb5c321c21d5648f577469f69e82cdcfb24`; corrected source
-8378a20 is now independently accepted in [the decision](reviews/V2-8I-4-8378a20.json).
+8378a20 is now independently accepted in the decision.
 Corrected implementation is `8378a20a819de569ef7b10b747d7ba6c481f529e`.
-All50 ordered jobs completed. [The full matrix](v2-8i-4-corrected-evidence/full-matrix.json)
+All50 ordered jobs completed. The full matrix
 contains238 disjoint primary files,3097pass/0fail/0skip/0cancelled/0unexecuted.
 Separate exact-source ACCEPT includes30/30focused independent repeats and full
 evidence inspection. Later service absence and unavailable pre-removal count
@@ -219,13 +219,13 @@ OpenAI-compatible and Anthropic fixtures: no real API/model/local inference.
 Exact commands/raw logs are in corrected evidence; primary totals exclude repeated
 focus/development/review executions. No source175 pass transfers.
 
-[Visual inspection](v2-8i-4-corrected-evidence/VISUAL-REVIEW.md) covers119 fresh
-images. [The native identity audit](v2-8i-4-corrected-evidence/native-identity-audit.json)
+Visual inspection covers119 fresh
+images. The native identity audit
 checks15actual originals/107parts/365nonvisual properties, no duplicate within-part
-IDs. [Performance](v2-8i-4-corrected-evidence/performance.json):120slides/thumbs,
+IDs. Performance:120slides/thumbs,
 1543msopen; maximum canvas delta0.1021652222px;50-cell compiler/ZIP558ms. The benchmark
 recorded running GitHEAD33d091e, a documentation descendant of unchanged source8378.
-[Actual128-row/3-page discovery samples](v2-8i-4-corrected-evidence/discovery-query-samples.json)
+Actual128-row/3-page discovery samples
 were7.045msSQLite and11.867msPostgreSQL. Existing-index SQLite temporary sorting
 and PG sequential scans/hash joins/sorting remain explicit; no hard physical-work,
 database timeout, live-provider quality or production-percentile claim is made.
@@ -233,8 +233,8 @@ database timeout, live-provider quality or production-percentile claim is made.
 All7659historical evidence files/253original PPTXs and5canonical outputs were
 restored/hash-verified. The finisher ranONCE; never rerun against restored originals.
 Fifteen fresh originals remain separately retained. Source/helper READY is
-[separate validation-only readiness](reviews/V2-8I-4-8378a20-source-harness.json),
-not acceptance. [The separate final decision](reviews/V2-8I-4-8378a20.json) supplies
+separate validation-only readiness,
+not acceptance. The separate final decision supplies
 acceptance with the stated operational provenance limitation.
 
 ### Resource cancellation and successful recovery
@@ -243,11 +243,11 @@ Initial qualification passed180.561s; the full snapshots preceded all generators
 Nine serial files passed73/73 before unchanged5K suffered7pass/1CDPtimeout/
 1unfinished, no finalTAPsummary, under actualCPUbusy98.946%,99.953%,99.338%.
 The unchanged85% critical threshold stopped owned validation after3samples.
-[The failed/incomplete attempt](v2-8i-4-corrected-evidence/resource-interrupted-5k-attempt-1/assessment.json)
+The failed/incomplete attempt
 remains retained; leaf cancellation total was unavailable. No unrelated process
 was stopped. Fresh180.701s/12sample quiet requalification (meanCPU9.018%,
 iowait8.802%) and30sadmission allowed the full unchanged5Kretry9/9,
-0fail/skip/cancelled. [Recovery evidence](v2-8i-4-corrected-evidence/resource-recovery-after-5k/retry-result.json)
+0fail/skip/cancelled. Recovery evidence
 supports environmental timing classification; assertions/timeouts were unchanged.
 All50 completed jobs have verified fresh30sadmission;202 resource samples retain
 unresolved global I/O PSI/iowait provenance. No retrospective classifier invented.
@@ -256,7 +256,7 @@ unresolved global I/O PSI/iowait provenance. No retrospective classifier invente
 
 The broad ordered run completed while the chat was paused, before the instruction
 to substantially reduce repeated old testing arrived. Its actual results are
-retained. [The updated policy](DEVELOPMENT-PROTOCOL.md#focused-validation-policy)
+retained. The updated policy
 now uses focused new/changed-behaviour and affected-boundary checks, with broader
 runs only for concrete risk/release reasons. No second broad matrix, new render
 sweep or GPU/model work is required for this closeout; independent review should
@@ -273,14 +273,14 @@ passed6/6. Helper review caught stale plan labels, an incomplete source guard,
 coordinator snapshot bypass and then imported hash-function shadowing. Those were
 corrected before first preparation, with a real preparation-block fail-first oracle
 (8pass/1error→9/9). Original readiness at16c7469 was validation-only, not acceptance.
-[Its delivered message record](reviews/V2-8I-4-175a016-source-harness.json) remains.
+Its delivered message record remains.
 
 Original source175a016 qualified180.587seconds and used exclusive PostgreSQL15.18.
 Its35complete jobs passed231primary files2899/2899 (198bulk2569,26serial208,
 7PG122) plus47overlapping focused cases, with0fail/skip/cancelled. Seven primary
 files plus command/native/visual gates remained incomplete. All raw results, exact
 original ownership/helper bytes, current screenshots and seven actual browser/HTTP
-PPTXs are preserved in [the retired attempt](v2-8i-4-evidence/attempts/175a016/retirement.json).
+PPTXs are preserved in the retired attempt.
 The additional raw corruption probe failed0pass/1fail; shell overall0 resulted
 from a following cat command and is explicitly not a pass.
 
@@ -311,7 +311,7 @@ The retired attempt retains fresh old-source artifacts separately. No original
 service was replaced or stopped. The same exclusively ownedI4 ID
 `e08ed2564f60da2fd9fffca5d57229d2f111640689a242f97f06d5a04ba571ce`
 is explicitly adopted for corrected source in
-[the saved/fsynced identity chain](v2-8i-4-corrected-evidence/source-correction-adoption.json).
+the saved/fsynced identity chain.
 Original ownership bytes/hash, exact identity/resources/final TCP listener and
 actual PostgreSQL15.18 empty catalog were verified. Preparation/coordinator recheck
 that chain; corrected preparation has no container creation path. Fresh qualification
@@ -336,7 +336,7 @@ and exact-owned cleanup; no hosted provider/scheduler/Assistant implementation.
 
 After all50ordered jobs completed, the resumed session found exact ownedID
 `e08ed2564f60da2fd9fffca5d57229d2f111640689a242f97f06d5a04ba571ce` absent and5544
-refusing connections. [The saved read-only observation](v2-8i-4-corrected-evidence/owned-postgres-late-absence.json)
+refusing connections. The saved read-only observation
 retains actual Docker errors and identity. No pre-removal catalog observation was
 saved; its count and the removal cause are unavailable. No stop/recreation was
 issued to fill that gap, and no zero count is inferred from test teardown. This
@@ -349,8 +349,8 @@ Do not execute removed-service helpers or recreate the instance.
 
 ### Independent acceptance and stop
 
-[The exact-source ACCEPT](reviews/V2-8I-4-8378a20.json), supported by
-[the separate review](reviews/V2-8I-4-8378a20.md), names source8378a20 and pushed
+The exact-source ACCEPT, supported by
+the separate review, names source8378a20 and pushed
 packet78ab07e. Independent10pure+14actualSQLite+6SQLiteCLI/process repeats passed
 30/30,0fail/skip/cancelled. These overlap primary; they are not30new cases. No old
 bulk/browser/build/type/benchmark/native generators were rerun. Current independent
@@ -365,4 +365,4 @@ explicitly does not certify the planned saved0→stop procedure. No ongoing owne
 service, coordinator, browser or test process remains. No extra stop/recreation.
 The implementer recommends acceptance consistent with that separate decision.
 Stop after this I4 closeout; later hosted/provider/Assistant scope remains only in
-[the roadmap](ROADMAP.md#assistant-surface-integration).
+the roadmap.

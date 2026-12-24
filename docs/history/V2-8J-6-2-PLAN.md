@@ -1,19 +1,19 @@
 # V2-8J-6-2 — browser citation notes export
 
-Status: **independently accepted at6068a2a7**; [decision](reviews/V2-8J-6-2-6068a2a7.json).
+Status: **independently accepted at6068a2a7**; decision.
 On2026-10-29 the human replied “ok continue” to the concrete recommended
-implementation question; [direction](v2-8j-6-2-evidence/human-direction.json) is
+implementation question; direction is
 pinned before runtime. Only this reviewed bounded contract is authorized.
 Reviewed contract `063e46d2e78d26b40445558ca0dc42e09aa30daa` is
-[READY_FOR_DIRECTION](reviews/V2-8J-6-2-plan-087819d3.json); the stable separate
+READY_FOR_DIRECTION; the stable separate
 record was committed unchanged at518d0060. All five technical findings are resolved.
 This later header records readiness; the reviewed contract body remains pinned in
 that commit. The subsequent human direction authorizes its implementation.
 Accepted baseline `ecf82d3fa74bb7fcfc111e5cbeaf36bcb49fa47d` (J6-1), independently
-[accepted](reviews/V2-8J-6-1-ecf82d3f.json). Planning entry
+accepted. Planning entry
 `fa5c6c7b906bccfd01e030bb3fa833a7e2e69bfe`; branch v2, push origin/v2 only.
 The original planning continuation excluded public transport/UI implementation;
-the later pinned human direction above authorizes only this reviewed slice. [Roadmap](ROADMAP.md#assistant-citation-browser-export)
+the later pinned human direction above authorizes only this reviewed slice. Roadmap
 is the sole work/dependency registry. Keep J6-1 accepted in development-state.json.
 
 ## Recommended surface

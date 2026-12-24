@@ -8,7 +8,7 @@
 // same createViewer/sceneToSvg path as fixtures.
 //
 // Exposure: public like /api/themes (deterministic, CPU-cheap,
-// tightly bounded). Documented in docs/V2-4F-EVAL.md §12; a hosted
+// tightly bounded). Documented in docs/history/V2-4F-EVAL.md §12; a hosted
 // deployment should sit this behind the existing session gate.
 import { readdir } from "node:fs/promises";
 import path from "node:path";

@@ -1,17 +1,17 @@
 # V2-8J-5 — source-aware copy and safe editor adoption
 
 Status: **human-approved; exact implementationf6487737 independently accepted**.
-[Evaluation](V2-8J-5-EVAL.md) and [decision](reviews/V2-8J-5-f6487737.json) record
+[Evaluation](V2-8J-5-EVAL.md) and decision record
 completed execution and cleanup; the contract below preserves its approved scope.
 Human direction on2026-10-29: “ok continue”, directly after the explicit J5
 private retention/editor-handoff approval question. This approves reviewed contract
 `1b37cdd674fa680ac15bb266e2e16bf4eff25f05`, independently ready in
-[the readiness record](reviews/V2-8J-5-plan-a20ae631.json).
-The [roadmap](ROADMAP.md#assistant-citation-project-copy) owns this work and its
+the readiness record.
+The roadmap owns this work and its
 dependencies. This document is the bounded contract, not implementation evidence.
 
 Accepted baseline: `665cd0459b0f267b32e808a59046e3d0b914e74f` (J4), independently
-[accepted](reviews/V2-8J-4-665cd04.json). Planning entry:
+accepted. Planning entry:
 `2fa10cc5ee907052ca139bc2092854186d2df6a0`, branch `v2`, push `origin/v2` only.
 J4 has no pending validation/review/cleanup gate. This pass changes documentation
 only; no product test, database, service, model or search run is needed for planning.

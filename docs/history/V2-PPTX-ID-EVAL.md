@@ -86,12 +86,12 @@ Raw attempts remain under `v2-pptx-id-evidence/attempts/`.
 | Canonical benchmark | **50 cells**, zero L1 findings, 515ms compiler/ZIP; all compiler quality fields, invariance and counterfactuals match accepted V2-8G |
 | Native archive/raster inspection | 54 parts, all three slide identity scopes unique; three before/after pairs at 1467×825, **zero changed pixel channels** |
 
-[Plan and exact file inventory](v2-pptx-id-evidence/validation-plan.json),
-[test record](v2-pptx-id-evidence/native-pptx.json),
-[benchmark comparison](v2-pptx-id-evidence/benchmark-comparison.json),
-[archive audit](v2-pptx-id-evidence/archive-comparison.json),
-[raster comparison](v2-pptx-id-evidence/raster-comparison.json) and
-[inspection manifest](v2-pptx-id-evidence/frontend-visual.json) retain commands,
+Plan and exact file inventory,
+test record,
+benchmark comparison,
+archive audit,
+raster comparison and
+inspection manifest retain commands,
 logs, hashes and full implementation identity. Tests execute Node 24.16.0 against
 the in-memory renderer and isolated temporary SQLite saved-project consumers;
 PptxGenJS 4.0.1, LibreOffice and Poppler produce native exports and rasters.
@@ -126,7 +126,7 @@ unrelated process was stopped and no service/database was provisioned.
 
 There are **zero unexecuted required checks**. The 206 unrelated test files,
 PostgreSQL/fault/browser suites and UI production build were not rerun for this
-renderer-only correction; [the applicability record](v2-pptx-id-evidence/unexecuted-scope.json)
+renderer-only correction; the applicability record
 does not count them as passing. The separate standing en_IN BYOK failure remains
 historically 9 pass / 1 fail and was not rerun. V2-8G's complete matrix remains historical
 prerequisite evidence, not a new execution on this source.
@@ -139,8 +139,8 @@ local inference, search, Assistant feature or content-quality evaluation occurre
 
 Independent decision: **ACCEPT** exact source `45c2c4c84581f41d1b2ef4ca61d15c067b8562a9`,
 reviewer/context `/root/native_id_review`, decision commit `7d24aa2`.
-[Decision](reviews/V2-PPTX-ID-45c2c4c.json) and
-[report](reviews/V2-PPTX-ID-45c2c4c.md) record no blocking findings.
+Decision and
+report record no blocking findings.
 Independent execution passed 271/271, plus 5 explicitly overlapping script-rename
 repeats; it inspected the complete 376-case/typecheck/50-cell root packet.
 Its 54-part same-archive audit preserves 45 non-identity parts byte-for-byte,

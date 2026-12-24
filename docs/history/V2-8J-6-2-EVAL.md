@@ -3,11 +3,11 @@
 Corrected implementation `6068a2a7c5643a1958a140bcc60d0df6b891ccec`
 (initial implementation/tests65430f9b), pushed
 origin/v2. Task-entry accepted baseline was J6-1 `ecf82d3fa74bb7fcfc111e5cbeaf36bcb49fa47d`.
-**Independently accepted** in [the exact-source decision](reviews/V2-8J-6-2-6068a2a7.json),
+**Independently accepted** in the exact-source decision,
 committed unchanged at9a66f6fc after packet488fba2e audit423/0. Human “ok continue” approved
 reviewed contract063e46d2 on2026-10-29, pinned before runtime at8ba322e9:
-[direction](v2-8j-6-2-evidence/human-direction.json),
-[contract](V2-8J-6-2-PLAN.md), [inventory](v2-8j-6-2-evidence/validation-plan.json).
+direction,
+[contract](V2-8J-6-2-PLAN.md), inventory.
 Stop after J6-2 review, scoped push and handoff; no subsequent implementation.
 
 ## Result and bounded implementation
@@ -32,7 +32,7 @@ No store/schema/renderer/provider policy or scene/history/source mutation change
 
 ## Executed evidence
 
-[Manifest](v2-8j-6-2-evidence/manifest.json) links original invocations, argv,
+Manifest links original invocations, argv,
 working deltas, source snapshots, resources and exact selected leaves.
 
 | Selected gate | Total | Pass | Fail | Skip | Cancelled |
@@ -46,7 +46,7 @@ HTTP selects original first5 plus corrected admission02. Client01 ran10/10 once.
 Chrome selects standalone01, four affected cases04 and strengthened Assistant06.
 This is a deduplicated union of actually executed cases, **not one green final
 whole-file process**. Final selected bodies match the preserved original snapshots;
-[leaf lineage](v2-8j-6-2-evidence/leaf-lineage.json) records body/file applicability.
+leaf lineage records body/file applicability.
 All root product attempts total **35=25pass/10fail/0skip/0cancelled** with overlap:
 client01 10/0; HTTP01 5/1, admission02 1/0; Chrome01 1/3,02 1/3,03 2/2,04 4/0,
 05 0/1,06 1/0. Every raw failure remains. No watchdog timed out.
@@ -108,7 +108,7 @@ and one-second owned CPU/RSS/I/O sampling. Peak sampled summed browser group RSS
 was2251.3MiB (includes shared mappings), below measured available memory~36GiB.
 Browser06 waited-child CPU3.857s over11.184s wall; build05 CPU1.045s over0.715s.
 Global I/O pressure coexisted with unrelated jobs and was not attributed to Forge.
-[Admission](v2-8j-6-2-evidence/resource-admission.json) and invocation samples retain
+Admission and invocation samples retain
 actual observations. No unrelated process/database was stopped or reused.
 Four owned Chrome background CRX fragments were mistakenly included with browser
 artifacts, then removed from the current evidence tree after classification.
@@ -120,7 +120,7 @@ global artifact rule, are now explicitly retained with hashes in
 downloaded-artifacts.json. No app provider/search/model traffic occurred.
 
 Temporary owned SQLite/API/Chrome fixtures close/remove through finally hooks;
-[cleanup observation](v2-8j-6-2-evidence/cleanup.json) records owned process absence.
+cleanup observation records owned process absence.
 No PostgreSQL service was created and no old cleanup was repeated.
 
 ## Visuals, exclusions and limitations
@@ -128,7 +128,7 @@ No PostgreSQL service was created and no old cleanup was repeated.
 Root actually viewed initial validated workspace/editor desktop and narrow screenshots in
 browser/attempt-LnAVFW. No overlapping/clipped controls at those measured bounds; heading is readable,
 confirm/cancel reachable and measured canvas delta0px. Exact bounds and visual
-scope are in [inspection](v2-8j-6-2-evidence/visual-inspection.md).
+scope are in inspection.
 
 All required selected cases executed, including independent short/zoom correction
 and actual unmount suppression coverage. Unchanged PostgreSQL/store/native

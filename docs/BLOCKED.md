@@ -149,7 +149,7 @@ content quality, which is still judged on the hosted model (§1.1, §2.1).
 ### Current V2 state: J6-3 Sources inspector accepted
 
 Human approved bounded J4 on2026-10-28; exact source665cd04 is independently
-[accepted](reviews/V2-8J-4-665cd04.json) on2026-10-29. Selected41/41, typecheck0,
+accepted on2026-10-29. Selected41/41, typecheck0,
 independent2/2 and exact owned-fixture cleanup are complete. No J4 validation,
 review or service blocker remains. [Evaluation](history/V2-8J-4-EVAL.md) retains failures,
 corrections and scope limits. Later direction/authority lives only in
@@ -162,7 +162,7 @@ cleanup; no J5 blocker remains. Exact active scope/status lives in the
 [roadmap](ROADMAP.md#assistant-citation-project-copy) and state; no decision blocker
 remains for this bounded slice.
 
-J6-1 notes-only export is independently [accepted](reviews/V2-8J-6-1-ecf82d3f.json)
+J6-1 notes-only export is independently accepted
 at ecf82d3f after human direction, focused33/33, independent2/2, finaltypecheck0,
 305/0audit and verified cleanup. No validation/review/service blocker remains.
 [Evaluation](history/V2-8J-6-1-EVAL.md) preserves the corrected empty-scope defect, fixture
@@ -173,13 +173,13 @@ The [J6-2 browser export contract](ROADMAP.md#assistant-citation-browser-export)
 is independently ready at063e46d2 from accepted J6-1; all five technical review
 findings are resolved. Human continuation after the concrete question approved scoped implementation
 on2026-10-29. Corrected source6068a2a7 is independently
-[accepted](reviews/V2-8J-6-2-6068a2a7.json), with root22/22, independent3/3,
+accepted, with root22/22, independent3/3,
 423/0 packet audit and completed owned cleanup. No J6-2 direction, validation,
 review or service blocker remains. Later scope remains solely in the roadmap.
 
 The [J6-3 Sources inspector](ROADMAP.md#assistant-citation-source-inspector)
 contract65287b61 was human-approved on2026-10-30, pinnedec2bb489. Exact8d34c95f
-is independently [accepted](reviews/V2-8J-6-3-8d34c95f.json), stable recorde96c9ba1.
+is independently accepted, stable recorde96c9ba1.
 Selected36/36, new independent1/1, final build, viewed images and715/0 packet audit
 are complete. All16root+1reviewer groups absent; owned cleanup complete. No J6-3
 validation/review/service blocker remains. [Evaluation](history/V2-8J-6-3-EVAL.md) retains
@@ -276,7 +276,7 @@ and limitations; dependent scope remains only in the linked roadmap entry.
 I3's admission-only hold and cancelled first browser attempt are historical. Full
 validation passed all9gates/3048primary+4distinct native cases/119images, with actual
 PostgreSQL and unchanged quiet thresholds. Separate exact-source
-[ACCEPT](reviews/V2-8I-3-2ba82cb.json) accepts2ba82cb; exact-owned cleanup and fresh
+ACCEPT accepts2ba82cb; exact-owned cleanup and fresh
 independent verification are complete. There is no remaining I3 validation/review/
 cleanup blocker. [The evaluation](history/V2-8I-3-EVAL.md) retains helper/resource chronology,
 standing locale and inherited limitations. Dependent scope remains gated in the
@@ -286,7 +286,7 @@ The active V2 task is recorded in `docs/development-state.json` and
 `docs/ROADMAP.md` §12. For V2-7A a quiet shared-machine
 window was obtained and all required validation executed against the isolated
 Forge service. Independent review accepted corrected source `fe749fb`; the owned
-service was stopped after review. See `docs/V2-7A-EVAL.md` for execution,
+service was stopped after review. See `docs/history/V2-7A-EVAL.md` for execution,
 measurements and known limits. V2-7B-1 conversion/creation was approved on
 2026-10-15 and independently accepted on 2026-10-16; the explicit browser
 handoff is independently accepted at `03cc89e` in
@@ -310,14 +310,14 @@ the roadmap. The explicit original-PPTX provenance limitation is not a new produ
 blocker or a claim of recovered archives.
 
 The approved V2-8B durable run core is independently accepted at1fb39ff; see
-[evaluation](history/V2-8B-EVAL.md), [decision](reviews/V2-8B-1fb39ff.md) and state.
+[evaluation](history/V2-8B-EVAL.md), decision and state.
 All required validation executed. Owned PostgreSQL cleanup saved/fsynced the
 zero-database observation before removal and verified5544closed. This historical
 execution does not turn unavailable future PostgreSQL checks into passes. Later
 scope and inherited limitations remain in the roadmap.
 
 The approved V2-8C provider exchange boundary is independently accepted at
-`e41d509`; [evaluation](history/V2-8C-EVAL.md) and [decision](reviews/V2-8C-e41d509.md)
+`e41d509`; [evaluation](history/V2-8C-EVAL.md) and decision
 record no blocking findings and complete required execution. Current owned
 PostgreSQL cleanup saved/fsynced zero project databases before removal and verified
 port 5544 closed. The earlier reboot-lost service count remains unavailable.
@@ -325,7 +325,7 @@ Live-provider quality was outside this contract, not a passing fixture claim;
 later scope and inherited limits remain in the [roadmap](ROADMAP.md#v2-8-remaining).
 
 V2-8D preparation/explicit queueing is independently accepted at8c1e5c4; its
-[evaluation](history/V2-8D-EVAL.md) and [decision](reviews/V2-8D-8c1e5c4.json) report complete
+[evaluation](history/V2-8D-EVAL.md) and decision report complete
 required execution and no blocking finding. The owned service was removed after a
 saved/fsynced zero-project-database observation and verified5544closure. The earlier
 readiness-placeholder skip remains archived with unknown original cause; complete
@@ -333,14 +333,14 @@ readiness-placeholder skip remains archived with unknown original cause; complet
 hosted proposal-lifetime scope stay in the [roadmap](ROADMAP.md#v2-8-remaining).
 
 V2-8E bounded tool-conversation preparation is independently accepted atc71d65e;
-[evaluation](history/V2-8E-EVAL.md) and [decision](reviews/V2-8E-c71d65e.json) record complete
+[evaluation](history/V2-8E-EVAL.md) and decision record complete
 required execution and no blocking finding. Exact owned-service cleanup saved/fsynced
 actual0project databases and verified removal/5544closure. The inherited native
 identity limitation and remaining parent scope stay in the
 [roadmap](ROADMAP.md#native-pptx-shape-id-uniqueness).
 
 V2-8F shared web-search boundary is independently accepted at `0cab854`;
-[evaluation](history/V2-8F-EVAL.md) and [decision](reviews/V2-8F-0cab854.json) record complete
+[evaluation](history/V2-8F-EVAL.md) and decision record complete
 required execution and no blocking finding. Exact owned-service cleanup saved/fsynced
 a fresh actual zero-project-database observation and verified removal/5544 closure.
 Remaining [parent scope](ROADMAP.md#v2-8-remaining) stays in the roadmap. The
@@ -431,7 +431,7 @@ are outside acceptance. Later scope/authority is solely in
 [the roadmap](ROADMAP.md#assistant-search-source-integrity).
 
 
-J2 is independently [accepted](reviews/V2-8J-2-6d51cd4.json) at6d51cd4 after
+J2 is independently accepted at6d51cd4 after
 human-approved private snippet retention/clear/delete implementation. Selected57/57,
 typecheck0 and independent2/2 pass; no J2 validation/review or owned-service blocker
 remains. [Evaluation](history/V2-8J-2-EVAL.md) retains the corrected failures, capture
@@ -440,7 +440,7 @@ production activation follows acceptance. Later scope/authority is solely in
 [the roadmap](ROADMAP.md#assistant-search-source-integrity).
 
 
-J3 is independently [accepted](reviews/V2-8J-3-edda5ec.json) atedda5ec after
+J3 is independently accepted atedda5ec after
 human-approved read-only foundation implementation. Required50/50 plusselected
 governance2/2, independent2/2 and typecheck0 pass. No J3 validation/review or owned-
 service blocker remains; actual0 catalog was saved before exact-ID removal and

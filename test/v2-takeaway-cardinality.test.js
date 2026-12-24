@@ -148,7 +148,7 @@ describe("v2-3f-1 root-cause proof on benchmarks", () => {
     // V2-3F-7 fixed what this test used to detect: capacity-aware
     // side/support allocation seats both sides at nominal size, so
     // the two genuine floor-hits are gone. Their history is
-    // preserved in docs/V2-3F-EVAL-1.md; the live expectation is
+    // preserved in docs/history/V2-3F-EVAL-1.md; the live expectation is
     // L1-clean with complete text.
     const intents = benchmarkIntents();
     const design = await warmDesign();

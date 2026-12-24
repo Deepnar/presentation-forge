@@ -5,10 +5,10 @@ Frozen implementation: `f6487737557c20d481cbc3e84216d7144bb116e8`.
 Human approved reviewed contract `1b37cdd674fa680ac15bb266e2e16bf4eff25f05`
 on2026-10-29 (“ok continue” directly after the concrete approval question),
 pinned7df22d94 before runtime. [Contract](V2-8J-5-PLAN.md),
-[inventory](v2-8j-5-evidence/validation-plan.json) and
-[roadmap](ROADMAP.md#assistant-citation-project-copy) define scope.
+inventory and
+roadmap define scope.
 Separate reviewer `/root/i8_source_review` issued exact-source
-[ACCEPT](reviews/V2-8J-5-f6487737.json); root committed the stable record unchanged
+ACCEPT; root committed the stable record unchanged
 at e95cafad. No required gate or source blocker remains. Acceptance covers J5 only.
 
 ## Result and implementation
@@ -46,23 +46,23 @@ All files ran unfiltered with canonical file markers, child exits and watchdogs.
 
 | Gate | Actual backend / evidence | Pass | Fail | Skip | Cancelled |
 |---|---|---:|---:|---:|---:|
-| Copy domain | [pure contract](v2-8j-5-evidence/copy-contract-final.json) |6|0|0|0|
-| Copy SQLite | [actual isolated SQLite](v2-8j-5-evidence/copy-sqlite-final.json) |6|0|0|0|
-| Copy PostgreSQL | [actual isolated PostgreSQL15](v2-8j-5-evidence/copy-postgres-final.json) |6|0|0|0|
-| HTTP/CLI + router | [thin transport5 + affected router11](v2-8j-5-evidence/copy-transport-final.json) |16|0|0|0|
-| Browser | [Chrome151, production UI/API, SQLite](v2-8j-5-evidence/copy-browser-final.json) |5|0|0|0|
+| Copy domain | pure contract |6|0|0|0|
+| Copy SQLite | actual isolated SQLite |6|0|0|0|
+| Copy PostgreSQL | actual isolated PostgreSQL15 |6|0|0|0|
+| HTTP/CLI + router | thin transport5 + affected router11 |16|0|0|0|
+| Browser | Chrome151, production UI/API, SQLite |5|0|0|0|
 | **Selected leaf total** | **No required unexecuted case** |**39**|**0**|**0**|**0**|
 
-[Typecheck](v2-8j-5-evidence/typecheck.json) exited0 once. Typed packages, tsconfig
+Typecheck exited0 once. Typed packages, tsconfig
 and typed usage fixture are byte-identical through the frozen source; legacy/app
 JavaScript is outside that check. Exact original elapsed time was not captured.
-[Production build](v2-8j-5-evidence/build.json) exited0 in the browser before hook;
+Production build exited0 in the browser before hook;
 final invocation576.69ms, Vite reports406ms. Each browser invocation built once,
 serially; no separate duplicate build or overlapping Vite owner ran. The final
 build stdout is retained; earlier invocation timings remain in their TAP logs.
 
-[Manifest](v2-8j-5-evidence/source-manifest.json) and
-[applicability](v2-8j-5-evidence/source-applicability.json) distinguish invocation
+Manifest and
+applicability distinguish invocation
 HEAD, captured working bytes and final source. Final browser bytes match the
 frozen commit. Other final runtime/selected test inputs are unchanged; the shared
 fixture gained an optional scenes argument with the same seed() default used by
@@ -70,7 +70,7 @@ HTTP/CLI. Applicability is not a claim that checks reran at a later documentatio
 
 ## Attempts and corrections
 
-[All root attempts](v2-8j-5-evidence/attempts.json), including overlap:
+All root attempts, including overlap:
 **114leaves =102pass/12fail/0skip/0cancelled**. Final selected totals above are separate.
 Earlier83=80pass/3fail includes the two expected fail-first regressions and one
 transport fixture that bound citations to the wrong project when testing404.
@@ -100,7 +100,7 @@ responses are held after server completion; success is not mocked. All captured
 browser error arrays are empty.
 
 The implementer inspected all three final settled screenshots, indexed with hashes
-in [visual review](v2-8j-5-evidence/visual-review.json): desktop copy, narrow copy
+in visual review: desktop copy, narrow copy
 status and later-edit deferred adoption. Controls do not overlap. The status is
 bounded/ellipsized with full title and live-region text; the420×840 toolbar scrolls
 horizontally by existing policy and the narrow capture scrolls only that toolbar
@@ -123,21 +123,21 @@ latency/durability claims. Final complete browser invocation took14.436s.
 
 Earlier global I/O PSI holds are historical, not evidence this project caused
 pressure. Human direction on2026-10-29 requires leaving other work alone and
-monitoring/reducing owned load. The [15s sample](v2-8j-5-evidence/resource-window.json)
+monitoring/reducing owned load. The 15s sample
 measured CPU0.8%, available memory40GiB and workspace NVMe1.8%busy
 (read0.23/write3.609MB/s), despite high PSI; its exact wait source is unknown.
 Remaining gates ran serially with nice10/idle I/O, CPU affinity0,1 and watchdogs.
-[Owned resource records](v2-8j-5-evidence/resources-summary.json) retain process
+Owned resource records retain process
 samples: final browser peak summed RSS1878MiB (shared mappings included); sampled
 CPU10.35s is a lower bound, not total machine usage. No unrelated work was stopped.
 
 A new localhost-only J5 PostgreSQL fixture used the cached15-alpine image with
-0.5CPU/512MiB limits and256MiB tmpfs. [Service identity](v2-8j-5-evidence/service.json)
+0.5CPU/512MiB limits and256MiB tmpfs. Service identity
 and idle resource observation are retained without credentials. Root test pools,
 browser/API processes and SQLite temporary directories closed. After reviewer
 release, root saved/fsynced an actual empty user-database catalog
 and0otherClients, removed only the exact owned ID once and deleted temporary
-credentials. [Cleanup](v2-8j-5-evidence/cleanup.json) and independent positive
+credentials. Cleanup and independent positive
 live-daemon absence/private-file/runner verification are complete. No owned service
 or validation process remains. No old I4/J2/J3/J4 service was recreated or cleanup repeated.
 
@@ -154,13 +154,13 @@ establish claim support. A source clear cannot be undone through history. Ambigu
 commit/response has no exactly-once guarantee. Existing adapter lock waits gain no
 new deadline, and tmpfs PG tests do not establish power-loss durability. Cited
 native export remains refused. Further scope and its separate direction gate live
-only in [the roadmap](ROADMAP.md#assistant-citation-native-presentation).
+only in the roadmap.
 J5 closeout is complete; no dependent feature or deployment is authorized.
 
 
 ## Independent acceptance and changed-file index
 
-The [separate review](v2-8j-5-evidence/independent/review.md) inspected all selected
+The separate review inspected all selected
 root evidence and ran only two new actual-PG challenges: private refusal after real
 destination/catalog insertion rolls back fully and retains its intentional code;
 canonical clear winning the parent lock fences a queued old-generation copy before
@@ -170,7 +170,7 @@ An initial audit parser misread two older Unicode spec summaries; its original
 source/output and corrected parser assessment remain retained, without a product
 rerun. Independent exact-ID/credential/process absence verification passed.
 
-[Changed files](v2-8j-5-evidence/changed-files.json) index all J5 planning, runtime,
+Changed files index all J5 planning, runtime,
 test, governance, documentation and evidence paths since the completed J4 closeout.
 Runtime changes are the copy domain/auth/CLI, atomic SQLite/PostgreSQL insertion
 seams, thin HTTP route and guarded editor/router adoption; tests cover these new

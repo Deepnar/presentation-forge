@@ -3,12 +3,12 @@
 2026-10-22 · **inspection and planning only; no implementation acceptance**.
 Entry checkout `ee52b50bac2ce5704eda39a89ae959259497f331`, branch `v2`.
 Accepted source remains `0cab854bce04b862060829812a9ab6ff0b765fd9` through the
-[V2-8F independent decision](reviews/V2-8F-0cab854.json). Read-only Git comparison
+V2-8F independent decision. Read-only Git comparison
 found no product/test/tooling/schema delta between those commits. The three
 pre-existing untracked paths were preserved. No accepted state or evidence changed.
 
 Future work, priority, dependencies and authorization live only in
-[the audit follow-up registry](ROADMAP.md#v2-8-audit-followups). Interfaces below
+[the audit follow-up registry](../ROADMAP.md#v2-8-audit-followups). Interfaces below
 are proposals, not as-built contracts. No recommendation authorizes implementation.
 
 ## Assessment
@@ -35,7 +35,7 @@ in the deliberately smaller accepted slices.
 A source-inspected transport resource concern also remains: the model adapter uses
 a timer-only read loop and retains a chunk array, unlike the corrected search
 adapter. **No failure was reproduced during this audit.** It requires future bounded
-validation under the [existing transport item](ROADMAP.md#model-provider-stream-resource-bounds).
+validation under the [existing transport item](../ROADMAP.md#model-provider-stream-resource-bounds).
 
 ## Evidence and classification
 
@@ -49,33 +49,33 @@ Historical tests/evaluations below were read, never reexecuted.
 
 | Capability | Classification at entry | Evidence and practical boundary |
 |---|---|---|
-| Scoped semantic reads and content tools | Implemented | [Tool session](../packages/tools/session.ts#L93), [request schema](../packages/tools/request.schema.json#L4): three reads plus `edit_content`; no generic command/scene escape. [8A tool tests](../test/v2-tools-8a.test.js). |
-| Ownership, locks, revisions, human preservation | Implemented | [Tool checks and batch](../packages/tools/session.ts#L149), [runtime commit path](../packages/agent/runtime.ts#L397), [preservation tests](../test/v2-preservation.test.js). Engine revisions and saved project revisions differ. |
-| Durable plans, receipts, leases, takeover, cancellation | Implemented | [Runtime](../packages/agent/runtime.ts#L228), [run/receipt tables](../src/agent/schema.js#L1), [process contract](../test/v2-runtime-process-contract.js). Applies to queued canonical plans, not provider turns. |
-| SQLite / PostgreSQL shared authority | Implemented | [SQLite transaction](../src/projects/store.js#L711), [PostgreSQL project lock](../src/projects/store-postgres.js#L725); [8B evaluation](history/V2-8B-EVAL.md). Multi-instance edit fencing exists. |
-| Provider-independent bounded exchanges | Implemented | [Profile and normalization](../packages/agent/provider.ts#L7), [HTTP adapter](../src/agent/model-provider.js#L4), [8C tests](../test/v2-provider-8c.test.js). Two protocols, not qualification of every advertised vendor/model. |
-| Tool conversations within one invocation | Implemented | [Loop](../packages/agent/provider-run.ts#L134), [whole-invocation guard](../packages/agent/provider-run.ts#L253), [8E tests](../test/v2-conversation-8e.test.js). Up to eight exchanges; no automatic retry. |
-| Durable user-turn history / cross-request continuity | Planned | [Parent](ROADMAP.md#v2-8-remaining); [history starts empty](../packages/agent/provider-run.ts#L279). Legacy [browser-local chats](../app/web/src/lib/chats.js#L73) are not a V2 server conversation store. |
-| Proposal preview and expiry | Partially implemented | [Proposal registration](../packages/agent/provider-run.ts#L219), [exact-object enqueue](../packages/agent/provider-run.ts#L284): WeakMap capability, deadline, preflight and stale checks exist; no durable approval/rejection lifecycle. |
-| Hosted approval, restart-safe turn recovery | Planned | [Explicit 8D lifetime seam](ROADMAP.md#v2-8d-provider-run-preparation). A copied proposal or another host cannot enqueue it; queued plans do recover. |
-| Public Assistant authentication and request admission | Partially implemented | Existing [project owner resolution](../app/server/v2-projects-routes.js#L28); [runner binding](../packages/agent/provider-run.ts#L54) is trusted internal input. No Assistant HTTP binding, turn API or distributed provider-attempt admission exists in inspected V2 paths. |
-| Context budgets and compaction | Partially implemented | [Composer](../packages/agent/context.ts#L18), [actual wire-size checks](../packages/agent/provider.ts#L114): scoped paging, refusals and approximate tokens. No durable summary/memory compaction contract. |
-| General web search and stable source IDs | Implemented | [SearchProvider](../packages/agent/search.ts#L4), [normalization](../src/agent/search-sources.js#L62), [8F tests](../test/v2-search-8f.test.js). Immutable project/snippet identity and deterministic URL/host selection; no full-page integrity guarantee. |
-| Canonical model `web_search` integration | Planned | [Parent](ROADMAP.md#v2-8-remaining). [Provider catalog allowlist](../packages/agent/provider.ts#L125) and [receipt tool enum](../packages/agent/receipt.schema.json#L11) still admit only four content tools. Wiring requires coordinated canonical schemas/results/budgets, not a catalog-only addition. |
-| Academic search | Partially implemented | Legacy [arXiv/Crossref search](../src/papers.js#L80) exists; scoped V2 `paper_search` is [planned](ROADMAP.md#v2-8-remaining), not implemented by that legacy function. |
-| Project-document / slide retrieval | Planned | Scoped slide reads exist; normalized `project_search` and file ingestion/index lifecycle remain in [V2-8/V2-9](ROADMAP.md#v2-8-remaining). No V2 vector index was found. |
-| Citations and source-to-slide attribution | Partially implemented | [SourceRef](../packages/model/source.schema.json#L5), [slide refs](../packages/model/intent.schema.json#L66), [block ref collection](../packages/model/semantics.ts#L61) exist. No V2 source registry/resolver or end-to-end scene/export citation tool was found. Legacy [source-mapped references](ROADMAP.md#legacy-source-mapped-references) do not supply that registry. |
-| Citation verification / unsupported claims | Missing at entry | No inspected V2 policy verifies source existence, ownership, locator support and claim entailment together. A valid ID/URL does not prove a claim. Registered under [source integrity](ROADMAP.md#assistant-search-source-integrity); semantic accuracy requires future validation. |
-| Shared retrieval cache lifecycle | Missing at entry | No V2 query/result cache with ownership, TTL, source version and deletion invalidation was found. Optional [retrieval follow-up](ROADMAP.md#assistant-retrieval-scale); not a prerequisite for small bounded searches. |
-| Semantic creation / regeneration tools | Partially implemented | [Compiler](../packages/compiler/compile.js#L245) and [preserving recompile](../packages/compiler/compile.js#L259) exist. Canonical model tools only edit existing objects; [creation contract](ROADMAP.md#assistant-semantic-creation) is needed for full topic-to-deck behavior. |
-| Deterministic quality checks / agent visual feedback | Partially implemented | [Quality analysis](../packages/compiler/quality.ts#L346), [scene geometry](../packages/core/scene-quality.ts#L76) exist; no agent render/inspection tool. Geometry validity deliberately does not classify overlap or prove text fit after every content edit. |
-| Vision, files, streaming, structured modes | Planned | [Capabilities explicitly refuse](../packages/agent/provider.ts#L49) all except tool calling. No silent vision fallback or inferred support from a model name. [Visual contract](ROADMAP.md#assistant-visual-feedback) remains proposed. |
-| Error recovery / budget exhaustion | Partially implemented | [Static error codes](../packages/agent/provider-run.ts#L12), [bounded loop admission](../packages/agent/provider-run.ts#L137), leases/attempts exist. No cross-turn bounded repair/retry policy or account-wide spend admission. |
-| Metadata trace and accounting | Partially implemented | [ConversationTrace](../packages/agent/provider-run.ts#L82), [usage aggregation](../packages/agent/provider-run.ts#L191), durable receipts. No durable exchange ledger with instruction/catalog/configuration versions and price provenance. [Trace/budget contract](ROADMAP.md#assistant-trace-budget) proposed. |
-| Parallel reads / multi-agent orchestration | Planned, intentionally deferred | Existing [read loop is sequential](../packages/agent/provider-run.ts#L226); [parent](ROADMAP.md#v2-8-remaining) keeps delegation disabled pending measured need. No demonstrated workload justifies more agents. |
-| External-effect exactly-once execution | Planned | [Parent carve-out](ROADMAP.md#v2-8-remaining). Database receipt atomicity is not exactly-once provider billing, export delivery or remote calls. |
-| Prompt-injection resistance and live quality | Requires validation | [Core policy](../packages/skill/sections.ts#L1), canonical validation and scoped tools provide structural controls; [hostile-content test](../test/v2-context-8a.test.js#L23) is historical deterministic evidence, not proof that real models always resist instructions in data. |
-| Native editability / human-rated slide quality | Implemented / Requires validation | Existing native export and preservation are accepted; [8F decision](reviews/V2-8F-0cab854.md) retains native shape-ID and SVG/narrow limitations. Interactive PowerPoint and live Assistant quality remain unexecuted. |
+| Scoped semantic reads and content tools | Implemented | [Tool session](../../packages/tools/session.ts#L93), [request schema](../../packages/tools/request.schema.json#L4): three reads plus `edit_content`; no generic command/scene escape. [8A tool tests](../../test/v2-tools-8a.test.js). |
+| Ownership, locks, revisions, human preservation | Implemented | [Tool checks and batch](../../packages/tools/session.ts#L149), [runtime commit path](../../packages/agent/runtime.ts#L397), [preservation tests](../../test/v2-preservation.test.js). Engine revisions and saved project revisions differ. |
+| Durable plans, receipts, leases, takeover, cancellation | Implemented | [Runtime](../../packages/agent/runtime.ts#L228), [run/receipt tables](../../src/agent/schema.js#L1), [process contract](../../test/v2-runtime-process-contract.js). Applies to queued canonical plans, not provider turns. |
+| SQLite / PostgreSQL shared authority | Implemented | [SQLite transaction](../../src/projects/store.js#L711), [PostgreSQL project lock](../../src/projects/store-postgres.js#L725); [8B evaluation](V2-8B-EVAL.md). Multi-instance edit fencing exists. |
+| Provider-independent bounded exchanges | Implemented | [Profile and normalization](../../packages/agent/provider.ts#L7), [HTTP adapter](../../src/agent/model-provider.js#L4), [8C tests](../../test/v2-provider-8c.test.js). Two protocols, not qualification of every advertised vendor/model. |
+| Tool conversations within one invocation | Implemented | [Loop](../../packages/agent/provider-run.ts#L134), [whole-invocation guard](../../packages/agent/provider-run.ts#L253), [8E tests](../../test/v2-conversation-8e.test.js). Up to eight exchanges; no automatic retry. |
+| Durable user-turn history / cross-request continuity | Planned | [Parent](../ROADMAP.md#v2-8-remaining); [history starts empty](../../packages/agent/provider-run.ts#L279). Legacy [browser-local chats](../../app/web/src/lib/chats.js#L73) are not a V2 server conversation store. |
+| Proposal preview and expiry | Partially implemented | [Proposal registration](../../packages/agent/provider-run.ts#L219), [exact-object enqueue](../../packages/agent/provider-run.ts#L284): WeakMap capability, deadline, preflight and stale checks exist; no durable approval/rejection lifecycle. |
+| Hosted approval, restart-safe turn recovery | Planned | [Explicit 8D lifetime seam](../ROADMAP.md#v2-8d-provider-run-preparation). A copied proposal or another host cannot enqueue it; queued plans do recover. |
+| Public Assistant authentication and request admission | Partially implemented | Existing [project owner resolution](../../app/server/v2-projects-routes.js#L28); [runner binding](../../packages/agent/provider-run.ts#L54) is trusted internal input. No Assistant HTTP binding, turn API or distributed provider-attempt admission exists in inspected V2 paths. |
+| Context budgets and compaction | Partially implemented | [Composer](../../packages/agent/context.ts#L18), [actual wire-size checks](../../packages/agent/provider.ts#L114): scoped paging, refusals and approximate tokens. No durable summary/memory compaction contract. |
+| General web search and stable source IDs | Implemented | SearchProvider, normalization, 8F tests. Immutable project/snippet identity and deterministic URL/host selection; no full-page integrity guarantee. |
+| Canonical model `web_search` integration | Planned | [Parent](../ROADMAP.md#v2-8-remaining). [Provider catalog allowlist](../../packages/agent/provider.ts#L125) and [receipt tool enum](../../packages/agent/receipt.schema.json#L11) still admit only four content tools. Wiring requires coordinated canonical schemas/results/budgets, not a catalog-only addition. |
+| Academic search | Partially implemented | Legacy [arXiv/Crossref search](../../src/papers.js#L80) exists; scoped V2 `paper_search` is [planned](../ROADMAP.md#v2-8-remaining), not implemented by that legacy function. |
+| Project-document / slide retrieval | Planned | Scoped slide reads exist; normalized `project_search` and file ingestion/index lifecycle remain in [V2-8/V2-9](../ROADMAP.md#v2-8-remaining). No V2 vector index was found. |
+| Citations and source-to-slide attribution | Partially implemented | [SourceRef](../../packages/model/source.schema.json#L5), [slide refs](../../packages/model/intent.schema.json#L66), block ref collection exist. No V2 source registry/resolver or end-to-end scene/export citation tool was found. Legacy [source-mapped references](../ROADMAP.md#legacy-source-mapped-references) do not supply that registry. |
+| Citation verification / unsupported claims | Missing at entry | No inspected V2 policy verifies source existence, ownership, locator support and claim entailment together. A valid ID/URL does not prove a claim. Registered under [source integrity](../ROADMAP.md#assistant-search-source-integrity); semantic accuracy requires future validation. |
+| Shared retrieval cache lifecycle | Missing at entry | No V2 query/result cache with ownership, TTL, source version and deletion invalidation was found. Optional [retrieval follow-up](../ROADMAP.md#assistant-retrieval-scale); not a prerequisite for small bounded searches. |
+| Semantic creation / regeneration tools | Partially implemented | [Compiler](../../packages/compiler/compile.js#L245) and [preserving recompile](../../packages/compiler/compile.js#L259) exist. Canonical model tools only edit existing objects; [creation contract](../ROADMAP.md#assistant-semantic-creation) is needed for full topic-to-deck behavior. |
+| Deterministic quality checks / agent visual feedback | Partially implemented | [Quality analysis](../../packages/compiler/quality.ts#L346), [scene geometry](../../packages/core/scene-quality.ts#L76) exist; no agent render/inspection tool. Geometry validity deliberately does not classify overlap or prove text fit after every content edit. |
+| Vision, files, streaming, structured modes | Planned | [Capabilities explicitly refuse](../../packages/agent/provider.ts#L49) all except tool calling. No silent vision fallback or inferred support from a model name. [Visual contract](../ROADMAP.md#assistant-visual-feedback) remains proposed. |
+| Error recovery / budget exhaustion | Partially implemented | [Static error codes](../../packages/agent/provider-run.ts#L12), [bounded loop admission](../../packages/agent/provider-run.ts#L137), leases/attempts exist. No cross-turn bounded repair/retry policy or account-wide spend admission. |
+| Metadata trace and accounting | Partially implemented | [ConversationTrace](../../packages/agent/provider-run.ts#L82), [usage aggregation](../../packages/agent/provider-run.ts#L191), durable receipts. No durable exchange ledger with instruction/catalog/configuration versions and price provenance. [Trace/budget contract](../ROADMAP.md#assistant-trace-budget) proposed. |
+| Parallel reads / multi-agent orchestration | Planned, intentionally deferred | Existing [read loop is sequential](../../packages/agent/provider-run.ts#L226); [parent](../ROADMAP.md#v2-8-remaining) keeps delegation disabled pending measured need. No demonstrated workload justifies more agents. |
+| External-effect exactly-once execution | Planned | [Parent carve-out](../ROADMAP.md#v2-8-remaining). Database receipt atomicity is not exactly-once provider billing, export delivery or remote calls. |
+| Prompt-injection resistance and live quality | Requires validation | [Core policy](../../packages/skill/sections.ts#L1), canonical validation and scoped tools provide structural controls; [hostile-content test](../../test/v2-context-8a.test.js#L23) is historical deterministic evidence, not proof that real models always resist instructions in data. |
+| Native editability / human-rated slide quality | Implemented / Requires validation | Existing native export and preservation are accepted; 8F decision retains native shape-ID and SVG/narrow limitations. Interactive PowerPoint and live Assistant quality remain unexecuted. |
 
 ## Framework decision
 
@@ -101,7 +101,7 @@ No replacement is selected here.
 
 ## Critical seams and minimum durable state
 
-The [turn/approval proposal](ROADMAP.md#assistant-turn-approval-contract) should
+The [turn/approval proposal](../ROADMAP.md#assistant-turn-approval-contract) should
 keep the project store authoritative and persist only what the promised experience
 requires. Recommended conceptual records, subject to a human data-policy decision:
 
@@ -144,7 +144,7 @@ The editor must settle or explicitly handle pending drafts/saves before capturin
 the server revision, and refresh/conflict-check before displaying a queued result.
 The server's saved-revision check alone cannot protect an unsaved browser draft.
 Session undo and durable history restoration remain distinct. These UX choices
-require the [Assistant surface contract](ROADMAP.md#assistant-surface-integration).
+require the [Assistant surface contract](../ROADMAP.md#assistant-surface-integration).
 
 ## Proposed boundaries and flow
 
@@ -238,7 +238,7 @@ Full vision refinement is P2; honest fit/refusal behavior and preservation are P
 
 Reuse run IDs, receipt codes, actual provider/model identity, wire characters,
 reserved output tokens, measured latency and nullable usage. Add a privacy-preserving
-trace envelope only through the [trace/budget contract](ROADMAP.md#assistant-trace-budget):
+trace envelope only through the [trace/budget contract](../ROADMAP.md#assistant-trace-budget):
 turn/run/attempt correlation, instruction/skill/schema/catalog/configuration versions,
 normalized result codes, revision transitions and pricing-version provenance.
 Per-account concurrency/admission and durable reservation must precede dispatch;
@@ -267,7 +267,7 @@ failure reconstruction is required. No telemetry dependency is selected.
 
 ## Future evaluation design — not executed
 
-The [qualification registry](ROADMAP.md#assistant-live-qualification) owns execution
+The [qualification registry](../ROADMAP.md#assistant-live-qualification) owns execution
 approval. Deterministic offline tests and live-model qualification answer different
 questions; historical HTTP fixtures do not establish real-model success.
 
@@ -313,19 +313,19 @@ plumbing only. Do not reinterpret a second provider's protocol pass as Auto qual
 
 ## Priorities and bounded next milestones
 
-The authoritative [P0/P1/P2 registry](ROADMAP.md#v2-8-audit-followups) separates
+The authoritative [P0/P1/P2 registry](../ROADMAP.md#v2-8-audit-followups) separates
 first-Assistant requirements from hosted release and conditional improvements.
 The immediate technical recommendation is the already recorded
-[model transport lifetime/buffering item](ROADMAP.md#model-provider-stream-resource-bounds),
+[model transport lifetime/buffering item](../ROADMAP.md#model-provider-stream-resource-bounds),
 whose concrete bounded contract is now prepared. It changes neither persistence
 policy nor the Assistant surface, and should be qualified before live evaluation.
 **This audit starts its planning only; it does not implement or test it.**
 
-After that, choose the [turn/approval contract](ROADMAP.md#assistant-turn-approval-contract)
+After that, choose the [turn/approval contract](../ROADMAP.md#assistant-turn-approval-contract)
 and retention direction before new durable data, then the
-[Assistant surface](ROADMAP.md#assistant-surface-integration). Canonical
-[search/citation](ROADMAP.md#assistant-search-source-integrity) and
-[creation](ROADMAP.md#assistant-semantic-creation) contracts are dependencies of
+[Assistant surface](../ROADMAP.md#assistant-surface-integration). Canonical
+[search/citation](../ROADMAP.md#assistant-search-source-integrity) and
+[creation](../ROADMAP.md#assistant-semantic-creation) contracts are dependencies of
 full parent V2-8, not evidence that an editing-only interface completes it.
 Trace/account admission, public release qualification and conditional retrieval/
 vision improvements retain their own linked gates. No milestone is promoted here.
@@ -341,7 +341,7 @@ restarted or modified. Only local text/Git inspection and scoped documentation
 editing were used; any Git publication is documentation-only. No subagents were
 started. Existing binary evidence was neither generated nor overwritten.
 
-Historical [8E evaluation](history/V2-8E-EVAL.md) and [8F evaluation](history/V2-8F-EVAL.md), with
+Historical [8E evaluation](V2-8E-EVAL.md) and [8F evaluation](V2-8F-EVAL.md), with
 their separate review records, supply prior evidence only. Their totals are not
 new audit execution. All behavioral, live-model, deployment and consumer claims
 not established by source or retained records require future validation. This

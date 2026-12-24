@@ -3,15 +3,15 @@
 2026-10-16, branch `v2`. Frozen implementation/test/tool source:
 `03cc89ef233db5469066599391cbaac68c2fc646`. Task-entry accepted baseline:
 `662f7d6a08647d431eded1ea17c5d13e7ca1c591`, independently accepted in
-[the B1 decision](reviews/V2-7B-1-662f7d6.json). Planning checkout:
+the B1 decision. Planning checkout:
 `924f157cad244d0c3888627e8f3ee5c97e51058a`. Later documentation-only commits
 contain the tested source without changing runtime, tests or tools.
 
 Human direction approved the explicit **Open in editor** action on completed
-presentation chats and the legacy deck page. The [approved task](ROADMAP.md#v2-7b-2-plan)
+presentation chats and the legacy deck page. The approved task
 defines scope, invariants, non-goals, gates and stop point. Implementation and all
 required validation are complete. Recommendation: **ACCEPT the bounded slice**.
-A separate reviewer issued [ACCEPT for this exact source](reviews/V2-7B-2-03cc89e.json),
+A separate reviewer issued ACCEPT for this exact source,
 with the isolated restore-test timeout explicitly unresolved below. The state
 attachment follows that decision; this evaluation supplies evidence, not approval.
 
@@ -31,8 +31,8 @@ security-policy change, deployment or production migration.
 
 ## Exact final execution
 
-[Summary](v2-7b-2-evidence/summary.json), [inventory](v2-7b-2-evidence/validation-plan.json)
-and [runbook](v2-7b-2-evidence/RUNBOOK.md) retain commands, raw outputs, source and
+Summary, inventory
+and runbook retain commands, raw outputs, source and
 per-file watchdog exit status. All 199 current test files occur exactly once in
 the disjoint matrix. Browser/build/plate owners ran strictly serially, with no
 shared Vite build overlap. Bulk used four workers; each process group was bounded.
@@ -61,13 +61,13 @@ The hosted supplemental driver observes two trusted clicks causing one HTTP POST
 Production build and typecheck pass. All **50** canonical benchmark cells pass:
 zero L1, L2, fit, missing-representation, takeaway or chart-data findings; all five
 invariance checks agree. The raw benchmark checkout is `2802f4d`, a docs-only
-descendant of the frozen source; [benchmark evidence](v2-7b-2-evidence/benchmark-50.json)
+descendant of the frozen source; benchmark evidence
 records that distinction. Benchmark raster-none checks alone make no visual claim.
 Actual native exports passed OOXML checks and separate raster inspection.
 
 The unchanged `en_IN.UTF-8` BYOK probe is **9 pass / 1 fail**, exit1, no
-skip/cancellation. Its numeric grouping expectation is the [standing locale issue](ROADMAP.md#byok-locale-standing-failure),
-kept separately in [raw output](v2-7b-2-evidence/logs/byok-locale.tap). It is not
+skip/cancellation. Its numeric grouping expectation is the standing locale issue,
+kept separately in raw output. It is not
 relabelled green or included in the 2234 distinct passing cases. The complete
 regression uses C.UTF-8 as in the accepted isolation strategy.
 
@@ -94,11 +94,11 @@ metadata and full documents needed distinct assertions; enabled-empty Undo is a
 validated no-op; export required closing the history modal. Raw CDP Enter did not
 activate even a plain native diagnostic button, while Space did; final keyboard
 coverage uses trusted Space. No product assertion was weakened to mask failure.
-[Attempt records](v2-7b-2-evidence/logs/attempts/index.json) retain observed outcomes,
+Attempt records retain observed outcomes,
 including three deliberately cancelled preliminary files. Incomplete TAP leaves
 6,10,10 cases without a completed result in those attempts; these are never counted
 as passes. Later full attempts and source `22047f7` results are explicitly
-[superseded](v2-7b-2-evidence/logs/superseded-22047f7/RESULTS.json), not final evidence.
+superseded, not final evidence.
 
 ## Frontend, export and performance evidence
 
@@ -111,14 +111,14 @@ the evidence driver/capture, with no app, canonical test or tool change.
 
 All **30** final screenshots/native rasters were visually inspected and matched
 their recorded hashes: 11 shell, five imported-content, nine handoff and five
-native images. [Visual review](v2-7b-2-evidence/VISUAL-REVIEW.md),
-[image manifest](v2-7b-2-evidence/images.json) and
-[native inspection](v2-7b-2-evidence/export-inspection.json) identify provenance.
+native images. Visual review,
+image manifest and
+native inspection identify provenance.
 Narrow refusals and recovery fit, history dialogs remain usable, and no new
 material canvas shift was found. Real native chart/table values are 1.25 and 12.5;
 exports contain actual editable text, chart parts and table XML.
 
-[Measurements](v2-7b-2-evidence/PERFORMANCE.json) are individual observations,
+Measurements are individual observations,
 not latency guarantees. Handoff timing starts with the legacy page ready.
 The raw `cold` label means a first source import into an already warmed process,
 not process-cold startup; `warm` is durable receipt replay from another entry point.
@@ -149,7 +149,7 @@ are retained beside the screenshots.
 
 ## Environment and limitations
 
-[Environment](v2-7b-2-evidence/environment.json): Node 24.16.0, Chrome 151.0.7922.173,
+Environment: Node 24.16.0, Chrome 151.0.7922.173,
 isolated cached PostgreSQL 15.18 on localhost 5544, owned resource-limited disposable
 container. CPU/memory/I/O samples supported the quiet validation window; no
 unrelated process/database was used or stopped. After the reviewer released the
@@ -165,14 +165,14 @@ identity/assets and capacity/fit. No claim of full legacy parity. Deleted target
 and changed source deliberately refuse without resurrection or replacement.
 Standing Viewer Fit padding overflow is approximately 24px. Narrow inspector
 overlay and toolbar/grid horizontal scrolling remain accepted behavior; fixture
-controls await [workspace polish](ROADMAP.md#workspace-followups).
+controls await workspace polish.
 LibreOffice/Poppler inspection does not establish interactive Microsoft PowerPoint
 behavior. No live model/provider run or hosted writing-quality claim was made.
 No deployment, production migration or later feature was started.
 
 ## Independent acceptance and remaining uncertainty
 
-The [separate review](reviews/V2-7B-2-03cc89e.md) compares baseline 662f7d6 with
+The separate review compares baseline 662f7d6 with
 source 03cc89e and audits pushed evidence 7042bec plus documentation correction
 bc7305f. Independent primary successful executions are **57/57**: focused 25,
 governance 20, exact unmodified PostgreSQL browser 11 and actual hosted supplemental 1.
@@ -191,7 +191,7 @@ passed 11/11 with recorded exit0. Subsequent success does not establish the firs
 timeout's cause. The reviewer explicitly accepts with this residual because the
 restore implementation is unchanged, exact SQLite/PostgreSQL flows pass and no
 repeatable loss or invalid state was established. The bounded investigation is
-registered only in [the roadmap](ROADMAP.md#v2-7b-2-restore-timeout).
+registered only in the roadmap.
 An interrupted governance wrapper lacked a recorded child exit despite 20 TAP
 passes and was excluded; a fresh recorded 20/20 run replaces it. A reviewer
 import-path setup error ran no product cases. Both remain in the independent logs.

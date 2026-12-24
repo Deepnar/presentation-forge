@@ -180,4 +180,4 @@ Fixed at the canonical primitive (`applyCommand` refuses over
 one shared predicate in `scene-constants.ts`; actor strings
 confer nothing), with duplicate copies inheriting protection
 and ordinary lock/unlock untouched. Full detail:
-`docs/V2-5J1-EVAL.md`.
+`docs/history/V2-5J1-EVAL.md`.

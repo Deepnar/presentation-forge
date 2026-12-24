@@ -2,11 +2,11 @@
 
 The durable run core is independently accepted at
 `1fb39ff75cd473ecaf2884232d5d7465d50a9af2` in
-[the separate decision](reviews/V2-8B-1fb39ff.md). The task entered from accepted
+the separate decision. The task entered from accepted
 V2-8A baseline `d4f446c7b2fcae851c37d1a46288cf91317c38b4`; task-entry checkout
 `fa1ba84378af33fe3a1654d4bd177523e1dbf080`, branch `v2`, push `origin/v2`.
 The human selected the recommended scope on 2026-10-19. The approved contract and
-sole future-work registry are [the roadmap](ROADMAP.md#v2-8b-scope-proposal).
+sole future-work registry are the roadmap.
 
 ## Frozen implementation contract
 
@@ -90,8 +90,8 @@ interrupted execution stays explicit.
 
 Frozen code501f2f864bc1004c026c4e8ef53f4e907491e428; Node24.16.0, owned isolated
 PostgreSQL15.18 and temporary SQLite WAL stores. All212 required files executed.
-The [full matrix](v2-8b-evidence/full-matrix.json), [per-job commands/logs](v2-8b-evidence/logs/coordinator.json),
-[performance](v2-8b-evidence/performance.json) and [visual review](v2-8b-evidence/VISUAL-REVIEW.md)
+The full matrix, per-job commands/logs,
+performance and visual review
 identify exact provenance. These results predate the later remount test correction;
 they are not counted as execution of1fb39ff.
 
@@ -128,7 +128,7 @@ implemented or claimed. All standing limitations above remain separate.
 
 ## Independent HOLD and remount correction
 
-[Independent review501f2f8](reviews/V2-8B-501f2f8.md) ran232 primary tests:231pass/
+Independent review501f2f8 ran232 primary tests:231pass/
 1fail,0skip/cancel. The full7A repeat was27/28, timing out waiting for the editor
 after activating Delete. An unchanged filtered diagnostic passed1/1, which did not
 explain the original untraced sequence. A controlled actual generated-source response
@@ -141,7 +141,7 @@ Scoped correction source1fb39ff waits for actual saved/generated loading statuse
 mount motion, fonts and a stable unobscured Open target before each remount click.
 All3loops, one mounted save machine and exactly1durable commit assertions remain.
 No runtime or product UI code changed. The inherited catalog loading layout shift
-is [separate roadmap work](ROADMAP.md#catalog-loading-layout-stability). Fresh
+is separate roadmap work. Fresh
 complete execution and final independent review use `v2-8b-evidence/final/`; earlier
 501f2f8 artifacts and hashes remain intact. The accepted baseline stays V2-8A.
 
@@ -153,10 +153,10 @@ isolated PostgreSQL15.18 on127.0.0.1:5544. A quiet window sampled4.96% CPU busy,
 zero CPU/memory PSI and zero I/O avg10, with49.6GB available memory. No overlapping
 browser/build/native jobs or unrelated service/database use occurred.
 
-The [fresh matrix](v2-8b-evidence/final/full-matrix.json),
-[exact commands and watchdog exits](v2-8b-evidence/final/logs/coordinator.json),
-[performance](v2-8b-evidence/final/performance.json) and
-[visual review](v2-8b-evidence/final/VISUAL-REVIEW.md) retain complete results.
+The fresh matrix,
+exact commands and watchdog exits,
+performance and
+visual review retain complete results.
 
 | Check | Pass | Fail | Skip | Cancelled | Unexecuted |
 |---|---:|---:|---:|---:|---:|
@@ -191,7 +191,7 @@ No provider, Assistant UI, production migration or deployment was added.
 
 ## Independent acceptance and cleanup
 
-[The exact-source decision](reviews/V2-8B-1fb39ff.json) accepts only the approved
+The exact-source decision accepts only the approved
 headless durable core. Review commit `467b2e77e988af97728d814e35ce7d61680d7621`
 retains the separate context, source-delta proof, diagnostics and inspected evidence.
 Fresh independent execution is **65/65**: full Chrome 28, controlled remount 1,
@@ -225,7 +225,7 @@ baseline to the reviewed source. The previous HOLD remains historical. Scoped
 corrections comprise checkpoint consistency, PostgreSQL checkout listener cleanup
 and remount test readiness; no product redesign or weakened assertion was applied.
 
-[Cleanup evidence](v2-8b-evidence/final/cleanup.json) records the exact owned
+Cleanup evidence records the exact owned
 PostgreSQL container, a saved/fsynced zero-database observation before stopping,
 auto-removal and closed localhost port 5544. The first immediate post-stop probe
 raced asynchronous removal; the subsequent bounded observation confirmed cleanup.

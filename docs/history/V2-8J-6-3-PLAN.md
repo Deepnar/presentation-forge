@@ -1,23 +1,23 @@
 # V2-8J-6-3 — saved Sources inspector
 
 Status: **independently accepted implementation8d34c95f**.
-Separate [decision](reviews/V2-8J-6-3-8d34c95f.json) was committed unchanged
+Separate decision was committed unchanged
 ate96c9ba1; see [evaluation](V2-8J-6-3-EVAL.md). The historical planning body below
 is the approved contract, not authorization for dependent scope.
 The2026-10-30 reply “ok continue” to the concrete recommended Inspector/full-URL
 disclosure question approves only this reviewed contract. Direction and focused
 inventory were pinned before runtime; separate implementation acceptance is complete.
 Exact contract65287b6181aa72ee7515ea8a3d407f5e81c6aca9 passed separate
-[planning review](reviews/V2-8J-6-3-plan-65287b61.json), committed unchanged
+planning review, committed unchanged
 at3b3f6c11. No technical contract correction was required. Readiness does not
 authorize implementation, product execution or the new browser disclosure.
 This status header follows the reviewed contract; its body remains unchanged.
 Accepted baseline6068a2a7c5643a1958a140bcc60d0df6b891ccec (J6-2), independently
-[accepted](reviews/V2-8J-6-2-6068a2a7.json). Planning entry HEAD
+accepted. Planning entry HEAD
 62fdffabe7909305acf15882d7c518eb08442537; branch v2, push origin/v2 only.
 The2026-10-30 continuation authorizes preparing the next contract, not selecting
 a new presentation/privacy policy without direction. Keep J6-2 accepted in state.
-[Roadmap](ROADMAP.md#assistant-citation-source-inspector) owns scope and dependencies.
+Roadmap owns scope and dependencies.
 No implementation, product evaluation, service, native render or model/search call
 is authorized by this planning document. Independent readiness is not acceptance.
 
@@ -40,8 +40,8 @@ this introduces no new stored source/chat/history data or portable file disclosu
 
 This bounded read surface makes current citation metadata inspectable before
 visible slide attribution/paginated references. It does not complete that parent:
-[visible/printed presentation](ROADMAP.md#assistant-citation-native-presentation)
-and [semantic creation](ROADMAP.md#assistant-semantic-creation) retain their own
+visible/printed presentation
+and semantic creation retain their own
 contracts. A dedicated source-management page is the alternative direction; this
 slice contains no add/remove/clear/attach/search controls in either option.
 

@@ -22,7 +22,7 @@
 //
 // Related knobs: FORGE_PROJECTS_PG_POOL_MAX (default 10, cap 50),
 // FORGE_PROJECTS_PG_SSL (1 force TLS, 0 force plain, unset honors
-// the URL's sslmode). See docs/V2-6C-HOSTED-STORAGE.md.
+// the URL's sslmode). See docs/history/V2-6C-HOSTED-STORAGE.md.
 import * as sqliteStore from "./store.js";
 
 let pgModule = null;

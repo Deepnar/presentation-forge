@@ -5,7 +5,7 @@ Updated 2026-10-15 (Asia/Kolkata). Branch `v2`. Task-entry accepted baseline:
 `a298767ce32df1a0023ada4a1e8d0bda506a1ca9`. Corrected source under final validation:
 `fe749fb41e744961df156e8b9dcf80f0155b4e0b`. Later documentation/evidence commits
 do not change those application bytes. **Independent review accepted this exact corrected source; this report does not
-supply self-acceptance.** Decision: [V2-7A-fe749fb.json](reviews/V2-7A-fe749fb.json).
+supply self-acceptance.** Decision: V2-7A-fe749fb.json.
 
 ## Scope and invariants
 
@@ -18,9 +18,9 @@ model-authored intent gains no geometry/style escape hatch. Existing untracked
 
 ## Independent review and corrections
 
-The separate review of `3037faf` issued [HOLD](reviews/V2-7A-3037faf.json), with
-[the findings and execution limits](reviews/V2-7A-3037faf.md). Subsequent separate
-source/probe review challenged asynchronous correction paths; the final separate [review](reviews/V2-7A-fe749fb.md) issued **ACCEPT** for
+The separate review of `3037faf` issued HOLD, with
+the findings and execution limits. Subsequent separate
+source/probe review challenged asynchronous correction paths; the final separate review issued **ACCEPT** for
 `fe749fb`, based on pushed evidence `1888c6b`. The reviewer independently ran
 81 primary tests (53 focused/real-PG + full 28-case Chrome), all passing;
 typecheck, production build through browser setup, validator and 50-cell benchmark
@@ -55,7 +55,7 @@ continuity validation. No assertions were relaxed to obtain a pass.
 ## Final validation ledger
 
 Final execution is complete. Count leaf tests, not suite containers. The disjoint
-[192-file inventory](v2-7a-evidence/validation-plan.json) contains 168 bulk,
+192-file inventory contains 168 bulk,
 21 serial build/browser and 3 PostgreSQL files. 7A is a subset of serial; SQLite
 contracts are in bulk; PostgreSQL browser is in serial. Do not add overlapping
 rows as separate tests.
@@ -79,8 +79,8 @@ The 28-case 7A row is already included in the 155 serial count. Build/typecheck
 and benchmark are command/cell gates, not extra tests. Later 18-case governance
 reverification passed after evidence population; it repeats bulk coverage.
 
-[Summary JSON](v2-7a-evidence/summary.json), per-gate JSON, exact commands and raw
-TAP/logs are retained under `v2-7a-evidence/`. The [attempt history](v2-7a-evidence/attempt-history.json)
+Summary JSON, per-gate JSON, exact commands and raw
+TAP/logs are retained under `v2-7a-evidence/`. The attempt history
 preserves superseded runs and the interrupted file separately. Supplemental
 hosted check setup initially failed before UI execution (one import-path error,
 two fixture-registration expectation errors); corrected setup then passed twice,
@@ -90,7 +90,7 @@ The bulk run's `LC_ALL=C.UTF-8` resolves Intl to en-US. The standing BYOK assert
 passes there, but a separate untouched `LC_ALL=en_IN.UTF-8` run reproduces the
 known failure: **10 total, 9 pass, 1 fail, 0 skip/cancelled**, `5,000,000` versus
 `50,00,000`. This is separate from the disjoint final inventory and remains
-[an existing issue](ROADMAP.md#byok-locale-standing-failure); no fix or implicit
+an existing issue; no fix or implicit
 waiver is claimed.
 
 ## Attempts before the frozen-source run
@@ -119,7 +119,7 @@ corrected during the repository continuity audit; Git preserves those reports.
 ## Frontend evidence and performance
 
 Final inspection and per-scenario evidence are recorded in
-[v2-7a-evidence/VISUAL-REVIEW.md](v2-7a-evidence/VISUAL-REVIEW.md). Required coverage:
+v2-7a-evidence/VISUAL-REVIEW.md. Required coverage:
 dashboard creation/reopen/rename/delete, save states, text/chart/table, undo/redo,
 slides/layers/locks/visibility, history restore, read-only, narrow inspector and
 dialog reachability, shortcuts/Escape/focus, route/switch guards, pending drafts
@@ -141,8 +141,8 @@ not a visual verdict for all 50 cells.
 Legacy chat/deck lists coexist with saved projects; cover thumbnails are absent;
 fixture controls remain in the production editor toolbar; Assistant is a labeled
 placeholder; generation handoff is missing. Future work is recorded only in
-[workspace followups](ROADMAP.md#workspace-followups),
-[V2-7B](ROADMAP.md#v2-7b-candidate) and V2-8 in the roadmap. BYOK locale remains
+workspace followups,
+V2-7B and V2-8 in the roadmap. BYOK locale remains
 separate. Final inspection also measured the accepted viewer's existing Fit
 padding defect: a 720px scroller has 768px scroll width and initially hides about
 24px of the canvas. The same padding/refit code exists at 97a12de; no new
@@ -179,7 +179,7 @@ image for this validation; it does not reuse another project's database. Test
 suites create/drop isolated databases. The owned service was stopped and automatically removed after independent review;
 cleanup is recorded in environment.json and the handoff. PostgreSQL checks count only if real cases execute, never setup skips.
 
-The [runbook](v2-7a-evidence/RUNBOOK.md) uses `nice`, `ionice`, process-group GNU
+The runbook uses `nice`, `ionice`, process-group GNU
 `timeout`, 15-minute per-file bounds (30-minute bulk) and 10-second KILL fallback.
 Browser/build-owning files run strictly serially, with no overlapping Vite build.
 Logs retain exact exit status and runner-observed file scope.
