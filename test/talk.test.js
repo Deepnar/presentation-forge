@@ -53,6 +53,22 @@ test("a fact is put under the page it stands on, whichever the model named", asy
   assert.equal(sourceOf("Trees cool the pavement by up to 40 degrees in the afternoon", readPages(PAGES)), null, "a figure the page does not give");
 });
 
+test("a point with one fact is looked for more, and only new facts the pages give are added", async () => {
+  const answer = model(), shade = "Mature street trees cool the pavement beneath them by up to 12 degrees in the afternoon.";
+  let asked = 0;
+  const { talk } = await think({ chat: async (q) => {
+    if (!q.schema.properties.claims) return answer(q);
+    asked++;
+    return { data: { claims: q.schema.properties.claims.items.properties.id.enum.map((id) => ({ id, facts: /c1/.test(id) ? [
+      { fact: "The canopy of the trees also lowers the demand for air conditioning in nearby homes.", source: "S1" },
+      { fact: "Mature street trees cool the pavement by up to 12 degrees.", source: "S1" },
+      { fact: "Trees were planted along ninety motorways in Norway last winter.", source: "S1" },
+    ] : [] })) } };
+  } });
+  assert.equal(asked, 1);
+  assert.deepEqual(talkPoints(talk)[0].facts.map((f) => f.text), [shade, "The canopy of the trees also lowers the demand for air conditioning in nearby homes."]);
+});
+
 test("a plan about something else than the brief is not used", async () => {
   const seven = { ...STORY, title: "The number seven", question: "Why is seven special?", answer: "Seven recurs everywhere." };
   assert.equal(await think({ chat: model([], { story: seven }) }), null);

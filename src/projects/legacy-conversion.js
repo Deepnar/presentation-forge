@@ -612,7 +612,12 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
     if (cover && source.section !== undefined) dropped.push({ path: `${path}.section`, reason: "the cover never drew a section label" });
     if (!cover && source.section !== undefined) {
       if (!Number.isInteger(source.section) || source.section < 0 || typeof deck.sections?.[source.section] !== "string") dropped.push({ path: `${path}.section`, reason: "the deck names no such section, so the slide carries no section label" });
-      else contextText(deck.sections[source.section], `Section ${String(source.section + 1).padStart(2, "0")}`);
+      else {
+        const name = deck.sections[source.section], label = `Section ${String(source.section + 1).padStart(2, "0")}`;
+        // A divider is headed by its section's name; under it the number is enough.
+        if (source.type === "section" && String(source.headline ?? "").trim().toLowerCase() === name.trim().toLowerCase()) contextText(label);
+        else contextText(name, label);
+      }
     }
     if (!cover) contextText(source.standfirst);
     rule.convert(source, { deck, path, slide, blocks: slide.blocks, add, text, keys, refuse, drop: (at, reason) => dropped.push({ path: at, reason }) });
