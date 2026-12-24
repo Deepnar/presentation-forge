@@ -253,6 +253,23 @@ test("a rewrite that says another slide again is not used", () => {
   assert.equal(sameSlide({ type: "closing", headline: "Pumped hydro is mature but tied to its geography" }, constrained), false, "a closing may say it again");
 });
 
+test("a line under the title and a card that an earlier slide showed are not shown again", async () => {
+  const listed = { title: "Know who will be there", body: "Most event pages list speakers, companies and panelists." };
+  const same = "The survey found that most students feel intimidated at employer events.";
+  const cards = (headline, list) => ({ type: "cards", section: 0, headline, standfirst: same, cards: list });
+  const deck = { title: "Networking for students", theme: "warm-humanist", sections: ["Events"], slides: [
+    { type: "title", headline: "Networking for students" },
+    cards("Research the guests before you go", [listed, { title: "Pick three names", body: "Three is as many as one evening has room for." }]),
+    cards("A goal keeps an evening short", [{ title: "Write one sentence", body: "It says what would make the evening worth it." }, listed, { title: "Leave when it is met", body: "Staying longer rarely adds a contact." }]),
+    cards("Follow up while they remember you", [{ title: "Write the next day", body: "A name is still a face after one night." }, listed]),
+  ] };
+  const [, first, second, third] = (await withoutEchoes(deck)).slides;
+  assert.equal(first.standfirst, same);
+  assert.equal(second.standfirst, undefined);
+  assert.deepEqual(second.cards.map((c) => c.title), ["Write one sentence", "Leave when it is met"]);
+  assert.equal(third.cards.length, 2, "two cards are the fewest a slide can have");
+});
+
 test("a divider that repeats the slide after it gives its part's name instead", () => {
   const deck = { sections: ["Causes", "Health"], slides: [
     { type: "section", section: 0, headline: "Root Causes of Urban Heat" }, { type: "bullets", section: 0, headline: "Root causes of urban heat" },
