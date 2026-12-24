@@ -1,144 +1,59 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
-import { Button, Panel, Spinner } from "../components/ui.jsx";
-import { DownloadIcon } from "../components/icons.jsx";
-import { ProjectHeader, useProject } from "../components/ProjectNav.jsx";
+import { Button, Empty, IconButton } from "../components/ui.jsx";
+import Making from "../components/Making.jsx";
+import { DownloadIcon, RefreshIcon } from "../components/icons.jsx";
+import ProjectPage, { Notice, TextSkeleton, useProject } from "../components/ProjectNav.jsx";
+import { withBudgetRetry } from "../lib/budget.js";
 
 export default function ScriptView({ slug, refreshToken, onBack, onNavigate }) {
   const project = useProject(slug, refreshToken);
-  const hasDeck = project ? project.deck : true;
+  const [state, setState] = useState(null);
+  const [writing, setWriting] = useState(null); // a slide's index, or "all"
+  const [said, setSaid] = useState(""), [error, setError] = useState("");
 
-  return (
-    <div className="mx-auto max-w-6xl px-10 py-10">
-      <ProjectHeader
-        project={project}
-        active="script"
-        onNavigate={onNavigate}
-        onBack={onBack}
-        meta={project?.slides ? `${project.slides} slide${project.slides === 1 ? "" : "s"}` : null}
-      />
-      <div className="mt-6 max-w-4xl">
-        {hasDeck ? (
-          <ScriptPanel slug={slug} />
-        ) : (
-          <Panel className="p-6 text-center">
-            <div className="text-[14px] font-semibold text-fg">No deck to speak to</div>
-            <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-relaxed text-fg-muted">
-              A speaker script is written per slide, so it needs a deck. Build one
-              from this project's report first.
-            </p>
-          </Panel>
-        )}
-      </div>
-    </div>
-  );
-}
+  const refresh = useCallback(() => api.script(slug).then(setState).catch(() => setState({ exists: false, slides: [] })), [slug]);
+  useEffect(() => { refresh(); }, [refresh, refreshToken]);
 
-function ScriptPanel({ slug }) {
-  const [state, setState] = useState(null); // null = loading
-  const [busy, setBusy] = useState(false);
-  const [regenerating, setRegenerating] = useState(null); // slide index | "all"
-  const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
-
-  const refresh = useCallback(() => {
-    api.script(slug).then(setState).catch(() => setState({ exists: false, slides: [] }));
-  }, [slug]);
-
-  useEffect(() => { refresh(); }, [refresh]);
-
-  function run(index) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    setRegenerating(index ?? "all");
-    setMsg(index == null ? "Writing the speaker script…" : `Rewriting slide ${index + 1}'s words…`);
-    api.generateScript(slug, index == null ? {} : { index }, {
-      status: (p) => {
-        if (p?.index != null && p?.total != null) setMsg(`Writing slide ${p.index + 1} of ${p.total}…`);
-      },
+  function write(index = null) {
+    if (writing !== null) return;
+    setError(""); setWriting(index ?? "all");
+    setSaid(index === null ? "Writing what to say…" : `Writing slide ${index + 1} again…`);
+    withBudgetRetry((allowOverrun) => api.generateScript(slug, { ...(index === null ? {} : { index }), allowOverrun }, {
+      status: (p) => { if (p?.index != null && p?.total != null) setSaid(`Writing slide ${p.index + 1} of ${p.total}…`); },
       result: () => refresh(),
-    }).promise
-      .catch((e) => setError(e.message))
-      .finally(() => { setBusy(false); setRegenerating(null); setMsg(""); });
+    }).promise).catch((e) => setError(e.message)).finally(() => { setWriting(null); setSaid(""); });
   }
 
+  const busy = writing !== null, none = project && !project.deck;
   return (
-    <div>
-      {/* No eyebrow: the project navigation directly above already says which
-          page this is, and repeating it makes the page look like a panel
-          floating inside itself. */}
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] leading-relaxed text-fg-muted">
-          The words each presenter says aloud — the full argument behind each
-          slide's bullets, in the presenter's voice, grounded in the deck's
-          research. Roughly 60–90 seconds per slide.
-        </p>
-        {state?.exists && (
-          <div className="flex items-center gap-2">
-            <a
-              href={`/api/decks/${slug}/download/script.md`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-[11.5px] text-fg-muted transition hover:border-line-strong hover:text-fg"
-              title="Download script.md — the full speaker script"
-            >
-              <DownloadIcon className="h-3 w-3" />
-              Download .md
-            </a>
-            <Button size="sm" variant="outline" onClick={() => run(null)} disabled={busy}>
-              {regenerating === "all" ? <Spinner /> : null}
-              Regenerate all
-            </Button>
-          </div>
+    <ProjectPage project={project} active="script" onNavigate={onNavigate} onBack={onBack} data-script-view
+      actions={state?.exists && (
+        <>
+          <Button variant="outline" onClick={() => write()} disabled={busy}><RefreshIcon className="h-4 w-4" /><span className="max-sm:sr-only">Write again</span></Button>
+          <a href={`/api/decks/${slug}/download/script.md`} className="press tap inline-flex h-9 items-center gap-2 rounded-md bg-ember px-4 text-sm font-medium text-on-ember hover:bg-ember-hi"><DownloadIcon className="h-4 w-4" /><span className="max-sm:sr-only">Download</span></a>
+        </>
+      )}>
+      {said && <div className="mb-5"><Making kind="notes" label={said} /></div>}
+      {error && <div className="mb-5"><Notice>{error}</Notice></div>}
+      {none ? <Empty title="No slides to speak to yet" hint="Make slides from the report first." />
+        : !state ? <TextSkeleton />
+        : !state.exists ? !busy && <Empty title="No script yet" hint="What each person says, slide by slide." action={<Button variant="primary" onClick={() => write()}>Write the script</Button>} />
+        : (
+          <ol className="script">
+            {state.slides.map((s) => (
+              <li key={s.index} data-writing={writing === s.index || undefined}>
+                <span className="script-number">{s.index + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <h2>{s.headline}</h2>
+                  {s.presenter && <p className="script-who">{s.presenter}</p>}
+                  <p className={s.written ? "" : "text-fg-faint"}>{s.written ? s.body : "Not written yet."}</p>
+                </div>
+                <IconButton size="sm" label={`Write slide ${s.index + 1} again`} icon={RefreshIcon} disabled={busy} onClick={() => write(s.index)} />
+              </li>
+            ))}
+          </ol>
         )}
-      </div>
-
-      {!state ? (
-        <div className="mt-3 flex items-center gap-2 text-[12px] text-fg-faint"><Spinner /> Loading…</div>
-      ) : !state.exists ? (
-        <div className="mt-5 max-w-md">
-          <p className="text-[13px] leading-relaxed text-fg-muted">
-            No script yet — generate one when you need it: what you say goes
-            beyond what the slide says.
-          </p>
-          <Button variant="primary" className="mt-3" onClick={() => run(null)} disabled={busy}>
-            {regenerating === "all" ? <Spinner /> : null}
-            Generate speaker script
-          </Button>
-        </div>
-      ) : (
-        <div className="mt-3 space-y-2">
-          {state.slides.map((s) => (
-            <div key={s.index} className="rounded-card border border-line bg-panel p-3">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[10.5px] tabular-nums text-fg-faint">
-                  {String(s.index + 1).padStart(2, "0")}
-                </span>
-                <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-fg-faint">{s.type}</span>
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-fg">{s.headline}</span>
-                <span className="shrink-0 text-[11px] text-fg-faint">{s.presenter ?? "—"}</span>
-                <button
-                  onClick={() => run(s.index)}
-                  disabled={busy}
-                  title="Regenerate this slide's words — keeps the other slides' scripts"
-                  className="shrink-0 rounded-md border border-line px-2 py-1 text-[11px] text-fg-muted transition hover:border-line-strong hover:text-fg disabled:opacity-40"
-                >
-                  {regenerating === s.index ? <Spinner className="h-3 w-3" /> : "Regenerate"}
-                </button>
-              </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">
-                {s.written ? s.body : "Not written yet — regenerate this slide to write its words."}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {msg && (
-        <div className="mt-2.5 flex items-center gap-2 text-[12px] text-fg-muted"><Spinner /> {msg}</div>
-      )}
-      {error && (
-        <div className="mt-2.5 rounded-lg border border-amber/30 bg-amber/5 px-3 py-2 text-[12px] leading-relaxed text-amber">{error}</div>
-      )}
-    </div>
+    </ProjectPage>
   );
 }

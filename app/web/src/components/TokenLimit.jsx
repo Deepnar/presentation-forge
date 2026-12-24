@@ -12,10 +12,10 @@ export function TokenLimit({ value, onChange, perDeck, steps = LIMIT_STEPS, disa
   // Taken once it is finished: half a number is a different limit.
   const take = () => { if (fits && ownAmount !== value) onChange(ownAmount); };
   const row = (key, checked, pick, title, note) => (
-    <label key={key} data-limit={key} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[14px] ${checked ? "border-ember bg-panel" : "border-line hover:border-line-strong"}`}>
+    <label key={key} data-limit={key} className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-sm ${checked ? "border-ember bg-panel" : "border-line hover:border-line-strong"}`}>
       <input type="radio" name={name} checked={checked} disabled={disabled} onChange={pick} className="h-4 w-4 accent-[var(--color-ember)]" />
       <span className="tabular-nums text-fg">{title}</span>
-      {note && <span className="ml-auto text-right text-[13px] text-fg-muted">{note}</span>}
+      {note && <span className="ml-auto text-right text-ui text-fg-muted">{note}</span>}
     </label>
   );
   return (
@@ -27,7 +27,7 @@ export function TokenLimit({ value, onChange, perDeck, steps = LIMIT_STEPS, disa
         <div>
           <input type="number" min={MIN} max={MAX} step="10000" aria-label="Tokens a day" data-limit-own value={typed}
             onChange={(e) => setTyped(e.target.value)} onBlur={take} onKeyDown={(e) => { if (e.key === "Enter") take(); }} className={`${inputCls} tabular-nums`} />
-          {!fits && <p className="mt-1 text-[13px] text-fg-muted">Between {MIN.toLocaleString()} and {MAX.toLocaleString()} tokens.</p>}
+          {!fits && <p className="mt-1 text-ui text-fg-muted">Between {MIN.toLocaleString()} and {MAX.toLocaleString()} tokens.</p>}
         </div>
       )}
     </div>

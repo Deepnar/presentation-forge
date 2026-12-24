@@ -11,3 +11,14 @@ export function takeHandover(projectId) {
   waiting = null;
   return request;
 }
+
+// The report and the script somebody asked for along with their slides. Both
+// are written from the finished slides, so the editor starts them.
+let beside = null;
+export function askBeside(projectId, makes) { beside = makes.length ? { projectId, makes } : null; }
+export function takeBeside(projectId) {
+  if (beside?.projectId !== projectId) return [];
+  const { makes } = beside;
+  beside = null;
+  return makes;
+}

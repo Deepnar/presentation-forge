@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { BackIcon } from "./icons.jsx";
+import { IconButton, Loading, Skeleton } from "./ui.jsx";
 
 const PAGES = [
-  { key: "deck", label: "Deck", has: (p) => p.deck },
+  { key: "deck", label: "Slides", has: (p) => p.deck },
   { key: "report", label: "Report", has: (p) => p.report },
   { key: "research", label: "Research", has: (p) => p.research },
   { key: "script", label: "Script", has: (p) => p.script },
@@ -23,72 +25,37 @@ export function useProject(slug, refreshToken) {
     if (!slug) return;
     api.project(slug)
       .then((r) => { if (live) setProject(r.project); })
-      .catch(() => { if (live) setProject(null); });
+      .catch(() => { if (live) setProject({ title: null, deck: true }); });
     return () => { live = false; };
   }, [slug, refreshToken]);
   return project;
 }
 
-export default function ProjectNav({ active, project, onNavigate, className = "" }) {
+// The pages of one piece of work, all under the same bar: the way back, its
+// name, what else belongs to it, and the one thing to do on this page.
+export default function ProjectPage({ project, active, onNavigate, onBack, actions = null, children, ...props }) {
+  const pages = PAGES.filter((p) => p.key === active || !project || p.has(project) || p.key !== "research");
   return (
-    <nav className={`flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] ${className}`}>
-      {PAGES.map(({ key, label, has }) => {
-        const current = key === active;
-        const exists = project ? has(project) : true;
-        return (
-          <button
-            key={key}
-            onClick={() => !current && onNavigate?.(key)}
-            aria-current={current ? "page" : undefined}
-            className={`transition ${
-              current
-                ? "font-medium text-fg"
-                : exists
-                  ? "text-fg-faint hover:text-fg"
-                  : "text-fg-faint/55 hover:text-fg-muted"
-            }`}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </nav>
+    <div className="project-page" {...props}>
+      <header className="project-bar">
+        <IconButton label="All projects" icon={BackIcon} onClick={onBack} />
+        <h1 title={project?.title} className="min-w-0 flex-1 truncate text-title font-semibold text-fg">{project ? project.title ?? "Untitled" : <Skeleton className="h-5 w-56" />}</h1>
+        <nav aria-label="Project" className="project-tabs">
+          {pages.map(({ key, label, has }) => (
+            <button key={key} type="button" aria-current={key === active ? "page" : undefined} data-empty={(project && !has(project)) || undefined} onClick={() => key !== active && onNavigate?.(key)}>{label}</button>
+          ))}
+        </nav>
+        <div className="project-actions">{actions}</div>
+      </header>
+      <div className="project-body settle">{children}</div>
+    </div>
   );
 }
 
-export function ProjectHeader({ project, active, onNavigate, onBack, action, meta }) {
-  return (
-    <>
-      <button
-        onClick={onBack}
-        className="mb-5 inline-flex items-center gap-1.5 text-xs text-fg-faint transition hover:text-fg"
-      >
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18 9 12l6-6" />
-        </svg>
-        All projects
-      </button>
-
-      {/* Side by side from sm up: the title takes the room it needs and the
-          action keeps the right edge, which without min-w-0/flex-1 it loses to
-          a long title. On a phone they stack instead — sharing 390px squeezes
-          a real deck title into five lines to keep one button company. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-x-6">
-        <div className="min-w-0 sm:flex-1">
-          <h1 className="text-[1.6rem] font-semibold leading-tight tracking-[-0.015em]">
-            {project?.title ?? "Loading…"}
-          </h1>
-          {meta && <div className="mt-1 text-[12.5px] text-fg-muted">{meta}</div>}
-        </div>
-        {action && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{action}</div>}
-      </div>
-
-      <ProjectNav
-        active={active}
-        project={project}
-        onNavigate={onNavigate}
-        className="mt-4 border-b border-line pb-2.5"
-      />
-    </>
-  );
+/** Something that went wrong, or that is worth knowing, in one line. */
+export function Notice({ tone = "bad", children }) {
+  return <p role={tone === "bad" ? "alert" : undefined} className={`arrive rounded-md px-4 py-3 text-sm leading-relaxed text-fg ${tone === "bad" ? "bg-danger/10" : tone === "warn" ? "bg-amber/10" : "bg-sunken"}`}>{children}</p>;
 }
+
+/** Pages of words on their way. */
+export const TextSkeleton = () => <Loading><div className="space-y-4">{["w-1/3", "w-full", "w-11/12", "w-4/5", "w-full", "w-2/3"].map((w, i) => <Skeleton key={i} className={`h-4 ${w}`} />)}</div></Loading>;

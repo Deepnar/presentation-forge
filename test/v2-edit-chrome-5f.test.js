@@ -4,6 +4,7 @@
 // isolation, and double-click stability with the format bar below
 // the stage. Behavioral detail lives in the headless 5f suites.
 import { describe, it, before, after } from "node:test";
+import { pickColour } from "./colour-panel.js";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -58,8 +59,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -153,7 +155,7 @@ describe("v2-5f chrome paragraphs and formatting", () => {
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${body}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); })()`);
       await page.screenshot(`${OUT}/multi-editing.png`);
       await page.insertText("\nEpsilon point");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       await page.click(commit[0], commit[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       const stageText = await page.evaluate(`document.querySelector('[data-stage]').textContent`);
@@ -190,7 +192,7 @@ describe("v2-5f chrome paragraphs and formatting", () => {
       await waitFor(page, `document.querySelector('[data-text-edit="${target}"]') !== null`, 60000);
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${target}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); })()`);
       await page.insertText("!");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       await page.click(commit[0], commit[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       // Label still renders bold display type and body still plain:
@@ -223,27 +225,18 @@ describe("v2-5f chrome paragraphs and formatting", () => {
       await page.click(c0[0], c0[1]);
       await waitFor(page, `document.querySelector('[data-text-format-panel]') !== null`, 60000);
       await page.screenshot(`${OUT}/format-panel.png`);
-      await page.evaluate(`(() => {
-        const input = document.querySelector('[data-text-format-panel] input[aria-label="Paragraph 2 color"]');
-        input.focus();
-        const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-        set.call(input, '#c00000');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        return 1;
-      })()`);
-      await new Promise((r) => setTimeout(r, 500));
-      await page.evaluate(`document.querySelector('[data-text-format-panel] input[aria-label="Paragraph 2 color"]').blur()`);
+      await pickColour(page, '[data-text-format-panel] [aria-label="Paragraph 2 color"]', '#c00000');
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
-      const val = await page.evaluate(`document.querySelector('[data-text-format-panel] input[aria-label="Paragraph 2 color"]').value`);
-      assert.equal(val.toLowerCase(), "#c00000", "panel reflects the committed color");
-      const other = await page.evaluate(`document.querySelector('[data-text-format-panel] input[aria-label="Paragraph 1 color"]').value`);
-      assert.notEqual(other.toLowerCase(), "#c00000", "sibling paragraph untouched");
+      const val = await page.evaluate(`document.querySelector('[data-text-format-panel] [aria-label="Paragraph 2 color"]').dataset.colourValue`);
+      assert.equal(val.toLowerCase(), "c00000", "panel reflects the committed color");
+      const other = await page.evaluate(`document.querySelector('[data-text-format-panel] [aria-label="Paragraph 1 color"]').dataset.colourValue`);
+      assert.notEqual(other.toLowerCase(), "c00000", "sibling paragraph untouched");
       await page.screenshot(`${OUT}/formatted.png`);
       const undo = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Undo'); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(undo[0], undo[1]);
       await waitFor(page, `(${EDIT}).rev === 2`, 60000);
-      const back = await page.evaluate(`document.querySelector('[data-text-format-panel] input[aria-label="Paragraph 2 color"]').value`);
-      assert.notEqual(back.toLowerCase(), "#c00000", `undo refreshes the row (got ${back})`);
+      const back = await page.evaluate(`document.querySelector('[data-text-format-panel] [aria-label="Paragraph 2 color"]').dataset.colourValue`);
+      assert.notEqual(back.toLowerCase(), "c00000", `undo refreshes the row (got ${back})`);
     } finally {
       await page.close();
     }

@@ -1,279 +1,164 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BrandLockup } from "./Brand.jsx";
-import { dateGroup, relative } from "../lib/time.js";
-import ProfileChip from "./ProfileChip.jsx";
-import { ChevronDown, DocIcon, GearIcon, PaletteIcon, PanelLeftOpen, PlusIcon } from "./icons.jsx";
+import { useEffect, useId, useRef, useState } from "react";
+import ActionMenu from "./ActionMenu.jsx";
+import { ConfirmModal, IconButton } from "./ui.jsx";
+import { MOD } from "../lib/shortcuts.js";
+import { useNarrow } from "../lib/viewport.js";
+import { RowName, useSideProjects } from "./SideProjects.jsx";
+import { Wordmark } from "./Brand.jsx";
+import { ChevronIcon, FolderIcon, GearIcon, MenuIcon, MoreIcon, PaletteIcon, PanelLeftOpen, PencilIcon, PencilNewIcon, PinIcon, SearchIcon, SlidesIcon, TrashIcon } from "./icons.jsx";
 
-const GROUPS = ["Today", "Yesterday", "This week", "This month", "Earlier"];
+const PROJECT_VIEWS = ["projects", "project", "deck", "report", "research", "script"];
 
-function ShieldIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" {...props} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3l7 4v5c0 4-2.5 7.5-7 9-4.5-1.5-7-5-7-9V7l7-4z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
-}
-
-export default function Sidebar({
-  chats, activeChatId, view, open,
-  onOpenChat, onNewChat, onDeleteChat,
-  user, identity, onOpenSettings, onOpenProfile, onToggleLeft, isAdmin, onNavigate,
-}) {
-  const [openMenu, setOpenMenu] = useState(null);
-
-  const grouped = useMemo(() => {
-    const out = new Map();
-    for (const c of chats) {
-      const g = dateGroup(c.updatedAt);
-      if (!out.has(g)) out.set(g, []);
-      out.get(g).push(c);
-    }
-    return out;
-  }, [chats]);
-
-  return (
-    <aside className={`flex shrink-0 flex-col bg-panel transition-[width] duration-[var(--dur-shell)] ease-[var(--ease-shell)] ${open ? "w-64" : "w-14"}`}>
-      {open ? (
-        <>
-          <div className="flex items-center gap-2 border-b border-line/50 px-3 py-2">
-            <a href="#/home" className="flex items-center gap-1.5 rounded-md px-1 py-1 transition hover:bg-hover" title="Go to landing">
-              <BrandLockup markClass="h-6 w-6" wordClass="h-[13px]" className="gap-2 text-fg" />
-            </a>
-            <a href="https://github.com/Deepnar/presentation-forge" target="_blank" rel="noreferrer" className="ml-auto grid h-7 w-7 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg" title="GitHub">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.34.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 2.87-.39c.97 0 1.95.13 2.87.39 2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .3.2.66.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" /></svg>
-            </a>
-            <button
-              onClick={onToggleLeft}
-              title="Collapse navigation"
-              aria-label="Collapse navigation"
-              className="grid h-7 w-7 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="m13 8 3 4-3 4" /></svg>
-            </button>
-          </div>
-          <div className="px-4 pt-3 text-xs font-medium text-fg-muted">Chats {chats.length > 0 && <span className="ml-1 tabular-nums">{chats.length}</span>}</div>
-
-          <div className="mt-3 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
-              <>
-                <button
-                  onClick={() => { onNewChat("deck"); onNavigate?.(); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-[13px] font-semibold text-on-accent shadow-sm transition hover:bg-accent-hi"
-                >
-                  <PlusIcon className="h-4 w-4" />
-                  New chat
-                </button>
-                {GROUPS.map((g) => {
-                  const list = grouped.get(g);
-                  if (!list?.length) return null;
-                  return (
-                    <div key={g}>
-                      <div className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-fg-faint">{g}</div>
-                      <div className="space-y-0.5">
-                        {list.map((c) => (
-                          <div key={c.id} className="group relative">
-                            <a
-                              href={`#/chat/${c.id}`}
-                              onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) { e.preventDefault(); onOpenChat(c.id); onNavigate?.(); } }}
-                              title={c.title}
-                              className={`flex w-full items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-8 text-left transition ${
-                                activeChatId === c.id
-                                  ? "bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                                  : "hover:bg-hover"
-                              }`}
-                            >
-                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line bg-sunken">
-                                <span className="h-2.5 w-2.5 rounded-full bg-accent/60"></span>
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[12.5px] font-medium text-fg">{c.title}</span>
-                                <span className="block truncate text-[10.5px] text-fg-faint">
-                                  {c.kind === "report" ? "report" : "deck"} · {c.produced ? "ready · " : ""}{relative(c.updatedAt)}
-                                </span>
-                              </span>
-                            </a>
-                            <RowMenu
-                              open={openMenu === `c-${c.id}`}
-                              onToggle={(v) => setOpenMenu(v ? `c-${c.id}` : null)}
-                              items={[
-                                { label: "Delete chat", danger: true, onClick: () => onDeleteChat(c.id) },
-                              ]}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-                {/* One line, not a second empty state. The screen already
-                    carries a full one in the middle, and this card competed
-                    with it while pointing "below" at a New chat button that is
-                    directly above. */}
-                {chats.length === 0 && (
-                  <div className="px-2.5 py-3 text-[11.5px] leading-relaxed text-fg-faint">
-                    Your chats will appear here.
-                  </div>
-                )}
-              </>
-          </div>
-
-          <div className="mt-auto border-t border-line p-2.5">
-            <div className="mb-2 space-y-0.5">
-              <NavRow active={view === "projects" || view === "project"} icon={DocIcon} label="Projects" href="#/projects" />
-              <NavRow active={view === "themes"} icon={PaletteIcon} label="Themes" href="#/themes" />
-              <SettingsRow icon={GearIcon} label="Settings" onClick={onOpenSettings} />
-              {isAdmin && <NavRow active={view === "admin"} icon={ShieldIcon} label="Admin" href="#/admin" />}
-            </div>
-            <div className="mt-2 border-t border-line/60 pt-2">
-              <ProfileChip
-                user={user}
-                identity={identity}
-                onOpenSettings={onOpenProfile ?? onOpenSettings}
-              />
-            </div>
-            {/* Privacy, terms and the issue tracker existed only in the landing
-                page's footer, which never renders once you are signed in — so a
-                user working in the app had no route to the policy describing
-                what happens to their decks, nor anywhere to report a fault. */}
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-[10.5px] text-fg-faint">
-              <a href="#/privacy" className="transition hover:text-fg">Privacy</a>
-              <span aria-hidden="true">·</span>
-              <a href="#/terms" className="transition hover:text-fg">Terms</a>
-              <span aria-hidden="true">·</span>
-              <a
-                href="https://github.com/Deepnar/presentation-forge/issues/new"
-                target="_blank"
-                rel="noreferrer"
-                className="transition hover:text-fg"
-              >
-                Report an issue
-              </a>
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="flex h-full flex-col items-center gap-1 py-3">
-          <IconButton icon={PanelLeftOpen} title="Expand navigation" onClick={onToggleLeft} />
-          <IconButton icon={PlusIcon} title="New chat" onClick={() => { onNewChat("deck"); onNavigate?.(); }} />
-          <IconButton active={view === "projects" || view === "project"} icon={DocIcon} title="Projects" href="#/projects" />
-          <IconButton active={view === "themes"} icon={PaletteIcon} title="Themes" href="#/themes" />
-          <IconButton icon={GearIcon} title="Settings" onClick={onOpenSettings} />
-          {isAdmin && <IconButton active={view === "admin"} icon={ShieldIcon} title="Admin" href="#/admin" />}
-          <div className="mt-auto flex w-full flex-col items-center gap-1 border-t border-line pt-2">
-            <ProfileChip
-              collapsed
-              user={user}
-              identity={identity}
-              onOpenSettings={onOpenProfile ?? onOpenSettings}
-            />
-          </div>
-        </div>
-      )}
-
-    </aside>
-  );
-}
-
-function RowMenu({ open, onToggle, items }) {
-  const ref = useRef(null);
+// The one way around the app. Shut, only the logo is left beside the work;
+// pointing at it brings the list out over the work, and pressing it keeps the
+// list there. A phone has no pointing, so it has a bar under the work instead.
+export default function Sidebar({ open, onOpen, chats, activeChatId, activeProjectId = null, view, user, org = "", isAdmin, onOpenChat, onOpenProject, onHistory, onNewChat, onSearch, onPatchChat, onDeleteChat, onSettings, onLogout, go }) {
+  const [renaming, setRenaming] = useState(null), [deleting, setDeleting] = useState(null), [moved, setMoved] = useState(false);
+  const [peek, setPeek] = useState(false), [ready, setReady] = useState(open);
+  const nav = useRef(null), account = useRef(null), timer = useRef(0), arrived = useRef(false);
+  const phone = useNarrow(), out = open || peek;
+  // Over the work, going somewhere puts it away again.
+  const over = () => matchMedia("(width < 64rem)").matches;
+  const leave = (run) => (...args) => { if (over()) onOpen(false); setPeek(false); run(...args); };
   useEffect(() => {
-    if (!open) return;
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) onToggle(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open, onToggle]);
+    if (!out) return undefined;
+    const key = (e) => { if (e.key === "Escape" && (peek || over()) && !document.querySelector("dialog[open], :popover-open")) { setPeek(false); if (over()) onOpen(false); } };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [out, peek]);
+  // The lists are read before they are first pointed at, so they come out full.
+  useEffect(() => { if (out) setReady(true); const t = setTimeout(() => setReady(true), 1200); return () => clearTimeout(t); }, [out]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Pressing Back in the editor leaves the pointer where the logo then appears.
+  // Only a pointer that came here from elsewhere is pointing at it.
+  useEffect(() => {
+    const move = (e) => { if (e.target.closest?.(".side-toggle")) return; arrived.current = true; window.removeEventListener("pointermove", move); };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
+  const press = (to) => { clearTimeout(timer.current); setPeek(false); onOpen(to); };
+  const wait = (ms, run) => { clearTimeout(timer.current); timer.current = setTimeout(run, ms); };
+  const pointAt = (e) => { if (e.pointerType === "mouse" && arrived.current && !open && !phone) wait(peek ? 0 : 90, () => setPeek(true)); };
+  // It stays while something of its own is open: a menu, a name being typed.
+  const goAway = () => wait(260, () => { if (nav.current?.querySelector(":popover-open, dialog[open], input:focus")) goAway(); else setPeek(false); });
 
+  const projects = useSideProjects({ on: ready && !(phone && !open) && Boolean(user), account: user?.email, stamp: view, activeId: view === "project" ? activeProjectId : null, leave, onOpenChat, onHistory,
+    chatOf: (p) => chats.find((c) => c.editorProjectId === p.id || (c.deckSlug && c.deckSlug === p.sourceDeck)) ?? null });
+
+  const here = view === "chat" ? activeChatId : null, name = user?.name ?? "Account";
+  const listed = chats.filter((c) => c.topic || c.produced || c.plan).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const pinned = listed.filter((c) => c.pinned), recent = listed.filter((c) => !c.pinned);
+  const row = (c) => (
+    <ChatRow key={c.id} chat={c} active={here === c.id} renaming={renaming === c.id} onOpen={leave(() => onOpenChat(c.id))} onPin={() => onPatchChat(c.id, { pinned: !c.pinned })}
+      onRename={(title) => { setRenaming(null); if (title && title !== c.title) onPatchChat(c.id, { title }); }}
+      items={[
+        projects.has(c.editorProjectId) && { key: "open", icon: SlidesIcon, label: "Open the presentation", onSelect: leave(() => onOpenProject(c.editorProjectId)) },
+        projects.has(c.editorProjectId) && { key: "line", rule: true },
+        { key: "pin", icon: PinIcon, label: c.pinned ? "Unpin" : "Pin", onSelect: () => onPatchChat(c.id, { pinned: !c.pinned }) },
+        { key: "rename", icon: PencilIcon, label: "Rename", onSelect: () => setRenaming(c.id) },
+        { key: "delete", icon: TrashIcon, label: "Delete…", danger: true, onSelect: () => setDeleting(c) },
+      ]} />
+  );
+  const newChat = leave(() => onNewChat("deck"));
+
+  const toggle = (
+    <button type="button" {...(open ? { "data-sidebar-close": "" } : { "data-sidebar-open": "" })} aria-expanded={open} aria-label={open ? "Close sidebar" : "Open sidebar"} title={out ? `${open ? "Close it" : "Keep it open"}  ${MOD}Shift+S` : undefined}
+      onPointerEnter={pointAt} onPointerLeave={() => { if (!peek) clearTimeout(timer.current); }} onClick={() => press(!open)} className="side-logo side-toggle">
+      <img src="/logo.svg" alt="" className="h-7 w-7" /><PanelLeftOpen aria-hidden="true" className={`h-5 w-5 ${open ? "rotate-180" : ""}`} />
+    </button>
+  );
   return (
-    <div ref={ref} className="absolute right-1.5 top-1/2 z-20 -translate-y-1/2">
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggle(!open); }}
-        title="More"
-        aria-label="More"
-        className={`grid h-6 w-6 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg ${
-          open ? "bg-hover text-fg opacity-100" : "opacity-0 group-hover:opacity-100"
-        }`}
-      >
-        <span className="text-[14px] leading-none">⋯</span>
-      </button>
-      {open && (
-        <div className="absolute right-0 top-7 min-w-36 rounded-card border border-line bg-panel py-1 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.8)]">
-          {items.map((it, i) => (
-            <button
-              key={i}
-              onClick={(e) => { e.stopPropagation(); onToggle(false); it.onClick?.(); }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] transition ${
-                it.danger ? "text-danger hover:bg-hover" : "text-fg-muted hover:bg-hover hover:text-fg"
-              }`}
-            >
-              {it.label}
-            </button>
-          ))}
+    <nav ref={nav} aria-label="Main" data-sidebar={open ? "open" : peek ? "peek" : "shut"} className={`sidebar ${open ? "sidebar-open" : peek ? "sidebar-peek" : ""}`} onPointerLeave={peek ? goAway : undefined} onPointerEnter={peek ? () => clearTimeout(timer.current) : undefined}>
+      {open && <div aria-hidden="true" data-sidebar-scrim className="sidebar-scrim" onClick={() => onOpen(false)} />}
+      {/* One button in one place: it brings the list out, keeps it, and puts it away. */}
+      {!phone && toggle}
+      <div className="sidebar-panel">
+        <div className="sidebar-head">
+          {phone && !open ? (
+            <button type="button" data-sidebar-open aria-expanded="false" aria-label="Open sidebar" onClick={() => press(true)} className="side-logo"><MenuIcon aria-hidden="true" className="h-5 w-5" /><span className="side-word">Menu</span></button>
+          ) : <>
+            {phone && toggle}
+            <a key={out ? "out" : "in"} href="#/chat" data-home onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); newChat(); }} aria-label="Presentation Forge, new chat" className="side-brand"><img src="/logo.svg" alt="" className="h-7 w-7" /><Wordmark className="side-name" /></a>
+            <IconButton label="Search" title={`Search  ${MOD}K`} icon={SearchIcon} data-search-open className="ml-auto" onClick={leave(onSearch)} />
+          </>}
         </div>
-      )}
-    </div>
+        <div className={`sidebar-ways sidebar-top ${moved ? "sidebar-top-line" : ""}`}>
+          <Way icon={PencilNewIcon} label="New chat" hint={`${MOD}Shift+O`} on={view === "chat" && !listed.some((c) => c.id === activeChatId)} onClick={newChat} data-new-chat />
+        </div>
+        <div className="sidebar-rest" onScroll={(e) => setMoved(e.currentTarget.scrollTop > 2)}>
+        <div className="sidebar-ways">
+          <p className="side-title">Library</p>
+          <Way icon={FolderIcon} label="Projects" href="#/projects" on={PROJECT_VIEWS.includes(view)} onClick={leave(() => {})} />
+          <Way icon={PaletteIcon} label="Themes" href="#/themes" on={view === "themes"} onClick={leave(() => {})} data-in-menu />
+        </div>
+        <div className="sidebar-chats">
+          {pinned.length + projects.pinned.length > 0 && <Fold name="Pinned"><ul>{projects.pinned}{pinned.map(row)}</ul></Fold>}
+          {projects.rows.length > 0 && <Fold name="Recent projects" about="Presentations you can open, edit and download"><ul>{projects.rows}</ul></Fold>}
+          {projects.status}
+          {(recent.length > 0 || !pinned.length) && <Fold name="Chats" about="Where a presentation is talked through before it is made">{recent.length ? <ul>{recent.map(row)}</ul> : <p className="px-3 py-1.5 text-ui text-fg-faint">Plan a presentation in a chat. What it makes goes to Projects.</p>}</Fold>}
+        </div>
+        </div>
+        <div className="sidebar-foot">
+          <ActionMenu label={`Account and settings, ${name}`} triggerRef={account} data-account-menu className={`side-way ${view === "admin" ? "side-way-on" : ""}`} items={[
+            { key: "settings", label: "Settings", onSelect: () => onSettings() },
+            isAdmin && { key: "admin", label: "Admin", onSelect: () => go("admin") },
+            { key: "line", rule: true },
+            { key: "guide", label: "Guide", onSelect: () => go("docs") },
+            { key: "home", label: "About Presentation Forge", onSelect: () => go("home") },
+            { key: "source", label: "Source on GitHub", onSelect: () => window.open("https://github.com/Deepnar/presentation-forge", "_blank", "noopener") },
+            { key: "issue", label: "Report a problem", onSelect: () => window.open("https://github.com/Deepnar/presentation-forge/issues/new", "_blank", "noopener") },
+            { key: "line2", rule: true },
+            { key: "out", label: "Log out", onSelect: onLogout },
+          ]}>
+            <span className="side-icon"><span className="grid h-7 w-7 place-items-center rounded-full bg-ember text-ui font-semibold uppercase text-on-ember">{name[0] ?? "?"}</span></span>
+            <span className="side-word">{phone && !open ? "Account" : <>{name}{org && <span className="side-org">{org}</span>}</>}</span>
+          </ActionMenu>
+          {!(phone && !open) && <IconButton label="Settings" icon={GearIcon} onClick={() => onSettings()} />}
+        </div>
+      </div>
+      {projects.windows}
+      {deleting && <ConfirmModal title="Delete this chat?" body={`“${deleting.title}” goes from this list. A presentation made from it stays in Projects.`} confirmLabel="Delete" danger
+        onCancel={() => setDeleting(null)} onConfirm={() => { onDeleteChat(deleting.id); setDeleting(null); }} />}
+    </nav>
   );
 }
 
-function NavRow({ active, icon: Icon, label, href }) {
+// A group of chats that can be put away.
+function Fold({ name, about, children }) {
+  const kept = `forge.side.${name.toLowerCase()}`, [open, setOpen] = useState(() => localStorage.getItem(kept) !== "shut");
+  const list = useId();
   return (
-    <a
-      href={href}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-      }}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
-        active ? "bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" : "hover:bg-hover"
-      }`}
-    >
-      <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-fg-faint"}`} />
-      <span className={`text-[13px] font-medium ${active ? "text-fg" : "text-fg-muted"}`}>{label}</span>
-      <ChevronDown className="ml-auto h-3 w-3 -rotate-90 text-fg-faint" />
-    </a>
+    <section aria-label={name}>
+      <button type="button" aria-expanded={open} aria-controls={list} title={about} className="side-title side-fold" onClick={() => { localStorage.setItem(kept, open ? "shut" : "open"); setOpen(!open); }}>{name}<ChevronIcon aria-hidden="true" /></button>
+      <div id={list} hidden={!open}>{children}</div>
+    </section>
   );
 }
 
-function SettingsRow({ icon: Icon, label, onClick }) {
+function Way({ icon: Icon, label, hint = null, href = null, on = false, onClick, ...props }) {
+  const Tag = href ? "a" : "button";
   return (
-    <button
-      onClick={onClick}
-      aria-haspopup="dialog"
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-hover"
-    >
-      <Icon className="h-4 w-4 shrink-0 text-fg-faint" />
-      <span className="text-[13px] font-medium text-fg-muted">{label}</span>
-    </button>
+    <Tag {...(href ? { href } : { type: "button" })} aria-current={on ? "page" : undefined} onClick={onClick}
+      className={`side-way ${on ? "side-way-on" : ""}`} {...props}>
+      <span className="side-icon"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+      <span className="side-word">{label}</span>
+      {hint && <kbd aria-hidden="true" className="side-hint">{hint}</kbd>}
+    </Tag>
   );
 }
 
-function IconButton({ icon: Icon, title, onClick, href, active }) {
-  const inner = (
-    <>
-      <Icon className="h-4 w-4" />
-    </>
-  );
-  const cls = `grid h-9 w-9 place-items-center rounded-lg transition ${
-    active ? "bg-raised text-accent" : "text-fg-faint hover:bg-hover hover:text-fg"
-  }`;
-  if (href) {
-    return (
-      <a
-        href={href}
-        title={title}
-        aria-label={title}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-        }}
-        className={cls}
-      >
-        {inner}
+function ChatRow({ chat, active, renaming, onOpen, onPin, onRename, items }) {
+  if (renaming) return <li><RowName value={chat.title} label="Name of this chat" onDone={onRename} /></li>;
+  return (
+    <li data-chat-row={chat.id} className={`side-chat ${active ? "side-chat-on" : ""}`}>
+      <a href={`#/chat/${chat.id}`} aria-current={active ? "page" : undefined} title={chat.title}
+        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onOpen(); }}>
+        <span className="side-long"><span>{chat.title}</span></span>
       </a>
-    );
-  }
-  return (
-    <button onClick={onClick} title={title} aria-label={title} className={cls}>
-      {inner}
-    </button>
+      <span className="side-acts">
+      <button type="button" aria-label={`${chat.pinned ? "Unpin" : "Pin"} ${chat.title}`} title={chat.pinned ? "Unpin" : "Pin"} aria-pressed={Boolean(chat.pinned)} onClick={onPin} className="tap"><PinIcon className="h-4 w-4" /></button>
+      <ActionMenu label={`Actions for ${chat.title}`} items={items} className="tap"><MoreIcon className="h-4 w-4" /></ActionMenu>
+      </span>
+    </li>
   );
 }

@@ -1,9 +1,9 @@
 // The right-click menu on the slide: what PowerPoint, Slides and Canva put
-// under the pointer — clipboard, layering, alignment — so none of it needs
-// a toolbar button to be found. Alignment is a row of glyphs, not words.
-import { useEffect, useRef } from "react";
-
-const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘" : "Ctrl+";
+// under the pointer, each with its picture and its keys, so none of it needs
+// a toolbar button to be found. On an empty part it is about the slide.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { MOD } from "../lib/shortcuts.js";
+import { BackwardIcon, BrushIcon, CopyIcon, DownloadIcon, DuplicateIcon, EyeIcon, EyeOffIcon, ForwardIcon, GroupIcon, LayoutIcon, LockIcon, NotesIcon, PasteIcon, PlusIcon, ImageIcon, SelectIcon, ShrinkIcon, ToBackIcon, ToFrontIcon, TrashIcon, CutIcon } from "./icons.jsx";
 
 // 16px glyphs: a bar for the line being aligned to, blocks for the boxes.
 const G = {
@@ -24,11 +24,24 @@ function Glyph({ name }) {
   );
 }
 
-export default function StageMenu({ at, count, overflowing, grouped, canPaste, onAction, onClose }) {
+export default function StageMenu({ at, count, locked = false, kind = null, hidden = false, lastSlide = false, held = false, canDownload = false, overflowing, grouped, canPaste, canPasteStyle = false, onAction, onClose }) {
   const ref = useRef(null);
+  // Kept on screen: near an edge it opens up or left of the pointer.
+  const [place, setPlace] = useState({ left: at.x, top: at.y });
+  useLayoutEffect(() => {
+    const { offsetWidth: w, offsetHeight: h } = ref.current;
+    setPlace({ left: Math.max(8, Math.min(at.x, innerWidth - w - 8)), top: Math.max(8, at.y + h + 8 > innerHeight ? Math.min(at.y - h, innerHeight - h - 8) : at.y) });
+  }, [at.x, at.y]);
   useEffect(() => {
     const away = (e) => { if (!ref.current?.contains(e.target)) onClose(); };
-    const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    const key = (e) => {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step || !ref.current) return;
+      e.preventDefault(); e.stopPropagation();
+      const list = [...ref.current.querySelectorAll("button:not(:disabled)")];
+      list[(list.indexOf(document.activeElement) + step + list.length) % list.length]?.focus();
+    };
     document.addEventListener("pointerdown", away, true);
     document.addEventListener("keydown", key, true);
     window.addEventListener("blur", onClose);
@@ -40,55 +53,69 @@ export default function StageMenu({ at, count, overflowing, grouped, canPaste, o
     };
   }, [onClose]);
 
-  // Kept on screen: a click near the right or bottom edge opens the menu
-  // up or left of the pointer instead of off the window.
-  const left = Math.min(at.x, (typeof window !== "undefined" ? window.innerWidth : 1e4) - 240);
-  const top = Math.min(at.y, (typeof window !== "undefined" ? window.innerHeight : 1e4) - (count ? 330 : 100));
   const run = (type, arg) => { onAction(type, arg); onClose(); };
-  const item = (label, type, hint, disabled = false) => (
-    <button type="button" role="menuitem" data-stage-action={type} disabled={disabled} onClick={() => run(type)}
-      className="flex w-full items-center justify-between gap-6 rounded px-2.5 py-1.5 text-left text-[13px] hover:bg-raised focus:bg-raised focus:outline-none disabled:opacity-40">
-      <span>{label}</span>{hint && <span className="text-[12px] text-fg-muted">{hint}</span>}
+  const item = (label, type, Icon, hint = null, { disabled = false, danger = false } = {}) => (
+    <button type="button" role="menuitem" data-stage-action={type} disabled={disabled} onClick={() => run(type)} className={`stage-item ${danger ? "text-danger" : ""}`}>
+      <Icon className="h-4 w-4 flex-none" /><span className="flex-1">{label}</span>{hint && <kbd>{hint}</kbd>}
     </button>
   );
   const rule = <div role="separator" className="my-1 h-px bg-line" />;
   const glyph = (name, label, type) => (
     <button key={name} type="button" role="menuitem" title={label} aria-label={label} data-stage-action={`${type}:${name}`} onClick={() => run(type, name)}
-      className="grid h-8 w-8 place-items-center rounded hover:bg-raised focus:bg-raised focus:outline-none">
+      className="grid h-8 w-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:bg-hover focus:outline-none">
       <Glyph name={name} />
     </button>
   );
+  const styled = count === 1 && (kind === "text" || kind === "shape");
 
   return (
-    <div ref={ref} role="menu" aria-label="Slide actions" data-stage-menu
-      style={{ position: "fixed", left, top, zIndex: 60 }}
-      className="w-56 rounded-card border border-line bg-panel p-1 text-fg shadow-[var(--shadow-float)]"
+    <div ref={ref} role="menu" aria-label={count > 0 ? "What is selected" : "This slide"} data-stage-menu
+      style={{ position: "fixed", ...place, zIndex: 60 }}
+      className="pop-menu max-h-[calc(100dvh-1rem)] w-64 overflow-y-auto"
       onContextMenu={(e) => e.preventDefault()}>
-      {count > 0 ? (
+      {locked ? item("Unlock", "unlock", LockIcon) : count > 0 ? (
         <>
-          {item("Cut", "cut", `${MOD}X`)}
-          {item("Copy", "copy", `${MOD}C`)}
-          {item("Paste", "paste", `${MOD}V`, !canPaste)}
-          {item("Duplicate", "duplicate", `${MOD}D`)}
-          {item("Delete", "delete", "Del")}
-          {overflowing && <>{rule}{item("Shrink text to fit", "shrink")}</>}
+          {item("Cut", "cut", CutIcon, `${MOD}X`)}
+          {item("Copy", "copy", CopyIcon, `${MOD}C`)}
+          {styled && item("Copy style", "copyStyle", BrushIcon, `${MOD}Shift+C`)}
+          {item("Paste", "paste", PasteIcon, `${MOD}V`, { disabled: !canPaste })}
+          {canPasteStyle && item("Paste style", "pasteStyle", BrushIcon, `${MOD}Shift+V`)}
+          {item("Duplicate", "duplicate", DuplicateIcon, `${MOD}D`)}
+          {item("Delete", "delete", TrashIcon, "Del")}
+          {overflowing && <>{rule}{item("Shrink text to fit", "shrink", ShrinkIcon)}</>}
+          {kind === "image" && <>{rule}{item("Describe the picture", "describe", ImageIcon)}{item("Make it the background", "pictureBehind", ToBackIcon)}</>}
           {(count >= 2 || grouped) && rule}
-          {count >= 2 && item("Group", "group", `${MOD}G`)}
-          {grouped && item("Ungroup", "ungroup", `${MOD}Shift+G`)}
+          {count >= 2 && item("Group", "group", GroupIcon, `${MOD}G`)}
+          {grouped && item("Ungroup", "ungroup", GroupIcon, `${MOD}Shift+G`)}
           {rule}
-          {item("Bring to front", "front")}
-          {item("Send to back", "back")}
+          {item("Bring to front", "front", ToFrontIcon)}
+          {count === 1 && item("One step forward", "forward", ForwardIcon)}
+          {count === 1 && item("One step back", "backward", BackwardIcon)}
+          {item("Send to back", "back", ToBackIcon)}
           {rule}
           <div role="group" aria-label="Align" className="flex flex-wrap px-1">
             {ALIGN.map(([name, label]) => glyph(name, label, "align"))}
             {count >= 3 && glyph("x", "Distribute across", "distribute")}
             {count >= 3 && glyph("y", "Distribute down", "distribute")}
           </div>
+          {rule}
+          {item("Lock in place", "lock", LockIcon)}
         </>
       ) : (
         <>
-          {item("Paste", "paste", `${MOD}V`, !canPaste)}
-          {item("Select all", "selectAll", `${MOD}A`)}
+          {item("Paste", "paste", PasteIcon, `${MOD}V`, { disabled: !canPaste })}
+          {item("Select all", "selectAll", SelectIcon, `${MOD}A`)}
+          {rule}
+          {item("Add a slide after this", "slideNew", PlusIcon)}
+          {item("Copy this slide", "slideCopy", CopyIcon)}
+          {item("Duplicate this slide", "slideDuplicate", DuplicateIcon)}
+          {item("Change the layout", "slideLayout", LayoutIcon)}
+          {item("Speaker notes", "slideNotes", NotesIcon)}
+          {item(hidden ? "Show when presenting" : "Hide when presenting", "slideHide", hidden ? EyeIcon : EyeOffIcon)}
+          {item(held ? "Unlock everything here" : "Lock everything here", "slideLock", LockIcon)}
+          {canDownload && item("Save as a picture", "slidePicture", DownloadIcon)}
+          {rule}
+          {item("Delete this slide", "slideDelete", TrashIcon, null, { disabled: lastSlide, danger: true })}
         </>
       )}
     </div>

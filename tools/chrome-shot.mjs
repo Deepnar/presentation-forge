@@ -236,6 +236,10 @@ export async function openViewer(url, { w = 1440, h = 900, timeoutMs = 90000 } =
         button: "left", clickCount: 1, modifiers,
       });
     },
+    // One turn of a real wheel: what is under it scrolls as it does for a person.
+    async wheel(x, y, deltaY, { deltaX = 0, modifiers = 0 } = {}) {
+      await send(g.ws, seq++, "Input.dispatchMouseEvent", { type: "mouseWheel", x: Math.round(x), y: Math.round(y), deltaX, deltaY, modifiers });
+    },
     async allowDownloads(directory) {
       await send(g.ws, seq++, "Browser.setDownloadBehavior", { behavior: "allow", downloadPath: path.resolve(directory) });
     },

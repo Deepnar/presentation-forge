@@ -3,6 +3,7 @@
 // carried across; picking one replaces the slide in one undoable step.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Skeleton } from "./ui.jsx";
 import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
 
 const WHY = {
@@ -30,24 +31,24 @@ export default function LayoutPicker({ at, load, onPick, onClose }) {
     return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key, true); };
   }, [onClose]);
   useEffect(() => { if (!state.busy) ref.current?.querySelector("button[data-layout-option]:not([aria-pressed=true])")?.focus(); }, [state.busy]);
-  const width = 360;
+  const width = Math.min(440, window.innerWidth - 16);
   const left = Math.max(8, Math.min(at?.left ?? 8, (typeof window !== "undefined" ? window.innerWidth : 1e4) - width - 8));
   const only = !state.busy && !state.error && state.options.length <= 1;
   return createPortal(
     <div ref={ref} role="dialog" aria-label="Slide layout" data-layout-picker
       style={{ position: "fixed", left, top: (at?.bottom ?? 48) + 4, width, zIndex: 60 }}
-      className="max-h-[70vh] overflow-y-auto rounded-card border border-line bg-panel p-2 text-fg shadow-[var(--shadow-float)]">
-      {state.busy && <div className="p-2 text-[12.5px] text-fg-muted">Laying out…</div>}
-      {state.error && <div role="alert" className="p-2 text-[12.5px] text-danger">{state.error}</div>}
-      {only && <div className="p-2 text-[12.5px] text-fg-muted">{WHY[state.reason] ?? "No other layout fits this slide's content."}</div>}
+      className="pop-menu max-h-[70vh] overflow-y-auto p-3!">
+      {state.busy && <div role="status" aria-label="Laying out" className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video" />)}</div>}
+      {state.error && <div role="alert" className="p-2 text-ui text-danger">{state.error}</div>}
+      {only && <div className="p-2 text-sm text-fg-muted">{WHY[state.reason] ?? "No other layout fits this slide's content."}</div>}
       {!state.busy && state.options.length > 1 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="settle grid grid-cols-2 gap-3">
           {state.options.map((o) => (
             <button key={o.key} type="button" data-layout-option={o.key} aria-pressed={o.current ? "true" : "false"}
               onClick={() => { if (!o.current) onPick(o); onClose(); }}
-              className={`flex flex-col gap-1 rounded-md p-1 text-left text-[12px] transition hover:bg-raised focus:bg-raised focus:outline-none ${o.current ? "ring-2 ring-accent" : ""}`}>
-              <span aria-hidden="true" className="block overflow-hidden rounded border border-line bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: sceneToSvg(o.scene, { wrapText: true }) }} />
-              <span className={o.current ? "text-fg" : "text-fg-muted"}>{o.label}{o.current ? " · current" : ""}</span>
+              className="lift theme-card text-left text-ui">
+              <span aria-hidden="true" className="thumb block bg-white" dangerouslySetInnerHTML={{ __html: sceneToSvg(o.scene, { wrapText: true }) }} />
+              <span className={`mt-1.5 block ${o.current ? "font-semibold text-fg" : "text-fg-muted"}`}>{o.label}{o.current && <span className="sr-only"> · current</span>}</span>
             </button>
           ))}
         </div>

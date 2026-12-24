@@ -152,6 +152,11 @@ export const api = {
     call(`/api/decks/${slug}/report/preview`, { method: "POST", body: JSON.stringify({}) }),
   projectScript: (id, payload, handlers) =>
     stream(`/api/v2/projects/${encodeURIComponent(id)}/script`, payload, handlers),
+  reportPages: async (id, documentId, onStep) => {
+    let pages = [];
+    await stream(`/api/v2/projects/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/pages`, {}, { step: (s) => onStep(s.step), result: (r) => { pages = r.pages; } }).promise;
+    return pages;
+  },
   projectReport: (id, payload, handlers) =>
     stream(`/api/v2/projects/${encodeURIComponent(id)}/report`, payload, handlers),
   generateReport: (slug, payload, handlers) =>
@@ -239,7 +244,6 @@ export const api = {
   adminUsers: () => call("/api/admin/users"),
   adminSetRole: (email, role) => call(`/api/admin/users/${encodeURIComponent(email)}/role`, { method: "POST", body: JSON.stringify({ role }) }),
   adminDeleteUser: (email) => call(`/api/admin/users/${encodeURIComponent(email)}`, { method: "DELETE" }),
-  adminDecks: () => call("/api/admin/decks"),
   adminHosted: () => call("/api/admin/hosted"),
   adminDonorUpload: (file) =>
     fetch("/api/admin/donor", {

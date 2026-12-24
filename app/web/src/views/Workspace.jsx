@@ -8,15 +8,18 @@ import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
 import { validateScene } from "../../../../packages/model/scene.ts";
 import { ensureDeckFonts } from "../fonts.js";
 import ProjectTile, { RenameForm } from "../components/ProjectTile.jsx";
-import StartPresentation from "../components/StartPresentation.jsx";
+import { usualTheme } from "../lib/usualTheme.js";
+import SlideTypes, { drawnTypes } from "../components/SlideTypes.jsx";
+import ActionMenu from "../components/ActionMenu.jsx";
+import { LayoutIcon, PencilNewIcon, PlusIcon, SlideIcon, UploadIcon } from "../components/icons.jsx";
+import { useStarts } from "../lib/useStarts.js";
 import { useProjectExport } from "../components/ProjectExportButton.jsx";
 import { ProjectExportProvider,useProjectExports } from "../components/ProjectExports.jsx";
-import { apiList, apiLoad, apiCopy, apiCreate, apiRename, apiRemove, apiCover, apiImportPptx, projectSessionKey } from "../lib/v2project.js";
-import { buildBlankScenes, buildLayoutScenes, defaultProjectTitle } from "../lib/v2create.js";
+import { apiList, apiLoad, apiCopy, apiRename, apiRemove, apiCover, projectSessionKey } from "../lib/v2project.js";
+import { onProjectsChanged, pinnedProjects, pinProject } from "../lib/projectPins.js";
 import { relative } from "../lib/time.js";
-import { Button, Empty, ConfirmModal } from "../components/ui.jsx";
+import { Button, Empty, ConfirmModal, Loading, Page, SearchField, Select, Skeleton } from "../components/ui.jsx";
 
-const selectCls = "rounded-md border border-line-strong bg-field px-2.5 py-2 text-[14px] text-fg outline-none focus-visible:border-fg focus-visible:ring-1 focus-visible:ring-fg";
 const prepareCover = createCoverPreparer({ validate: validateScene, fonts: ensureDeckFonts, render: sceneToSvg });
 
 function metaLine(p) {
@@ -29,15 +32,16 @@ function metaLine(p) {
 
 // One saved presentation. Its export reports here, where the menu that
 // started it was, because the menu itself has closed.
-function SavedTile({ project: p, covers, renaming, busy, onOpen, onRefresh, onHistory, onBeside, onDuplicate, onRename, onDelete }) {
+function SavedTile({ pinned, onPin, project: p, covers, renaming, busy, onOpen, onRefresh, onHistory, onBeside, onDuplicate, onRename, onDelete }) {
   const menuRef = useRef(null);
   const exporting = useProjectExport({ projectId: p.id, title: p.title, revision: p.revision, returnTo: menuRef });
   return (
-    <ProjectTile data-project-card={p.id} title={p.title} meta={metaLine(p)} status={exporting.status} rename={renaming} menuRef={menuRef}
+    <ProjectTile data-project-card={p.id} title={p.title} meta={metaLine(p)} status={exporting.status} pinned={pinned} rename={renaming} menuRef={menuRef}
       cover={covers && <ProjectCover key={p.revision} project={p} loader={covers} onOpen={onOpen} onRefresh={onRefresh} disabled={Boolean(renaming)} />}
       onOpen={() => onOpen(p.id)} openAttrs={{ "data-project-open": p.id }} menuLabel={`Actions for ${p.title}`} menuDisabled={busy || Boolean(renaming)}
       actions={[
         { key: "open", label: "Open", onSelect: () => onOpen(p.id) },
+        { key: "pin", label: pinned ? "Unpin" : "Pin", attrs: { "data-project-pin": p.id }, onSelect: onPin },
         { key: "rename", label: "Rename", attrs: { "data-project-rename": p.id }, onSelect: onRename },
         { key: "export", label: "Download PowerPoint", attrs: { "data-project-export": p.id }, disabled: exporting.active, onSelect: exporting.start },
         { key: "history", label: "Version history", attrs: { "data-project-history": p.id }, onSelect: () => onHistory(p.id) },
@@ -48,17 +52,16 @@ function SavedTile({ project: p, covers, renaming, busy, onOpen, onRefresh, onHi
   );
 }
 
-export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGenerated, onOpenBeside, onGeneratedChanged, focusSearch = 0, accountKey = null, navigationStamp }) {
+export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGenerated, onOpenBeside, onGeneratedChanged, accountKey = null, navigationStamp }) {
   const [catalog, setCatalog] = useState({ saved: { status: 'idle', items: [] }, generated: { status: 'idle', items: [] }, search: { status: 'idle', query: '', hits: [] } });
   const [catalogLoader, setCatalogLoader] = useState(null);
   const [query, setQuery] = useState(''), [type, setType] = useState('all'), [sort, setSort] = useState(() => { try { return localStorage.getItem('forge.projectSort') || 'recent'; } catch { return 'recent'; } });
   const searchInput = useRef(null);
   const [confirmGenerated, setConfirmGenerated] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
-  // A PowerPoint that came in with differences to read before opening it.
-  const [imported, setImported] = useState(null);
-  const [startError, setStartError] = useState(null);
-  const [busy, setBusy] = useState(null); // what is in flight: "blank", "layout", "source", "pptx", rename-, delete-
+  const [choosing, setChoosing] = useState(false);
+  const pptx = useRef(null);
+  const [busy, setBusy] = useState(null); // what is in flight: rename-, duplicate-, delete-, generated-
   const [notice, setNotice] = useState(null);
   const [renamingId, setRenamingId] = useState(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -95,18 +98,15 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
   }, [accountKey]);
 
   const refresh = useCallback(source => catalogLoader?.refresh(typeof source === 'string' ? source : undefined), [catalogLoader]);
+  const [pins, setPins] = useState(() => pinnedProjects(accountKey));
+  useEffect(() => { const read = () => { setPins(pinnedProjects(accountKey)); refresh("saved"); }; setPins(pinnedProjects(accountKey)); return onProjectsChanged(read); }, [accountKey, refresh]);
   useEffect(() => { catalogLoader?.setQuery(query); }, [catalogLoader, query]);
   const current = () => covers?.checkSession();
   const entries = catalogEntries(catalog.saved.items, catalog.generated.items);
-  // Ctrl+K from another page arrives before the projects do, and the search
-  // box comes with them: the request is kept until there is a box to focus.
-  const focused = useRef(0), searchable = entries.length > 0;
-  useEffect(() => {
-    if (focusSearch <= focused.current || !searchInput.current) return;
-    focused.current = focusSearch; searchInput.current.focus();
-  }, [focusSearch, searchable]);
   const hits = catalog.search.status === 'ready' && catalog.search.query === query.trim().toLowerCase() ? catalog.search.hits : [];
-  const visible = filterCatalog(entries, { query, type, hits, sort });
+  // Pinned ones come first, in whatever order was asked for.
+  const matching = filterCatalog(entries, { query, type, hits, sort }), kept = (row) => row.kind === "saved" && pins.includes(row.id);
+  const visible = [...matching.filter(kept), ...matching.filter((row) => !kept(row))];
   const allReady = catalog.saved.status === 'ready' && catalog.generated.status === 'ready';
   const signInRequired = [catalog.saved, catalog.generated].some(source => source.error?.status === 401);
 
@@ -127,31 +127,7 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
   const besideOf = (p) => (p.sourceDeck && catalog.saved.items.filter((other) => other.sourceDeck === p.sourceDeck).length === 1
     ? catalog.generated.items.find((item) => item.slug === p.sourceDeck) ?? null : null);
 
-  // Runs one way of starting; whichever it is, a failure is said beside it.
-  async function begin(kind, run, failed) {
-    if (!current() || busy) return;
-    setBusy(kind); setStartError(null); setImported(null);
-    try { await run(); }
-    catch (err) { if (current()) setStartError(`${failed}: ${err.message}`); }
-    finally { setBusy(null); }
-  }
-  const create = (kind, templateId = null, templateName = "") => begin(kind, async () => {
-    const scenes = kind === "layout" ? await buildLayoutScenes(templateId) : await buildBlankScenes();
-    if (!current()) return;
-    const created = await apiCreate({ title: defaultProjectTitle(kind, templateName), scenes, origin: { kind: kind === "layout" ? "layout-gallery" : "blank" } });
-    if (current()) onOpen(created.id);
-  }, "Could not create the presentation");
-  const importPowerPoint = (file) => begin("pptx", async () => {
-    const out = await apiImportPptx(file);
-    if (!current()) return;
-    if (out.warnings.length) { setImported(out); refresh("saved"); } else onOpen(out.project.id);
-  }, "Could not open that PowerPoint");
-  // A document is read here, so a file that cannot be used is refused before
-  // any question is asked. Without a topic the file's name is the start of one.
-  const startFromFile = (file, topic) => begin("source", async () => {
-    const staged = await api.stageBriefingUpload(file);
-    if (current()) onStart({ topic: topic || file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(), source: { ...staged, name: file.name } });
-  }, "Could not read that file");
+  const starts = useStarts({ onOpen, onSaved: () => refresh("saved") }), imported = starts.imported;
 
   async function doRename(p) {
     if (!current() || busy) return;
@@ -226,51 +202,56 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
     <div className="flex min-h-full flex-col" data-project-catalog onClickCapture={event => {
       if (covers && !covers.checkSession()) { event.preventDefault(); event.stopPropagation(); }
     }}>
-      <div className="mx-auto w-full max-w-[88rem] px-5 py-8 sm:px-10 sm:py-10">
-        <h1 className="sr-only">Projects</h1>
-        {!signInRequired && <StartPresentation busy={busy} error={startError} onTopic={(topic) => onStart({ topic })} onSourceFile={startFromFile}
-          onPowerPoint={importPowerPoint} onBlank={() => create("blank")} onLayout={(id, name) => create("layout", id, name)} />}
+      <Page title="Projects" className="max-w-[88rem]" actions={!signInRequired && (
+        <>
+          <input ref={pptx} type="file" hidden data-pptx-file accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) starts.importPowerPoint(file); }} />
+          <ActionMenu label="New" data-new-project disabled={starts.busy !== null} className="press inline-flex h-10 items-center gap-2 rounded-md bg-ember px-4 text-sm font-medium text-on-ember transition-colors hover:bg-ember-hi disabled:opacity-60" items={[
+            { key: "ai", label: "With AI", icon: PencilNewIcon, attrs: { "data-create-ai": true }, onSelect: () => onStart() },
+            { key: "line", rule: true },
+            { key: "pptx", label: "Open a PowerPoint", icon: UploadIcon, attrs: { "data-import-pptx": true }, onSelect: () => pptx.current.click() },
+            { key: "layout", label: "Choose a layout", icon: LayoutIcon, attrs: { "data-create-layout": true }, onSelect: () => setChoosing(true) },
+            { key: "blank", label: "Blank slide", icon: SlideIcon, attrs: { "data-create-blank": true }, onSelect: () => starts.create("blank") },
+          ]}><PlusIcon className="h-4 w-4" />{starts.busy ? "Opening…" : "New"}</ActionMenu>
+        </>
+      )}>
+        {starts.error && <p role="alert" className="mb-6 text-sm text-danger">{starts.error}</p>}
+        {choosing && <SlideTypes title="Choose a first slide" data-layout-chooser busy={starts.busy === "layout"} load={() => drawnTypes({ theme: usualTheme() })} onClose={() => setChoosing(false)} onPick={(type) => starts.create("layout", type, usualTheme())} />}
 
         {imported && (
-          <div role="status" data-pptx-result className="mb-10 rounded-md border border-line-strong bg-panel px-4 py-3 text-[15px]">
-            <p className="mb-1">\u201c{imported.project.title}\u201d is ready. A few things came in differently:</p>
-            <ul className="mb-3 list-disc pl-5 text-fg-muted">
+          <div role="status" data-pptx-result className="brief-card arrive mb-8 text-sm">
+            <p className="mb-1 font-medium text-fg">“{imported.project.title}” is ready. A few things came in differently:</p>
+            <ul className="mb-4 list-disc pl-5 text-fg-muted">
               {[...new Set(imported.warnings.map((w) => w.message))].slice(0, 6).map((m) => <li key={m}>{m}</li>)}
             </ul>
-            <Button size="sm" variant="ink" onClick={() => { const id = imported.project.id; setImported(null); onOpen(id); }}>Open it</Button>
+            <Button size="sm" variant="ink" onClick={() => { const id = imported.project.id; starts.dismiss(); onOpen(id); }}>Open it</Button>
           </div>
         )}
 
-        {entries.length > 0 && <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-3">
-          <h2 className="mr-auto text-[15px] font-medium">Your projects <span role="status" data-catalog-results className="ml-1 font-normal text-fg-faint">{visible.length}{query.trim() ? " found" : ""}{catalog.search.status === "waiting" || catalog.search.status === "loading" ? ", still searching\u2026" : ""}</span></h2>
-          <input ref={searchInput} data-catalog-search type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search projects by title, theme or what the slides say" placeholder="Search"
-            className="w-full rounded-md border border-line-strong bg-field px-3 py-2 text-[14px] text-fg outline-none placeholder:text-fg-faint focus-visible:border-fg focus-visible:ring-1 focus-visible:ring-fg sm:w-60" />
-          <select data-catalog-type value={type} onChange={event => setType(event.target.value)} aria-label="Which projects" className={selectCls}>
-            <option value="all">Everything</option><option value="saved">Presentations</option><option value="reports">Reports</option>
-          </select>
-          <select data-catalog-sort value={sort} onChange={event => { setSort(event.target.value); try { localStorage.setItem("forge.projectSort", event.target.value); } catch { /* the order still changes */ } }} aria-label="Order" className={selectCls}>
-            <option value="recent">Last edited</option><option value="oldest">Oldest</option><option value="name">Name</option>
-          </select>
+        {entries.length > 0 && <div className="mb-7 flex flex-wrap items-center gap-2">
+          <SearchField inputRef={searchInput} data-catalog-search value={query} onChange={setQuery} label="Search projects by title, theme or what the slides say" placeholder="Search projects" className="w-full sm:w-80" />
+          <Select data-catalog-type label="Which projects" value={type} onChange={setType} className="w-40 flex-1 sm:flex-none" options={[{ value: "all", label: "Everything" }, { value: "saved", label: "Presentations" }, { value: "reports", label: "Reports" }]} />
+          <Select data-catalog-sort label="Order" value={sort} onChange={(next) => { setSort(next); try { localStorage.setItem("forge.projectSort", next); } catch { /* the order still changes */ } }} className="w-40 flex-1 sm:flex-none" options={[{ value: "recent", label: "Last edited" }, { value: "oldest", label: "Oldest" }, { value: "name", label: "Name" }]} />
+          <span role="status" data-catalog-results className={query.trim() ? "text-ui text-fg-muted" : "sr-only"}>{visible.length}{query.trim() ? " found" : ""}{catalog.search.status === "waiting" || catalog.search.status === "loading" ? ", still searching…" : ""}</span>
         </div>}
-        {catalog.search.status === 'error' && <div role="alert" className="mb-6 rounded-md border border-amber/40 p-3 text-[14px] text-amber">Generated content search is unavailable, so these match by title and theme only. <Button size="sm" onClick={() => refresh('search')}>Retry content search</Button></div>}
-        {notice && <div role="status" className="mb-6 rounded-md border border-amber/40 px-3 py-2 text-[14px] text-amber">{notice}</div>}
+        {catalog.search.status === 'error' && <div role="alert" className="mb-6 rounded-md border border-amber/40 p-3 text-sm text-amber">The words on the slides could not be searched, so these match by title and theme. <Button size="sm" onClick={() => refresh('search')}>Try again</Button></div>}
+        {notice && <div role="status" className="mb-6 rounded-md border border-amber/40 px-3 py-2 text-sm text-amber">{notice}</div>}
 
         {['saved', 'generated'].map(source => {
           const read = catalog[source], label = source === 'saved' ? 'saved presentations' : 'generated decks and reports';
-          if (read.status === 'loading' || read.status === 'idle') return read.items.length ? null : <p key={source} role="status" className="mb-3 text-sm text-fg-faint">Loading {label}…</p>;
+          if (read.status === 'loading' || read.status === 'idle') return read.items.length || visible.length || source === 'generated' ? null : <Loading key={source} label={`Loading ${label}`}><div className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-7 gap-y-9">{[0, 1, 2, 3, 4, 5].map((n) => <Skeleton key={n} className="aspect-video w-full rounded-card" />)}</div></Loading>;
           if (read.status !== 'error' || read.error?.status === 401) return null;
-          return <div key={source} role="alert" data-catalog-error={source} className="mb-6 rounded-md border border-amber/40 p-3 text-[14px] text-amber">Could not load {label}: {read.error.message} <Button size="sm" onClick={() => refresh(source)}>Retry {source === 'saved' ? 'saved presentations' : 'generated projects'}</Button></div>;
+          return <div key={source} role="alert" data-catalog-error={source} className="mb-6 rounded-md border border-amber/40 p-3 text-sm text-amber">Could not load {label}: {read.error.message} <Button size="sm" onClick={() => refresh(source)}>Retry {source === 'saved' ? 'saved presentations' : 'generated projects'}</Button></div>;
         })}
         {signInRequired && <Empty title="Sign in to see projects" hint="Your projects belong to an account on hosted installs." action={<Button variant="primary" onClick={onAuth}>Sign in</Button>} />}
-        {allReady && entries.length === 0 && <p className="text-[15px] text-fg-muted">No projects yet. What you start above is kept here.</p>}
+        {allReady && entries.length === 0 && <Empty title="No projects yet" action={<Button variant="primary" onClick={() => onStart()}>Make the first one</Button>} />}
         {entries.length > 0 && visible.length === 0 && <Empty title="No matching projects" hint="Try other words, or look at everything." action={<Button onClick={() => { setQuery(''); setType('all'); }}>Clear search and filters</Button>} />}
 
         {visible.length > 0 && (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-7 gap-y-9" data-project-grid>
+          <ul className="settle grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-7 gap-y-9" data-project-grid>
             {visible.map(row => {
               const p = row.value;
               if (row.kind === 'generated') return <li key={row.key}><GeneratedProjectCard project={p} onOpen={type === 'reports' ? onOpenBeside : onOpenGenerated} onDelete={project => { setDeleteError(null); setConfirmGenerated(project); }} disabled={busy !== null} /></li>;
-              return <li key={row.key}><SavedTile project={p} covers={covers} busy={busy !== null} onOpen={onOpen} onRefresh={refresh} onHistory={onHistory}
+              return <li key={row.key}><SavedTile pinned={pins.includes(p.id)} onPin={() => pinProject(accountKey, p.id, !pins.includes(p.id))} project={p} covers={covers} busy={busy !== null} onOpen={onOpen} onRefresh={refresh} onHistory={onHistory}
                 onBeside={catalog.generated.items.some(item => item.slug === p.sourceDeck) ? () => onOpenBeside(catalog.generated.items.find(item => item.slug === p.sourceDeck)) : null}
                 onDuplicate={() => doDuplicate(p)}
                 onRename={() => { setNotice(null); setRenamingId(p.id); setRenameDraft(p.title); }} onDelete={() => { setDeleteError(null); setDeleteBeside(false); setConfirmDelete(p); }}
@@ -291,14 +272,14 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
             onConfirm={() => doDelete(confirmDelete)}
           >
             {besideOf(confirmDelete) && (
-              <label className="mt-3 flex items-start gap-2 text-[12.5px] leading-relaxed text-fg">
+              <label className="mt-3 flex items-start gap-2 text-ui leading-relaxed text-fg">
                 <input type="checkbox" data-delete-beside checked={deleteBeside} disabled={busy !== null} onChange={(event) => setDeleteBeside(event.target.checked)} className="mt-0.5" />
                 <span>Delete its research, report and script too. Otherwise they stay in your projects, and the presentation can be made again from them.</span>
               </label>
             )}
           </ConfirmModal>
         )}
-      </div>
+      </Page>
     </div>
     </ProjectExportProvider>
   );

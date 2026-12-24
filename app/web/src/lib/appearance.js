@@ -1,7 +1,7 @@
 const KEY = "forge.theme";
 const MODES = new Set(["light", "dark", "system"]);
 
-const DEFAULT_MODE = "light";
+const DEFAULT_MODE = "dark";
 
 const listeners = new Set();
 let mode = read();
