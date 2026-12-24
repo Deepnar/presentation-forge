@@ -295,17 +295,14 @@ app.get("/api/themes/:name/thumb.png", wrap(async (req, res) => {
   }
 }));
 const LANDING_DIR = path.join(ROOT, "app", "gallery", "landing");
-const LANDING_FILE = /^[a-z0-9][a-z0-9._-]{0,99}\.(webp|json)$/;
+const LANDING_FILE = /^[a-z0-9][a-z0-9._-]{0,99}\.json$/;
 
 app.get("/api/landing/:file", wrap(async (req, res) => {
   if (!LANDING_FILE.test(req.params.file)) return res.status(404).end();
   const file = path.join(LANDING_DIR, req.params.file);
   try {
-    await stat(file);
     // Sent as words, so that it goes out squeezed: every theme's sample is half a megabyte.
-    if (req.params.file.endsWith(".json")) return res.type("json").send(await readFile(file, "utf8"));
-    res.set("Cache-Control", "public, max-age=604800");
-    res.sendFile(file);
+    res.type("json").send(await readFile(file, "utf8"));
   } catch {
     res.status(404).end();
   }
