@@ -2,10 +2,11 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CONFIG } from "../paths.js";
-import { convertOffice } from "./office.js";
-import { documentPictures, readPictures, writePictures } from "./document-pictures.js";
+import { convertOffice, inOwnFolder, run } from "./office.js";
+import { attachedPicture, documentPictures, readPictures, writePictures } from "./document-pictures.js";
 
 export const UPLOAD_EXT = new Set(["md", "txt", "markdown", "docx", "pdf"]);
+export const PICTURE_EXT = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
 export const UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 export const UPLOAD_MAX_WORDS = 60_000;
 
@@ -36,6 +37,22 @@ function decodeText(buf) {
   return text;
 }
 
+// A program's own complaint names folders and switches; the person needs to
+// know which file it was and what to do.
+const cannotRead = (what) => (err) => {
+  if (/not found/i.test(err?.message ?? "") || err?.code === "ENOENT") throw err;
+  console.warn(`An uploaded ${what} could not be read: ${String(err?.stderr || err?.message).split("\n").filter(Boolean).at(-1) ?? "no reason given"}`);
+  throw new Error(`this ${what} could not be opened: it may be damaged or locked with a password`);
+};
+
+// Poppler reads a PDF's text where it stands. LibreOffice opens one as a
+// drawing, and on many machines not at all.
+const pdfText = (buf) => inOwnFolder(async (dir) => {
+  const file = path.join(dir, "src.pdf");
+  await writeFile(file, buf);
+  const { stdout } = await run("pdftotext", ["-enc", "UTF-8", file, "-"], { timeout: 60_000, maxBuffer: 32 * 1024 * 1024 });
+  return stdout.replace(/\f/g, "\n");
+});
 const officeText = async (buf, ext) => (await convertOffice(buf, { ext, to: "txt:Text (encoded):UTF8", out: "txt" })).toString("utf8").replace(/^\uFEFF/, "");
 
 export async function ingestUpload(buf, { name = "", ext = "" } = {}) {
@@ -50,7 +67,7 @@ export async function ingestUpload(buf, { name = "", ext = "" } = {}) {
 
   const text = (e === "md" || e === "txt" || e === "markdown")
     ? decodeText(buf)
-    : await officeText(buf, e);
+    : e === "pdf" ? await pdfText(buf).catch(cannotRead("PDF")) : await officeText(buf, e).catch(cannotRead("Word file"));
   const trimmed = text.trim();
   if (!trimmed) throw new Error("the file produced no readable text");
   const words = trimmed.split(/\s+/).filter(Boolean).length;
@@ -65,18 +82,30 @@ const MIN_SOURCE_WORDS = 40;
 // A document chosen as the only source has to hold one. A scan, a slide of
 // pictures or a broken file reads as a word or two, and a deck written from
 // that is invented from its title.
-export function requireSource(ingested) {
-  if (ingested.words >= MIN_SOURCE_WORDS) return ingested;
+export function requireSource(ingested, least = MIN_SOURCE_WORDS) {
+  if (ingested.words >= least) return ingested;
   const count = `${ingested.words} word${ingested.words === 1 ? "" : "s"}`;
   throw new Error(ingested.ext === "pdf"
     ? `only ${count} could be read from it. A scanned PDF has no text to read: use one whose text you can select, or a Word file`
     : `it holds only ${count}, too little to make a presentation from`);
 }
 
-export async function stageUpload({ text, name, ext, words }, { bytes = null } = {}) {
+async function newToken() {
   await mkdir(uploadStageDir(), { recursive: true });
   await sweepStagedUploads();
-  const token = `up-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `up-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** A picture attached on its own: nothing in it is read, it is there to be shown. */
+export async function stagePicture(bytes, name) {
+  const picture = await attachedPicture(bytes, name), token = await newToken();
+  await writePictures(picturesDir(token), [picture]);
+  await writeFile(path.join(uploadStageDir(), `${token}.json`), JSON.stringify({ text: "", name, picture: true, at: new Date().toISOString() }), "utf8");
+  return { token, name, picture: true, shows: picture.caption, width: picture.width, height: picture.height };
+}
+
+export async function stageUpload({ text, name, ext, words }, { bytes = null } = {}) {
+  const token = await newToken();
   await writeFile(
     path.join(uploadStageDir(), `${token}.json`),
     JSON.stringify({ text, name, ext, words, at: new Date().toISOString() }),
@@ -91,7 +120,7 @@ export async function readStagedUpload(token) {
   if (!file) return null;
   try {
     const j = JSON.parse(await readFile(file, "utf8"));
-    return { text: String(j.text ?? ""), name: String(j.name ?? "") };
+    return { text: String(j.text ?? ""), name: String(j.name ?? ""), ...(j.picture ? { picture: true } : {}) };
   } catch {
     return null;
   }

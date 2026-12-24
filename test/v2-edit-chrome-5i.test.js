@@ -57,8 +57,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -125,7 +126,7 @@ describe("slide management in real chrome", () => {
     try {
       await enterEdit(page);
       const before = await slideOrder(page);
-      const add = await page.evaluate(clickText("+ Slide ▾"));
+      const add = await page.evaluate(clickText("New slide"));
       assert.ok(add, "+ Slide present");
       await page.click(add[0], add[1]);
       await waitFor(page, `document.querySelector('[data-new-slide-chooser]') !== null`, 60000);
@@ -216,12 +217,9 @@ describe("slide management in real chrome", () => {
       await clickThumb(page, before[0]);
       await clickThumb(page, before[2], { shift: true });
       await waitFor(page, `document.querySelector('[data-bulk-bar]') !== null`);
-      const del = await page.evaluate(clickText("Delete…"));
+      const del = await page.evaluate(`(() => { const b = document.querySelector('[data-bulk-delete]'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       assert.ok(del, "bulk delete present");
       await page.click(del[0], del[1]);
-      const confirm = await page.evaluate(clickText("Confirm"));
-      assert.ok(confirm, "two-step confirm present");
-      await page.click(confirm[0], confirm[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
       const after = await slideOrder(page);
       assert.equal(after.length, before.length - 3, "contiguous range deleted atomically");
@@ -245,15 +243,12 @@ describe("slide management in real chrome", () => {
       const menu = await page.evaluate(`(() => { const b = document.querySelector('[data-thumb-menu="${before[1]}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.click(menu[0], menu[1]);
       await waitFor(page, `document.querySelector('[data-slide-menu="${before[1]}"]') !== null`);
-      const detach = await page.evaluate(clickText("Detach from AI layout"));
+      const detach = await page.evaluate(clickText("Keep as I made it"));
       assert.ok(detach, "detach action present");
       await page.click(detach[0], detach[1]);
       await waitFor(page, `(${EDIT}).rev === 1`, 60000);
-      const caption = await page.evaluate(`(() => {
-        const n = document.querySelector('[data-thumb="${before[1]}"]').parentElement;
-        return n ? n.textContent : null;
-      })()`);
-      assert.ok(caption && /Manual/.test(caption), `manual badge on the thumb (got ${String(caption).slice(0, 60)})`);
+      const said = await page.evaluate(`document.querySelector('[data-statusbar]').textContent`);
+      assert.ok(/Your own slide/.test(said), `the slide says it is the person's own (got ${said})`);
       await page.screenshot(`${OUT}/detached.png`);
     } finally {
       await page.close();
@@ -270,7 +265,7 @@ describe("slide management in real chrome", () => {
       await enterEdit(page);
       const before = await slideOrder(page);
       await clickThumb(page, before[0]);
-      const add = await page.evaluate(clickText("+ Slide ▾"));
+      const add = await page.evaluate(clickText("New slide"));
       assert.ok(add, "+ Slide reachable narrow");
       await page.click(add[0], add[1]);
       await waitFor(page, `document.querySelector('[data-new-slide-chooser]') !== null`, 60000);

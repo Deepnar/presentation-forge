@@ -1,7 +1,7 @@
 import YAML from "yaml";
 import { chatJSON, authorTransport } from "./ollama.js";
 import { buildOpsSchema, applyOps, diffDecks, stripForeignFields, scopeOpsToSelection } from "./ops.js";
-import { slideCatalog, deckSchema } from "./catalog.js";
+import { slideCatalog, catalogForType, deckSchema } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 
 const MAX_REPAIR_LOCAL = 2;
@@ -88,7 +88,7 @@ function systemPrompt({ catalog, theme, identity, synthesis }) {
   return lines.join("\n");
 }
 
-function deckState(deck) {
+function deckState(deck, whole = null) {
   if (!deck?.slides?.length) {
     return (
       "The deck is EMPTY — it has 0 slides.\n" +
@@ -104,7 +104,7 @@ function deckState(deck) {
   ].filter(Boolean).join("\n");
 
   const slides = deck.slides
-    .map((s, i) => `[${i}] ${YAML.stringify(s).trim().replace(/\n/g, "\n    ")}`)
+    .map((s, i) => (whole && !whole.includes(i) ? `[${i}] ${s.type}: ${s.headline ?? s.title ?? s.quote ?? ""}` : `[${i}] ${YAML.stringify(s).trim().replace(/\n/g, "\n    ")}`))
     .join("\n");
 
   return `${head}\n\nSlides (0-based):\n${slides}`;
@@ -122,9 +122,13 @@ export async function runTurn({
   signal,
   onlySlides = null,
   onlyTypes = null,
+  // The other slides are named rather than quoted: enough to see where this one stands.
+  othersByName = false,
   chat = chatJSON,
 }) {
-  const catalog = await slideCatalog();
+  // Kept to some types, the turn needs the guide to those and no others: all
+  // of them is most of what a small correction sends.
+  const catalog = onlyTypes?.length ? (await Promise.all([...new Set(onlyTypes)].map(catalogForType))).join("\n\n") : await slideCatalog();
   const base = deck ?? { title: "", slides: [] };
 
   const selected = !onlyTypes?.length && onlySlides?.length
@@ -147,7 +151,7 @@ export async function runTurn({
       role: "user",
       content: [
         "CURRENT DECK",
-        deckState(base),
+        deckState(base, othersByName && onlySlides?.length ? onlySlides : null),
         research ? `\nRESEARCH NOTES\n${research}` : "",
         "\nINSTRUCTION",
         instruction,

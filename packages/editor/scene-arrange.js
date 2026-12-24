@@ -52,13 +52,14 @@ export function unionBox(elements) {
 }
 
 // The lines a moving box may align to: the slide's edges and centre, and
-// the edges and centres of every other visible element on it.
-export function snapTargets(scene, excludeIds = []) {
+// the edges and centres of every other visible element on it. `lines` adds
+// what the person laid down themselves: guides and margins.
+export function snapTargets(scene, excludeIds = [], lines = null) {
   const skip = new Set(excludeIds);
   const W = scene?.width ?? 13.333;
   const H = scene?.height ?? 7.5;
-  const xs = [0, W / 2, W];
-  const ys = [0, H / 2, H];
+  const xs = [0, W / 2, W, ...(lines?.xs ?? [])];
+  const ys = [0, H / 2, H, ...(lines?.ys ?? [])];
   const boxes = [];
   for (const el of scene?.elements ?? []) {
     if (skip.has(el.id) || el.hidden === true || el.kind === "line") continue;

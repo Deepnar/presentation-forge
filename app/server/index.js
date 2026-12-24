@@ -88,7 +88,7 @@ async function isAutoRoute(model, userEmail = null) {
 function reserveAutoOrThrow(userEmail, upcomingSlides = 0, tokens = null) {
   const uid = getUserId(userEmail);
   if (!uid) return { allowed: true };
-  const upcomingTokens = tokens ?? estimateTokens({ slides: upcomingSlides, research: true });
+  const upcomingTokens = tokens ?? estimateTokens({ slides: upcomingSlides, research: true, deck: true });
   const chk = reserveAuto({ userId: uid, upcomingSlides, upcomingTokens });
   if (!chk.allowed) {
     const e = new Error(chk.errors.join(" · "));
@@ -443,7 +443,7 @@ registerAuthRoutes(app);
 registerV2ScenesRoutes(app);
 
 registerV2ProjectRoutes(app);
-registerV2OutputRoutes(app, { withRenderSlot });
+registerV2OutputRoutes(app, { withRenderSlot, startSSE });
 registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAutoOrThrow, settleRequest });
 registerNativeExportRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });
 registerCitationViewRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });

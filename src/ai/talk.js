@@ -97,6 +97,20 @@ const DRAWN = new Set(["figures", "trend", "change", "compare", "table", "tradeo
 const CHARTED = /\b(?:before and after|comparison|versus|vs|graph|chart|plot|accuracy|daily|monthly|yearly|curve)\b/i;
 const HOW_BUILT = /\b(?:architecture|block|flow|system|circuit|design|structure|layout|model|diagram)\b/i;
 
+// A picture somebody attached is there to be shown: once, where the point
+// speaks of what it shows, and before any picture the plan only wished for.
+function placeGiven(points, given) {
+  const shown = new Set();
+  for (const p of points) if (p.picture?.file) { if (shown.has(p.picture.file)) delete p.picture; else shown.add(p.picture.file); }
+  for (const g of given) {
+    if (shown.has(g.file)) continue;
+    const named = [...headWords(g.caption)];
+    const share = (p) => { const own = headWords(`${p.says} ${p.facts.map((f) => f.text).join(" ")}`); return named.filter((w) => own.has(w)).length / Math.max(1, named.length); };
+    const best = points.filter((p) => !p.picture?.file).map((p) => ({ p, score: share(p) - (DRAWN.has(p.kind) ? 0.2 : 0) })).sort((a, b) => b.score - a.score)[0];
+    if (best?.score >= 0.3) { best.p.picture = pictured(g); shown.add(g.file); }
+  }
+}
+
 /**
  * The document's own figures, asked for where they belong: how the thing is
  * built is drawn there already, and only the person can put it in. Placed by
@@ -104,6 +118,8 @@ const HOW_BUILT = /\b(?:architecture|block|flow|system|circuit|design|structure|
  */
 export function placeFigures(parts, figures) {
   const points = parts.flatMap((p) => p.points);
+  placeGiven(points, figures.filter((f) => f.file));
+  figures = figures.filter((f) => !f.file);
   const taken = new Set(points.map((p) => p.picture?.figure).filter(Boolean));
   let room = Math.max(1, Math.ceil(points.length / 4)) - points.filter((p) => p.picture).length;
   const wanted = figures.filter((f) => !taken.has(f.name) && !CHARTED.test(f.caption)).sort((a, b) => HOW_BUILT.test(b.caption) - HOW_BUILT.test(a.caption));
@@ -119,7 +135,7 @@ export function placeFigures(parts, figures) {
     const speaks = (p) => { const own = headWords(`${p.says} ${p.facts.map((f) => f.text).join(" ")}`); return HOW_BUILT.test(figure.caption) || named.some((w) => own.has(w)); };
     const best = points.filter((p) => !p.picture && speaks(p) && !DRAWN.has(p.kind)).map((p) => ({ p, score: share(p) })).sort((a, b) => b.score - a.score)[0];
     if (!best || best.score < 0.5) continue;
-    best.p.picture = { from: "document", figure: figure.name, shows: figure.caption };
+    best.p.picture = pictured(figure);
     room--;
   }
 }
@@ -275,7 +291,8 @@ const PICTURES = (figures) => [
   "    web: a photograph anyone could have taken; `shows` names the object and its setting.",
   "    person: something only they can have: their prototype, their screen, their results.",
   ...(figures.length
-    ? ["    document: a figure of THEIR DOCUMENT, by its number. When it has a figure of how the thing",
+    ? [...(figures.some((f) => f.file) ? ["    document, `Picture 1` and so on: a picture THEY GAVE to be shown. Put each one on the point", "    it shows, before asking for any other picture."] : []),
+       "    document: a figure of THEIR DOCUMENT, by its number. When it has a figure of how the thing",
        "    is built or works (an architecture, a block diagram, a flow), the point that explains",
        "    this carries it."]
     : []),
@@ -316,6 +333,8 @@ const listed = (points) => points.map((p) => `  - ${p.says}`).join("\n");
 
 const ABOUT_ITSELF = /\b(?:claims?|(?:previous|next|last|first|this|these|that) (?:points?|parts?|sections?|slides?)|slides?|audience|(?:the|our) (?:discussion|talk)|moving on|we (?:now )?look at)\b/i;
 
+const pictured = (f) => ({ from: "document", figure: f.name, shows: f.caption, ...(f.file ? { file: f.file } : {}) });
+
 function readPoint(raw, { labels, figures, read }) {
   const says = clean(withoutCopiedMarks(raw?.says)).replace(/[\s,;:]+$/, "");
   if (says.split(" ").length < 3) return null;
@@ -330,7 +349,7 @@ function readPoint(raw, { labels, figures, read }) {
   }
   const from = raw.picture?.from, shows = clean(raw.picture?.shows);
   const figure = from === "document" ? figures.find((f) => f.name === raw.picture.figure) : null;
-  const picture = figure ? { from, figure: figure.name, shows: figure.caption }
+  const picture = figure ? pictured(figure)
     : (from === "web" || from === "person") && shows.length > 5 ? { from, shows } : null;
   // A link about the plan ("the previous claim establishes") is not something to say aloud.
   const link = clean(raw.link);
@@ -430,14 +449,15 @@ function trimmed(parts, shares, total) {
  * caller plans the outline the plain way.
  */
 export async function thinkTalk({
-  brief, briefing = "", pages = [], document = null, identity, asks = [], parts: fixed = null, searched = [], owners = null,
+  brief, briefing = "", pages = [], document = null, given: attached = [], identity, asks = [], parts: fixed = null, searched = [], owners = null,
   total, exact = false, partsMost = 5, cap, model, signal, chat = chatJSON, onProgress, seek = null,
 }) {
   let read = pages.length ? readPages(pages) : null;
   const told = mustTell(document).map((t) => ({ ...t, read: readPages([{ text: t.text }]) }));
   asks = [...asks.slice(0, letters.length - told.length), ...told.map((t) => t.ask)];
   const labels = pages.map((_, i) => `S${i + 1}`);
-  const figures = document ? documentFigures(document) : [];
+  // A picture nothing is said about cannot be placed by a reader of words.
+  const figures = [...attached.filter((g) => g.caption), ...(document ? documentFigures(document) : [])];
   const shown = shareOfNotes(pages.map((p) => ({ text: String(p.text ?? "") })), `${brief}\n${briefing}`, cap ?? 80_000);
   const notes = pages.map((p, i) => `[${labels[i]}] ${clean(p.title) || p.url || "Notes"}\n${shown[i]}`).join("\n\n");
   const headings = document ? documentHeadings(document) : "";
@@ -502,7 +522,7 @@ export async function thinkTalk({
   ].filter(Boolean).join("\n");
   const theirs = [
     headings ? `THEIR DOCUMENT'S HEADINGS\n${headings}\n` : "",
-    figures.length ? `THE FIGURES IN THEIR DOCUMENT\n${figures.map((f) => `${f.name}: ${f.caption}`).join("\n")}\n` : "",
+    figures.length ? `THE PICTURES AND FIGURES THEY GAVE\n${figures.map((f) => `${f.name}: ${f.caption}`).join("\n")}\n` : "",
   ].filter(Boolean).join("\n");
 
   let calls = 0, usedModel = null, tokens = 0;

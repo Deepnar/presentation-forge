@@ -425,8 +425,10 @@ export async function modelChoices() {
     }
   }
   const route = await routingPreference(currentUserId());
-  let defaultModel = def;
-  if (route === "auto" && auto?.models.length) defaultModel = auto.models[0];
+  // What writes when nobody picked: on this machine the author's model, or the
+  // fallback that stands in for it, as resolveRole decides it.
+  let defaultModel = cfg.roles?.author?.provider || models.includes(def) ? def : (cfg.fallbacks ?? []).find((m) => models.includes(m)) ?? def;
+  if (route === "auto" && auto?.models.length && auto.kind !== "local") defaultModel = auto.models[0];
   else if (route === "cloud" && cloud?.models.length) defaultModel = cloud.models[0];
   return { models, default: defaultModel, cloud, auto, route };
 }
@@ -668,6 +670,7 @@ async function cloudChat(spec, {
       })
     : null;
   const settleCall = (actual) => {
+    settled = true;
     if (activeRun) reportByokRunUsage(activeRun, actual);
     else settleByokCall(reservation?.eventId, actual);
   };
@@ -678,7 +681,7 @@ async function cloudChat(spec, {
     return responsesChat(spec, { messages, format, tools, images, temperature, outputCap, onToken, timeout, signal, sessionId, reservation, run: activeRun });
   }
 
-  let quiet = null;
+  let quiet = null, settled = false, sending = false, sofar = "";
   let stalled = false;
   const heard = () => {
     if (!stream) return;
@@ -693,6 +696,7 @@ async function cloudChat(spec, {
     let res;
     for (let tries = 0; ; tries++) {
       const sent = adapted(asked, body);
+      sending = true;
       res = await fetch(url, {
         method: "POST",
         headers,
@@ -701,6 +705,7 @@ async function cloudChat(spec, {
         signal: ctrl.signal,
       });
       if (res.ok) break;
+      sending = false;
       const text = await res.text();
       if (tries < 6 && learnFrom(asked, { status: res.status, text, body: sent })) continue;
       // Refused as too frequent: nothing was used, so nothing stays reserved.
@@ -759,7 +764,7 @@ async function cloudChat(spec, {
         if (!choice) continue;
         heard();
         const delta = choice.delta ?? {};
-        if (delta.content) { content += delta.content; onToken?.(delta.content); }
+        if (delta.content) { content += delta.content; sofar = content; onToken?.(delta.content); }
         if (delta.tool_calls?.length) toolCalls = delta.tool_calls;
         if (choice.finish_reason) doneReason = choice.finish_reason;
       }
@@ -774,6 +779,8 @@ async function cloudChat(spec, {
       evalCount, promptCount, doneReason,
     };
   } catch (err) {
+    // An answer cut off half-way was still asked for and partly written.
+    if (activeRun && sending && !settled) settleCall(estimateByokActual(body, sofar));
     if (stalled) throw new Error(`The model host sent nothing for ${Math.round(stallMs / 1000)} seconds.`);
     throw err;
   } finally {
@@ -850,6 +857,9 @@ async function responsesChat(spec, {
       promptCount: data.usage?.input_tokens ?? 0,
       doneReason: data.status === "incomplete" ? "length" : "stop",
     };
+  } catch (err) {
+    if (run && !(err instanceof CloudHttpError)) reportByokRunUsage(run, estimateByokActual({ messages: body.input }, ""));
+    throw err;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);

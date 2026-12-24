@@ -1,107 +1,68 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
-import { Button, Panel, Badge } from "../components/ui.jsx";
-import { Overview, UsersTab, DecksTab, Analytics, SystemTab } from "../components/AdminPanels.jsx";
+import { Button, Empty, IconButton, Loading, Page, Segmented, Skeleton } from "../components/ui.jsx";
+import { RefreshIcon } from "../components/icons.jsx";
+import { Attention, attentionOf } from "../components/AdminStatus.jsx";
+import AdminPeople from "../components/AdminPeople.jsx";
+import AdminSettings from "../components/AdminSettings.jsx";
 
-export default function Admin({ onBack }) {
-  const [stats, setStats] = useState(null);
-  const [users, setUsers] = useState([]);
-  const [decks, setDecks] = useState([]);
-  const [hosted, setHosted] = useState(false);
-  const [tab, setTab] = useState("overview"); // overview | users | decks | analytics | system
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(true);
+// Three questions, in the order an admin has them: is anything wrong, who is
+// here, and what is set. Figures nobody acts on are not shown.
+export default function Admin({ user }) {
+  const [data, setData] = useState(null); // { stats, people, autoKey }
+  const [failed, setFailed] = useState(null);
+  const [tab, setTab] = useState("people");
+  const [busy, setBusy] = useState(false);
 
-  const load = async () => {
-    setBusy(true); setErr("");
+  const load = useCallback(async () => {
+    setBusy(true);
     try {
-      const [s, u, d, h] = await Promise.all([
-        api.adminStats(),
-        api.adminUsers().catch(() => ({ users: [] })),
-        api.adminDecks().catch(() => ({ decks: [] })),
-        api.adminHosted().catch(() => ({ hosted: false })),
-      ]);
-      setStats(s);
-      setUsers(u.users ?? []);
-      setDecks(d.decks ?? []);
-      setHosted(Boolean(h.hosted ?? s.hosted));
-    } catch (e) {
-      setErr(e.message);
-    } finally { setBusy(false); }
-  };
-  useEffect(() => { load(); }, []);
+      const [stats, people, autoKey] = await Promise.all([api.adminStats(), api.adminUsers(), api.adminAutoKey().catch(() => null)]);
+      setData({ stats, people: people.users ?? [], autoKey }); setFailed(null);
+    } catch (e) { setFailed(e); }
+    finally { setBusy(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (!stats?.system?.auto?.pending) return;
-    const t = setTimeout(() => { api.adminStats().then(setStats).catch(() => {}); }, 4000);
-    return () => clearTimeout(t);
-  }, [stats?.system?.auto?.pending]);
+  // The first look at a shared model can take twenty seconds; ask again until it has answered.
+  const pending = Boolean(data?.autoKey?.serves && data.stats.system.auto?.pending);
+  useEffect(() => { if (!pending) return; const t = setTimeout(load, 4000); return () => clearTimeout(t); }, [pending, load, data]);
 
-  const toggleHosted = async () => {
-    try {
-      const r = await api.adminSetHosted(!hosted);
-      setHosted(Boolean(r.hosted));
-      window.dispatchEvent(new CustomEvent("forge:hostedChanged", { detail: { hosted: r.hosted } }));
-      const s = await api.adminStats();
-      setStats(s);
-      setTimeout(() => window.location.reload(), 500);
-    } catch (e) { window.alert(e.message); }
-  };
-
-  const setRole = async (email, role) => {
-    try { await api.adminSetRole(email, role); await load(); } catch (e) { window.alert(e.message); }
-  };
-  const delUser = async (email) => {
-    if (!window.confirm(`Delete user ${email}? This cannot be undone.`)) return;
-    try { await api.adminDeleteUser(email); await load(); } catch (e) { window.alert(e.message); }
-  };
-  const clearUsage = async (email) => {
-    if (!window.confirm(`Clear ${email}'s Auto usage? Their window and weekly counters go back to zero.`)) return;
-    try { await api.adminClearUsage(email); await load(); } catch (e) { window.alert(e.message); }
-  };
-
-  if (busy) return <div className="mx-auto max-w-6xl p-8 text-[13px] text-fg-muted">Loading admin…</div>;
-  if (err) {
-    const is403 = /admin only|403/i.test(err);
-    return (
-      <div className="mx-auto max-w-3xl p-8">
-        <Panel className="p-6 text-center">
-          <div className="text-[14px] font-semibold text-fg">{is403 ? "Admin only" : "Failed to load admin"}</div>
-          <div className="mt-1 text-[12px] text-fg-muted break-words">{err}</div>
-          {is403 && <div className="mt-2 text-[11px] text-fg-faint">Signed in as a non-admin account. Ask an existing admin to promote you. The operator account is seeded at boot from <code className="font-mono">FORGE_ADMIN_EMAIL</code>.</div>}
-          {onBack && <Button className="mt-4" variant="outline" onClick={onBack}>Back</Button>}
-        </Panel>
-      </div>
-    );
+  if (failed && !data) {
+    return failed.status === 403
+      ? <Empty title="This page is for admins" hint="Ask an admin of this site to give your account the role." />
+      : <Empty title="Could not open the admin page" hint={failed.message} action={<Button variant="ink" onClick={load} loading={busy}>Try again</Button>} />;
   }
-
+  const { stats, people, autoKey } = data ?? {};
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <header className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-[18px] font-semibold tracking-tight text-fg">Admin</h1>
-            <Badge className={hosted ? "bg-amber/10 text-amber" : "bg-success/10 text-success"}>{hosted ? "hosted" : "local"}</Badge>
-          </div>
-          <div className="text-[12px] text-fg-faint">Is anything broken, who is using this, and what is it costing. Start at System when something is wrong.</div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={load}>Refresh</Button>
-          {onBack && <Button size="sm" variant="outline" onClick={onBack}>Back to chats</Button>}
-        </div>
-      </header>
+    <Page title="Admin" actions={<IconButton label="Check again" icon={RefreshIcon} onClick={load} disabled={busy} className={busy ? "animate-spin" : ""} />}>
+      {!data ? (
+        <Loading label="Checking the site">
+          <Skeleton className="h-16 rounded-card" /><div className="my-8 flex gap-10">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12 w-28" />)}</div><Skeleton className="h-72 rounded-card" />
+        </Loading>
+      ) : (
+        <>
+          <Attention items={attentionOf({ stats, autoKey, people })} onChanged={load} onSettings={() => setTab("settings")} />
+          <dl className="my-8 flex flex-wrap gap-x-12 gap-y-4">
+            <Figure name="People" value={stats.users.total} note={stats.users.week ? `${stats.users.week} new this week` : null} />
+            <Figure name="Presentations made" value={stats.decks.total} />
+            <Figure name="Space used" value={size(stats.decks.size)} />
+          </dl>
+          <Segmented label="Admin section" value={tab} onChange={setTab} className="mb-4" options={[{ value: "people", label: "People" }, { value: "settings", label: "Site settings" }]} />
+          {tab === "people" ? <AdminPeople people={people} me={user?.email} shared={Boolean(autoKey?.serves)} onChanged={load} /> : <AdminSettings stats={stats} autoKey={autoKey} onChanged={load} />}
+        </>
+      )}
+    </Page>
+  );
+}
 
-      <div className="flex gap-1.5">
-        {["overview","users","decks","analytics","system"].map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`pill px-3 py-1.5 text-[12px] font-medium capitalize transition ${tab===k ? "bg-accent text-on-accent" : "bg-panel text-fg-muted hover:bg-hover hover:text-fg"}`}>{k}</button>
-        ))}
-      </div>
+const size = (bytes) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
 
-      {tab === "overview" && <Overview stats={stats} hosted={hosted} />}
-      {tab === "users" && <UsersTab users={users} limits={stats?.limits} onRole={setRole} onDelete={delUser} onClearUsage={clearUsage} onReload={load} />}
-      {tab === "decks" && <DecksTab decks={decks} />}
-      {tab === "analytics" && <Analytics stats={stats} />}
-      {tab === "system" && <SystemTab stats={stats} hosted={hosted} onToggle={toggleHosted} onReload={load} />}
+function Figure({ name, value, note }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-sm text-fg-muted">{name}{note && <span className="text-fg-faint"> · {note}</span>}</dt>
+      <dd className="text-heading font-semibold leading-tight tabular-nums text-fg">{value}</dd>
     </div>
   );
 }

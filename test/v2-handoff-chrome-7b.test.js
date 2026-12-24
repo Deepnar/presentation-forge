@@ -54,11 +54,11 @@ async function openSource(slug, { deckPage = false, turns = [], sourceFailure = 
     const chat = { id: `handoff-${slug}`, kind: "deck", topic: "Measured results", title: "Imported results", produced: true, deckSlug: slug, turns, briefStep: 99, briefing: {}, createdAt: "2026-10-16T00:00:00Z" };
     await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(fixture.token)});localStorage.setItem(${JSON.stringify(`forge.chats.${fixture.owner}`)},${JSON.stringify(JSON.stringify([chat]))});location.href=${JSON.stringify(`${fixture.base}/#/${deckPage ? `deck/${slug}` : "projects"}`)}`);
     if (!deckPage) {
-      await wait(page, "document.querySelector('[data-workspace-create]')");
+      await wait(page, "document.querySelector('[data-new-project]')");
       await page.evaluate(`location.hash=${JSON.stringify(`#/chat/${chat.id}`)}`);
     }
     if (deckPage) return page;
-    await wait(page, sourceFailure ? "document.body.textContent.includes('Retry loading deck')" : `document.querySelector(${JSON.stringify(BUTTON)}) && !document.querySelector(${JSON.stringify(BUTTON)}).disabled`);
+    await wait(page, sourceFailure ? "document.body.textContent.includes('These slides could not be loaded')" : `document.querySelector(${JSON.stringify(BUTTON)}) && !document.querySelector(${JSON.stringify(BUTTON)}).disabled`);
     return page;
   } catch (error) { await page.close(); throw error; }
 }
@@ -105,9 +105,7 @@ test("completed chat after later turns opens a saved project by keyboard, then e
     assert.ok(await page.evaluate("document.querySelector('[data-stage]').textContent.includes('Human handoff title')"));
     await writeFile(path.join(OUT, "save-states.json"), JSON.stringify(await page.evaluate("window.__saveStates"), null, 2));
     await page.evaluate("location.reload()"); await ready(page, project.id);
-    await click(page, '[aria-label="Undo"]');
-    await page.evaluate("window.__undoSettled=false;requestAnimationFrame(()=>requestAnimationFrame(()=>window.__undoSettled=true))");
-    await wait(page, "window.__undoSettled");
+    assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Undo\"]').disabled"), true, "nothing to undo in a fresh session");
     assert.equal(await page.evaluate(`${PROJECT}.revision`), 1);
     assert.ok(await page.evaluate("document.querySelector('[data-stage]').textContent.includes('Human handoff title')"));
     const title2 = await page.evaluate("(() => {const r=document.querySelector('[data-stage] [data-el]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
@@ -205,7 +203,7 @@ test("a real second document's token storage event invalidates pending work with
     await wait(page, "document.querySelector('[data-editor-handoff]')?.textContent.includes('Your sign-in changed')");
     assert.equal(await page.evaluate(`document.querySelector(${JSON.stringify(BUTTON)}).disabled`), true);
     assert.equal(await page.evaluate("document.activeElement===document.querySelector('[data-editor-handoff] [role=alert]')"), true);
-    const recovery = await page.evaluate("(() => {const r=document.querySelector('[data-editor-handoff] [role=alert]').getBoundingClientRect();return [r.top,r.bottom,document.querySelector('footer').getBoundingClientRect().top]})()");
+    const recovery = await page.evaluate("(() => {const r=document.querySelector('[data-editor-handoff] [role=alert]').getBoundingClientRect();return [r.top,r.bottom,document.querySelector('.chat-foot').getBoundingClientRect().top]})()");
     assert.ok(recovery[0] >= 0 && recovery[1] <= recovery[2], 'sign-in recovery is visible above the composer');
     assert.ok(await page.evaluate("[...document.querySelectorAll('[data-editor-handoff] button')].some(b=>b.textContent==='Reload page')"));
     await page.evaluate("window.__releaseImport();window.__peer.close()"); await wait(page, "window.__releasedImport");
@@ -217,9 +215,9 @@ test("a real second document's token storage event invalidates pending work with
 test("a transient completed-chat source read can retry without losing dark mode", async () => {
   const { slug } = await fixture.source({ meta: { mode: "dark" } }); const page = await openSource(slug, { sourceFailure: true });
   try {
-    assert.equal(await page.evaluate(`document.querySelector(${JSON.stringify(BUTTON)}).disabled`), true);
-    const point = await page.evaluate("(() => {const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry loading deck');b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
-    await page.click(...point); await wait(page, `!document.querySelector(${JSON.stringify(BUTTON)}).disabled`);
+    assert.equal(await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(BUTTON)})].some((b) => /editor/i.test(b.textContent))`), false, "nothing to open yet");
+    const point = await page.evaluate("(() => {const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Try again');b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+    await page.click(...point); await wait(page, `/editor/i.test(document.querySelector(${JSON.stringify(BUTTON)})?.textContent) && !document.querySelector(${JSON.stringify(BUTTON)}).disabled`);
     await click(page, BUTTON); await ready(page); assert.equal(await page.evaluate("window.__handoffRequests[0].body.mode"), "dark");
   } finally { await page.close(); }
 });
@@ -229,7 +227,7 @@ test("unsupported content refuses visibly with keyboard focus and usable origina
   const count = (await list()).length; const page = await openSource(slug);
   try {
     await page.viewport(480, 900);
-    await wait(page, "document.querySelector('[aria-label=\"Open the menu\"]')");
+    await wait(page, "document.querySelector('[data-sidebar-open]')");
     await click(page, BUTTON); await wait(page, "document.querySelector('[data-editor-handoff] [role=alert]')");
     assert.equal(await page.evaluate("document.activeElement===document.querySelector('[data-editor-handoff] [role=alert]')"), true);
     assert.ok(await page.evaluate("document.querySelector('[data-editor-handoff]').textContent.includes('freeform')"));
@@ -363,8 +361,9 @@ test("60-slide browser handoff opens all thumbnails and keeps the narrow inspect
     const started = Date.now(); await click(page, BUTTON); await ready(page); const handoffMs = Date.now() - started;
     assert.equal(await page.evaluate("document.querySelectorAll('[data-thumb]').length"), 60);
     await click(page, '[data-thumb="legacy-s60"]'); await wait(page, "document.querySelector('[data-stage]')?.textContent.includes('Measured slide 60')");
-    await page.viewport(480, 900); await wait(page, "document.querySelector('[aria-label=\"Show inspector rail\"]')");
-    await click(page, '[aria-label="Show inspector rail"]'); await wait(page, "document.querySelector('aside[aria-label=Inspector]').offsetParent !== null");
+    await page.viewport(480, 900); await wait(page, "document.querySelector('#right-tab-inspector')");
+    await click(page, '#right-tab-inspector'); await wait(page, "document.querySelector('aside[aria-label=Inspector]').offsetParent !== null");
+    await wait(page, "document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)");
     const bounds = await page.evaluate("(() => {const r=document.querySelector('aside[aria-label=Inspector]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
     assert.ok(bounds[0] >= 0 && bounds[0] + bounds[2] <= 481 && bounds[1] + bounds[3] <= 901);
     await page.screenshot(path.join(EVIDENCE, "boundary-narrow.png")); await writeFile(path.join(OUT, "boundary-60.json"), JSON.stringify({ handoffMs, bounds, timings: await page.evaluate("window.__handoffRequests[0].result.timings") }, null, 2));

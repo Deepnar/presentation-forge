@@ -6,6 +6,10 @@ import { api } from "../api.js";
 import { apiListDocuments, apiRemoveDocument, apiDownloadDocument, apiDownloadScript, apiGetDocument, apiReportSlides } from "../lib/v2project.js";
 import { withBudgetRetry } from "../lib/budget.js";
 import { progressLabel } from "../lib/progress.js";
+import Making from "./Making.jsx";
+import { Button, IconButton, PanelSection, Segmented } from "./ui.jsx";
+import ReportReader from "./ReportReader.jsx";
+import { CloseIcon, DocIcon, DownloadIcon } from "./icons.jsx";
 
 const when = (iso) => {
   const d = new Date(iso);
@@ -40,33 +44,32 @@ function SectionPicker({ projectId, documentId, insertAt, onInsert, onClose }) {
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   return (
-    <div data-report-sections className="flex flex-col gap-1 border-t border-line pt-1.5">
-      {!sections && !error && <span className="text-[12px] text-fg-muted">Reading the report…</span>}
+    <div data-report-sections className="arrive mt-3 space-y-1 border-t border-line pt-2">
+      {!sections && !error && <p className="text-ui text-fg-muted">Reading the report…</p>}
       {sections?.map((n) => (
-        <label key={n} className="flex items-center gap-1.5 text-[12.5px] text-fg">
-          <input type="checkbox" checked={chosen.includes(n)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, n] : c.filter((x) => x !== n)))} />
+        <label key={n} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1.5 py-1.5 text-sm text-fg transition-colors hover:bg-hover">
+          <input type="checkbox" className="h-4 w-4 accent-ember" checked={chosen.includes(n)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, n] : c.filter((x) => x !== n)))} />
           <span className="truncate">{n}</span>
         </label>
       ))}
-      {sections && (
-        <div className="flex items-center gap-1.5">
-          <button type="button" data-add-report-slides disabled={busy || !chosen.length} onClick={add}
-            className="rounded border border-line px-2 py-0.5 text-[12px] text-fg hover:bg-raised disabled:opacity-40">
-            {busy ? "Adding…" : chosen.length ? `Add ${chosen.length} slide${chosen.length > 1 ? "s" : ""}` : "Add as slides"}
-          </button>
-          <button type="button" onClick={onClose} className="text-[12px] text-fg-faint hover:text-fg">Cancel</button>
-        </div>
-      )}
-      {error && <div role="alert" className="text-[12px] text-danger">{error}</div>}
+      {error && <p role="alert" className="text-ui text-danger">{error}</p>}
+      <div className="flex justify-end gap-1 pt-1">
+        <Button size="sm" onClick={onClose}>Cancel</Button>
+        <Button size="sm" variant="ink" data-add-report-slides loading={busy} disabled={!chosen.length} onClick={add}>{chosen.length ? `Add ${chosen.length} slide${chosen.length > 1 ? "s" : ""}` : "Add"}</Button>
+      </div>
     </div>
   );
 }
 
-export default function ProjectReport({ projectId, revision, insertAt, onInsert }) {
+// `start` writes it without a press: it was asked for along with the slides.
+export default function ProjectReport({ projectId, revision, insertAt, onInsert, start = false, onDone = null, sourceDeck = null }) {
+  const [reading, setReading] = useState(null), [older, setOlder] = useState(false);
+  // The deck it was made from may have a report of its own.
+  useEffect(() => { let live = true; setOlder(false); if (sourceDeck) api.project(sourceDeck).then((r) => { if (live) setOlder(Boolean(r.project?.report)); }).catch(() => {}); return () => { live = false; }; }, [sourceDeck]);
   const [picking, setPicking] = useState(null);
   const [documents, setDocuments] = useState(null);
   const [depth, setDepth] = useState("full");
-  const [status, setStatus] = useState(null);
+  const [status, setStatus] = useState(null), [section, setSection] = useState(null), [share, setShare] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const run = useRef(null);
@@ -75,11 +78,11 @@ export default function ProjectReport({ projectId, revision, insertAt, onInsert 
   useEffect(() => () => run.current?.abort(), []);
 
   async function write() {
-    setError(null); setNotice(null); setStatus("Starting…");
+    setError(null); setNotice(null); setStatus("Starting…"); setSection(null); setShare(null);
     try {
       await withBudgetRetry((allowOverrun) => {
         const r = api.projectReport(projectId, { depth, allowOverrun }, {
-          status: (p) => setStatus(progressLabel(p) ?? "Writing…"),
+          status: (p) => { setStatus(progressLabel(p)); setSection(p.section ?? null); setShare(p.total ? (p.index ?? 0) / p.total : null); },
           result: (out) => {
             const missing = (out?.skipped ?? []).map((s) => s.section);
             setNotice(missing.length ? `Written, but the model could not write: ${missing.join(", ")}. Write again to retry.` : "Written.");
@@ -91,67 +94,63 @@ export default function ProjectReport({ projectId, revision, insertAt, onInsert 
     } catch (e) {
       if (e.name !== "AbortError") setError(e.message);
     } finally {
-      run.current = null; setStatus(null); load();
+      run.current = null; setStatus(null); load(); onDone?.();
     }
   }
 
-  const busy = status !== null;
+  useEffect(() => { if (start && status === null) write(); }, [start]);
+  const busy = status !== null, some = older || documents?.length > 0;
+  const written = [...(documents ?? []), ...(older ? [{ deck: true, title: "Report", note: "Made with the slides" }] : [])];
   return (
-    <div data-project-report className="flex flex-col gap-1.5 border-t border-line pt-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] text-fg-faint">Report</span>
-        <div className="flex items-center gap-1.5">
-          <select aria-label="Report length" value={depth} disabled={busy} onChange={(e) => setDepth(e.target.value)}
-            className="rounded border border-line bg-panel px-1 py-0.5 text-[12px] text-fg">
-            <option value="full">Full</option>
-            <option value="brief">Brief</option>
-          </select>
-          <button type="button" data-write-report disabled={busy} onClick={write}
-            title="Write a report from this project's slides, notes and files"
-            className="rounded border border-line px-2 py-0.5 text-[12.5px] text-fg hover:bg-raised disabled:opacity-40">
-            {documents?.length ? "Write again" : "Write report"}
-          </button>
-        </div>
-      </div>
-      {busy && (
-        <div role="status" className="flex items-center justify-between gap-2 text-[12px] text-fg-muted">
-          <span>{status}</span>
-          <button type="button" onClick={() => run.current?.abort()} className="text-fg-faint hover:text-fg">Stop</button>
-        </div>
-      )}
-      {notice && !busy && <div role="status" className="text-[12px] text-fg-muted">{notice}</div>}
-      {documents?.map((d, i) => (
-        <div key={d.id} data-document={d.id} className="flex flex-col gap-1 rounded border border-line px-2 py-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="truncate text-[12.5px] text-fg" title={d.title}>{d.title}</div>
-            <div className="text-[11.5px] text-fg-faint">
-              {when(d.createdAt)}{revision != null && d.basisRevision !== revision && i === 0 ? " · slides changed since" : ""}
+    <div data-project-report className="space-y-6">
+      {some && <div className="settle space-y-3">
+        {written.map((d, i) => (
+          <article key={d.id ?? "deck"} data-document={d.id} className="report-card">
+            <header><DocIcon aria-hidden="true" />
+              <div className="min-w-0 flex-1"><h3 className="line-clamp-2 text-sm font-semibold text-fg">{d.title}</h3>
+                <p className="text-ui text-fg-muted">{d.note ?? when(d.createdAt)}{!d.deck && revision != null && d.basisRevision !== revision && i === 0 ? " · slides changed since" : ""}</p></div>
+            </header>
+            <Button variant={i ? "outline" : "ink"} data-read-report className="w-full" onClick={() => setReading(d.deck ? "deck" : d)}>Open report</Button>
+            <div className="flex items-center gap-1">
+              {!d.deck && onInsert && picking !== d.id && <Button size="sm" data-report-to-slides className="-ml-1" onClick={() => setPicking(d.id)} title="Add parts of this report after the current slide">Add to slides…</Button>}
+              <span className="flex-1" />
+              <IconButton size="sm" label={`Download ${d.title} as Word`} icon={DownloadIcon} data-download-document onClick={() => (d.deck ? fromDeck(sourceDeck).onDownload() : apiDownloadDocument(projectId, d.id)).catch((e) => setError(e.message))} />
+              {!d.deck && <IconButton size="sm" label={`Remove ${d.title}`} icon={CloseIcon} onClick={() => apiRemoveDocument(projectId, d.id).then(load).catch((e) => setError(e.message))} />}
             </div>
-          </div>
-          <div className="flex flex-none items-center gap-1">
-            <button type="button" data-download-document onClick={() => apiDownloadDocument(projectId, d.id).catch((e) => setError(e.message))}
-              className="rounded border border-line px-2 py-0.5 text-[12px] text-fg hover:bg-raised">.docx</button>
-            <button type="button" aria-label={`Remove ${d.title}`} title="Remove" onClick={() => apiRemoveDocument(projectId, d.id).then(load).catch((e) => setError(e.message))}
-              className="rounded px-1 text-[13px] text-fg-muted hover:bg-raised hover:text-fg">×</button>
-          </div>
-        </div>
-        {onInsert && (picking === d.id
-          ? <SectionPicker projectId={projectId} documentId={d.id} insertAt={insertAt} onInsert={onInsert} onClose={() => setPicking(null)} />
-          : <button type="button" data-report-to-slides onClick={() => setPicking(d.id)} title="Add sections of this report as slides after the current one"
-              className="self-start text-[12px] text-fg-muted hover:text-fg">Sections to slides…</button>)}
-        </div>
-      ))}
-      {error && <div role="alert" className="text-[12px] text-danger">{error}</div>}
+            {!d.deck && picking === d.id && <SectionPicker projectId={projectId} documentId={d.id} insertAt={insertAt} onInsert={onInsert} onClose={() => setPicking(null)} />}
+          </article>
+        ))}
+      </div>}
+      {busy ? <Making kind="page" label={status} words={section} share={share} onStop={() => run.current?.abort()} /> : (
+        <PanelSection title={some ? "Write a new one" : "Write a report"}>
+          <Segmented label="Report length" className="flex w-full" value={depth} onChange={setDepth} options={[{ value: "brief", label: "Brief" }, { value: "full", label: "Full" }]} />
+          <Button variant={some ? "outline" : "ink"} data-write-report className="w-full" onClick={write} title="From the slides, their notes and your files">Write report</Button>
+        </PanelSection>
+      )}
+      {notice && !busy && <p role="status" className="arrive text-ui text-fg-muted">{notice}</p>}
+      {error && <p role="alert" className="text-ui text-danger">{error}</p>}
+      {reading && <ReportReader title={reading.title ?? "Report"} onClose={() => setReading(null)} {...(reading === "deck" ? fromDeck(sourceDeck) : {
+        load: () => apiGetDocument(projectId, reading.id).then((d) => d.body), pages: (onStep) => api.reportPages(projectId, reading.id, onStep), onDownload: () => apiDownloadDocument(projectId, reading.id),
+        onAdd: onInsert && (async (name) => {
+          const { index, total } = insertAt(), out = await onInsert(await apiReportSlides(projectId, reading.id, { sections: [name], index, total: total + 1 }), index);
+          if (out && out.ok === false) throw new Error(out.message ?? "The slide could not be added.");
+        }),
+      })} />}
     </div>
   );
 }
 
+const fromDeck = (slug) => ({
+  load: () => api.report(slug).then((r) => r.report),
+  pages: async (onStep) => { await api.renderReport(slug); onStep("laying-out"); return (await api.reportPreview(slug)).previewPages ?? []; },
+  onDownload: async () => { const r = await api.renderReport(slug), a = document.createElement("a"); a.href = r.docx; a.download = ""; a.click(); },
+});
+
 // The speaker script, written into each slide's notes. What was written
 // lands in one step when the run ends or is stopped, so one undo takes it
 // back; notes the person wrote are kept unless they tick "Replace mine".
-export function ProjectScript({ projectId, getScenes, onWritten }) {
-  const [status, setStatus] = useState(null);
+export function ProjectScript({ projectId, getScenes, onWritten, start = false, onDone = null }) {
+  const [status, setStatus] = useState(null), [share, setShare] = useState(null);
   const [overwrite, setOverwrite] = useState(false);
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
@@ -164,7 +163,7 @@ export function ProjectScript({ projectId, getScenes, onWritten }) {
     try {
       await withBudgetRetry((allowOverrun) => {
         const r = api.projectScript(projectId, { scenes: getScenes(), overwrite, allowOverrun }, {
-          status: (p) => setStatus(progressLabel(p) ?? "Writing…"),
+          status: (p) => { setStatus(progressLabel(p)); setShare(p.total ? (p.index ?? 0) / p.total : null); },
           slide: (s) => { if (s?.words) written.push(s); else if (s) skipped.push(s); },
         });
         run.current = r;
@@ -175,6 +174,7 @@ export function ProjectScript({ projectId, getScenes, onWritten }) {
     } finally {
       run.current = null;
       setStatus(null);
+      onDone?.();
       if (written.length) {
         const out = await onWritten(written);
         if (out && out.ok === false) setError(out.message ?? "the notes could not be written");
@@ -186,33 +186,19 @@ export function ProjectScript({ projectId, getScenes, onWritten }) {
     }
   }
 
+  useEffect(() => { if (start && status === null) write(); }, [start]);
   const busy = status !== null;
   const hasNotes = getScenes().some((s) => s.notes?.trim());
   return (
-    <div data-project-script className="flex flex-col gap-1.5 border-t border-line pt-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] text-fg-faint">Speaker notes</span>
-        <div className="flex items-center gap-1.5">
-          <button type="button" data-write-script disabled={busy} onClick={write}
-            title="Write what to say for every slide into its notes"
-            className="rounded border border-line px-2 py-0.5 text-[12.5px] text-fg hover:bg-raised disabled:opacity-40">Write for all slides</button>
-          <button type="button" data-download-script disabled={busy || !hasNotes} title="Download the notes of every slide as a Word document"
-            onClick={() => { setError(null); apiDownloadScript(projectId, getScenes()).catch((e) => setError(e.message)); }}
-            className="rounded border border-line px-2 py-0.5 text-[12px] text-fg hover:bg-raised disabled:opacity-40">.docx</button>
-        </div>
-      </div>
-      <label className="flex items-center gap-1.5 text-[12px] text-fg-muted">
-        <input type="checkbox" checked={overwrite} disabled={busy} onChange={(e) => setOverwrite(e.target.checked)} />
-        Replace notes I wrote
-      </label>
-      {busy && (
-        <div role="status" className="flex items-center justify-between gap-2 text-[12px] text-fg-muted">
-          <span>{status}</span>
-          <button type="button" onClick={() => run.current?.abort()} className="text-fg-faint hover:text-fg">Stop</button>
-        </div>
-      )}
-      {notice && !busy && <div role="status" className="text-[12px] text-fg-muted">{notice}</div>}
-      {error && <div role="alert" className="text-[12px] text-danger">{error}</div>}
-    </div>
+    <PanelSection data-project-script title="Speaker notes" action={<IconButton size="sm" label="Download every slide's notes as Word" icon={DownloadIcon} data-download-script disabled={busy || !hasNotes} onClick={() => { setError(null); apiDownloadScript(projectId, getScenes()).catch((e) => setError(e.message)); }} />}>
+      {busy ? <Making kind="notes" label={status} share={share} onStop={() => run.current?.abort()} />
+        : <Button variant="outline" data-write-script className="w-full" onClick={write}>Write notes for every slide</Button>}
+      {hasNotes && !busy && <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg-muted">
+        <input type="checkbox" className="h-4 w-4 accent-ember" checked={overwrite} disabled={busy} onChange={(e) => setOverwrite(e.target.checked)} />
+        Replace the ones I wrote
+      </label>}
+      {notice && !busy && <p role="status" className="arrive text-ui text-fg-muted">{notice}</p>}
+      {error && <p role="alert" className="text-ui text-danger">{error}</p>}
+    </PanelSection>
   );
 }

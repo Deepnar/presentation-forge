@@ -28,8 +28,8 @@ const SETTINGS = {
   autoWindowSlides: { env: "FORGE_AUTO_WINDOW_SLIDES", label: "Slides per window", parse: posInt, fallback: 45 },
   autoWeeklySlides: { env: "FORGE_AUTO_WEEKLY_SLIDES", label: "Slides per week", parse: posInt, fallback: 90 },
   autoMaxSlidesPerDeck: { env: "FORGE_AUTO_MAX_SLIDES_PER_DECK", label: "Slides per deck", parse: posInt, fallback: 24 },
-  autoWeeklyTokens: { env: "FORGE_AUTO_WEEKLY_TOKENS", label: "Tokens per week", parse: posInt, fallback: 550000 },
-  autoTrialTokens: { env: "FORGE_AUTO_TRIAL_TOKENS", label: "Free trial (tokens, lifetime)", parse: posInt, fallback: 420000 },
+  autoWeeklyTokens: { env: "FORGE_AUTO_WEEKLY_TOKENS", label: "Tokens per week", parse: posInt, fallback: 1100000 },
+  autoTrialTokens: { env: "FORGE_AUTO_TRIAL_TOKENS", label: "Free trial (tokens, lifetime)", parse: posInt, fallback: 1000000 },
 };
 
 function posInt(v) {

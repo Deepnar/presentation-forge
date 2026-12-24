@@ -259,6 +259,17 @@ export async function getProjectAssets({ owner = null, admin = false, id, hashes
   return out;
 }
 
+// What pictures a project holds, newest first, without their bytes.
+export async function listProjectAssets({ owner = null, admin = false, id }) {
+  if (!validProjectId(id)) throw Object.assign(new Error(`invalid project id ${id}`), { code: "invalid-id" });
+  try {
+    const db = ensureSchema();
+    const row = db.prepare("SELECT owner FROM v2_projects WHERE id=?").get(id);
+    if (!row || !canAccessProject(row, { owner, admin })) return null;
+    return db.prepare("SELECT hash,mime,width,height,size FROM v2_project_assets WHERE project_id=? ORDER BY created_at DESC, hash LIMIT 200").all(id).map((a) => ({ ...a }));
+  } catch (error) { throw storageFailure(error); }
+}
+
 // One image by hash, if any project the caller can open holds it. This is
 // what lets a renderer resolve `asset:` references without project context.
 export async function getAccessibleAsset({ owner = null, admin = false, hash }) {

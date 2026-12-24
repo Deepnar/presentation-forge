@@ -200,6 +200,32 @@ export function registerV2ProjectRoutes(app) {
 
   // The slide layouts a person saved: their account's, offered in every
   // project of theirs (F4c, F6b).
+  // Every kind of slide, drawn in a theme or in the project's own, and one of
+  // them made into a slide — src/projects/slide-types.js.
+  const typed = (run) => wrap(async (req, res) => {
+    if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
+    const who = await projectOwner(req);
+    if (who.denied) return fail(res, 401, "log in to use saved projects");
+    if (req.params.id !== undefined && !validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
+    try { ok(res, await run(await import("../../src/projects/slide-types.js"), who, req)); }
+    catch (err) {
+      if (["bad-type", "bad-theme", "no-my-theme"].includes(err?.code)) return res.status(422).json({ ok: false, error: err.message, code: err.code });
+      if (err?.code === "asset-quota") return res.status(413).json({ ok: false, error: err.message, code: err.code });
+      mapStoreError(res, err);
+    }
+  });
+  const place = (n, lo, otherwise) => (Number.isInteger(n) && n >= lo && n <= 500 ? n : otherwise);
+  app.get("/api/v2/slide-types", typed((kinds, _who, req) => kinds.themedSlideTypes({ theme: req.query.theme ? String(req.query.theme) : undefined, mode: "light" })));
+  app.get("/api/v2/projects/:id/slide-types", typed((kinds, who, req) => kinds.projectSlideTypes({ owner: who.owner, admin: who.admin, id: req.params.id })));
+  app.post("/api/v2/projects/:id/slide-types/:type", typed(async (kinds, who, req) => {
+    const index = place(req.body?.index, 0, 0);
+    return { scene: await kinds.slideOfType({ owner: who.owner, admin: who.admin, id: req.params.id, type: String(req.params.type), index, total: place(req.body?.total, index + 1, index + 1) }) };
+  }));
+  app.post("/api/v2/projects/from-slide-type", typed(async (kinds, who, req) => {
+    const title = String(req.body?.title ?? "").trim().slice(0, 200) || "Untitled presentation";
+    return { project: await kinds.projectFromType({ owner: who.owner, title, type: String(req.body?.type ?? ""), theme: req.body?.theme ? String(req.body.theme) : undefined }) };
+  }));
+
   app.get("/api/v2/projects/:id/layouts", wrap(async (req, res) => {
     if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
     if (!validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
@@ -278,6 +304,19 @@ export function registerV2ProjectRoutes(app) {
         mapStoreError(res, err);
       }
     }));
+
+  app.get("/api/v2/projects/:id/assets", wrap(async (req, res) => {
+    if (!projectsAllowed()) return fail(res, 403, "project storage is disabled on this host");
+    if (!validProjectId(req.params.id)) return fail(res, 400, "invalid project id");
+    const who = await projectOwner(req);
+    if (who.denied) return fail(res, 401, "log in to use saved projects");
+    try {
+      const { listProjectAssets } = await projectStore();
+      const assets = await listProjectAssets({ owner: who.owner, admin: who.admin, id: req.params.id });
+      if (!assets) return fail(res, 404, "no such project");
+      ok(res, { assets: assets.map(({ hash, ...a }) => ({ ...a, src: assetRef(hash) })) });
+    } catch (err) { mapStoreError(res, err); }
+  }));
 
   // Images are immutable and content-addressed, so a browser may cache one
   // for as long as it likes — but only privately, since access is per owner.

@@ -4,7 +4,7 @@ export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, auth
   const isTour = view === "home" || view === "tour-themes" || view === "privacy" || view === "terms" || view === "contact" || view === "docs" || view === "usage";
   const logoHref = isTour && !user ? "#/home" : "#/chat";
   return (
-    <header className={`${isTour ? "fixed top-0 left-0 right-0 z-30" : "sticky top-0 z-20"} flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-panel px-3 shadow-sm`}>
+    <header className="site-head">
 
       <a
         href={logoHref}
@@ -29,7 +29,7 @@ export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, auth
           isTour ? (
             <button
               onClick={() => onOpenProfile?.()}
-              className="flex items-center gap-1 rounded-full border border-line bg-panel py-0.5 pl-1 pr-2 transition hover:border-line-strong hover:bg-hover"
+              className="flex items-center gap-1 press tap rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-hover"
               title={user.name}
             >
               <span className="grid h-6 w-6 place-items-center rounded-full bg-accent/15 text-[11px] font-semibold uppercase text-accent">

@@ -125,19 +125,20 @@ export function slidesPerPart(slides, parts) {
 }
 
 // Each names the talk's subject: "give a real example of the Architecture part"
-// brought back a slide on microkernels, which the document never mentions.
+// brought back a slide on microkernels, which the document never mentions. The
+// person reads these too, on the outline, so they are written for both.
 const ANGLES = [
-  ["bullets", "Establish"],
-  ["cards", "Show two or three particulars the RESEARCH NOTES give on"],
-  ["stacked-list", "Explain, step by step and only as the RESEARCH NOTES describe it,"],
-  ["takeaway", "State what follows from, and why it matters,"],
+  ["bullets", "What there is to know first about"],
+  ["cards", "Two or three details the research gives on"],
+  ["stacked-list", "Step by step, as the research describes it:"],
+  ["takeaway", "What follows, and why it matters, from"],
 ];
 
 function added(title, given, nth, subject) {
   // The split is made before the research, so a figure in it is a guess.
   const focus = /\d/.test(given ?? "") ? "" : given;
   const [type, does] = ANGLES[nth % ANGLES.length];
-  return { type, purpose: `${does} the "${title}" part${subject ? ` of "${subject}"` : ""}${nth === 0 && focus ? `: ${focus}` : ", with a point its other slides do not make"}.` };
+  return { type, purpose: `${does} ${title}${subject && !title.toLowerCase().includes(subject.toLowerCase()) ? ` in “${subject}”` : ""}${nth === 0 && focus ? `: ${focus}` : ", not yet said on its other slides"}.` };
 }
 
 /**

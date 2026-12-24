@@ -22,6 +22,7 @@ async function wait(page, expression, timeout = 30000) {
   throw new Error(`browser condition timed out: ${expression}; ${detail}`);
 }
 async function click(page, selector) {
+  await wait(page, `document.querySelector(${JSON.stringify(selector)}) !== null`);
   const point = await page.evaluate(`(() => { const n=document.querySelector(${JSON.stringify(selector)}); if (!n) return null; n.scrollIntoView({block:'nearest',inline:'nearest'}); const r=n.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; })()`);
   assert.ok(point, `control exists: ${selector}`); await page.click(...point);
 }
@@ -34,7 +35,7 @@ async function openProject(projectId) {
   const page = await openViewer(`${fixture.base}/scenes.html?deck=mech-warm-humanist-plain`);
   try {
     await page.onNewDocument("window.__importPolicyViolations=[];addEventListener('securitypolicyviolation',event=>window.__importPolicyViolations.push(event.violatedDirective))");
-    await page.evaluate(`localStorage.setItem('forge.token', ${JSON.stringify(fixture.token)});location.href=${JSON.stringify(`${fixture.base}/#/project/${projectId}`)}`);
+    await page.evaluate(`localStorage.setItem('forge.token', ${JSON.stringify(fixture.token)});sessionStorage.setItem('forge.editorPanel','inspector');location.href=${JSON.stringify(`${fixture.base}/#/project/${projectId}`)}`);
     await wait(page, `${SAVE}==='saved' && ${PROJECT}?.id===${JSON.stringify(projectId)}`);
     assert.deepEqual(await page.evaluate("window.__importPolicyViolations"), []);
     return page;
@@ -54,10 +55,10 @@ for (const [kind, index, input] of [["chart", 1, 'input[aria-label="Category 1 l
     const opened = Date.now(); const page = await openProject(project.id);
     const openingMs = Date.now() - opened;
     try {
-      await click(page, `[data-thumb="${scene.id}"]`); await textButton(page, "Layers");
+      await click(page, `[data-thumb="${scene.id}"]`); await wait(page, "document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity) && !document.querySelector('[data-glide]')"); await click(page, "#right-tab-layers"); await wait(page, "document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity) && !document.querySelector('[data-glide]')");
       const before = await page.evaluate(`(() => { const r=document.querySelector('[data-stage]').getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })()`);
-      await click(page, `[data-layer="${element.id}"] button[title^="Select"]`);
-      await wait(page, `document.querySelector('[data-${kind}-editor]') !== null`);
+      const layer = `[data-layer="${element.id}"] button[title^="Select"]`; await wait(page, `document.querySelector(${JSON.stringify(layer)}) !== null`); await click(page, layer);
+      await wait(page, `document.querySelector('[data-${kind}-editor]') !== null`); await click(page, "#right-tab-inspector");
       const after = await page.evaluate(`(() => { const r=document.querySelector('[data-stage]').getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })()`);
       before.forEach((value, i) => assert.ok(Math.abs(value - after[i]) < 1, "selection leaves the canvas stable"));
       const selector = `[data-${kind}-editor] ${input}`;
@@ -99,13 +100,13 @@ test("an imported project keeps pending text guarded and is reachable at exact n
     await click(page, `[data-project-open="${project.id}"]`); await wait(page, `${SAVE}==='saved' && ${PROJECT}?.revision===1`);
     assert.ok(await page.evaluate("document.querySelector('[data-stage]').textContent.includes('Human title draft')"));
     await page.viewport(480, 900); await wait(page, "innerWidth===480 && innerHeight===900");
-    await wait(page, "document.querySelector('[aria-label=\"Show inspector rail\"]') !== null");
-    await click(page, '[aria-label="Show inspector rail"]'); await wait(page, "document.querySelector('aside[aria-label=Inspector]').offsetParent !== null");
+    await wait(page, "document.querySelector('#right-tab-inspector') !== null");
+    await click(page, '#right-tab-inspector'); await wait(page, "document.querySelector('aside[aria-label=Inspector]').offsetParent !== null && document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity) && !document.querySelector('[data-glide]')");
     await page.screenshot(path.join(EVIDENCE, "imported-narrow.png"));
     const geometry = await page.evaluate(`(() => {const r=document.querySelector('aside[aria-label=Inspector]').getBoundingClientRect();return {viewport:[innerWidth,innerHeight],inspector:[r.x,r.y,r.width,r.height]}})()`);
     assert.ok(geometry.inspector[0] >= 0 && geometry.inspector[0] + geometry.inspector[2] <= 481, "inspector fits within the narrow viewport");
     await writeFile(path.join(OUT, "narrow.json"), JSON.stringify(geometry, null, 2));
-    await click(page, '[aria-label="Hide inspector rail"]'); await click(page, '[aria-label="Back to workspace"]');
+    await click(page, '[aria-label="Close side panel"]'); await click(page, '[aria-label="Back to workspace"]');
     await wait(page, "document.querySelector('[data-project-grid]') !== null");
     assert.equal(await page.evaluate("document.querySelector('[data-stage]')===null"), true);
   } finally { await page.close(); }

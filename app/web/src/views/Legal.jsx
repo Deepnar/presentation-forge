@@ -262,12 +262,16 @@ export function Contact() {
 
 const GUIDE = [
   ["start", "Start a deck", <>
-    <p>From your workspace, choose <strong>Create presentation</strong>. There are three ways in:</p>
+    <p>Open a <strong>new chat</strong>. There are three ways in:</p>
     <Cards items={[
-      ["With AI", "Give a topic and answer a few questions. Forge researches it and drafts an outline."],
-      ["From a layout or blank", "Start from one of the layouts, or an empty slide, and build it yourself."],
-      ["Import a PowerPoint", "Bring in a .pptx; its slides open in the editor, ready to change."],
+      ["With AI", "Say what it is about in your own words and add any files you have. Forge asks only for what is missing."],
+      ["From a layout or blank", "Choose a layout by its picture, or take an empty slide, and build it yourself."],
+      ["From a PowerPoint", "Bring in a .pptx; its slides open in the editor, ready to change."],
     ]} cols="sm:grid-cols-3" />
+    <p>
+      To change slides you already have, choose them under <strong>Project</strong> below the box. A{" "}
+      <strong>chat</strong> is where you talk it over; a <strong>project</strong> is the presentation itself.
+    </p>
   </>],
   ["plan", "Approve the plan", <>
     <p>
@@ -278,32 +282,33 @@ const GUIDE = [
   </>],
   ["edit", "Edit it like any slide", <>
     <p>
-      Click any text to change it. Add text, shapes, charts, tables and images; move, resize and
-      group them. <strong>Layout</strong> offers other arrangements of the same slide.
+      Double-click any text to change it. Add shapes, charts, tables, icons and pictures from{" "}
+      <strong>Elements</strong>. <strong>Layout</strong> offers other arrangements of the same slide.
     </p>
     <p>
       Pick a <strong>theme</strong> and the whole deck is laid out again around what you wrote.
       Your own edits are kept through every change of theme. To match a house style, use a
-      PowerPoint's colours and fonts through <strong>Theme → Use a PowerPoint's look</strong>.
+      PowerPoint's colours and fonts through <strong>Design → Use a PowerPoint's look</strong>.
     </p>
   </>],
   ["assistant", "Ask the Assistant", <>
     <p>
-      The Assistant can rewrite a slide, add slides, or change a layout. It <strong>proposes</strong>;
+      The Assistant can rewrite a slide, add slides, or change a layout. Select some text and{" "}
+      <strong>Rewrite</strong> makes it shorter, simpler or another language. It <strong>proposes</strong>;
       you see the change and approve it before anything moves. Add files to the project and it can
       read them while it works.
     </p>
   </>],
   ["documents", "The report and the speaker script", <>
     <p>
-      From the editor, write a <strong>report</strong> that matches the deck section by section,
+      Under <strong>Report</strong> and <strong>Speakers</strong> in the editor, write a <strong>report</strong> that matches the deck section by section,
       and a <strong>speaker script</strong> with what to say on each slide. Both download as .docx.
     </p>
   </>],
   ["export", "Export and history", <>
     <p>
       <strong>Export</strong> gives a native PowerPoint: every text box, chart and table stays
-      editable. Every save is kept in <strong>History</strong>, so you can go back to any earlier
+      editable. Every save is kept in <strong>Version history</strong>, so you can go back to any earlier
       version.
     </p>
   </>],

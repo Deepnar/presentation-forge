@@ -53,6 +53,13 @@ const el = (r, id, slideIndex = 0) => r.doc.snapshot().scenes[slideIndex].elemen
 describe("snapping arithmetic", () => {
   const targets = snapTargets(slide("s", [box("a", 1, 1, 2, 1)]), []);
 
+  it("catches on a line the person laid down, as on any other", () => {
+    const own = snapTargets(slide("s", []), [], { xs: [4.2], ys: [] });
+    const moved = snapMove({ x: 0, y: 4, w: 2, h: 1 }, 4.17, 0, own, 0.0625);
+    assert.ok(Math.abs(moved.dx - 4.2) < 1e-9);
+    assert.deepEqual(moved.guides, [{ axis: "x", at: 4.2 }]);
+  });
+
   it("pulls the nearest edge or centre inside the reach, and nothing outside it", () => {
     // A 2in box whose centre lands 0.03in off the slide's centre line.
     const moved = snapMove({ x: 0, y: 4, w: 2, h: 1 }, 5.6966, 0, targets, 0.0625);
@@ -290,17 +297,35 @@ describe("selection box", () => {
     return [...r.viewer.api.snapshot().selectedIds].sort();
   };
 
-  it("dragging on empty canvas selects every unit wholly inside the box", async () => {
+  it("dragging on empty canvas selects every unit the box covers", async () => {
     const r = await rig([slide("s", [box("a", 1, 1, 1, 1), box("b", 3, 1, 1, 1), box("c", 6, 1, 1, 1)])]);
     // 0.5in..4.5in across, 0.5in..2.5in down: a and b inside, c outside.
     assert.deepEqual(await sweep(r, [48, 48], [432, 240]), ["a", "b"]);
     assert.equal(r.root.querySelector("[data-marquee]"), null, "the box goes on release");
   });
 
-  it("a unit the box only touches stays out, and Shift adds to the selection", async () => {
+  it("a unit the box only touches is taken too, and Shift adds to the selection", async () => {
     const r = await rig([slide("s", [box("a", 1, 1, 1, 1), box("b", 3, 1, 1, 1), box("c", 6, 1, 1, 1)])]);
-    assert.deepEqual(await sweep(r, [48, 48], [336, 240]), ["a"], "b is only half inside");
+    assert.deepEqual(await sweep(r, [48, 48], [240, 240]), ["a"]);
+    assert.deepEqual(await sweep(r, [48, 48], [336, 240]), ["a", "b"], "b is half inside");
+    assert.deepEqual(await sweep(r, [48, 48], [240, 240]), ["a"]);
     assert.deepEqual(await sweep(r, [560, 48], [720, 240], { shift: true }), ["a", "c"]);
+  });
+
+  it("the card a box is drawn on is the ground, and what fills the slide is taken only whole", async () => {
+    const r = await rig([slide("s", [box("back", 0, 0, 13.333, 7.5), box("card", 1, 1, 6, 4), box("word", 2, 2, 1, 1)])]);
+    ptr(r.root, "pointerdown", r.surface, { x: 150, y: 150 });
+    ptr(r.root, "pointermove", r.root.querySelector("svg"), { x: 320, y: 320 });
+    ptr(r.root, "pointerup", r.root.querySelector("svg"), { x: 320, y: 320 });
+    await r.editor.pending();
+    assert.deepEqual([...r.viewer.api.snapshot().selectedIds], ["word"]);
+    assert.deepEqual(await (async () => {
+      ptr(r.root, "pointerdown", r.surface, { x: -40, y: -40 });
+      ptr(r.root, "pointermove", r.root.querySelector("svg"), { x: 320, y: 320 });
+      ptr(r.root, "pointerup", r.root.querySelector("svg"), { x: 320, y: 320 });
+      await r.editor.pending();
+      return [...r.viewer.api.snapshot().selectedIds].sort();
+    })(), ["card", "word"]);
   });
 
   it("what the box will select is outlined while dragging", async () => {
@@ -314,6 +339,17 @@ describe("selection box", () => {
     ptr(r.root, "pointerup", bg, { x: 432, y: 240 });
     await r.editor.pending();
     assert.equal(r.root.querySelectorAll("[data-marquee-hit]").length, 0, "outlines go on release");
+  });
+
+  it("a sweep let go outside the slide does not swallow the next click", async () => {
+    const r = await rig([slide("s", [box("a", 1, 1, 1, 1)])]);
+    await sweep(r, [48, 48], [240, 240]);
+    const node = r.root.querySelector('[data-el="a"]');
+    r.viewer.api.clearSelection();
+    ptr(r.root, "pointerdown", r.root.querySelector("svg"), { x: 700, y: 600 });
+    ptr(r.root, "pointerup", r.root.querySelector("svg"), { x: 700, y: 600 });
+    node.dispatchEvent(new (node.ownerDocument.defaultView.Event)("click", { bubbles: true }));
+    assert.deepEqual([...r.viewer.api.snapshot().selectedIds], ["a"]);
   });
 
   it("a sweep can start in the margin around the slide, and a click there clears", async () => {
@@ -553,22 +589,20 @@ describe("which boxes overflow on a slide", () => {
 });
 
 describe("insert an icon", () => {
-  it("adds one glyph, centred in a square box on top, in the slide's ink, selected and undoable", async () => {
+  it("adds line art in a square box on top, in the slide's ink, selected and undoable", async () => {
     const ink = { id: "t", kind: "text", x: 1, y: 1, w: 3, h: 1, z: 30, provenance: "compiler", paragraphs: [{ runs: [{ text: "Ink", size: 14, color: "223344" }] }] };
     const r = await rig([slide("s", [ink])]);
-    const result = await r.editor.addIconElement("💡");
+    const result = await r.editor.addIconElement("lightbulb");
     assert.equal(result.ok, true);
     const icon = el(r, result.id);
-    assert.equal(icon.paragraphs[0].runs[0].text, "💡");
-    assert.equal(icon.paragraphs[0].runs[0].color, "223344");
+    assert.deepEqual(icon.shape, { icon: "lightbulb", stroke: "223344" });
     assert.equal(icon.w, icon.h);
-    assert.equal(icon.valign, "middle");
     assert.ok(icon.z > 30, "on top of compiled content");
     assert.deepEqual(r.viewer.api.snapshot().selectedIds, [result.id]);
     assert.ok((await validateScene(r.doc.snapshot().scenes[0])).ok ?? true);
     await r.editor.undo();
     assert.equal(el(r, result.id), undefined);
-    assert.equal((await r.editor.addIconElement("not one glyph")).ok, false);
+    assert.equal((await r.editor.addIconElement("no such icon")).ok, false);
   });
 });
 

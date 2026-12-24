@@ -46,6 +46,8 @@ jobs:
       - run: npm ci
       - name: Install LibreOffice and Poppler
         run: bash .github/install-office.sh
+      # Some suites open the site as it was built, and one may come first.
+      - run: npx vite build --config app/web/vite.config.js
       # The options of test:browser, plus the shard, which has to come before
       # the pattern: node ignores options after it.
       - run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"

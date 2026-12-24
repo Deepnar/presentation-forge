@@ -35,13 +35,19 @@ async function setup(t, options = {}) {
   const page = await openViewer(api.base + '/scenes.html?deck=mech-warm-humanist-plain', { w: 1360, h: 900, timeoutMs: 15000 });
   t.after(() => page.close());
   await page.onNewDocument("window.__assistantErrors=[];addEventListener('error',e=>window.__assistantErrors.push(e.message));");
-  await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(e.token)});localStorage.setItem('forge.leftNav','0');location.href=${JSON.stringify(api.base + '/#/project/' + e.doc.id)}`);
+  await page.evaluate(`localStorage.setItem('forge.token',${JSON.stringify(e.token)});localStorage.setItem('forge.leftNav','0');sessionStorage.setItem('forge.editorPanel','inspector');location.href=${JSON.stringify(api.base + '/#/project/' + e.doc.id)}`);
   await wait(page, "document.querySelector('[data-save-state]')?.dataset.saveState==='saved' && document.querySelector('[data-scroll-container] [data-el=text]')");
   return { e, api, page };
 }
-async function assistant(page) { await click(page, '[aria-label=Assistant]'); await wait(page, "document.querySelector('[data-assistant-status]') && !document.querySelector('[data-assistant-status]').textContent.includes('Loading')"); }
+async function assistant(page) { if (!await page.evaluate("document.querySelector('#right-tab-assistant').getAttribute('aria-selected')==='true'")) await click(page, '#right-tab-assistant'); await wait(page, "!document.querySelector('[data-glide]') && document.querySelector('#editor-right-rail').getAnimations().every(a => a.playState !== 'running')"); await wait(page, "document.querySelector('[data-assistant-status]') && !document.querySelector('[data-assistant-status]').textContent.includes('Loading')"); }
+async function chatMenu(page, key) { await click(page, '[data-assistant-menu]'); await wait(page, "document.querySelector('[role=menu]:popover-open')"); await button(page, key, "document.querySelector('[role=menu]:popover-open')"); }
+async function addText(page) {
+  if (await page.evaluate("document.querySelector('.tool-adds').getClientRects().length > 0")) return button(page, 'Text', "document.querySelector('.tool-adds')");
+  await click(page, '.tool-add-menu'); await wait(page, "document.querySelector('[role=menu]:popover-open')"); await button(page, 'Text box', "document.querySelector('[role=menu]:popover-open')");
+}
+const CONFIRM = "document.querySelector('[role=dialog][aria-modal=true]:not(#editor-right-rail)')";
 async function send(page, text = 'Review this slide wording and data.') {
-  await fill(page, '[data-assistant-panel] textarea', text); await button(page, 'Send', "document.querySelector('[data-assistant-panel]')");
+  await fill(page, '[data-assistant-panel] textarea', text); await click(page, '[data-assistant-panel] button[type=submit]');
 }
 const rect = page => page.evaluate("(()=>{const r=document.querySelector('[data-scroll-container] [data-el=text]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
 async function capture(page, name) {
@@ -87,12 +93,12 @@ check('chart/table Apply-only drafts survive rail switching and block Send', asy
   assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] button[type=submit]').disabled"), true);
   assert.match(await page.evaluate("document.querySelector('[data-assistant-panel]').innerText"), /project title edit/);
   await page.key(27, 'Escape'); await click(page, '#right-tab-inspector');
-  await button(page, 'Layers'); await click(page, '[data-layer=chart] button[title^=Select]'); await wait(page, "document.querySelector('[data-chart-editor]')");
+  await button(page, 'Layers'); await click(page, '[data-layer=chart] button[title^=Select]'); await click(page, '#right-tab-inspector'); await wait(page, "document.querySelector('[data-chart-editor]')");
   await fill(page, 'input[aria-label="Value Score A"]', '99'); await assistant(page);
   assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] button[type=submit]').disabled"), true);
   await click(page, '#right-tab-inspector'); assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Value Score A\"]').value"), '99');
   await button(page, 'Cancel', "document.querySelector('[data-chart-editor]')");
-  await click(page, '[data-layer=table] button[title^=Select]'); await wait(page, "document.querySelector('[data-table-editor]')");
+  await click(page, '#right-tab-layers'); await click(page, '[data-layer=table] button[title^=Select]'); await click(page, '#right-tab-inspector'); await wait(page, "document.querySelector('[data-table-editor]')");
   await fill(page, 'input[aria-label="Row 2 column 2"]', '00123'); await assistant(page);
   assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] button[type=submit]').disabled"), true);
   await click(page, '#right-tab-inspector'); assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Row 2 column 2\"]').value"), '00123');
@@ -105,23 +111,23 @@ check('selection scope limits edits, rejection and confirmed clear preserve deck
   await send(page, 'Shorten this selected object.'); await wait(page, "document.querySelector('[data-turn-status=awaiting-decision]')");
   await button(page, 'Reject'); await wait(page, "document.querySelector('[data-turn-status=rejected]')");
   await page.evaluate("(()=>{const real=URL.createObjectURL;URL.createObjectURL=function(blob){blob.text().then(text=>window.assistantExport=JSON.parse(text));return real.call(this,blob)}})()");
-  await button(page, 'Export chat'); await wait(page, 'window.assistantExport?.ok===true');
+  await chatMenu(page, 'Export chat'); await wait(page, 'window.assistantExport?.ok===true');
   assert.ok(JSON.stringify(await page.evaluate('window.assistantExport')).includes('Shorten this selected object.'));
-  await button(page, 'Clear chat'); await wait(page, "[...document.querySelectorAll('[role=dialog]')].some(n=>n.textContent.includes('Clear saved chat'))");
-  await capture(page, 'clear-confirmation'); await button(page, 'Clear chat', "document.querySelector('[role=dialog]')");
+  await chatMenu(page, 'Clear chat'); await wait(page, CONFIRM + "?.textContent.includes('Clear the chat?')");
+  await capture(page, 'clear-confirmation'); await button(page, 'Clear chat', CONFIRM);
   await wait(page, "document.querySelector('[data-assistant-timeline]')&&!document.querySelector('[data-assistant-turn]')");
-  await button(page, 'Clear chat'); await wait(page, "document.querySelector('[role=dialog]')");
+  await chatMenu(page, 'Clear chat'); await wait(page, CONFIRM);
   const otherTab = await e.service.read(e.binding); await e.service.clear(e.binding, { generation: otherTab.generation, revision: otherTab.revision });
   const newer = await e.submit({ request: 'Keep the other tab message.' }); assert.equal(newer.ok, true);
-  await button(page, 'Clear chat', "document.querySelector('[role=dialog]')");
-  await wait(page, "document.querySelector('[data-assistant-error]')?.textContent.includes('cleared or replaced')");
+  await button(page, 'Clear chat', CONFIRM);
+  await wait(page, "document.querySelector('[data-assistant-error]')?.textContent.includes('cleared somewhere else')");
   assert.equal((await e.service.read(e.binding)).turns[0].request, 'Keep the other tab message.');
   assert.equal((await e.store.getProject(e.binding)).doc.revision, 0); assert.equal((await e.store.listRevisions(e.binding)).revisions.length, 1); assert.equal(e.seen.length, 1);
 });
 check('in-flight processing can be cancelled without clearing the saved message or changing the scene', async t => {
   const { e, page } = await setup(t, { handler: () => {} });
   await assistant(page); await send(page); await wait(page, "document.querySelector('[data-turn-status=preparing]')");
-  await button(page, 'Cancel processing'); await wait(page, "document.querySelector('[data-turn-status=cancelled]')");
+  await button(page, 'Stop'); await wait(page, "document.querySelector('[data-turn-status=cancelled]')");
   assert.ok(await page.evaluate("document.querySelector('[data-assistant-timeline]').textContent.includes('Review this slide')"));
   assert.equal((await e.store.getProject(e.binding)).doc.revision, 0); assert.equal(e.seen.length, 1);
 });
@@ -132,7 +138,6 @@ check('composer navigation warns, default-off/read-only state cannot send and ac
   await click(page, '[aria-label="Back to workspace"]'); await wait(page, "document.querySelector('[data-leave-save]')");
   assert.match(await page.evaluate("document.querySelector('[data-leave-save]').parentElement.textContent"), /unsent Assistant message/);
   await button(page, 'Cancel', "document.querySelector('[data-leave-guard]')"); assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] textarea').value"), 'Unsaved private message');
-  await button(page, 'Done', "document.querySelector('[data-toolbar]')");
   assert.equal(await page.evaluate("document.querySelector('[data-assistant-panel] button[type=submit]').disabled"), true); await capture(page, 'disabled-readonly');
   await page.evaluate("localStorage.setItem('forge.token','replacement-session')");
   await wait(page, "document.querySelector('[data-assistant-panel] textarea').value===''"); assert.equal(e.seen.length, 0);
@@ -143,11 +148,11 @@ check('narrow dark rail traps focus, Escape dismisses topmost confirmation and t
   await wait(page, "document.querySelector('#editor-right-rail').getClientRects().length===0");
   await page.evaluate("localStorage.setItem('forge.theme','dark');document.documentElement.dataset.theme='dark'"); await assistant(page);
   await wait(page, "document.querySelector('#editor-right-rail').getAttribute('role')==='dialog'");
-  const before = await rect(page); await fill(page, '[data-assistant-panel] textarea', 'Line one'); await page.key(13, 'Enter', { text: '\r' }); await page.insertText('Line two');
+  const before = await rect(page); await fill(page, '[data-assistant-panel] textarea', 'Line one'); await page.key(13, 'Enter', { text: '\r', modifiers: 8 }); await page.insertText('Line two');
   assert.match(await page.evaluate("document.querySelector('[data-assistant-panel] textarea').value"), /Line one\nLine two/);
   await page.evaluate("document.querySelector('[data-assistant-panel] textarea').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,isComposing:true,bubbles:true}))"); assert.equal(e.seen.length, 0);
   const after = await rect(page); assert.ok(before.every((v, i) => Math.abs(v - after[i]) < .5));
-  await button(page, 'Clear chat'); await wait(page, "document.querySelector('[role=dialog] [role=dialog]')"); await page.key(27, 'Escape');
+  await chatMenu(page, 'Clear chat'); await wait(page, CONFIRM); await page.key(27, 'Escape');
   assert.equal(await page.evaluate("document.querySelector('#editor-right-rail').getAttribute('role')"), 'dialog');
   assert.equal(await page.evaluate("document.documentElement.dataset.theme"), 'dark');
   await capture(page, 'narrow-assistant-dark');
@@ -155,19 +160,19 @@ check('narrow dark rail traps focus, Escape dismisses topmost confirmation and t
   const bounds = await page.evaluate("(()=>{const n=document.querySelector('#editor-right-rail'),r=n.getBoundingClientRect(),a=document.activeElement;return {rect:[r.x,r.y,r.right,r.bottom],viewport:[innerWidth,innerHeight],focusInside:n.contains(a)}})()");
   assert.ok(bounds.rect[0] >= 0 && bounds.rect[2] <= bounds.viewport[0] + 1); assert.equal(bounds.focusInside, true);
   await page.key(27, 'Escape'); await wait(page, "document.querySelector('#editor-right-rail').style.display==='none'||!document.querySelector('#editor-right-rail').getClientRects().length");
-  assert.equal(await page.evaluate("document.activeElement.getAttribute('aria-label')"), 'Assistant');
+  assert.equal(await page.evaluate("document.activeElement.id"), 'right-tab-assistant');
 });
 
 check('Send settles pending inline text and waits for its save; a later human save makes approval stale', async t => {
   const { e, page } = await setup(t); await assistant(page);
   await fill(page, '[data-assistant-panel] textarea', 'Review after my text edit.');
-  await button(page, '+ Text'); await wait(page, "document.querySelector('[data-save-state]').dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===1");
+  await addText(page); await wait(page, "document.querySelector('[data-save-state]').dataset.saveState==='saved' && JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===1");
   const addedId = (await e.store.getProject(e.binding)).doc.scenes[0].elements.find(el=>el.kind==='text'&&el.id!=='text').id;
   await page.evaluate(`(()=>{const real=window.fetch.bind(window);window.fetch=(url,options)=>{if(options?.method==='PUT'&&String(url).includes('/api/v2/projects/')&&!window.assistantSaveHeld){window.assistantSaveHeld=true;return new Promise(resolve=>{window.releaseAssistantSave=()=>real(url,options).then(resolve)})}return real(url,options)}})()`);
   const box = await page.evaluate(`(()=>{const r=document.querySelector('[data-scroll-container] [data-el="${addedId}"]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`);
   await page.dblclick(box[0]+box[2]/2, box[1]+box[3]/2);
   await wait(page, "document.querySelector('[data-text-edit]')"); await page.insertText('Human pending input ');
-  await button(page, 'Send', "document.querySelector('[data-assistant-panel]')");
+  await click(page, '[data-assistant-panel] button[type=submit]');
   await wait(page, "typeof window.releaseAssistantSave==='function'");
   assert.equal((await e.service.read(e.binding)).turns.length, 0); assert.equal(e.seen.length, 0);
   assert.equal((await e.store.getProject(e.binding)).doc.revision, 1);
@@ -177,8 +182,8 @@ check('Send settles pending inline text and waits for its save; a later human sa
   assert.equal(saved.revision, 2); assert.ok(JSON.stringify(saved.scenes).includes('Human pending input'));
   const settledEvents = e.events().length;
   assert.equal((await e.service.read(e.binding)).turns.length, 1);
-  await button(page, '+ Text'); await wait(page, "JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===3 && document.querySelector('[data-save-state]').dataset.saveState==='saved'");
-  await button(page, 'Approve'); await wait(page, "document.querySelector('[data-assistant-error]')?.textContent.includes('Reject this outdated proposal')");
+  await addText(page); await wait(page, "JSON.parse(document.querySelector('[data-save-state]').dataset.projectState).revision===3 && document.querySelector('[data-save-state]').dataset.saveState==='saved'");
+  await button(page, 'Approve'); await wait(page, "document.querySelector('[data-assistant-error]')?.textContent.includes('Reject this one and ask again')");
   assert.equal((await e.store.getProject(e.binding)).doc.revision, 3); assert.equal(e.events().length, settledEvents);
   assert.equal((await e.service.read(e.binding)).turns[0].state, 'awaiting-decision');
   assert.equal((await e.service.read(e.binding)).turns.length, 1);

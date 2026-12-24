@@ -4,6 +4,7 @@
 // cancel-as-no-op, and narrow-viewport use. Command semantics live
 // in test/v2-layouts-5k.test.js.
 import { describe, it, before, after } from "node:test";
+import { pickColour } from "./colour-panel.js";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -58,8 +59,9 @@ before(async () => {
           res.end();
           return;
         }
+        const body = await readFile(file);
         res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-        res.end(await readFile(file));
+        res.end(body);
       } catch {
         res.writeHead(404);
         res.end("no such file");
@@ -241,7 +243,7 @@ describe("layout gallery in real chrome", () => {
       await waitFor(page, `document.querySelector('[data-text-edit="${first}"]') !== null`, 60000);
       await page.evaluate(`(() => { const ta = document.querySelector('[data-text-edit="${first}"]'); ta.setSelectionRange(ta.value.length, ta.value.length); return true; })()`);
       await page.insertText(" — live");
-      const commit = await page.evaluate(clickText("Commit"));
+      const commit = await page.evaluate(clickText("Keep text"));
       assert.ok(commit, "Commit present");
       await page.click(commit[0], commit[1]);
       await waitFor(page, `(${EDIT}).rev === 2`, 60000);
@@ -265,12 +267,12 @@ describe("layout gallery in real chrome", () => {
       await insertTemplate(page, "compare-2col");
       // Select the first card through the Layers tree (geometry-free
       // and exact — canvas points there sit under overlaid text).
-      const layers = await page.evaluate(clickText("Layers"));
+      const layers = await page.evaluate(`(() => { const b = document.querySelector('#right-tab-layers'); if (!b || b.disabled) return null; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       assert.ok(layers, "Layers tab present");
       await page.click(layers[0], layers[1]);
       await waitFor(page, `document.querySelector('[data-layer]') !== null`, 60000);
       const shape = await page.evaluate(`(() => {
-        const row = [...document.querySelectorAll('[data-layer]')].find((n) => (n.textContent ?? '').includes('Rounded rectangle'));
+        const row = [...document.querySelectorAll('[data-layer]')].find((n) => (n.textContent ?? '').includes('Rounded'));
         return row ? row.getAttribute('data-layer') : null;
       })()`);
       assert.ok(shape, "card row in the Layers tree");
@@ -278,18 +280,9 @@ describe("layout gallery in real chrome", () => {
       assert.ok(rowPt, "card row clickable");
       await page.click(rowPt[0], rowPt[1]);
       await waitFor(page, `document.querySelector('[data-style-panel]') !== null`, 60000);
-      await page.evaluate(`(() => {
-        const input = document.querySelector('[data-style-panel] input[aria-label="Shape fill"]');
-        input.focus();
-        const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set;
-        desc.call(input, '#123456');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        return true;
-      })()`);
-      const apply = await page.evaluate(clickText("Apply style"));
-      assert.ok(apply, "Apply style present");
-      await page.click(apply[0], apply[1]);
+      await page.evaluate(`document.querySelector('#right-tab-inspector').click()`);
+      await waitFor(page, `document.querySelector('[data-style-panel] [aria-label="Shape fill"]')?.getClientRects().length > 0`, 60000);
+      await pickColour(page, '[data-style-panel] [aria-label="Shape fill"]', '#123456');
       await waitFor(page, `(${EDIT}).rev === 2`, 60000);
       const fill = await page.evaluate(`document.querySelector('[data-stage] [data-el="${shape}"]').getAttribute('fill')`);
       assert.ok(String(fill).toLowerCase().includes("123456"), `card restyled, got ${fill}`);
@@ -424,6 +417,7 @@ describe("layout gallery in real chrome", () => {
       // overlay; open it before using rail controls.
       const rail = await page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((n) => n.getAttribute('aria-label') === 'Show slides rail'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       if (rail) await page.click(rail[0], rail[1]);
+      await new Promise((r) => setTimeout(r, 500)); // the list slides in
       await openGallery(page);
       const box = await page.evaluate(`(() => { const p = document.querySelector('[data-gallery-panel], [role="dialog"]'); const r = p.getBoundingClientRect(); return { w: r.width, vw: window.innerWidth }; })()`);
       assert.ok(box.w <= box.vw, `panel ${box.w}px fits ${box.vw}px viewport`);

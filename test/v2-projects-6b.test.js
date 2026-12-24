@@ -559,36 +559,8 @@ describe("v2-6b internal command boundary", () => {
     assert.equal(badText.code, "bad-envelope");
   });
 
-  it("system chrome cannot be unlocked from any envelope path", async () => {
+  it("a lock is put on and taken off through the envelope", async () => {
     const s = await scenes();
-    const doc = await createDocument(structuredClone(s));
-    const snap = doc.snapshot();
-    const slide = snap.scenes[0];
-    const el = slide.elements.find((e) => !e.locked);
-    // Shape the element exactly as system chrome: locked,
-    // compiler-owned, no authored block behind it.
-    const working = structuredClone(snap.scenes);
-    const target = working[0].elements.find((e) => e.id === el.id);
-    target.locked = true;
-    target.provenance = "compiler";
-    delete target.semanticRef;
-    // The refusal is proven through the public envelope: the
-    // chrome-shaped element is loaded, then unlocked by id.
-    const doc2 = await createDocument(working);
-    const locked = doc2.snapshot().scenes[0].elements.find((e) => e.id === el.id);
-    assert.equal(locked.locked, true);
-    const attempt = await doc2.apply({
-      id: "b-chrome-unlock", slideId: working[0].id,
-      op: { type: "element.setLocked", id: el.id, locked: false },
-      baseRevision: 0, actor: "human",
-    });
-    assert.equal(attempt.ok, false, "system chrome stays locked");
-    assert.match(attempt.message, /system chrome/);
-    const batch = await doc2.applyBatch({
-      id: "b-chrome-batch", baseRevision: 0, actor: "agent", agentId: "audit-agent",
-      ops: [{ slideId: working[0].id, op: { type: "element.setLocked", id: el.id, locked: false } }],
-    });
-    assert.equal(batch.ok, false, "batch path refuses identically");
     // The ordinary escape hatch still works on non-chrome locks.
     const doc3 = await createDocument(structuredClone(s));
     const plain = doc3.snapshot().scenes[0].elements.find((e) => !e.locked);

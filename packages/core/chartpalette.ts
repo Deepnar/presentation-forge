@@ -217,3 +217,10 @@ export function chartSeries(theme: ChartThemeInput, count = 6): string[] {
   }
   return isMonochrome(palette) ? monoRamp(palette, count) : hueRamp(palette, count);
 }
+
+// Where a scatter chart's points stand along the bottom: the numbers its
+// categories say, or one after another when they are words.
+export function scatterX(categories: readonly string[]): number[] {
+  const said = categories.map((c) => Number(String(c).replace(/[,%\s]/g, "")));
+  return said.length && categories.every((c, i) => String(c).trim() !== "" && Number.isFinite(said[i])) ? said : categories.map((_, i) => i + 1);
+}

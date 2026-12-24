@@ -145,7 +145,7 @@ test("a check reports how much trial is left, so it can be shown before it runs 
 test("the trial is worth about three decks", async () => {
   const { settingDefault } = await import("../src/runtime.js");
   const { estimateTokens } = await import("../src/usage.js");
-  const decks = settingDefault("autoTrialTokens") / estimateTokens({ slides: 22, research: true });
+  const decks = settingDefault("autoTrialTokens") / estimateTokens({ slides: 22, research: true, deck: true });
   // Enough to finish one real assignment and discover the tool is good; a free
   // tier that cannot complete one task converts nobody.
   assert.ok(decks >= 2 && decks <= 6, `the trial is worth ${decks.toFixed(1)} decks`);

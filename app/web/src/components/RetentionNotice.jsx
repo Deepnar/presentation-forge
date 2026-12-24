@@ -16,14 +16,14 @@ export default function RetentionNotice({ className = "" }) {
 
   if (!policy.sweeps) {
     return (
-      <p className={`text-[13px] leading-relaxed text-fg-muted ${className}`}>
+      <p className={`text-ui leading-relaxed text-fg-muted ${className}`}>
         This install does not delete decks automatically. Yours stay until you delete them.
       </p>
     );
   }
 
   return (
-    <p className={`text-[13px] leading-relaxed text-fg-muted ${className}`}>
+    <p className={`text-ui leading-relaxed text-fg-muted ${className}`}>
       <span className="font-medium text-fg">Decks are deleted after {policy.days} days without activity.</span>{" "}
       The clock is inactivity, not age — opening or editing a deck restarts it. Mark a deck
       <span className="font-medium text-fg"> Keep</span> to exempt it, and download anything you

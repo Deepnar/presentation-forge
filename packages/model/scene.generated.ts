@@ -50,6 +50,18 @@ export interface SlideScene {
    */
   notes?: string;
   /**
+   * True once a human chose the background. Recompiling and restyling keep it.
+   */
+  backgroundEdited?: boolean;
+  /**
+   * Skipped when presenting; still in the deck and its export.
+   */
+  hidden?: boolean;
+  /**
+   * How this slide takes over from the one before it. Absent: at once.
+   */
+  transition?: "fade" | "push" | "wipe";
+  /**
    * True once a human set the notes. Regeneration keeps human notes instead of replacing them with the intent's.
    */
   notesEdited?: boolean;
@@ -109,6 +121,25 @@ export interface SceneElement {
   h: number;
   rotation?: number;
   opacity?: number;
+  /**
+   * One soft shadow, the same for everything that has one.
+   */
+  shadow?: boolean;
+  /**
+   * A person's choice that this comes in while presenting, instead of being there from the start.
+   */
+  entrance?: {
+    effect: "fade" | "rise" | "wipe";
+    /**
+     * On a click, after the one before it, or together with it.
+     */
+    start: "click" | "after" | "with";
+    order: number;
+    /**
+     * A text comes in one paragraph at a time.
+     */
+    lines?: true;
+  };
   locked?: boolean;
   valign?: "top" | "middle" | "bottom";
   z: number;
@@ -142,7 +173,32 @@ export interface SceneElement {
   fitPolicy?: "wrap" | "one-line" | "stat";
   paragraphs?: Paragraph[];
   shape?: {
-    form?: "rect" | "roundRect" | "ellipse";
+    form?:
+      | "rect"
+      | "roundRect"
+      | "ellipse"
+      | "triangle"
+      | "rtTriangle"
+      | "diamond"
+      | "parallelogram"
+      | "trapezoid"
+      | "pentagon"
+      | "hexagon"
+      | "star5"
+      | "heart"
+      | "plus"
+      | "rightArrow"
+      | "leftRightArrow"
+      | "chevron"
+      | "homePlate"
+      | "callout"
+      | "straight"
+      | "arrow"
+      | "doubleArrow";
+    /**
+     * A line icon by name, drawn in the stroke colour in place of a form.
+     */
+    icon?: string;
     fill?: string;
     fillAlpha?: number;
     stroke?: string;
@@ -156,6 +212,24 @@ export interface SceneElement {
      * cover fills the box and crops; contain shows the whole image inside it. Absent means cover.
      */
     fit?: "cover" | "contain";
+    /**
+     * The part of the picture a person kept, as fractions of it, with the picture's own width over height. Fills the box.
+     */
+    crop?: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      ratio: number;
+    };
+    flipH?: boolean;
+    flipV?: boolean;
+    /**
+     * Corner rounding as a share of half the shorter side.
+     */
+    radius?: number;
+    stroke?: string;
+    strokeWidth?: number;
   };
   line?: {
     x2: number;
@@ -164,7 +238,7 @@ export interface SceneElement {
     strokeWidth?: number;
   };
   chart?: {
-    chartKind: "bar" | "hbar" | "line" | "pie" | "doughnut" | "area";
+    chartKind: "bar" | "hbar" | "stacked" | "line" | "area" | "pie" | "doughnut" | "scatter";
     categories: string[];
     series: {
       name: string;
@@ -227,6 +301,10 @@ export interface Paragraph {
   align?: "left" | "center" | "right";
   bullet?: boolean;
   /**
+   * Counted from the first of the numbered paragraphs it follows.
+   */
+  numbered?: boolean;
+  /**
    * Points of space above the paragraph. None is drawn above the first in a box.
    */
   spaceBefore?: number;
@@ -236,6 +314,8 @@ export interface TextRun {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  strike?: boolean;
+  link?: string;
   size?: number;
   color?: string;
   role?: string;

@@ -8,6 +8,8 @@
 import path from "node:path";
 import JSZip from "jszip";
 import { DOMParser } from "linkedom";
+import { SHAPE_FORMS } from "../../packages/core/shapes.ts";
+import { ICON_NAMES } from "../../packages/core/icons.ts";
 import { prepareAsset, assetRef } from "./assets.js";
 import { SCENE_W, SCENE_H } from "../../packages/model/scene-constants.ts";
 
@@ -165,7 +167,7 @@ async function chartOf(zip, part) {
   for (const [tag, kind] of kinds) {
     const node = kid(plot, tag);
     if (!node) continue;
-    const chartKind = kind ?? (kid(node, "c:barDir")?.getAttribute("val") === "bar" ? "hbar" : "bar");
+    const chartKind = kind ?? (kid(node, "c:barDir")?.getAttribute("val") === "bar" ? "hbar" : /tacked/.test(kid(node, "c:grouping")?.getAttribute("val") ?? "") ? "stacked" : "bar");
     const series = [], categories = [];
     for (const ser of kids(node, "c:ser")) {
       const name = find(kid(ser, "c:tx"), "c:v")?.textContent ?? `Series ${series.length + 1}`;
@@ -210,7 +212,7 @@ export async function pptxToScenes(bytes, { filename = "presentation.pptx" } = {
     const bgOf = async (part) => { const d = part ? await xml(zip, part) : null; return color(find(find(d, "p:bg"), "a:solidFill"), theme) ?? (find(find(d, "p:bg"), "p:bgRef") ? color(find(d, "p:bgRef"), theme) : null); };
     const fill = (await bgOf(slidePath)) ?? (await bgOf(layoutPath)) ?? (await bgOf(masterPath)) ?? theme.lt1 ?? "FFFFFF";
 
-    const elements = [];
+    const elements = [], became = [];
     let k = 0;
     const id = () => `${slideId}-e${++k}`;
     const z = () => elements.length * 10;
@@ -222,6 +224,9 @@ export async function pptxToScenes(bytes, { filename = "presentation.pptx" } = {
     const walk = async (tree, t) => {
       for (const node of [...(tree?.children ?? [])]) {
         const tag = node.tagName;
+        // What each shape became, for the animations that name it by number.
+        const before = elements.length, number = find(node, "p:cNvPr")?.getAttribute("id");
+        if (number && tag !== "p:grpSp") became.push([number, before]);
         if (tag === "p:grpSp") {
           const g = kid(kid(node, "p:grpSpPr"), "a:xfrm");
           const off = kid(g, "a:off"), ext = kid(g, "a:ext"), chOff = kid(g, "a:chOff"), chExt = kid(g, "a:chExt");
@@ -244,11 +249,16 @@ export async function pptxToScenes(bytes, { filename = "presentation.pptx" } = {
               line: { x2: r3(x2), y2: r3(y2), stroke: color(kid(ln, "a:solidFill"), theme) ?? "888888", strokeWidth: r3(num(ln?.getAttribute("w"), 12700) / 12700) } });
             continue;
           }
-          const form = geom === "ellipse" ? "ellipse" : geom === "roundRect" ? "roundRect" : "rect";
-          if (find(spPr, "a:custGeom") || !["rect", "roundRect", "ellipse"].includes(geom)) {
+          const icon = /^Icon ([a-z0-9-]+)$/.exec(find(node, "p:cNvPr")?.getAttribute("name") ?? "")?.[1];
+          if (icon && ICON_NAMES.includes(icon) && find(spPr, "a:custGeom")) {
+            elements.push({ id: id(), kind: "shape", ...at, z: z(), provenance: "human", ...(rotation ? { rotation } : {}), shape: { icon, stroke: color(kid(kid(spPr, "a:ln"), "a:solidFill"), theme) ?? "888888" } });
+            continue;
+          }
+          const known = Object.keys(SHAPE_FORMS).find((k) => !SHAPE_FORMS[k].stroke && SHAPE_FORMS[k].preset === geom), form = known ?? "rect";
+          if (find(spPr, "a:custGeom") || !known) {
             if (solidFill(spPr, theme)) {
               const name = find(spPr, "a:custGeom") ? "Freeform" : geom.replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
-              warn(n, `${name} shapes became ${form === "ellipse" ? "ovals" : form === "roundRect" ? "rounded rectangles" : "rectangles"}.`);
+              warn(n, `${name} shapes became rectangles.`);
             }
           }
           const bg = solidFill(spPr, theme);
@@ -315,11 +325,14 @@ export async function pptxToScenes(bytes, { filename = "presentation.pptx" } = {
     };
     await walk(find(doc, "p:spTree"), { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 });
 
+    const { transition, left } = movement(doc, elements, became);
+    if (left) warn(n, "Some animations have no match here and were left out.");
+
     const notesPath = [...slideRels.values()].find((r) => r.type === "notesSlide")?.target ?? null;
     const notesDoc = notesPath ? await xml(zip, notesPath) : null;
     const body = notesDoc ? all(notesDoc, "p:sp").find((sp) => find(find(sp, "p:nvPr"), "p:ph")?.getAttribute("type") === "body") : null;
     const notes = body ? kids(find(body, "p:txBody"), "a:p").map((p) => all(p, "a:t").map((tt) => tt.textContent).join("")).join("\n").trim() : "";
-    scenes.push({ id: slideId, width: SCENE_W, height: SCENE_H, background: { fill }, elements, layoutState: "detached", ...(notes ? { notes: notes.slice(0, 20000), notesEdited: true } : {}) });
+    scenes.push({ id: slideId, width: SCENE_W, height: SCENE_H, background: { fill }, elements, layoutState: "detached", ...(transition ? { transition } : {}), ...(notes ? { notes: notes.slice(0, 20000), notesEdited: true } : {}) });
   }
   const core = await xml(zip, "docProps/core.xml");
   // A tool's placeholder title ("PptxGenJS Presentation", "PowerPoint
@@ -327,6 +340,29 @@ export async function pptxToScenes(bytes, { filename = "presentation.pptx" } = {
   const declared = (find(core, "dc:title")?.textContent ?? "").trim();
   const title = (declared && !/^(PptxGenJS|PowerPoint) Presentation$/i.test(declared) ? declared : "") || path.basename(filename, path.extname(filename)) || "Imported presentation";
   return { title: title.slice(0, 200), scenes, assets: [...assets.values()], warnings };
+}
+
+// PowerPoint has hundreds of ways to move; the editor has three of each kind,
+// and the nearest one stands in.
+const TURN = { "p:fade": "fade", "p:dissolve": "fade", "p:cut": null, "p:push": "push", "p:cover": "push", "p:pull": "push", "p:wipe": "wipe", "p:split": "wipe" };
+const COMES_IN = { 10: "fade", 1: "fade", 9: "fade", 22: "wipe", 16: "wipe", 42: "rise", 47: "rise", 2: "rise", 37: "rise" };
+const STARTS_ON = { clickEffect: "click", afterEffect: "after", withEffect: "with" };
+
+function movement(doc, elements, became) {
+  const turn = all(doc, "p:transition").at(-1), how = [...(turn?.children ?? [])].find((c) => c.tagName.startsWith("p:") && c.tagName !== "p:sndAc")?.tagName;
+  const transition = how ? (how in TURN ? TURN[how] : "fade") : null;
+  let order = 0, left = false;
+  for (const node of all(doc, "p:cTn")) {
+    const kind = node.getAttribute("presetClass"), start = STARTS_ON[node.getAttribute("nodeType")];
+    if (!kind || !start) continue;
+    if (kind !== "entr") { left = true; continue; }
+    const target = find(node, "p:spTgt")?.getAttribute("spid"), at = became.findIndex(([number]) => number === target);
+    if (at < 0) { left = true; continue; }
+    const line = find(node, "p:pRg") !== null && find(node, "p:pRg") !== undefined;
+    const own = elements.slice(became[at][1], became[at + 1]?.[1] ?? elements.length).filter((e) => !e.entrance && (!line || e.kind === "text"));
+    own.forEach((e, i) => { e.entrance = { effect: COMES_IN[node.getAttribute("presetID")] ?? "fade", start: i ? "with" : start, order: Math.min(order++, 999), ...(line && e.paragraphs.length > 1 ? { lines: true } : {}) }; });
+  }
+  return { transition, left };
 }
 
 // A PowerPoint upload becomes a new project the person owns, its pictures

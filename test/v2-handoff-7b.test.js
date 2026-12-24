@@ -78,7 +78,7 @@ test("source conflicts and deleted copies refuse rather than rotating identity o
 test("refusals retain structured diagnostics and distinguish recovery paths", () => {
   const unsupported = handoffError({ status: 422, errors: [{ path: "slides[1].notes", reason: "notes are unsupported" }, "fit exceeds capacity", null, {}] });
   assert.match(unsupported.message, /deck is unchanged/); assert.deepEqual(unsupported.details, ["slides[1].notes: notes are unsupported", "fit exceeds capacity"]);
-  for (const [error, match] of [[{ status: 401 }, /Sign in/], [{ status: 403, message: "confirm your email" }, /confirm/], [{ status: 404 }, /unavailable to this account/], [{ status: 503 }, /storage is unavailable/], [{ code: "source-incomplete" }, /finalized/]]) assert.match(handoffError(error).message, match);
+  for (const [error, match] of [[{ status: 401 }, /Sign in/], [{ status: 403, message: "confirm your email" }, /confirm/], [{ status: 404 }, /belongs to another account/], [{ status: 503 }, /storage is unavailable/], [{ code: "source-incomplete" }, /finalized/]]) assert.match(handoffError(error).message, match);
 });
 test("HTTP handoff sends bearer identity and preserves service diagnostics", async t => {
   const priorFetch = globalThis.fetch, priorStorage = globalThis.localStorage;

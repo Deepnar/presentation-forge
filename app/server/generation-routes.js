@@ -71,7 +71,7 @@ app.post("/api/decks", (req, res) => {
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, allowOverrun } = req.body ?? {};
+  const { brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures, allowOverrun } = req.body ?? {};
   let reservation = null;
   (async () => {
     if (await isAutoRoute(model, req.user.email)) {
@@ -89,7 +89,7 @@ app.post("/api/decks", (req, res) => {
         allowOverrun: allowOverrun === true,
       },
       () => createDeck({
-        brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers,
+        brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures,
         owner: req.user.email,
         signal: ctrl.signal,
         onProgress: (p) => sse.send("status", p),
@@ -194,8 +194,8 @@ app.post("/api/decks/:slug/report/deck", (req, res) => {
 
 function deckRunEstimate(kind, plan) {
   if (kind === "finalize") return estimateTokens({ slides: 6 });
-  if (kind === "resume") return estimateTokens({ slides: 8 });
-  return estimateTokens({ slides: plan?.slides?.length ?? 12 });
+  if (kind === "resume") return estimateTokens({ slides: 8, deck: true });
+  return estimateTokens({ slides: plan?.slides?.length ?? 12, deck: true });
 }
 
 function startDeckRun({ slug, kind, plan, theme, model, reservation = null, userEmail = null, allowOverrun = false }) {
@@ -308,7 +308,7 @@ app.post("/api/decks/:slug/generate", async (req, res) => {
   if (await isAutoRoute(model, req.user.email)) {
     const slides = plan?.slides?.length ?? 0;
     try {
-      reservation = reserveAutoOrThrow(req.user.email, slides, estimateTokens({ slides }));
+      reservation = reserveAutoOrThrow(req.user.email, slides, estimateTokens({ slides, deck: true }));
     } catch (e) {
       const sse = startSSE(res);
       sse.send("error", failure(e));
@@ -338,7 +338,7 @@ app.post("/api/decks/:slug/generate/resume", async (req, res) => {
   let reservation = null;
   if (await isAutoRoute(model, req.user.email)) {
     try {
-      reservation = reserveAutoOrThrow(req.user.email, 0, estimateTokens({ slides: 8 }));
+      reservation = reserveAutoOrThrow(req.user.email, 0, deckRunEstimate("resume"));
     } catch (e) {
       const sse = startSSE(res);
       sse.send("error", failure(e));

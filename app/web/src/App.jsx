@@ -3,19 +3,18 @@ import { api } from "./api.js";
 import { parseHash, hashFor } from "./lib/router.js";
 import { createGuardedHashRouter } from "./lib/guarded-hash-router.js";
 import { projectSessionKey } from './lib/v2project.js';
-import { useNarrow } from "./lib/viewport.js";
 import HeaderBar from "./components/HeaderBar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
+import SearchDialog from "./components/SearchDialog.jsx";
 import AuthModal from "./components/AuthModal.jsx";
 import RecoveryScreen from "./components/RecoveryScreen.jsx";
 import VerifyBanner from "./components/VerifyBanner.jsx";
 import { defaultProjectPage } from "./components/ProjectNav.jsx";
-import SettingsModal from "./components/SettingsModal.jsx";
-import ProfileModal from "./components/ProfileModal.jsx";
+import SettingsDialog from "./components/SettingsDialog.jsx";
+import { Button, Empty, PageSkeleton } from "./components/ui.jsx";
 import LimitDialog from "./components/LimitDialog.jsx";
 import RunNotice from "./components/RunNotice.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
-import { BRIEFING_QUESTIONS, chatName, initialBriefing, rememberBriefing, stepForTier, suggestTitle } from "./lib/briefing.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const Home = lazy(() => import("./views/Home.jsx"));
@@ -44,8 +43,7 @@ function AppContent() {
   const [identity, setIdentity] = useState(null);
   const [org, setOrg] = useState("");
   const [view, setView] = useState("chat"); // chat | deck | report | research | themes | home
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState(null); // null while closed
   const [chats, setChats] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [pendingChat, setPendingChat] = useState(null);
@@ -63,12 +61,11 @@ function AppContent() {
   }, []);
   const [decks, setDecks] = useState([]);
   const [deckVersion, setDeckVersion] = useState(0);
-  const [leftOpen, setLeftOpen] = useState(() => localStorage.getItem("forge.leftNav") !== "0");
-  const narrow = useNarrow();
-  useEffect(() => { if (narrow) setLeftOpen(false); }, [narrow]);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login"); // login | register — the landing's auth modal
-  const [focusSearch, setFocusSearch] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => { try { return sessionStorage.getItem("forge.sidebar") === "open"; } catch { return false; } });
+  const openSidebar = useCallback((open) => { setSidebarOpen(open); try { sessionStorage.setItem("forge.sidebar", open ? "open" : "shut"); } catch { /* it still opens */ } }, []);
 
   useEffect(() => {
     Promise.all([
@@ -82,10 +79,9 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    rememberBriefing(null);
     if (!user) { setIdentity({}); setOrg(""); return; }
     api.identity()
-      .then((r) => { rememberBriefing(r.briefing); setIdentity(r.identity ?? {}); setOrg(r.identity?.institution?.short ?? ""); })
+      .then((r) => { setIdentity(r.identity ?? {}); setOrg(r.identity?.institution?.short ?? ""); })
       .catch(() => {});
   }, [user?.email]);
 
@@ -133,8 +129,6 @@ function AppContent() {
     api.decks().then((r) => setDecks(r.decks)).catch(() => setDecks([]));
   }, [user?.email, deckVersion]);
 
-  useEffect(() => localStorage.setItem("forge.leftNav", leftOpen ? "1" : "0"), [leftOpen]);
-
   const isAdminUser = Boolean(user && user.role === "admin");
 
   const isTourView = view === "home" || ["privacy","terms","contact","docs","tour-themes","usage"].includes(view);
@@ -166,17 +160,19 @@ function AppContent() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [isTourView, view]);
 
-  function newChat(kind = "deck") {
+  // `look` is a theme this one presentation is to be in.
+  function newChat(kind = "deck", look = null) {
     if (!user) return;
     if (typeof kind !== "string") kind = "deck";
     if (kind !== "deck" && kind !== "report") kind = "deck";
     if (pendingChat && !pendingChat.topic && pendingChat.kind === kind) {
+      if (typeof look === "string") setPendingChat({ ...pendingChat, look });
       setActiveChatId(pendingChat.id);
       navigate("chat", { chatId: pendingChat.id });
       return;
     }
     const list = loadChats(user.email);
-    const existing = findEmptyChat(list, kind);
+    const existing = typeof look === "string" ? null : findEmptyChat(list, kind);
     if (existing) {
       setActiveChatId(existing.id);
       navigate("chat", { chatId: existing.id });
@@ -184,7 +180,7 @@ function AppContent() {
       setPendingChat(null);
       return;
     }
-    const c = createChat({ kind });
+    const c = { ...createChat({ kind }), ...(typeof look === "string" ? { look } : {}) };
     setPendingChat(c);
     setActiveChatId(c.id);
     navigate("chat", { chatId: c.id });
@@ -193,22 +189,6 @@ function AppContent() {
   function openChat(id) {
     setActiveChatId(id);
     navigate("chat", { chatId: id });
-  }
-
-  // A topic typed in the workspace opens the chat with it already sent, and a
-  // document already chosen as the only source.
-  function startPresentation({ topic, source = null }) {
-    if (!user) return;
-    const title = suggestTitle(topic), chat = createChat({ kind: "deck" });
-    const next = {
-      ...chat, topic, title: chatName(title, topic), briefStep: stepForTier("deck", "required"),
-      briefing: { ...initialBriefing(identity), title, ...(source ? { researchSource: "upload", research: false, uploadedSource: source } : {}) },
-    };
-    saveChat(user.email, next);
-    setChats((list) => [next, ...list]);
-    setPendingChat(null);
-    setActiveChatId(next.id);
-    navigate("chat", { chatId: next.id });
   }
 
   function handleChatChanged(chat) {
@@ -229,6 +209,15 @@ function AppContent() {
       return i === -1 ? [chat, ...list] : list.map((c) => (c.id === chat.id ? chat : c));
     });
     if (chat.produced && chat.deckSlug) bumpDeck();
+  }
+
+  // What a person says about a chat in the list: its name, whether it is pinned.
+  function patchChat(id, patch) {
+    const chat = chats.find((c) => c.id === id);
+    if (!user || !chat) return;
+    const next = { ...chat, ...patch };
+    saveChat(user.email, next);
+    setChats((list) => list.map((c) => (c.id === id ? next : c)));
   }
 
   const watched = useRef({}); watched.current = { view, activeChatId, chats };
@@ -345,20 +334,20 @@ function AppContent() {
 
   const rawActiveChat = chats.find((c) => c.id === activeChatId) ?? (pendingChat?.id === activeChatId ? pendingChat : null);
   const activeChat = rawActiveChat ? normalizeChat(rawActiveChat) : null;
-  const goHome = () => navigate("chat");
   const openProjectPage = (page) => navigate(page, { slug: activeSlug });
   useEffect(() => {
     const onKey = event => {
       if (!(event.ctrlKey || event.metaKey)) return;
-      if (['k', 'n'].includes(event.key.toLowerCase()) && document.querySelector('[role="dialog"][aria-modal="true"]')) { event.preventDefault(); return; }
-      if (event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        navigate('projects').then(opened => { if (opened) setFocusSearch(count => count + 1); });
-      } else if (event.key.toLowerCase() === 'n') { event.preventDefault(); newChat('deck'); }
+      const key = event.key.toLowerCase(), run = key === 'k' && !event.shiftKey ? () => setSearching(true)
+        : key === 'n' || (key === 'o' && event.shiftKey) ? () => newChat('deck')
+        : key === 's' && event.shiftKey && !isTourView && view !== 'project' ? () => openSidebar(!sidebarOpen) : null;
+      if (!run || !user) return;
+      event.preventDefault();
+      if (!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')) run();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, user, newChat]);
+  }, [navigate, user, newChat, sidebarOpen, view]);
 
 
   async function doLogout() {
@@ -400,8 +389,7 @@ function AppContent() {
       ...c,
       title: plan.title ?? "Companion deck",
       topic: plan.title ?? "Companion deck",
-      briefStep: BRIEFING_QUESTIONS.length,
-      briefing: { ...c.briefing, theme, title: plan.title ?? "" },
+      briefing: { theme, title: plan.title ?? "" },
       plan,
       deckSlug: slug,
       updatedAt: now,
@@ -432,13 +420,7 @@ function AppContent() {
   if (user === undefined) {
     return (
       <div className="grid h-full place-items-center bg-base">
-        <div className="flex flex-col items-center gap-4">
-          <img src="/logo.svg" alt="" className="h-12 w-12 animate-pulse rounded-xl shadow-sm ring-1 ring-line" />
-          <div className="h-1 w-24 overflow-hidden rounded-full bg-line">
-            <div className="h-full w-1/2 animate-[shimmer_1s_ease-in-out_infinite] bg-accent" />
-          </div>
-          <div className="text-[12px] tracking-wide text-fg-faint">Loading Presentation Forge…</div>
-        </div>
+        <img src="/logo.svg" alt="Presentation Forge is opening" className="fade-late h-12 w-12" />
       </div>
     );
   }
@@ -504,50 +486,18 @@ function AppContent() {
         {verifyRequired && user && !user.verified && <VerifyBanner email={user.email} />}
         {isTourView && (
           <HeaderBar
-            onOpenProfile={() => setProfileOpen(true)}
+            onOpenProfile={() => setSettingsTab("general")}
             user={user}
             view={view}
             onAuthClick={() => setAuthOpen(true)}
           />
         )}
 
-        <div className={`isolate flex ${isTourView ? "flex-1" : "min-h-0 flex-1"}`}>
-          {view !== "home" && !["privacy","terms","contact","docs","tour-themes","usage"].includes(view) && (
-            <>
-            {narrow && leftOpen && (
-              <div
-                className="fade-in fixed inset-0 z-30 bg-[var(--color-overlay)]"
-                onClick={() => setLeftOpen(false)}
-                aria-hidden
-              />
-            )}
-            <div
-              className={
-                narrow
-                  ? `fixed inset-y-0 left-0 z-40 flex transition-transform duration-[var(--dur-shell)] ease-[var(--ease-shell)] ${
-                      leftOpen ? "translate-x-0" : "-translate-x-full"
-                    }`
-                  : "flex"
-              }
-            >
-              <Sidebar
-                chats={chats}
-                activeChatId={activeChatId}
-                view={view}
-                open={narrow ? true : leftOpen}
-                onOpenChat={openChat}
-                onNewChat={newChat}
-                onDeleteChat={handleDeleteChat}
-                user={user}
-                identity={identity}
-                onOpenSettings={() => setSettingsOpen(true)}
-                onOpenProfile={() => setProfileOpen(true)}
-                onToggleLeft={() => setLeftOpen((o) => !o)}
-                onNavigate={narrow ? () => setLeftOpen(false) : undefined}
-                isAdmin={isAdminUser}
-              />
-            </div>
-            </>
+        <div className={`isolate flex ${isTourView ? "flex-1" : "workspace-frame min-h-0 flex-1"}`}>
+          {!isTourView && view !== "project" && (
+            <Sidebar open={sidebarOpen} onOpen={openSidebar} chats={chats} activeProjectId={activeProjectId} activeChatId={activeChatId} view={view} user={user} org={org} isAdmin={isAdminUser}
+              onOpenChat={openChat} onOpenProject={(id) => navigate("project", { projectId: id })} onHistory={(id) => navigate("project", { projectId: id, history: true })} onNewChat={newChat} onSearch={() => setSearching(true)} onPatchChat={patchChat} onDeleteChat={handleDeleteChat}
+              onSettings={() => setSettingsTab("general")} onLogout={doLogout} go={(to) => navigate(to)} />
           )}
 
           {/* A tour view scrolls the DOCUMENT, and its landing scenes hold
@@ -563,39 +513,28 @@ function AppContent() {
             key={view === "chat" ? `chat-${activeChatId ?? "none"}` : view}
             className={`view-in relative min-w-0 flex-1 ${isTourView ? "" : "overflow-x-hidden overflow-y-auto"}`}
           >
-            {narrow && !isTourView && view !== "chat" && view !== "project" && (
-              // The sidebar is off the page at this width; the chat and the
-              // editor carry their own way back to it.
-              <div className="sticky top-0 z-20 flex h-12 items-center border-b border-line bg-base px-3">
-                <button type="button" onClick={() => setLeftOpen(true)} aria-label="Open the menu" className="grid h-10 w-10 place-items-center rounded-md text-fg-muted hover:bg-hover hover:text-fg">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-                </button>
-              </div>
-            )}
+            <Suspense fallback={<PageSkeleton />}>
             {view === "chat" && activeChat && (
               <ErrorBoundary key={`chat-err-${activeChat.id}`}>
                 <ChatView
                   chat={activeChat}
-                  identity={identity}
                   onChatChanged={handleChatChanged}
-                  leftOpen={leftOpen}
-                  onToggleLeft={() => setLeftOpen((o) => !o)}
+                  onPatchChat={patchChat}
+                  onDeleteChat={handleDeleteChat}
                   onOpenDeck={openDeck}
                   onOpenProject={(id) => navigate("project", { projectId: id })}
+                  onAllProjects={() => navigate("projects")}
                   accountKey={user.email}
+                  name={user.name ?? ""}
                   onOpenReport={openReport}
                   onDeckChanged={bumpDeck}
-                  onOpenAccount={() => setProfileOpen(true)}
+                  onOpenAccount={() => setSettingsTab("model")}
                   unverified={verifyRequired && !user.verified}
                 />
               </ErrorBoundary>
             )}
             {view === "chat" && !activeChat && (
-              <div className="flex h-full items-center justify-center">
-                <button onClick={() => newChat()} className="pill px-3 py-1.5 text-[12px] text-fg-muted transition hover:bg-hover hover:text-fg">
-                  Start a new chat
-                </button>
-              </div>
+              <Empty title="This chat is not here any more" action={<Button variant="ink" onClick={() => newChat()}>Start a new one</Button>} />
             )}
             {view === "deck" && activeSlug && (
               <ErrorBoundary key={`deck-err-${activeSlug}`}>
@@ -608,7 +547,8 @@ function AppContent() {
                   // The gate leaves no history entry: Back would only open the editor again.
                   onOpenProject={(id) => navigate("project", { projectId: id, replace: true })}
                   accountKey={user.email}
-                  onOpenAccount={() => setProfileOpen(true)}
+                  onOpenAccount={() => setSettingsTab("model")}
+                  onOpenChat={chats.some((c) => c.deckSlug === activeSlug) ? () => openChat(chats.find((c) => c.deckSlug === activeSlug).id) : null}
                 />
               </ErrorBoundary>
             )}
@@ -644,16 +584,16 @@ function AppContent() {
                 />
               </ErrorBoundary>
             )}
-            {view === "themes" && <Themes leftOpen={leftOpen} onToggleLeft={() => setLeftOpen((o) => !o)} />}
+            {view === "themes" && <Themes onStart={(look) => newChat("deck", look)} />}
             {view === "projects" && (
               <ErrorBoundary key="workspace-err">
-                <Workspace key={user.email} accountKey={user.email} focusSearch={focusSearch} navigationStamp={navigationStamp}
+                <Workspace key={user.email} accountKey={user.email} navigationStamp={navigationStamp}
                   onOpenGenerated={project => navigate(defaultProjectPage(project), { slug: project.slug })}
                   onOpenBeside={project => navigate(project.report ? "report" : "research", { slug: project.slug })}
                   onGeneratedChanged={bumpDeck}
                   onOpen={(id) => navigate("project", { projectId: id })}
                   onHistory={(id) => navigate("project", { projectId: id, history: true })}
-                  onStart={startPresentation}
+                  onStart={() => newChat()}
                   onAuth={() => { setAuthMode("login"); setAuthOpen(true); }}
                 />
               </ErrorBoundary>
@@ -666,6 +606,7 @@ function AppContent() {
                   autoOpenHistory={projectHistoryOpen}
                   registerNavigationGuard={registerNavigationGuard}
                   onBack={() => navigate("projects")}
+                  onChat={(p) => { const c = chats.find((x) => x.editorProjectId === p.id || (x.deckSlug && x.deckSlug === p.sourceDeck)); return c ? () => openChat(c.id) : null; }}
                   onOpenProject={(id) => navigate("project", { projectId: id })}
                   onProjectDeleted={() => navigate("projects")}
                   onAdoptProjectCopy={adoptProjectCopy}
@@ -688,7 +629,8 @@ function AppContent() {
             {view === "contact" && <Contact />}
             {view === "docs" && <Docs />}
             {view === "usage" && <Usage />}
-            {view === "admin" && <Admin onBack={goHome} />}
+            {view === "admin" && <Admin user={user} />}
+            </Suspense>
           </main>
         </div>
 
@@ -700,23 +642,10 @@ function AppContent() {
           />
         )}
 
-        <SettingsModal
-          open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-          identity={identity}
-          user={user}
-          isAdmin={isAdminUser}
-          onIdentityChanged={(next) => {
-            setIdentity(next);
-            setOrg(next?.institution?.short ?? "");
-          }}
-        />
-        <ProfileModal
-          open={profileOpen}
-          onClose={() => setProfileOpen(false)}
-          user={user}
-          onLogout={doLogout}
-        />
+        <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} user={user} identity={identity} onLogout={doLogout}
+          onIdentityChanged={(next) => { setIdentity(next); setOrg(next?.institution?.short ?? ""); }} />
+        {searching && <SearchDialog chats={chats} onClose={() => setSearching(false)} onNew={() => newChat("deck")} onChat={openChat}
+          onProject={(id) => navigate("project", { projectId: id })} onGenerated={(p) => navigate(defaultProjectPage(p), { slug: p.slug })} onThemes={() => navigate("themes")} />}
         <LimitDialog />
         <RunNotice titleOf={runTitle} isWatching={isWatchingRun} onOpen={(id) => navigate("chat", { chatId: id })} />
       </div>
@@ -725,7 +654,7 @@ function AppContent() {
 }
 export default function App() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center text-fg-muted">Loading…</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AppContent />
     </Suspense>
   );

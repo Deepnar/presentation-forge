@@ -190,6 +190,13 @@ describe("v2-5d text model helpers", () => {
     assert.match(long.message, /longer than its box/);
     assert.equal(el.h, 0.4, "geometry untouched by the estimate");
   });
+
+  it("a number that fills its circle and an empty title are not too long", () => {
+    const one = (text, size, h) => ({ id: "n", kind: "text", x: 1, y: 1, w: 0.4, h, z: 0, provenance: "compiler", paragraphs: [{ runs: [{ text, size, line: 1.5, color: "111111" }], align: "left" }] });
+    assert.equal(overflowEstimate(one("4", 20, 0.4)).fits, true);
+    assert.equal(overflowEstimate(one("4", 40, 0.4)).fits, false);
+    assert.equal(overflowEstimate(one("", 40, 0.5)).fits, true);
+  });
 });
 
 describe("v2-5d inline text editing", () => {

@@ -11,7 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F7F3EC" />
+    <meta name="theme-color" content="#191919" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Presentation Forge — topic in, deck out" />
     <meta
@@ -29,7 +29,7 @@
       (function () {
         try {
           var m = localStorage.getItem("forge.theme");
-          if (m !== "light" && m !== "dark" && m !== "system") m = "light";
+          if (m !== "light" && m !== "dark" && m !== "system") m = "dark";
           var t = m === "system"
             ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
             : m;
@@ -37,9 +37,9 @@
           r.dataset.theme = t;
           r.dataset.appearance = m;
           r.style.colorScheme = t;
-          if (t === "dark") {
+          if (t !== "dark") {
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute("content", "#191919");
+            if (meta) meta.setAttribute("content", "#F7F3EC");
           }
         } catch (e) {}
       })();

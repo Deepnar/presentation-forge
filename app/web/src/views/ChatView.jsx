@@ -1,1097 +1,411 @@
-import { useEffect, useRef, useState } from "react";
+import { opener } from "../lib/openers.js";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
-import { Button, Panel, Spinner, Badge } from "../components/ui.jsx";
-import OpenInEditor from "../components/OpenInEditor.jsx";
-import { ChevronDown, DocIcon, LayersIcon, SparkleIcon } from "../components/icons.jsx";
-import { useModels, anonymizeModel } from "../lib/useModels.js";
+import { Button } from "../components/ui.jsx";
+import { ArrowDownIcon, ChevronDown, CloseIcon, LayoutIcon, NotesIcon, SlideIcon, UploadIcon } from "../components/icons.jsx";
+import DeckThumb from "../components/DeckThumb.jsx";
+import { HandoffError } from "../components/OpenInEditor.jsx";
+import SlideTypes, { drawnTypes } from "../components/SlideTypes.jsx";
+import ChatBox from "../components/chat/ChatBox.jsx";
+import ChatHead from "../components/chat/ChatHead.jsx";
+import ProjectPick from "../components/chat/ProjectPick.jsx";
+import ModelPicker from "../components/chat/ModelPicker.jsx";
+import BriefCard, { BriefNote } from "../components/chat/BriefCard.jsx";
+import FileRow from "../components/chat/FileRow.jsx";
+import FileTile from "../components/chat/FileTile.jsx";
+import { LookDialog } from "../components/chat/BriefEditors.jsx";
+import { fileAsked, isPicture, sentFile, smallPicture } from "../lib/chatFiles.js";
+import OutlineCard from "../components/chat/OutlineCard.jsx";
+import RunCard from "../components/chat/RunCard.jsx";
+import FormatsDialog from "../components/chat/FormatsDialog.jsx";
+import { openQuestions, pipelineArgs, withAnswers, withDefaults, setField } from "../../../../packages/brief/brief.js";
+import { briefOf, documentsOf, keptOf, nameOf, withUsualTheme, wordsOf } from "../lib/chatBrief.js";
+import { askBeside, handOver, takeBeside, takeHandover } from "../lib/assistantHandover.js";
+import { loadChats } from "../lib/chats.js";
+import { cleanPlan } from "../lib/outline.js";
 import { progressLabel } from "../lib/progress.js";
-import { PRESET_KEYS, questionsFor, initialBriefing, rememberBriefing, suggestTitle, chatName, echoAnswer, applyPresetToBriefing, effectiveBriefStep, presetPayload, briefingAnsweredText, briefTier, stepForTier, isAnswered } from "../lib/briefing.js";
 import { runs } from "../lib/runs.js";
-import { withBudgetRetry } from "../lib/budget.js";
-import { handOver, takeHandover } from "../lib/assistantHandover.js";
+import RecentWork from "../components/chat/RecentWork.jsx";
 import { useEditorHandoff } from "../lib/useEditorHandoff.js";
-import { presetsStore } from "../lib/presets.js";
-import { parseSlashCommand, SLASH_HELP, looksLikeSlash } from "../lib/slash.js";
-import { setModelMode } from "../lib/modelMode.js";
-import { AutoGrowTextarea, Welcome, Bubble, DENSITIES, RequiredForm, OptionalForm, DeckBriefing, DeckRunCard, OutlineCard, PresetSave, SummaryLine } from "../components/ChatPanels.jsx";
+import { useModels } from "../lib/useModels.js";
+import { useStarts } from "../lib/useStarts.js";
+import { usualTheme } from "../lib/usualTheme.js";
+import { withBudgetRetry } from "../lib/budget.js";
+import { useNarrow } from "../lib/viewport.js";
 
-function phaseOf(chat, effStep, questions) {
-  const briefingOpen = briefTier(chat.kind, chat.briefStep) !== "done";
-  if (chat.kind === "report") {
-    if (chat.produced) return "record";
-    if (!chat.topic) return "greeting";
-    return briefingOpen ? "briefing" : "summary";
-  }
-  if (chat.produced) return "editing"; // the deck exists — the thread edits it
+const now = () => new Date().toISOString();
+let files = 0;
+
+/** Where a chat stands: nothing said, being understood, an outline to agree on, or finished. */
+export function phaseOf(chat) {
+  if (chat.produced) return chat.kind === "report" ? "report" : "deck";
   if (chat.plan) return "outline";
-  if (!chat.topic) return "greeting";
-  return briefingOpen ? "briefing" : "summary";
+  return chat.topic || chat.said?.length ? "brief" : "new";
 }
 
-
-const RUNS_AT = {
-  local: { badge: "on this machine", title: "Runs on a model on this machine", line: "Every model call stays on this machine." },
-  provider: { badge: "your AI provider", title: "Your topic is sent to the AI provider your key belongs to", line: "Every model call goes to your AI provider, on your key." },
-  shared: { badge: "shared model", title: "Runs on a shared model over the network", line: "Every model call goes to the shared model over the network." },
-};
-
-export default function ChatView({
-  chat, identity, onChatChanged, onOpenDeck, onOpenReport, onDeckChanged,
-  leftOpen, onToggleLeft, onOpenAccount, unverified = false, accountKey, onOpenProject,
-}) {
-  const [themes, setThemes] = useState([]);
-  const [types, setTypes] = useState({});
-  const [presets, setPresets] = useState(presetsStore.get());
-  const [input, setInput] = useState("");
-  const [freeHint, setFreeHint] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteChat, onOpenDeck, onOpenReport, onDeckChanged, onOpenAccount, unverified = false, accountKey, name = "", onOpenProject, onAllProjects }) {
+  const [input, setInput] = useState(""), [attached, setAttached] = useState([]);
+  const [run, setRun] = useState(() => { const r = runs.get(chat.id); return r && !r.finished ? { label: r.status, step: r.step } : null; });
   const [error, setError] = useState(chat.error ?? "");
-  const [job, setJob] = useState(null);
-  const [draftPlan, setDraftPlan] = useState(null);
-  const [presetSaveState, setPresetSaveState] = useState({ status: "idle" });
-  const { models, auto, mode: modelMode, cloudOn, hosted, ready: modelsReady } = useModels();
-  const runsAt = modelMode === "cloud" || (hosted && !auto) ? "provider" : hosted || (auto && auto.kind !== "local") ? "shared" : "local";
-  const needsKey = modelsReady && (modelMode === "auto" ? hosted && !auto?.keySet : !cloudOn);
-
-  async function switchMode() {
-    const next = modelMode === "cloud" ? "auto" : "cloud";
-    try { await api.cloudRoute(next); } catch { return; }
-    setModelMode(next);
-    if (next === "auto") {
-      setModel("");
-      persist({ ...chat, model: undefined, updatedAt: new Date().toISOString() });
-    }
-  }
-  const [model, setModel] = useState(chat.model ?? "");
-  const [deckData, setDeckData] = useState(null); // { slug, mode }
-  const [deckLoadError, setDeckLoadError] = useState(false);
-  const [deckReload, setDeckReload] = useState(0);
-  const [deckRun, setDeckRun] = useState(null);
-  const autoAttachedRef = useRef(false);
-  const scrollRef = useRef(null);
-  const inputRef = useRef(null);
-  const chatRef = useRef(chat);
-  // A finished generation lands in its editor project, but only while the
-  // person is still on this chat: a run that finishes in the background must
-  // not pull them away from wherever they went. Open in editor covers that.
-  function openFinished(r, chatId) {
-    const id = r?.editor?.projectId;
-    if (!id || chatRef.current?.id !== chatId) return;
-    if (!location.hash.startsWith("#/chat")) return;
-    onOpenProject?.(id);
-  }
-
+  const [answers, setAnswers] = useState(chat.answers ?? {});
+  const [themes, setThemes] = useState([]), [types, setTypes] = useState({});
+  const [draft, setDraft] = useState(chat.plan), [formats, setFormats] = useState(false), [choosing, setChoosing] = useState(false);
+  const [deck, setDeck] = useState(null), [deckError, setDeckError] = useState(false), [reload, setReload] = useState(0);
+  const [looking, setLooking] = useState(false);
+  // The slides a first message is about, when it is not about new ones.
+  const [target, setTarget] = useState(null);
+  const [far, setFar] = useState(false);
+  const models = useModels(), model = chat.model ?? "";
+  const scroller = useRef(null), box = useRef(null), chatRef = useRef(chat), shown = useRef(false), resumed = useRef(false);
+  const narrow = useNarrow("(width < 40rem)");
+  const phase = phaseOf(chat), busy = Boolean(run), brief = phase === "new" ? null : chat.brief ?? (chat.said?.length ? null : briefOf(chat));
+  const starts = useStarts({ onOpen: onOpenProject });
   useEffect(() => { chatRef.current = chat; }, [chat]);
+  useEffect(() => { shown.current = true; return () => { shown.current = false; }; }, []);
 
+  // The chat as it is stored: it may have been renamed or pinned since a run
+  // began, and the run may outlive this view.
+  const latest = () => loadChats(accountKey).find((c) => c.id === chat.id) ?? chatRef.current;
+  const keep = (patch) => { const next = { ...latest(), ...patch, updatedAt: now() }; chatRef.current = next; onChatChanged(next); return next; };
+
+  // A run belongs to the chat, not to the view that started it, so whoever
+  // looks at the chat now follows it.
   useEffect(() => {
-    const run = runs.get(chat.id);
-    if (!run) return;
-    if (run.finished) { runs.end(chat.id); return; }
-    setBusy(true);
-    setStatus(run.status);
-    // The run belongs to the view that started it, which may be long gone:
-    // this one has to notice the end by itself.
+    const r = runs.get(chat.id);
+    if (!r) return undefined;
+    if (r.finished) { runs.end(chat.id); return undefined; }
+    return follow();
+  }, [chat.id]);
+  function follow() {
     const onPatch = (patch) => {
-      setBusy(!patch.finished);
-      if (patch.finished) { setStatus(""); if (patch.error) setError(patch.error); }
-      else if (patch.status != null) setStatus(patch.status);
+      if (patch.finished) { setRun(null); if (patch.error) setError(patch.error); return; }
+      if (patch.status != null) setRun({ label: patch.status, step: patch.step ?? null });
     };
     runs.subscribe(chat.id, onPatch);
     return () => runs.unsubscribe(chat.id, onPatch);
-  }, [chat.id]);
+  }
 
-  useEffect(() => {
-    api.allThemes().then((r) => setThemes(r.themes)).catch(() => {});
-    api.types().then((r) => setTypes(r.descriptions ?? {})).catch(() => {});
-    presetsStore.refresh().then((list) => setPresets(list)).catch(() => {});
-    return presetsStore.subscribe(setPresets);
-  }, []);
-
-  useEffect(() => { setDraftPlan(chat.plan); }, [chat.plan]);
-
-  useEffect(() => {
-    if (!chat.deckSlug || chat.produced) { setDeckRun(null); return; }
-    let live = true;
-    const poll = () => {
-      api.deck(chat.deckSlug)
-        .then((r) => { if (live) setDeckRun(r.run ?? null); })
-        .catch(() => {});
+  // One piece of work: it says how far it is, can be stopped, asks once more
+  // when the day's limit is in the way, and leaves its error on the chat.
+  function work(first, start) {
+    setError(""); setRun({ label: first, step: null });
+    runs.begin(chat.id, { abort: () => {}, status: first });
+    const off = follow();
+    const tell = { status: (p) => runs.update(chat.id, { status: progressLabel(p), step: p }) };
+    const end = (err = null) => {
+      const cancelled = err?.name === "AbortError", said = !err || cancelled ? "" : err.message;
+      if (err) keep({ error: said || undefined });
+      runs.finish(chat.id, { error: said, cancelled });
+      off();
     };
-    poll();
-    const id = setInterval(poll, 3000);
-    return () => { live = false; clearInterval(id); };
-  }, [chat.deckSlug, chat.produced, busy, chat.turns?.length]);
+    withBudgetRetry((allowOverrun) => { const j = start(allowOverrun, tell); runs.update(chat.id, { abort: j.abort }); return j.promise; }).then(() => end(), end);
+  }
+  const stop = () => { if (chat.plan && chat.deckSlug) api.stopGenerate(chat.deckSlug).catch(() => {}); runs.get(chat.id)?.abort?.(); };
 
   useEffect(() => {
-    if (!deckRun?.active || autoAttachedRef.current) return;
-    autoAttachedRef.current = true;
-    resumeRun();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deckRun?.active]);
-
-  useEffect(() => {
-    if (!chat.produced || !chat.deckSlug) return;
     let live = true;
-    setDeckData(null); setDeckLoadError(false);
-    api.deck(chat.deckSlug)
-      .then((r) => {
-        if (!live) return;
-        setDeckData({ slug: chat.deckSlug, mode: r.meta?.mode });
-      })
-      .catch(() => { if (live) setDeckLoadError(true); });
+    api.allThemes().then((r) => live && setThemes(r.themes)).catch(() => {});
+    api.types().then((r) => live && setTypes(r.descriptions ?? {})).catch(() => {});
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chat.produced, chat.deckSlug, chat.turns?.length, deckReload]);
+  }, []);
+  useEffect(() => { setDraft(chat.plan); }, [chat.plan]);
+  const themeLabel = (name) => themes.find((t) => t.name === name)?.label ?? (name.startsWith("my:") ? "Your own theme" : name.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "));
 
-  // Follow the thread only when the reader is already near the bottom.
-  // A choice in the briefing is not a new message: following every change of
-  // the chat pulled the page down while somebody was picking options.
+  // What the server knows of the deck: whether it is being written somewhere
+  // else, stopped halfway, or done.
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-    if (nearBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [chat.id, chat.topic, chat.turns?.length, chat.plan, chat.produced, status, busy, error]);
+    if (!chat.deckSlug || chat.kind === "report") return undefined;
+    let live = true, timer = null;
+    setDeckError(false);
+    const look = () => api.deck(chat.deckSlug).then((r) => {
+      if (!live) return;
+      setDeck({ slug: chat.deckSlug, mode: r.meta?.mode, run: r.run ?? null });
+      if (r.run?.active && !chatRef.current.produced) timer = setTimeout(look, 3000);
+    }).catch(() => { if (live) setDeckError(true); });
+    look();
+    return () => { live = false; clearTimeout(timer); };
+  }, [chat.deckSlug, chat.produced, busy, reload]);
+  useEffect(() => { if (deck?.run?.active && !busy && !resumed.current && phase === "outline") { resumed.current = true; carryOn(); } }, [deck?.run?.active]);
 
-  const questions = questionsFor(chat.kind);
-  const phase = phaseOf(chat, effectiveBriefStep(chat.briefing ?? {}, chat.briefStep, questions), questions);
-
-  // The answers unfold above the button that starts the work.
+  // Newest things are followed only by somebody already at the end.
+  const atEnd = () => { const el = scroller.current; return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 200; };
+  const toEnd = () => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+  // A card taller than the window is met at its top, where reading starts.
+  const toNewest = () => {
+    const el = scroller.current, last = el?.firstElementChild?.lastElementChild;
+    if (!last || last.offsetHeight < el.clientHeight - 48) return toEnd();
+    el.scrollBy({ top: last.getBoundingClientRect().top - el.getBoundingClientRect().top - 16, behavior: "smooth" });
+  };
   useEffect(() => {
-    if (phase === "summary") scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [chat.id, phase]);
+    if (!scroller.current?.firstElementChild) return undefined;
+    const seen = new ResizeObserver(() => setFar(!atEnd()));
+    seen.observe(scroller.current.firstElementChild); seen.observe(scroller.current);
+    return () => seen.disconnect();
+  }, [phase === "new"]);
+  useEffect(() => { if (atEnd() || phase === "outline") requestAnimationFrame(toNewest); }, [chat.said?.length, chat.turns?.length, phase, busy, error, Boolean(chat.brief)]);
 
-  const themeLabel = (name) => {
-    if (!name) return "Default (warm-humanist)";
-    return themes.find((t) => t.name === name)?.label ?? (themes.length && name.startsWith("my:") ? "A theme you removed — pick another" : name);
+  const change = (id, patch) => setAttached((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+  function addFiles(list, use = null) {
+    for (const file of list) {
+      const id = `f${++files}`, picture = isPicture(file);
+      setAttached((all) => [...all, { id, name: file.name, reading: true, ...(picture ? { is: "picture" } : use && use !== "picture" ? { is: use, set: true } : {}) }]);
+      if (picture) smallPicture(file).then((thumb) => change(id, { thumb }), () => {});
+      api.stageBriefingUpload(file).then((r) => change(id, { reading: false, token: r.token, words: r.words, preview: r.preview, ...(r.thumb ? { thumb: r.thumb } : {}), ...(r.shows ? { shows: r.shows } : {}) }), (err) => change(id, { reading: false, error: err.message }));
+    }
+  }
+
+  // Slides that exist are changed in the editor, so the message goes there.
+  function sendTo(project, text) {
+    handOver(project.id, text);
+    Promise.resolve(onOpenProject(project.id)).then((opened) => { if (opened === false) takeHandover(project.id); });
+  }
+
+  function send() {
+    const text = input.trim();
+    if (phase === "new" && target) { if (text) sendTo(target, text); return; }
+    if (busy || (!text && !attached.some((f) => f.token))) return;
+    if (phase === "deck") { setInput(""); return askAssistant(text); }
+    const documents = attached.filter((f) => f.token).map(sentFile);
+    const earlier = chat.said ?? (chat.topic ? [{ text: chat.topic }] : []), said = [...earlier, { text, documents }];
+    const first = nameOf(wordsOf(said), documentsOf(said));
+    setInput(""); setAttached([]);
+    read(keep({ said, topic: chat.topic || first, title: chat.title === "New chat" ? first : chat.title, error: undefined, ...(brief ? { brief } : {}) }));
+  }
+
+  // What was said, read into a brief. What the person set on the card stays.
+  function read(c) {
+    const title = nameOf(wordsOf(c.said), documentsOf(c.said));
+    work("Reading your message…", (allowOverrun, tell) => api.understand({ words: wordsOf(c.said), documents: documentsOf(c.said).map(fileAsked), before: c.brief, model: model || undefined, allowOverrun }, {
+      ...tell,
+      result: ({ brief: found }) => {
+        const u = c.look ? setField(found, "theme", c.look) : withUsualTheme(found, usualTheme()), topic = u.fields.topic?.value, named = u.fields.title?.value ?? topic;
+        keep({ brief: u, topic: topic ?? c.topic, ...(named && latest().title === title ? { title: nameOf(named) } : {}), error: undefined });
+      },
+    }));
+  }
+  /** Without a model's reading, the words are the topic and the rest is on the card to fill. */
+  const byHand = () => {
+    const u = withDefaults({ words: wordsOf(chat.said), fields: {}, own: [], documents: documentsOf(chat.said).map(({ token, name, words, is = "material", shows }) => ({ token, name, words, is, shows })) });
+    setError(""); keep({ brief: withUsualTheme(setField(u, "topic", wordsOf(chat.said) || nameOf("", documentsOf(chat.said))), usualTheme()), error: undefined });
   };
 
-  const presetById = (id) => presets.find((p) => p.id === id) ?? null;
-  const presetLabel = (id) => presetById(id)?.name ?? id;
-
-  function persist(updated) {
-    onChatChanged(updated);
+  // Told otherwise about a file, the message is read again with that in mind.
+  function useFile(token, is) {
+    const said = chat.said.map((s) => ({ ...s, documents: s.documents?.map((d) => (d.token === token ? { ...d, is: is ?? undefined, set: Boolean(is) } : d)) }));
+    read(keep({ said, brief }));
   }
 
-  function firstBriefStep() {
-    return stepForTier(chat.kind, "required");
-  }
+  const questions = brief && phase === "brief" ? openQuestions(brief) : [];
+  function answer(id, a) { const next = { ...answers, [id]: a }; setAnswers(next); keep({ answers: next }); }
 
-  function sendTopic(text) {
-    const title = suggestTitle(text);
-    const briefing = initialBriefing(identity);
-    persist({
-      ...chat,
-      topic: text,
-      title: chatName(title, text),
-      briefing: { ...briefing, title },
-      briefStep: firstBriefStep(),
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  function patchBriefing(patch) {
-    const briefing = { ...(chat.briefing ?? {}), ...patch };
-    persist({
-      ...chat,
-      title: patch.title ? chatName(patch.title, chat.topic) : chat.title,
-      briefing,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  function finishTier(tier) {
-    persist({ ...chat, briefStep: stepForTier(chat.kind, tier === "required" ? "optional" : "done"), updatedAt: new Date().toISOString() });
-  }
-
-  function editAt(i) {
-    const q = questions[i];
-    const briefing = q && PRESET_KEYS.includes(q.key)
-      ? { ...(chat.briefing ?? {}), unskip: [...(chat.briefing?.unskip ?? []), q.key] }
-      : (chat.briefing ?? {});
-    persist({ ...chat, briefing, briefStep: Math.min(i, questions.length), updatedAt: new Date().toISOString() });
-  }
-
-  function pickPreset(preset) {
-    const briefing = preset
-      ? applyPresetToBriefing(chat.briefing ?? {}, { ...preset, id: preset.id })
-      : (chat.briefing ?? {});
-    persist({
-      ...chat,
-      briefing: { ...briefing, presetId: preset?.id ?? null },
-      briefStep: 1,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  async function saveAsPreset(name) {
-    const clean = String(name ?? "").trim();
-    if (!clean) return;
-    setPresetSaveState({ status: "saving" });
-    try {
-      const existing = presets.find((p) => p.name.toLowerCase() === clean.toLowerCase());
-      const saved = existing
-        ? await api.updatePreset(existing.id, { ...presetPayload(chat.briefing ?? {}), name: clean })
-        : await api.savePreset({ ...presetPayload(chat.briefing ?? {}), name: clean });
-      const list = existing
-        ? presets.map((p) => (p.id === saved.preset?.id ? saved.preset : p))
-        : [saved.preset, ...presets];
-      setPresets(list);
-      presetsStore.set(list);
-      setPresetSaveState({ status: "saved" });
-    } catch (err) {
-      setPresetSaveState({ status: "error", message: err.message });
+  function start() {
+    const u = withAnswers(brief, Object.values(answers)), { makes, deck: deckArgs, report } = pipelineArgs(u, { model });
+    keep({ brief: u, answers: undefined, topic: u.fields.topic.value, error: undefined });
+    setAnswers({});
+    api.saveBriefing(keptOf(u)).catch(() => { /* filled in again next time is all it costs */ });
+    // A script is spoken over slides, so it brings them along.
+    if (makes.every((m) => m === "report")) {
+      return work("Starting…", (allowOverrun, tell) => api.createReport({ ...report, allowOverrun }, {
+        ...tell, result: (d) => { keep({ kind: "report", produced: true, deckSlug: d.slug, title: nameOf(d.title ?? chat.title), error: undefined }); onDeckChanged?.(); },
+      }));
     }
+    return work("Starting…", (allowOverrun, tell) => api.createDeck({ ...deckArgs, allowOverrun }, {
+      ...tell, plan: (d) => keep({ kind: "deck", plan: { ...d.plan, title: d.plan.title ?? u.fields.title?.value }, deckSlug: d.slug, title: nameOf(d.plan.title ?? chat.title), wanted: makes.filter((m) => m !== "deck"), error: undefined }),
+    }));
   }
 
-  async function deletePreset(id) {
-    try {
-      await api.deletePreset(id);
-      const list = presets.filter((p) => p.id !== id);
-      setPresets(list);
-      presetsStore.set(list);
-    } catch (err) {
-      window.alert(`Could not delete preset: ${err.message}`);
-    }
-  }
-
-  function densityNote(d) {
-    return DENSITIES.find((x) => x.id === d)?.note ?? d;
-  }
-
-  function planDeck() {
-    const b = chat.briefing ?? {};
-    keepAnswers(b);
-    let brief = chat.topic;
-    const notes = [];
-    if (b.thesis?.trim()) notes.push(`Thesis / takeaway that must land on the final slides: ${b.thesis.trim()}. Every slide must serve this claim and the conclusion must land it.`);
-    if (b.density !== "balanced") notes.push(`Keep the slides ${b.density} density — ${densityNote(b.density)}.`);
-    if (b.slidesPerMember) notes.push(`Distribute the CONTENT slides (not section dividers) roughly evenly, about ${b.slidesPerMember} per presenting member.`);
-    if (b.mode === "solo") notes.push(`This is a SOLO deep dive by one presenter — size the talk by its parts and the slide count, never by team size.`);
-    if (b.subtopicCount) notes.push(`Split the talk into about ${b.subtopicCount} major parts.`);
-    if (b.audience?.trim()) notes.push(`The deck is for: ${b.audience.trim()}. Write to that audience and make sure they leave having absorbed it.`);
-    if (b.emphasis?.trim()) notes.push(`Emphasis: ${b.emphasis.trim()}. These parts matter most — give them the most slides and the deepest treatment.`);
-    if (b.evidence?.trim()) notes.push(`Figures/sources/constraints to respect — never invent beyond these: ${b.evidence.trim()}`);
-    if (notes.length) brief = `${chat.topic}\n\n${notes.join(" ")}`;
-
-    setBusy(true);
-    setError("");
-    setStatus("Queued…");
-    runs.begin(chat.id, { abort: () => {}, status: "Queued…" });
-    const attempt = (allowOverrun) => {
-      const j = api.createDeck(
-        {
-          brief,
-          briefing: briefingAnsweredText(b, themeLabel),
-          maxSlides: b.maxSlides || undefined,
-          theme: b.theme || undefined,
-          research: b.research,
-          researchSource: b.researchSource,
-          imageSupply: b.imageSupply ?? "none",
-          upload: b.uploadedSource,
-          papers: b.papers,
-          slidesPerMember: b.slidesPerMember || undefined,
-          density: b.density || undefined,
-          mode: b.mode === "solo" ? "solo" : "team",
-          subtopicCount: b.subtopicCount || undefined,
-          allowOverrun,
-          identity: { academic: b.academic, guide: b.guide, team: b.team, chrome: { branding: b.branding ?? "full" } },
-          model: model || undefined,
-        },
-        {
-          status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-          plan: (d) => {
-            runs.update(chat.id, { status: "Outline ready." });
-            persist({
-              ...chat,
-              title: chatName(d.plan.title ?? b.title, chat.topic),
-              plan: {
-                title: d.plan.title ?? b.title,
-                subtitle: d.plan.subtitle ?? "",
-                sections: d.plan.sections ?? [],
-                slides: d.plan.slides ?? [],
-                owners: d.plan.owners ?? [],
-                ...(d.plan.argument ? { argument: d.plan.argument } : {}),
-              },
-              deckSlug: d.slug,
-              model: model || undefined,
-              error: undefined,
-              updatedAt: new Date().toISOString(),
-            });
-          },
-        },
-      );
-      runs.update(chat.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(chat.id), (err) => settled(chat.id, err));
-  }
-
+  const finished = (allowOverrun, tell) => ({
+    ...tell,
+    result: (r) => {
+      const c = keep({ produced: true, deckSlug: r.slug ?? chat.deckSlug, error: undefined, ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}) });
+      onDeckChanged?.();
+      // Shown at once, but only to somebody still on this chat.
+      if (r.editor?.projectId && shown.current && !document.hidden) { askBeside(r.editor.projectId, c.wanted ?? []); keep({ wanted: [] }); onOpenProject(r.editor.projectId); }
+    },
+  });
   function approve() {
-    const plan = draftPlan ?? chat.plan;
-    if (!plan?.slides?.length) return;
-    const maxSection = Math.max(0, (plan.sections?.length ?? 1) - 1);
-    const clean = plan.slides
-      .map((s) => ({
-        type: s.type ?? "bullets",
-        section: Number.isInteger(s.section) ? Math.min(Math.max(0, s.section), maxSection) : null,
-        purpose: (s.purpose ?? "").trim(),
-        ...(s.point ? { point: s.point } : {}),
-      }))
-      .filter((s) => s.type && s.purpose);
-    if (!clean.length) { setError("Add at least one slide with a purpose."); return; }
-
-    setBusy(true);
-    setError("");
-    setStatus("Approving…");
-    runs.begin(chat.id, { abort: () => {}, status: "Approving…" });
-    const attempt = (allowOverrun) => {
-      const j = api.generate(
-        chat.deckSlug,
-        {
-          plan: { title: plan.title, subtitle: plan.subtitle, sections: plan.sections, slides: clean, owners: plan.owners ?? [], ...(plan.argument ? { argument: plan.argument } : {}) },
-          theme: (chat.briefing ?? {}).theme || undefined,
-          model: model || undefined,
-          allowOverrun,
-        },
-        {
-          status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-          result: (r) => {
-            persist({
-              ...chat,
-              plan: { title: plan.title, subtitle: plan.subtitle, sections: plan.sections, slides: clean, owners: plan.owners ?? [] },
-              produced: true,
-              deckSlug: r.slug ?? chat.deckSlug,
-              error: undefined,
-              updatedAt: new Date().toISOString(),
-              ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
-            });
-            onDeckChanged?.();
-            openFinished(r, chat.id);
-          },
-        },
-      );
-      runs.update(chat.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(chat.id), (err) => settled(chat.id, err));
+    const plan = cleanPlan(draft);
+    if (!plan.slides.length) return;
+    keep({ plan });
+    work("Starting…", (allowOverrun, tell) => api.generate(chat.deckSlug, { plan, theme: (chat.brief ? chat.brief.fields.theme?.value : chat.briefing?.theme) || undefined, model: model || undefined, allowOverrun }, finished(allowOverrun, tell)));
   }
-
-  function sendReportTopic(text) {
-    const title = suggestTitle(text);
-    const briefing = initialBriefing(identity);
-    persist({
-      ...chat,
-      topic: text,
-      title: chatName(title, text),
-      briefing: { ...briefing, title },
-      briefStep: firstBriefStep(),
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  function runReport(c) {
-    setBusy(true);
-    setError("");
-    setStatus("Queued…");
-    const b = c.briefing ?? {};
-    keepAnswers(b);
-    let brief = c.topic;
-    const notes = [];
-    if (b.thesis?.trim()) notes.push(`Thesis: ${b.thesis.trim()}. The report must prove and close on this claim.`);
-    if (b.audience?.trim()) notes.push(`For: ${b.audience.trim()}`);
-    if (b.emphasis?.trim()) notes.push(`Emphasis: ${b.emphasis.trim()}`);
-    if (b.evidence?.trim()) notes.push(`Evidence/constraints to respect — never invent beyond these: ${b.evidence.trim()}`);
-    if (notes.length) brief = `${c.topic}\n\n${notes.join(" ")}`;
-    const identityPayload = {
-      academic: b.academic ?? identity?.academic ?? {},
-      guide: b.guide ?? identity?.guide ?? {},
-      team: b.team ?? identity?.team ?? {},
-      chrome: { branding: b.branding ?? "full" },
-    };
-    runs.begin(c.id, { abort: () => {}, status: "Queued…" });
-    const attempt = (allowOverrun) => {
-      const j = api.createReport(
-        {
-          brief,
-          depth: b.depth ?? "full",
-          density: b.density ?? "balanced",
-          research: b.research ?? true,
-          researchSource: b.researchSource,
-          upload: b.uploadedSource,
-          papers: b.papers,
-          identity: identityPayload,
-          model: model || undefined,
-          allowOverrun,
-        },
-        {
-          status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(c.id, { status: label }); },
-          result: (d) => {
-            const named = chatName(d.title, c.topic);
-            persist({ ...c, produced: true, deckSlug: d.slug, title: named, error: undefined, updatedAt: new Date().toISOString() });
-            onDeckChanged?.();
-          },
-        },
-      );
-      runs.update(c.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(c.id), (err) => settled(c.id, err));
-  }
-
-  function keepAnswers(briefing) {
-    rememberBriefing(briefing);
-    api.saveBriefing(briefing).catch(() => { /* filled in again next time is all it costs */ });
-  }
-
-  function settled(id, err = null) {
-    const cancelled = err?.name === "AbortError";
-    const msg = !err ? "" : cancelled ? "Cancelled." : err.message;
-    if (err) {
-      setError(msg);
-      setStatus("");
-      persist({ ...chatRef.current, error: msg, updatedAt: new Date().toISOString() });
-    }
-    setBusy(false);
-    runs.finish(id, { error: msg, cancelled });
-  }
-
-  function stop() { runs.get(chat.id)?.abort?.() ?? job?.abort(); }
-
-  function resumeRun() {
-    if (!chat.deckSlug || busy) return;
-    setBusy(true);
-    setError("");
-    setStatus("Reconnecting…");
-    runs.begin(chat.id, { abort: () => {}, status: "Reconnecting…" });
-    const attempt = (allowOverrun) => {
-      const j = api.resumeGenerate(
-        chat.deckSlug,
-        { model: model || undefined, allowOverrun },
-      {
-        status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-        result: (r) => {
-          persist({
-            ...chatRef.current,
-            produced: true,
-            deckSlug: r.slug ?? chat.deckSlug,
-            error: undefined,
-            updatedAt: new Date().toISOString(),
-            ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
-          });
-          onDeckChanged?.();
-          openFinished(r, chat.id);
-        },
-      },
-    );
-      runs.update(chat.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(chat.id), (err) => settled(chat.id, err));
-  }
-
-  function finalizeRun() {
-    if (!chat.deckSlug || busy) return;
-    setBusy(true);
-    setError("");
-    setStatus("Finalizing…");
-    runs.begin(chat.id, { abort: () => {}, status: "Finalizing…" });
-    const attempt = (allowOverrun) => {
-      const j = api.finalizeDeck(
-        chat.deckSlug,
-        { model: model || undefined, allowOverrun },
-      {
-        status: (p) => { const label = progressLabel(p); setStatus(label); runs.update(chat.id, { status: label }); },
-        result: (r) => {
-          persist({
-            ...chatRef.current,
-            produced: true,
-            deckSlug: r.slug ?? chat.deckSlug,
-            error: undefined,
-            updatedAt: new Date().toISOString(),
-            ...(r.editor?.projectId ? { editorProjectId: r.editor.projectId } : {}),
-          });
-          onDeckChanged?.();
-          openFinished(r, chat.id);
-        },
-      },
-      );
-      runs.update(chat.id, { abort: j.abort });
-      setJob(j);
-      return j.promise;
-    };
-    withBudgetRetry(attempt)
-      .then(() => settled(chat.id), (err) => settled(chat.id, err));
-  }
-
-  function stopRun() {
-    if (!chat.deckSlug) return;
-    api.stopGenerate(chat.deckSlug).catch(() => {});
+  const carryOn = () => work("Carrying on…", (allowOverrun, tell) => api.resumeGenerate(chat.deckSlug, { model: model || undefined, allowOverrun }, finished(allowOverrun, tell)));
+  const finishOff = () => work("Finishing…", (allowOverrun, tell) => api.finalizeDeck(chat.deckSlug, { model: model || undefined, allowOverrun }, finished(allowOverrun, tell)));
+  function backToBrief() {
+    const old = chat.deckSlug;
+    keep({ plan: null, deckSlug: null, brief: { ...brief, asked: true }, error: undefined });
+    // Only an outline: nothing had been written for it.
+    if (old) api.deleteDeck(old).then(onDeckChanged, () => {});
   }
 
   // A finished deck is changed in one place, by the editor's Assistant, which
   // shows what it wants to do and waits for a yes. A message typed here goes
   // there with the person.
   const asking = useRef(null);
-  function sendToAssistant(text) {
-    if (!chat.deckSlug) return;
-    asking.current = text;
-    Promise.resolve(handoff.open()).then((opened) => {
-      // It stays in the box when the editor could not be opened.
-      if (!opened) { asking.current = null; setInput((now) => now || text); }
-    });
-  }
-  const handoff = useEditorHandoff({ slug: chat.deckSlug, mode: deckData?.mode, accountKey, onOpenProject: (id) => {
-    const text = asking.current;
+  const handoff = useEditorHandoff({ slug: chat.deckSlug, mode: deck?.mode, accountKey, onOpenProject: (id) => {
+    const { text, makes } = asking.current ?? {};
     asking.current = null;
-    if (!text) return onOpenProject(id);
-    handOver(id, text);
+    if (text) handOver(id, text);
+    askBeside(id, makes ?? chatRef.current.wanted ?? []);
     return Promise.resolve(onOpenProject(id)).then((opened) => {
-      if (opened === false) { takeHandover(id); return false; }
-      const at = new Date().toISOString(), now = chatRef.current;
-      persist({ ...now, turns: [...(now.turns ?? []), { role: "user", text, at }, { role: "assistant", text: "Sent to the Assistant in the editor. It shows you the change before anything is altered.", at }], updatedAt: at });
+      if (opened === false) { takeHandover(id); takeBeside(id); return false; }
+      const c = latest();
+      keep({ wanted: [], ...(text ? { turns: [...(c.turns ?? []), { role: "user", text, at: now() }, { role: "assistant", text: "Sent to the Assistant in the editor.", at: now() }] } : {}) });
       return opened;
     });
   } });
-
-  function switchKind(kind) {
-    if (chat.topic || kind === chat.kind) return;
-    persist({ ...chat, kind, updatedAt: new Date().toISOString() });
+  function askAssistant(text) {
+    asking.current = { text };
+    Promise.resolve(handoff.open()).then((opened) => {
+      // It stays in the box when the editor could not be opened.
+      if (!opened) { asking.current = null; setInput((typed) => typed || text); }
+    });
   }
+  const openWith = (makes) => { asking.current = makes ? { makes } : null; handoff.open(); };
+  const canOpen = !busy && !unverified && deck?.slug === chat.deckSlug && handoff.state.status !== "opening" && handoff.state.status !== "expired";
 
-  function slashReply(msg) {
-    setError("");
-    setFreeHint(msg);
-  }
+  // A long or odd name would break the line it stands in.
+  const first = name.trim().split(/\s+/)[0]?.length <= 14 ? name.trim().split(/\s+/)[0] : "";
+  const line = useMemo(() => {
+    const said = opener(first, { after: Number(sessionStorage.getItem("forge.opener") ?? -1) });
+    sessionStorage.setItem("forge.opener", said.at);
+    return said.text;
+  }, [chat.id, first]);
+  const picker = <ModelPicker models={models} value={model} disabled={busy} onPick={(m) => keep({ model: m || undefined })} onConnect={onOpenAccount} />;
+  const chatBox = (big) => (
+    <ChatBox big={big} inputRef={box} value={input} onChange={setInput} onSend={send} busy={busy} onStop={stop} disabled={unverified}
+      files={phase === "deck" || (phase === "new" && target) ? null : attached} onAddFiles={addFiles} onFile={change}
+      starts={phase === "new" && narrow ? [
+        { key: "layout", label: "Choose a layout", icon: LayoutIcon, onSelect: () => setChoosing(true) },
+        { key: "blank", label: "Blank slide", icon: SlideIcon, onSelect: () => starts.create("blank") },
+      ] : []}
+      onRemoveFile={(id) => setAttached((all) => all.filter((f) => f.id !== id))} onPowerPoint={phase === "new" ? starts.importPowerPoint : null}
+      placeholder={unverified ? "Confirm your email address first" : phase === "new" && target ? "Say what to change in it" : phase === "new" ? (narrow ? "What is it about? Files help too" : "Say what it is about, and add any files you have") : phase === "deck" ? "Ask for a change to the slides" : "Add something, or change your mind"} />
+  );
+  const note = <p className="chat-note">Forged by AI, finished by you.<span className="max-sm:hidden"> Check the facts before you present.</span><span className="sm:hidden"> Check the facts.</span></p>;
 
-  function handleSlash(text) {
-    const parsed = parseSlashCommand(text);
-    if (!parsed) {
-      if (looksLikeSlash(text)) {
-        slashReply(`"${text.trim()}" doesn't look like a command. Try /help to see what works.`);
-        return true;
-      }
-      return false;
-    }
-    const { command, arg } = parsed;
-    const b = chat.briefing ?? {};
-    const setBriefing = (patch) => {
-      persist({ ...chat, briefing: { ...b, ...patch }, updatedAt: new Date().toISOString() });
-    };
-    switch (command) {
-      case "help":
-        slashReply(SLASH_HELP.split("\n").join("  ·  "));
-        return true;
-      case "theme": {
-        if (!arg) { slashReply("Pick a theme by name — e.g. /theme swiss-international. The gallery still shows each one live."); return true; }
-        const t = themes.find((x) => x.name === arg || (x.label ?? "").toLowerCase() === arg.toLowerCase());
-        if (!t) {
-          slashReply(`No theme named "${arg}" — try /theme then a name from the gallery (e.g. /theme sci-fi-hud).`);
-          return true;
-        }
-        setBriefing({ theme: t.name });
-        slashReply(`Theme set to ${t.label}.`);
-        return true;
-      }
-      case "density": {
-        if (!arg) { slashReply("Set density to sparse, balanced or dense — e.g. /density dense."); return true; }
-        const d = arg.toLowerCase();
-        if (!["sparse", "balanced", "dense"].includes(d)) {
-          slashReply(`"${arg}" isn't a density — try sparse, balanced or dense.`);
-          return true;
-        }
-        setBriefing({ density: d });
-        slashReply(`Density set to ${d}.`);
-        return true;
-      }
-      case "slides": {
-        const n = /^\d+$/.test(arg) ? Number(arg) : null;
-        if (n == null) { slashReply("Give a number — e.g. /slides 16."); return true; }
-        setBriefing({ maxSlides: n });
-        slashReply(`Slide budget set to ${n}.`);
-        return true;
-      }
-      case "papers": {
-        setBriefing({ papers: !b.papers });
-        slashReply(b.papers ? "Papers pass turned off." : "Papers pass turned on — arXiv + Crossref in the next research run.");
-        return true;
-      }
-      case "report": {
-        if (!chat.deckSlug) {
-          if (chat.kind === "report") { slashReply("This thread already builds a report."); return true; }
-          switchKind("report");
-          slashReply("Switched to Report mode — send a topic to start a standalone report.");
-          return true;
-        }
-        onOpenReport(chat.deckSlug);
-        return true;
-      }
-      default:
-        slashReply(`Unknown command /${command}. ${SLASH_HELP.split("\n").slice(0, 3).join("  ·  ")}`);
-        return true;
-    }
-  }
-
-  function send() {
-    const text = input.trim();
-    if (!text || busy) return;
-    if (handleSlash(text)) {
-      setInput("");
-      return;
-    }
-    if (phase === "editing") {
-      setInput("");
-      setFreeHint("");
-      sendToAssistant(text);
-      return;
-    }
-    if (phase === "greeting") {
-      setInput("");
-      chat.kind === "report" ? sendReportTopic(text) : sendTopic(text);
-      return;
-    }
-    if (phase === "briefing") {
-      const said = text.trim();
-      if (!said) return;
-      const prev = String(chat.briefing?.thesis ?? "").trim();
-      patchBriefing({ thesis: prev ? `${prev} ${said}` : said });
-      setInput("");
-      setFreeHint("Noted as part of your thesis — the form above has the rest.");
-    }
-  }
-
-  const answered = questions
-    .map((q, idx) => ({ ...q, idx }))
-    .filter((q) => isAnswered(chat.briefing ?? {}, q.key));
-
-  const placeholder = unverified
-    ? "Confirm your email address to start — the link is in your inbox"
-    : phase === "greeting"
-      ? chat.kind === "report"
-        ? "What should the report be about?"
-        : "Type a topic — everything else defaults…"
-      : phase === "briefing"
-        ? "Anything else worth saying about the topic?"
-        : phase === "editing"
-          ? "Ask for a change — “make slide 2 punchier”…"
-          : phase === "record"
-            ? "The report is ready — this thread is its record."
-            : busy
-              ? "Working…"
-              : "Review the card above…";
-  const inputDisabled = unverified || busy || phase === "summary" || phase === "outline" || phase === "record";
-
-
-
-
-  const composerBar = (
-    <div className="surface-well rounded-[var(--radius-lg)] border border-line bg-prompt">
-      <div className="flex items-end gap-2 p-3 pb-2">
-        <AutoGrowTextarea
-          ref={inputRef}
-          value={input}
-          onChange={(e) => { setInput(e.target.value); setFreeHint(""); }}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          disabled={inputDisabled}
-          placeholder={placeholder}
-          className="max-h-36 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-relaxed text-fg outline-none placeholder:text-fg-faint/60 disabled:opacity-50"
-        />
-      </div>
-
-      <div className="flex items-center gap-2 border-t border-line/60 px-3 pb-2.5 pt-2">
-        {!chat.topic && (
-          <div className="flex items-center gap-0.5 rounded-full bg-panel p-0.5">
-            <button
-              onClick={() => switchKind("deck")}
-              title="A topic becomes a themed presentation (slides + report + script)"
-              className={`pill px-2.5 py-1 text-[11.5px] font-medium transition ${chat.kind === "deck" ? "bg-hover text-fg" : "text-fg-faint hover:text-fg-muted"}`}
-            >
-              <LayersIcon className="h-3 w-3" /> PPT
-            </button>
-            <button
-              onClick={() => switchKind("report")}
-              title="A topic becomes a standalone written report"
-              className={`pill px-2.5 py-1 text-[11.5px] font-medium transition ${chat.kind === "report" ? "bg-hover text-fg" : "text-fg-faint hover:text-fg-muted"}`}
-            >
-              <DocIcon className="h-3 w-3" /> Report
-            </button>
-          </div>
-        )}
-
-        <div className="ml-auto flex items-center gap-2">
-          {modelMode === "cloud" ? (
-            <div className="relative">
-              <select
-                value={model}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setModel(v);
-                  persist({ ...chat, model: v || undefined, updatedAt: new Date().toISOString() });
-                }}
-                disabled={inputDisabled}
-                title={model ? `Using ${anonymizeModel(model)}` : `Your connection · ${anonymizeModel(models[0]) || "choose a model"}`}
-                className="max-w-[15rem] appearance-none rounded-full border border-line bg-sunken py-1 pl-7 pr-7 text-[12px] text-fg-muted outline-none transition hover:border-line-strong focus:border-accent disabled:opacity-50"
-              >
-                <option value="">{models[0] ? anonymizeModel(models[0]) : "Your connection"}</option>
-                {models.slice(1).map((m) => (
-                  <option key={m} value={m}>
-                    {anonymizeModel(m)}
-                  </option>
-                ))}
-              </select>
-              <SparkleIcon className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-faint" />
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-faint" />
+  if (phase === "new") return (
+    <div className="chat-page">
+      <ChatHead chat={chat} />
+      <div className="chat-fresh">
+        <div className="settle">
+          <h1 data-opener className="relative z-1 mb-10 text-balance sm:mb-16 text-center text-display-sm font-semibold tracking-[-0.025em] text-fg">{line}</h1>
+          <div className="forge-box" data-lit={input.trim() ? "" : undefined}>
+            <div className="box-tray">
+              {chatBox(true)}
+              <div className="box-row">
+                <ProjectPick value={target} accountKey={accountKey} disabled={unverified} onPick={setTarget} onAll={onAllProjects} />
+                {!target && <button type="button" data-chat-look={chat.look ?? ""} aria-haspopup="dialog" title="Choose the look" onClick={() => setLooking(true)} className="press model-pill"><span className="truncate">{chat.look ? themeLabel(chat.look) : "Look"}</span>{!chat.look && <ChevronDown className="h-3.5 w-3.5 flex-none" />}</button>}
+                {!target && chat.look && <button type="button" aria-label="Let Forge choose the look" title="Let Forge choose the look" onClick={() => keep({ look: undefined })} className="press tap -ml-1.5 grid h-7 w-7 flex-none place-items-center rounded-full text-fg-faint hover:text-fg"><CloseIcon className="h-3.5 w-3.5" /></button>}
+                <span className="flex-1" />
+                {(!target || models.mode === "cloud") && picker}
+              </div>
             </div>
-          ) : (
-            <button
-              onClick={needsKey ? onOpenAccount : switchMode}
-              disabled={inputDisabled}
-              title={needsKey ? "Connect an AI provider with your own key" : `${runsAt === "local" ? "A model on this machine" : "The shared model"}. Click to use your own key instead.`}
-              className="flex items-center gap-1 rounded-full border border-line bg-sunken px-3 py-1 text-[12px] text-fg-muted transition hover:border-line-strong hover:text-fg disabled:opacity-50"
-            >
-              <SparkleIcon className="h-3 w-3 text-fg-faint" />
-              {needsKey ? "Connect a key" : runsAt === "local" ? "Local" : "Shared model"}
-              {!hosted && auto?.kind === "local" && <span className="hidden sm:inline text-[10px] text-fg-faint">· Ollama</span>}
-            </button>
-          )}
-          {modelMode === "cloud" && auto && (
-            <button
-              onClick={switchMode}
-              disabled={inputDisabled}
-              title={auto.kind === "local" ? "Back to a model on this machine" : "Back to the shared model"}
-              className="hidden rounded-full px-2 py-1 text-[11px] text-fg-faint transition hover:bg-hover hover:text-fg sm:inline-flex"
-            >
-              {auto.kind === "local" ? "Use Local" : "Use shared model"}
-            </button>
-          )}
-          {/* Wrapped rather than given `hidden` directly: Button's own base
-              class sets inline-flex, and two display utilities on one element
-              are resolved by Tailwind's ordering, not by the order they are
-              written — so this button stayed visible on a phone and the
-              composer showed two send controls at once. */}
-          <span className="ml-1 hidden sm:contents">
-            <Button variant="primary" onClick={send} disabled={inputDisabled || !input.trim()} title="Send">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" />
-              </svg>
-            </Button>
-          </span>
+          </div>
+          <div className="relative z-1 mt-10 flex flex-wrap justify-center gap-2 max-sm:hidden">
+            <StartChip icon={UploadIcon} data-import-pptx busy={starts.busy === "pptx"} disabled={starts.busy !== null} onPick={starts.importPowerPoint}>Open a PowerPoint</StartChip>
+            <StartChip icon={LayoutIcon} data-create-layout disabled={starts.busy !== null} onClick={() => setChoosing(true)}>Choose a layout</StartChip>
+            <StartChip icon={SlideIcon} data-create-blank busy={starts.busy === "blank"} disabled={starts.busy !== null} onClick={() => starts.create("blank")}>Blank slide</StartChip>
+          </div>
+          {starts.error && <p role="alert" className="mt-4 text-center text-sm text-danger">{starts.error}</p>}
+          {starts.imported && <Imported result={starts.imported} onOpen={() => onOpenProject(starts.imported.project.id)} />}
         </div>
+        {!starts.imported && <RecentWork accountKey={accountKey} onOpen={onOpenProject} onAll={onAllProjects} />}
       </div>
-      <div className="flex justify-end border-t border-line/40 px-3 py-2 sm:hidden">
-        <Button variant="primary" onClick={send} disabled={inputDisabled || !input.trim()} title="Send" className="w-full">
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" />
-          </svg>
-          Send
-        </Button>
-      </div>
+      <div className="px-4 pb-3">{note}</div>
+      {looking && <LookDialog value={chat.look} onPick={(v) => { keep({ look: v || undefined }); setLooking(false); }} onClose={() => setLooking(false)} />}
+      {choosing && <SlideTypes title="Choose a first slide" data-layout-chooser busy={starts.busy === "layout"} load={() => drawnTypes({ theme: chat.look || usualTheme() })} onClose={() => setChoosing(false)} onPick={(type) => starts.create("layout", type, chat.look || usualTheme())} />}
     </div>
   );
 
-  const greeting = !chat.topic && !chat.produced;
-  const editableAction = phase === "editing" && chat.deckSlug ? (
-    <>
-      {deckLoadError && <p role="alert" className="mb-2 text-sm text-fg">Deck details could not be loaded. <button className="underline" onClick={() => setDeckReload(n => n + 1)}>Retry loading deck</button></p>}
-      <OpenInEditor slug={chat.deckSlug} handoff={handoff} disabled={busy || unverified || deckData?.slug !== chat.deckSlug} disabledReason={unverified ? "Confirm your email before opening the editor." : busy ? "Wait for the current deck changes to finish." : "Waiting for deck details."} />
-    </>
-  ) : null;
-
-    return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
-        {/* The sidebar is an off-canvas drawer below 768px, so this is the only
-            way back to it. Hidden above that width, where it is a column and
-            has its own toggle. */}
-        <button
-          onClick={onToggleLeft}
-          aria-label={leftOpen ? "Close the menu" : "Open the menu"}
-          className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-fg-faint transition hover:bg-hover hover:text-fg md:hidden"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-semibold text-fg">{chat.title}</div>
-          <div className="truncate text-[10.5px] text-fg-faint">
-            {chat.kind === "report" ? "A report on its own" : "Slides, a written report and a speaker script"}
-          </div>
-        </div>
-        {chat.produced && (
-          <Badge className="bg-accent/10 text-accent">ready</Badge>
-        )}
-        {/* "hosted" and "local" are words about the deployment. What a reader
-            wants to know is where their topic is being sent. */}
-        {modelsReady && <Badge
-          className={runsAt === "local" ? "bg-success/10 text-success" : "bg-amber/10 text-amber"}
-          title={RUNS_AT[runsAt].title}
-          data-runs-at={runsAt}
-        >
-          {RUNS_AT[runsAt].badge}
-        </Badge>}
-      </header>
-      {/* ONE prompt for one decision. There were three: this banner, a
-          first-run toast in the shell, and an underlined link in the composer
-          — three visual languages for the same choice, all on an empty screen.
-          The old action was a dead end too: switching to Cloud when Cloud has
-          no key either just swapped this banner for the next one. It points at
-          the thing that actually fixes it. */}
-      {needsKey && (
-        <div className="mx-auto w-full max-w-3xl px-6 pt-3">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber/30 bg-amber/10 px-3 py-2 text-[12px] leading-relaxed text-amber">
-            <span>
-              Connect an AI provider with your own key to start writing.
-            </span>
-            <button
-              onClick={() => onOpenAccount?.()}
-              className="font-medium underline underline-offset-2 hover:opacity-80"
-            >
-              Connect one
-            </button>
-          </div>
-        </div>
-      )}
-
-      {greeting ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-10">
-          <div className="m-auto flex w-full max-w-3xl flex-col items-center gap-8">
-            <Welcome
-              chat={chat}
-              org={identity?.institution?.short}
-              onFill={(s) => { setInput(s); inputRef.current?.focus(); }}
-            />
-            <div className="w-full">
-              {composerBar}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1">
-          <div className="flex min-w-0 flex-1 flex-col">
-          <div ref={scrollRef} className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-3xl space-y-4 px-6 py-8">
-          <Welcome
-            chat={chat}
-            org={identity?.institution?.short}
-            onFill={(s) => { setInput(s); inputRef.current?.focus(); }}
-          />
-
-          {chat.topic && (
-            <Bubble role="user">
-              {chat.kind === "report" ? "Report: " : "Topic: "}{chat.topic}
-            </Bubble>
+  const waiting = deck?.run && !deck.run.active && (deck.run.resumable || deck.run.needsFinalize) ? deck.run : null;
+  const making = busy && phase === "outline";
+  return (
+    <div className="chat-page">
+      <ChatHead chat={chat} onPatch={(patch) => onPatchChat(chat.id, patch)} onDelete={() => onDeleteChat(chat.id)} onOpen={phase === "deck" && canOpen ? () => openWith(null) : null} />
+      <div ref={scroller} data-chat-thread className="chat-thread" onScroll={() => setFar(!atEnd())}>
+        <div className="chat-column mx-auto w-full max-w-3xl space-y-5 px-4 pb-10 pt-4 sm:px-6">
+          {(chat.said ?? [{ text: chat.topic }]).map((s, i) => <Said key={i} {...s} />)}
+          {brief && phase === "brief" && !busy && <BriefCard u={brief} questions={questions} answers={answers} onAnswer={answer} onChange={(u) => keep({ brief: u, topic: u.fields.topic?.value ?? chat.topic })} onStart={start} onFormats={() => setFormats(true)} files={documentsOf(chat.said)} onFileUse={useFile} themeLabel={themeLabel} disabled={unverified} />}
+          {brief && (phase !== "brief" || busy) && <BriefNote u={brief} themeLabel={themeLabel} />}
+          {phase === "outline" && !busy && waiting && (
+            <section data-deck-run className="run-card arrive">
+              <p className="text-body font-medium text-fg">{waiting.needsFinalize ? "Every slide is written. One last check is left." : `${waiting.written} of ${waiting.total} slides are written.`}</p>
+              {waiting.stop?.message && <p className="mt-1 text-sm text-fg-muted">{waiting.stop.message}</p>}
+              <div className="mt-4 flex gap-2"><Button variant="primary" onClick={waiting.needsFinalize ? finishOff : carryOn}>{waiting.needsFinalize ? "Finish it" : "Carry on"}</Button><Button variant="outline" onClick={() => onOpenDeck(chat.deckSlug)}>See what is written</Button></div>
+            </section>
           )}
-
-          {!chat.plan && phase !== "briefing" && answered.map((q, i) => (
-            <div key={q.key}>
-              <Bubble role="assistant">
-                <div className="mb-0.5 text-[12px] font-medium uppercase tracking-wider text-fg-faint">{q.ask}</div>
-                <div className="text-[15px] text-fg">{echoAnswer(chat.briefing ?? {}, q.key, { themeLabel, presetLabel })}</div>
-              </Bubble>
-              <div className="mt-0.5 flex justify-start pl-1">
-                <button
-                  onClick={() => editAt(q.idx)}
-                  className="rounded px-1.5 py-0.5 text-[10px] text-fg-faint transition hover:bg-hover hover:text-fg-muted"
-                >
-                  change
-                </button>
-              </div>
-            </div>
-          ))}
-
-          {phase === "editing" && (
-            <DeckBriefing
-              chat={chat}
-              answered={answered}
-              echoAnswer={echoAnswer}
-              themeLabel={themeLabel}
-              presetLabel={presetLabel}
-            />
-          )}
-
-          {/* The deck-editing turn log — every edit instruction and its applied
-              result stays in the thread, alongside the briefing record. */}
-          {phase === "editing" && (chat.turns ?? []).map((t, i) =>
-            t.role === "user" ? (
-              <Bubble key={i} role="user">{t.text}</Bubble>
-            ) : (
-              <Bubble key={i} role="assistant">
-                <div className="text-[15px] leading-relaxed text-fg">{t.text}</div>
-                {t.problems?.length > 0 && (
-                  <div className="mt-2 text-[12px] leading-relaxed text-amber">{t.problems.slice(0, 3).join(" · ")}</div>
+          {phase === "outline" && !busy && !waiting && draft && <OutlineCard plan={draft} types={types} people={(brief?.fields.team?.value.members ?? []).map((m) => m.name)} onPlan={setDraft} onApprove={approve} onAgain={backToBrief} disabled={unverified} />}
+          {(chat.turns ?? []).map((t, i) => (t.role === "user" ? <Said key={`t${i}`} text={t.text} /> : <p key={`t${i}`} className="text-body leading-relaxed text-fg">{t.text}</p>))}
+          {phase === "deck" && (
+            <Finished title={chat.title} picture={<DeckThumb slug={chat.deckSlug} title={chat.title} className="h-full w-full" />}>
+              <div data-editor-handoff>
+                {deckError ? <p role="alert" className="text-sm text-danger">These slides could not be loaded. <button type="button" className="underline underline-offset-4" onClick={() => setReload((n) => n + 1)}>Try again</button></p> : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="primary" loading={handoff.state.status === "opening"} disabled={!canOpen} onClick={() => openWith(null)}>Open in editor</Button>
+                    <Button disabled={!canOpen} onClick={() => openWith(["report"])}>Write the report</Button>
+                    <Button disabled={!canOpen} onClick={() => openWith(["script"])}>Write the speaker script</Button>
+                  </div>
                 )}
-              </Bubble>
-            )
-          )}
-
-          {phase === "briefing" && briefTier(chat.kind, chat.briefStep) === "required" && (
-            <RequiredForm
-              key={`${chat.id}-required`}
-              chat={chat}
-              themes={themes}
-              themeLabel={themeLabel}
-              presets={presets}
-              onPickPreset={pickPreset}
-              onDeletePreset={deletePreset}
-              onPatch={patchBriefing}
-              onDone={() => finishTier("required")}
-            />
-          )}
-
-          {phase === "briefing" && briefTier(chat.kind, chat.briefStep) === "optional" && (
-            <OptionalForm
-              key={`${chat.id}-optional`}
-              chat={chat}
-              themes={themes}
-              themeLabel={themeLabel}
-              presets={presets}
-              onPickPreset={pickPreset}
-              onDeletePreset={deletePreset}
-              onPatch={patchBriefing}
-              onDone={() => finishTier("optional")}
-              baseline={{ ...initialBriefing(identity), title: suggestTitle(chat.topic ?? "") }}
-            />
-          )}
-
-          {phase === "summary" && (
-            <Panel className="p-5">
-              <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-fg-faint">
-                {chat.kind === "report" ? "Your report" : "Your deck"}
+                {["error", "expired"].includes(handoff.state.status) && <div className="mt-3"><HandoffError state={handoff.state}><a href={`#/deck/${encodeURIComponent(chat.deckSlug)}`} className="mt-2 inline-block underline underline-offset-4">See what else you can do with it</a></HandoffError></div>}
               </div>
-              <SummaryLine
-                chat={chat}
-                themeLabel={themeLabel}
-              />
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {chat.kind === "report" ? (
-                  <Button variant="primary" onClick={() => runReport(chat)} disabled={busy}>
-                    {busy ? <Spinner /> : null}
-                    Generate the report
-                  </Button>
-                ) : (
-                  <Button variant="primary" onClick={planDeck} disabled={busy}>
-                    {busy ? <Spinner /> : null}
-                    Plan the deck
-                  </Button>
-                )}
-                <PresetSave
-                  onSave={saveAsPreset}
-                  state={presetSaveState}
-                />
-                <span className="text-[11px] text-fg-faint">
-                  {/* A plain "&" — these are JS strings, not JSX text, so an
-                      HTML entity here is printed rather than decoded. */}
-                  {chat.kind === "report"
-                    ? "The only thing that starts research & writing."
-                    : "The only thing that starts research & planning."}
-                </span>
-              </div>
-            </Panel>
+            </Finished>
           )}
-
-          {phase === "outline" && deckRun && !busy && !chat.produced && (
-            <DeckRunCard
-              run={deckRun}
-              onResume={resumeRun}
-              onFinalize={finalizeRun}
-              onStop={stopRun}
-              onOpen={() => onOpenDeck(chat.deckSlug)}
-            />
+          {phase === "report" && <Finished title={chat.title} picture={<NotesIcon className="m-auto h-10 w-10 text-ember" />}><Button variant="primary" onClick={() => onOpenReport(chat.deckSlug)}>Open the report</Button></Finished>}
+          {busy && <RunCard label={run.label} step={run.step} plan={making ? chat.plan : null} onStop={stop} />}
+          {error && !busy && (
+            <div role="alert" className="arrive rounded-card bg-danger/10 px-5 py-4 text-sm leading-relaxed text-fg">
+              <p>{error}</p>
+              {!brief && <div className="mt-3 flex gap-2"><Button size="sm" variant="ink" onClick={() => read(chat)}>Try again</Button><Button size="sm" variant="outline" data-by-hand onClick={byHand}>Fill it in myself</Button></div>}
+            </div>
           )}
-
-          {phase === "outline" && (
-            <OutlineCard
-              chat={chat}
-              types={types}
-              plan={draftPlan ?? chat.plan}
-              onPlan={setDraftPlan}
-              themeLabel={themeLabel}
-              busy={busy}
-              onApprove={approve}
-            />
-          )}
-
-          {(phase === "running" || (busy && (phase === "summary" || phase === "outline" || phase === "editing"))) && (
-            <Bubble role="assistant">
-              <div className="flex items-center gap-2.5 text-[12px] text-fg-muted">
-                <span className="flex items-center gap-1">
-                  <span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" />
-                </span>
-                {status}
-              </div>
-              {busy && (
-                <div className="mt-2 flex justify-end">
-                  <Button size="sm" variant="outline" onClick={stop}>Stop</Button>
-                </div>
-              )}
-            </Bubble>
-          )}
-
-          {error && (
-            <Bubble role="assistant">
-              <div className="text-[12px] leading-relaxed text-amber">{error}</div>
-              {chat.kind === "report" && chat.topic && !chat.produced && !busy && (
-                <Button size="sm" variant="outline" className="mt-2" onClick={() => runReport(chat)}>Retry</Button>
-              )}
-              {chat.kind !== "report" && phase === "summary" && !busy && (
-                <Button size="sm" variant="outline" className="mt-2" onClick={planDeck}>Retry planning</Button>
-              )}
-            </Bubble>
-          )}
-
-          {(phase === "editing" || phase === "record") && (!chat.turns || chat.turns.length === 0) && (
-            <Panel className="p-5">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-fg">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                {chat.kind === "report" ? "Your report is ready." : `${chat.title} is ready.`}
-              </div>
-              {phase === "editing" && (
-                <div className="mt-1 text-[11.5px] leading-relaxed text-fg-faint">
-                  To change something, say so below. The Assistant opens the deck in
-                  the editor and shows you the change first.
-                </div>
-              )}
-              <div className="mt-4">
-                {chat.kind === "report" ? <Button variant="primary" onClick={() => onOpenReport(chat.deckSlug)}>Open the report</Button> : editableAction}
-              </div>
-            </Panel>
-          )}
-          {editableAction && chat.turns?.length > 0 && (
-            <Panel className="p-5">
-              {editableAction}
-            </Panel>
-          )}
+          {!brief && !busy && !error && <div className="flex gap-2"><Button variant="ink" onClick={() => read(chat)}>Read my message</Button><Button variant="outline" data-by-hand onClick={byHand}>Fill it in myself</Button></div>}
         </div>
       </div>
-
-      <footer className="shrink-0 border-t border-line px-6 py-4">
-        <div className="mx-auto max-w-3xl">
-          {composerBar}
-          {freeHint && <div className="mt-1.5 px-1 text-[11px] text-amber">{freeHint}</div>}
-          <div className="mt-1.5 px-1 text-[10.5px] text-fg-faint">
-            {chat.kind === "report"
-              ? phase === "record"
-                ? "The report is ready — this thread is its record. Open it to read the document."
-                : "A report is researched and written from your topic — depth defaults to brief."
-              : phase === "briefing" ? "Set what matters in the form above — everything else has a default."
-                : phase === "editing" ? "Name slides by number, or say “every slide”. Nothing changes until you approve it."
-                  : `The app does the bulk; you do the final touches. ${RUNS_AT[runsAt].line}`}
-          </div>
-        </div>
-      </footer>
-          </div>
-        </div>
-      )}
+      <div className="chat-foot">
+        {far && <button type="button" aria-label="Go to the end" title="Go to the end" onClick={toEnd} className="to-end arrive press"><ArrowDownIcon className="h-[18px] w-[18px]" /></button>}
+        <div className="chat-column mx-auto w-full max-w-3xl px-4 sm:px-6">{["brief", "deck"].includes(phase) && chatBox(false)}
+          {phase === "brief" ? <div className="box-row">{note}<span className="flex-1" />{picker}</div> : note}</div>
+      </div>
+      {formats && brief && <FormatsDialog u={brief} onChange={(u) => keep({ brief: u })} onClose={() => setFormats(false)} />}
     </div>
+  );
+}
+
+function Said({ text, documents = [] }) {
+  return (
+    <div data-said className="ml-auto flex w-fit max-w-[85%] flex-col items-end gap-2">
+      {documents.length > 0 && <FileRow end>{documents.map((d) => <FileTile key={d.token} file={d} />)}</FileRow>}
+      {text && <p className="said">{text}</p>}
+    </div>
+  );
+}
+
+function Finished({ title, picture, children }) {
+  return (
+    <section data-finished className="brief-card arrive flex flex-wrap items-center gap-5">
+      <div className="thumb grid w-52 max-w-full flex-none overflow-hidden bg-sunken">{picture}</div>
+      <div className="min-w-[14rem] flex-1"><p className="mb-4 text-title font-semibold leading-snug text-fg">{title}</p>{children}</div>
+    </section>
+  );
+}
+
+function Imported({ result, onOpen }) {
+  return (
+    <div role="status" data-pptx-result className="brief-card arrive mt-6 text-sm">
+      <p className="mb-1 font-medium text-fg">“{result.project.title}” is ready. A few things came in differently:</p>
+      <ul className="mb-4 list-disc pl-5 text-fg-muted">{[...new Set(result.warnings.map((w) => w.message))].slice(0, 6).map((m) => <li key={m}>{m}</li>)}</ul>
+      <Button variant="primary" onClick={onOpen}>Open it</Button>
+    </div>
+  );
+}
+
+function StartChip({ icon: Icon, children, busy = false, onClick, onPick = null, ...props }) {
+  const file = useRef(null);
+  return (
+    <>
+      {onPick && <input ref={file} type="file" hidden data-pptx-file accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />}
+      <button type="button" className="press chip chip-quiet" aria-busy={busy || undefined} onClick={onPick ? () => file.current.click() : onClick} {...props}><Icon aria-hidden="true" className="h-4 w-4" />{busy ? "Opening…" : children}</button>
+    </>
   );
 }
