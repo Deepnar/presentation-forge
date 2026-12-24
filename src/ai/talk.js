@@ -9,7 +9,7 @@ import { withoutCopiedMarks } from "./grounding.js";
 import { readPages, sourceOf, standsOn } from "./standing.js";
 import { publisherNames, namesOneOf } from "./publishers.js";
 import { headWords, jaccard } from "./coherence.js";
-import { unsourcedInText } from "./chartfacts.js";
+import { measured, unsourcedInText } from "./chartfacts.js";
 import { subjectTerms } from "./research.js";
 import { partShares } from "./share.js";
 import { documentHeadings } from "./subtopics.js";
@@ -27,6 +27,19 @@ export const TALK_FILE = "talk.yaml";
 const FACTS_MOST = 5;
 const figured = (facts) => facts.filter((f) => /\d/.test(f.text)).length;
 
+/** The slide for a claim that numbers prove, whatever the plan called it. A
+ * claim about one number shows that number; several findings each with their
+ * own are shown side by side. Otherwise the numbers are only details. */
+function proof(facts, says) {
+  const each = facts.map((f) => measured(f.text)), claimed = measured(says);
+  if (claimed.length === 1 && each.some((m) => m.includes(claimed[0]))) return "big-number";
+  const own = each.filter((m) => m.length);
+  return own.length >= 2 && own.length === facts.length && new Set(own.map((m) => m[0])).size === own.length ? "stats" : null;
+}
+
+// One fact is one statement. As a list it was padded until it was long enough.
+const oneOr = (facts, type) => (facts.length === 1 ? "emphasis" : type);
+
 const CHANGED = /\b(?:used to|no longer|formerly|previously|originally|turned into|replac(?:ed|es)|rose|fell|grew|dropped|increased|decreased|reduced|improved|from\s+\D{0,12}\d\S*\s+(?:\S+\s+){0,3}to\s+\D{0,12}\d)/i;
 const YEARS = /\b(?:1[5-9]|20)\d\d\b/g;
 /** Whether facts hold two sides of a before and after. "Follow up after the event" does not. */
@@ -43,8 +56,8 @@ export function tellsChange(facts) {
  * through a deck, so slides differ where their content does.
  */
 export const KINDS = {
-  reasons: ["separate reasons, findings or examples that each support the claim", () => "cards"],
-  explain: ["how something works or why it happens, told in sentences", () => "bullets"],
+  reasons: ["separate reasons, findings or examples that each support the claim", (f, says) => proof(f, says) ?? oneOr(f, "cards")],
+  explain: ["how something works or why it happens, told in sentences", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
   define: ["one term the audience must have before going on", () => "definition"],
   figures: ["two to four measured figures that prove it", (f) => (figured(f) >= 2 ? "stats" : figured(f) ? "big-number" : "cards")],
   trend: ["one measure over years, or across the same kind of thing, with a figure for each", (f) => (figured(f) >= 2 ? "chart" : figured(f) ? "big-number" : "bullets")],
@@ -69,7 +82,7 @@ export function slideTypeFor(point) {
   // A figure out of their own document is the point of its slide; a picture
   // found somewhere sits beside words, never in place of a drawing.
   if (point.picture && (point.picture.from !== "web" || TELLS.has(kind))) return PICTURE_TYPE;
-  return KINDS[kind][1](point.facts ?? []);
+  return KINDS[kind][1](point.facts ?? [], point.says ?? "");
 }
 
 /** The figures a person's document captions, by number. A list of figures and the caption itself name one twice. */

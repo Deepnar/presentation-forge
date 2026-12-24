@@ -149,6 +149,20 @@ export function headlineEchoes(slide) {
   return LISTS.flatMap((k) => (Array.isArray(slide[k]) ? slide[k] : [])).filter((line) => typeof line === "string" && echoes(slide.headline, line));
 }
 
+// What a model was told to do with the slide, written on the slide.
+const ORDERS = /\bspeaker[ _]notes?\s+field|\bspeaker_note\b|\bstandfirst\b|\bfields?\s+(?:for|in|of|on)\s+(?:each|every|the|this)\s+(?:bullet|card|item|slide|point)s?\b|\bplaceholder text\b/i;
+export const isOrder = (text) => ORDERS.test(text);
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Lines of a slide that no audience should read: an order to its writer, or the line above once more. */
+export function strayLines(slide) {
+  if (!slide || SOURCE_MAP_TYPES.has(slide.type)) return [];
+  const { notes, speaker_note, ...shown } = slide;
+  const orders = flattenSlide(shown).filter((t) => ORDERS.test(t));
+  const twice = LISTS.flatMap((k) => (Array.isArray(slide[k]) ? slide[k].filter((l, i, all) => typeof l === "string" && all.findIndex((x) => typeof x === "string" && same(x, l)) < i) : []));
+  return [...new Set([...orders, ...twice])];
+}
+
 let described = null;
 const LABEL = /^\s*speaker[ _]notes?\s*[:;.-]\s*/i;
 
@@ -193,10 +207,14 @@ export async function withoutEchoes(deck) {
     const settle = async (next) => { if ((await validateDeck({ ...deck, slides: [next] })).ok) kept = next; };
     const body = typeof slide.body === "string" ? slide.body : "";
     const texts = (list) => Array.isArray(list) && list.every((x) => typeof x === "string");
+    for (const key of LISTS.filter((k) => texts(slide[k]) && strayLines(slide).length)) {
+      const lines = slide[key].filter((l, i, all) => !ORDERS.test(l) && all.findIndex((x) => same(x, l)) === i);
+      if (lines.length && lines.length < slide[key].length) await settle({ ...kept, [key]: lines });
+    }
     for (const key of LISTS.filter((k) => texts(slide[k]))) {
       const lines = [];
-      for (const item of slide[key]) if (![slide.headline, body, ...lines].some((line) => line && echoes(line, item))) lines.push(item);
-      if (lines.length < slide[key].length && lines.length >= 2) await settle({ ...kept, [key]: lines });
+      for (const item of kept[key]) if (![slide.headline, body, ...lines].some((line) => line && echoes(line, item))) lines.push(item);
+      if (lines.length < kept[key].length && lines.length >= 2) await settle({ ...kept, [key]: lines });
     }
     const told = deck.slides.filter((s) => s !== slide && !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type)).map((s) => s.headline);
     const before = slides.filter((s) => !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type));

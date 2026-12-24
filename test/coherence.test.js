@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers, sameSlide, timesRepeated, withoutEchoes, withoutSchemaWords } from "../src/ai/coherence.js";
+import { strayLines, coherenceReview, coherencePass, digestSlide, buildFixInstruction, nearDuplicateHeadlines, repetitionFindings, coherenceFindings, keepOutline, distinctDividers, sameSlide, timesRepeated, withoutEchoes, withoutSchemaWords } from "../src/ai/coherence.js";
 
 const DECK = {
   title: "First Impressions and Networking Behaviour Among College Students",
@@ -307,4 +307,12 @@ test("a sentence under the headline that is another slide's headline goes", asyn
   const deck = { ...DECK, slides: [slide("Shift the focus to the other person early", "", ["Ask one question", "Then wait", "Listen fully"]), slide("Common ground builds trust", "Shift the focus to the other person early on", ["Shared courses", "Shared friends", "Shared events"])] };
   const out = await withoutEchoes(deck);
   assert.equal(out.slides[1].standfirst, undefined);
+});
+
+test("orders to the writer and a line said twice are not shown", async () => {
+  const betz = { type: "bullets", headline: "The Betz limit", bullets: ["At most 59 percent of the energy can be taken.", "A turbine in open water takes less.", "Include speaker note field for each bullet.", "Include speaker note field for each bullet."] };
+  assert.deepEqual(strayLines(betz), ["Include speaker note field for each bullet."]);
+  const { slides: [kept] } = await withoutEchoes({ title: "Tides", slides: [betz] });
+  assert.deepEqual(kept.bullets, betz.bullets.slice(0, 2));
+  assert.deepEqual(strayLines({ type: "bullets", headline: "Good slides", bullets: ["Keep bullets short.", "Rehearse with your speaker notes."] }), []);
 });
