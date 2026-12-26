@@ -128,6 +128,25 @@ test("a search that is too busy is asked again, not taken for one that found not
   try { assert.equal((await supplyImage("lava dome", dir)).credit.title, "Lava dome"); assert.equal(asked, 2); } finally { globalThis.fetch = real; await rm(dir, { recursive: true, force: true }); }
 });
 
+test("the picture that is chosen is taken, and none when none will do", async () => {
+  const real = globalThis.fetch, dir = await mkdtemp(path.join(tmpdir(), "forge-choose-")), got = [], shown = [];
+  const image = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40_000, 1)]);
+  const page = (title, about) => ({ title: `File:${title}.jpg`, imageinfo: [{ url: `https://upload.test/${encodeURIComponent(title)}.jpg`, mime: "image/jpeg", width: 1600, height: 1000, extmetadata: { License: { value: "pd" }, ImageDescription: { value: about } } }] });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("openverse")) return Response.json({ results: [] });
+    if (!String(url).includes("api.php")) { got.push(String(url)); return new Response(image); }
+    return Response.json({ query: { pages: { 1: page("Under the tree canopy", "A <b>squirrel</b> with a nut"), 2: page("Tree canopy, Main Street", "Street trees shade the pavement") } } });
+  };
+  try {
+    const choose = async (_, list) => { shown.push(list.map((c) => c.about)); return list.findIndex((c) => /shade/.test(c.about)); };
+    assert.equal((await supplyImage("tree canopy over city street", dir, { choose })).credit.title, "Tree canopy, Main Street");
+    assert.ok(shown[0].includes("A squirrel with a nut"));
+    got.length = 0;
+    assert.equal(await supplyImage("tree canopy over old street", dir, { choose: async () => -1 }), null);
+    assert.equal(got.length, 0);
+  } finally { globalThis.fetch = real; await rm(dir, { recursive: true, force: true }); }
+});
+
 test("stopwords go and the writer's word order is kept", () => {
   assert.deepEqual(queryTerms("a photo of the rooftop solar array"), ["photo", "rooftop", "solar", "array"]);
   assert.equal(queryLadder("a photo of the rooftop solar array")[1], "rooftop solar array");
