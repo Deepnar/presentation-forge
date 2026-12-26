@@ -8,7 +8,7 @@ self-hosting on Linux, macOS or Windows, use the root
 `docker compose up -d` needs no production secret, mail account or domain.
 
 Both compose files download the image GitHub builds from a tested `main`, for
-Intel/AMD and ARM (about 620 MB). `FORGE_VERSION=<commit>` pins one, and
+Intel/AMD and ARM (about 620 MB). `FORGE_VERSION=v1.0.0` (or a commit) pins one, and
 `--build` builds your own instead.
 
 The hosted product is **bring your own key**: each account connects its AI

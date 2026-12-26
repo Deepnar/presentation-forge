@@ -30,7 +30,9 @@ Open <http://localhost:8090>. Compose starts Forge and an unexposed SearXNG
 research service. The first start downloads the app ready-made (about 620 MB,
 with the renderer and the theme fonts inside). Later starts are
 `docker compose up -d --wait`; `docker compose pull` first gets the newest
-version. To run your own changes, clone the repository and add `--build`.
+version. To stay at one release, put `FORGE_VERSION=v1.0.0` in a file named
+`.env` beside `compose.yaml`. To run your own changes, clone the repository and
+add `--build`.
 
 Before generating, choose either model path:
 
