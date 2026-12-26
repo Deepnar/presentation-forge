@@ -1,0 +1,70 @@
+name: Image
+
+# The ready-built image that compose.yaml downloads. It is made only from a
+# main that passed CI, so `latest` is never ahead of the tests.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/deepnar/presentation-forge
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - name: Build
+        run: >
+          docker build -f docker/Dockerfile -t "$IMAGE:$SHA-${{ matrix.arch }}"
+          --label org.opencontainers.image.source=https://github.com/Deepnar/presentation-forge
+          --label org.opencontainers.image.licenses=MIT
+          --label org.opencontainers.image.description="AI presentation maker: slides you can edit, the Word report and the speaker script"
+          --label org.opencontainers.image.revision="$SHA" .
+      - name: Start it and render a deck before anybody else does
+        run: |
+          docker run -d --name try -e FORGE_HOSTED=0 "$IMAGE:$SHA-${{ matrix.arch }}"
+          for i in $(seq 1 45); do
+            docker exec try node -e "fetch('http://localhost:5174/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" && break
+            [ "$i" = 45 ] && { docker logs try; exit 1; }
+            sleep 2
+          done
+          docker exec try sh -c 'mkdir -p /data/decks/try && printf "title: Try\ntheme: warm-humanist\nslides:\n  - type: title\n    headline: Try\n  - type: bullets\n    headline: It draws\n    bullets:\n      - One line\n      - Another line\n" > /data/decks/try/deck.yaml && node src/render.js /data/decks/try/deck.yaml && node src/preview.js /data/decks/try/out/deck.pptx'
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$SHA-${{ matrix.arch }}"
+
+  # One name for both kinds of processor.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Join them, unless main has moved on
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          tags=(-t "$IMAGE:$SHA")
+          tip=$(git ls-remote "https://github.com/${{ github.repository }}.git" refs/heads/main | cut -f1)
+          if [ "$tip" = "$SHA" ]; then tags+=(-t "$IMAGE:latest"); else echo "main is at $tip: latest is left to its own run"; fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$SHA-amd64" "$IMAGE:$SHA-arm64"

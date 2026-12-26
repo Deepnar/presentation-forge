@@ -43,6 +43,18 @@ test("the local bundle includes research, keeps it private, and persists Forge s
   assert.ok(Object.hasOwn(compose.volumes, "forge_local_data"));
 });
 
+test("compose.yaml starts on its own, from the downloaded image", async () => {
+  // The README has people fetch this one file, so nothing in it may point at
+  // another file of the repository, except the build that --build asks for.
+  assert.match(compose.services.forge.image, /^ghcr\.io\/deepnar\/presentation-forge:/);
+  for (const [name, service] of Object.entries(compose.services)) {
+    for (const v of service.volumes ?? []) assert.doesNotMatch(String(v), /^[./~]/, `${name} mounts ${v} from the clone`);
+    assert.equal(service.env_file, undefined);
+  }
+  const settings = await readFile(path.join(ROOT, "docker", "searxng", "settings.yml"), "utf8");
+  assert.deepEqual(YAML.parse(compose.configs.searxng.content), YAML.parse(settings), "the search settings are the ones in docker/searxng");
+});
+
 test("the image whitelist cannot copy a self-hoster's identity or key file", () => {
   // `config/*.yaml` looked concise and was wrong: a local identity.yaml and
   // local.yaml are both YAML. The build image needs only the two committed
