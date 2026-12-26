@@ -17,7 +17,7 @@ import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.j
 import { straighten, titled, withoutEcho } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
-import { slideTypeFor, talkPoints } from "./talk.js";
+import { slideTypesFor, talkPoints } from "./talk.js";
 
 export function synthesisNote(mode) {
   if (mode !== "full") return "";
@@ -588,7 +588,8 @@ export async function outlineFromTalk(talk, { total, exact = false, owners = nul
   const schema = await deckSchema();
   const sections = talk.parts.map((p) => p.title);
   const subject = tidyTitle(talk.title);
-  let slides = talkPoints(talk).map((p) => ({ type: slideTypeFor(p), section: p.part, purpose: p.says, point: p.id }));
+  const points = talkPoints(talk), types = slideTypesFor(points);
+  let slides = points.map((p, i) => ({ type: types[i], section: p.part, purpose: p.says, point: p.id }));
   const planned = () => slides.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
   // A length the person chose, or a part somebody has to present, is met even
   // where the research proved fewer points.
