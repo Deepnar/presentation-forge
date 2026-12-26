@@ -6,6 +6,7 @@ import { CHOICES } from "../../lib/chatBrief.js";
 import { setField } from "../../../../../packages/brief/brief.js";
 import { CheckIcon, CloseIcon, PlusIcon } from "../icons.jsx";
 import ThemeMiniCard, { moveBetweenRadios } from "../ThemeMiniCard.jsx";
+import EveryoneSpeaks from "../EveryoneSpeaks.jsx";
 import { Button, Dialog, IconButton, SearchField, Segmented, Skeleton, inputCls } from "../ui.jsx";
 
 /** Choices in view, one or several of them pressed. */
@@ -56,6 +57,7 @@ export function TeamEditor({ members, size = 0, solo = false, onChange, autoFocu
       <Segmented size="sm" label="How many present" value={alone ? "solo" : "team"} onChange={(v) => { setAlone(v === "solo"); tell(people, v === "solo"); }} options={[{ value: "team", label: "A team" }, { value: "solo", label: "Just me" }]} />
       {!alone && (
         <>
+          <EveryoneSpeaks people={people} onChange={(next) => tell(next)} />
           <ul ref={rows} className="space-y-2">
             {people.map((p, i) => (
               <li key={i} className="team-row">
@@ -63,7 +65,7 @@ export function TeamEditor({ members, size = 0, solo = false, onChange, autoFocu
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} className={inputCls} />
                 <input aria-label={`Roll number ${i + 1}`} placeholder="Roll no." value={p.roll} onChange={(e) => edit(i, { roll: e.target.value })} className={inputCls} />
                 <input aria-label={`Part ${i + 1} covers`} placeholder="Their part, if decided" value={p.covers ?? ""} onChange={(e) => edit(i, { covers: e.target.value })} className={inputCls} />
-                <label className="flex items-center gap-1.5 text-ui text-fg-muted" title="Off for someone who is named but does not speak"><input type="checkbox" className="h-4 w-4 accent-ember" checked={p.presenting} onChange={(e) => edit(i, { presenting: e.target.checked })} />Speaks</label>
+                {people.length > 1 && <label className="flex items-center gap-1.5 text-ui text-fg-muted" title="Off for someone who is named but does not speak"><input type="checkbox" aria-label={`${p.name || `Person ${i + 1}`} speaks`} className="h-4 w-4 accent-ember" checked={p.presenting} onChange={(e) => edit(i, { presenting: e.target.checked })} />Speaks</label>}
                 <IconButton size="sm" label={`Remove ${p.name || `person ${i + 1}`}`} icon={CloseIcon} disabled={people.length === 1} onClick={() => tell(people.filter((_, j) => j !== i))} />
               </li>
             ))}
