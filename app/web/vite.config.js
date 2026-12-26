@@ -33,6 +33,7 @@ export default defineConfig({
     // implementation; proxying keeps the browser on a single origin.
     proxy: {
       "/api": { target: `http://localhost:${process.env.FORGE_API_PORT || 5174}`, changeOrigin: true },
+      "/mcp": { target: `http://localhost:${process.env.FORGE_API_PORT || 5174}`, changeOrigin: true },
     },
     // The V2 scene viewer imports the shared renderer from
     // packages/editor (outside the web root): monorepo packages must

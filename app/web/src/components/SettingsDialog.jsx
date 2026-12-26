@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { getAppearance, setAppearance, subscribeAppearance } from "../lib/appearance.js";
 import { Badge, Button, ConfirmModal, Dialog, Segmented, Skeleton } from "./ui.jsx";
-import { BookmarkIcon, BuildingIcon, KeyIcon, MoonIcon, ScreenIcon, SunIcon, UserIcon } from "./icons.jsx";
+import { BookmarkIcon, BuildingIcon, KeyIcon, LinkIcon, MoonIcon, ScreenIcon, SunIcon, UserIcon } from "./icons.jsx";
 import AiConnection from "./AiConnection.jsx";
+import ConnectedApps from "./ConnectedApps.jsx";
 import { TokenLimit } from "./TokenLimit.jsx";
 import { IdentitySection, PresetsSection } from "./SettingsSections.jsx";
 import { modelsChanged, setModelMode } from "../lib/modelMode.js";
@@ -13,8 +14,12 @@ const TABS = [
   { id: "model", label: "AI model", icon: KeyIcon },
   { id: "institution", label: "Institution", icon: BuildingIcon },
   { id: "formats", label: "Saved formats", icon: BookmarkIcon },
+  { id: "apps", label: "Connected apps", icon: LinkIcon },
 ];
 const KINDS = { research: "Research and outlines", slides: "Writing slides", report: "Reports", script: "Speaker scripts", assistant: "The Assistant", edit: "Edits in chat" };
+
+// On a phone the row of tabs is wider than the window.
+const inView = (button) => button?.scrollIntoView({ block: "nearest", inline: "nearest" });
 
 // Everything a person sets, in one window: who they are, what writes for them,
 // what their work says about where they study, and the formats they keep.
@@ -25,7 +30,7 @@ export default function SettingsDialog({ tab, onTab, onClose, user, identity, on
       <div className="flex min-h-0 w-full flex-col sm:flex-row">
         <nav aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-3 sm:w-52 sm:flex-col sm:border-b-0 sm:border-r">
           {TABS.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-current={tab === id ? "true" : undefined} onClick={() => onTab(id)}
+            <button key={id} ref={tab === id ? inView : undefined} type="button" aria-current={tab === id ? "true" : undefined} onClick={() => onTab(id)}
               className={`tap flex h-10 shrink-0 items-center gap-2.5 rounded-md px-3 text-sm font-medium transition-colors ${tab === id ? "bg-hover text-fg" : "text-fg-muted hover:bg-hover hover:text-fg"}`}>
               <Icon className="h-[18px] w-[18px]" />{label}
             </button>
@@ -36,6 +41,7 @@ export default function SettingsDialog({ tab, onTab, onClose, user, identity, on
           {tab === "model" && <Model />}
           {tab === "institution" && <IdentitySection identity={identity} onIdentityChanged={onIdentityChanged} />}
           {tab === "formats" && <PresetsSection />}
+          {tab === "apps" && <ConnectedApps />}
         </div>
       </div>
     </Dialog>
