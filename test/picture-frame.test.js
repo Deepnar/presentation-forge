@@ -19,10 +19,10 @@ const scenes = () => [{
       paragraphs: [{ align: "left", runs: [{ text: "[1] Street trees. https://trees.example/shade", size: 13, color: "111111" }] }] },
   ],
 }];
-const rig = async (opts) => {
+const rig = async (opts, made = scenes()) => {
   const { document } = parseHTML("<!doctype html><html><body><div id=r></div></body></html>");
-  const root = document.getElementById("r"), doc = await createDocument(scenes());
-  return { doc, editor: attachEditor(createViewer(root, scenes()), doc, { root, ...opts }), frame: () => doc.snapshot().scenes[0].elements.find((e) => e.id === "s:frame") };
+  const root = document.getElementById("r"), doc = await createDocument(made);
+  return { doc, editor: attachEditor(createViewer(root, made), doc, { root, ...opts }), frame: () => doc.snapshot().scenes[0].elements.find((e) => e.id === "s:frame") };
 };
 
 test("an empty frame shows the whole request, wrapped, on screen and in PowerPoint", async () => {
@@ -42,6 +42,13 @@ test("a web address on a slide opens from the PowerPoint file", async () => {
   const xml = await zip.file("ppt/slides/slide1.xml").async("string");
   assert.match(xml, /<a:t>\[1\] Street trees\. <\/a:t>/);
   assert.equal((xml.match(/<a:t>https:\/\/trees\.example\/shade<\/a:t>/g) ?? []).length, 1);
+});
+
+test("one picture put in place of another fills the same space", async () => {
+  const made = scenes(); made[0].elements.find((e) => e.id === "s:frame").image = { src: PICTURE, alt: "Buses" };
+  const { editor, frame } = await rig({}, made);
+  assert.equal((await editor.setPicture("s:frame", { src: PICTURE, alt: "avenue" })).ok, true);
+  assert.deepEqual(frame().image, { src: PICTURE, alt: "avenue", fit: "cover" });
 });
 
 test("a picture fills the frame where it stands, undoes, and stays through a new layout", async () => {
