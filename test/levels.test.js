@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cutSentences, wholeSentences, withSigns } from "../src/ai/coherence.js";
+import { cutSentences, lostDoubt, wholeSentences, withSigns } from "../src/ai/coherence.js";
 import { LEVELS, LEVEL_KEYS, amountNote, factsWanted, isLevel, levelNote, levelSaid, readingGrade, tooHard } from "../packages/brief/levels.js";
 import { pipelineArgs, setField, withDefaults } from "../packages/brief/brief.js";
 import { thinkTalk } from "../src/ai/talk.js";
@@ -89,4 +89,21 @@ test("a number that lost its sign gets back the one its facts give it", () => {
   assert.equal(big("1998"), "1998");
   assert.equal(withSigns({ type: "stats", stats: [{ value: "1.5", label: "warmer" }] }, facts).stats[0].value, "1.5°C");
   assert.equal(withSigns({ value: "68" }, facts).value, "68", "given with two meanings, it is left as it is");
+});
+
+test("what could be is not told as what was", () => {
+  const point = { says: "Reflective roofs could have saved lives in London's 2018 heatwave", facts: [{ text: "One study found that reflective roofs could have saved the lives of more than 240 people who died in London's 2018 heatwave." }, { text: "White roofs reflect 80% of sunlight." }] };
+  const headline = (h) => lostDoubt({ type: "takeaway", headline: h }, point);
+  assert.ok(headline("Reflective roofs prevented over 240 deaths in London's 2018 heatwave"));
+  assert.equal(headline("Reflective roofs could have saved 240 lives in London"), null);
+  assert.equal(headline("White roofs reflect 80% of sunlight"), null);
+  assert.equal(lostDoubt({ headline: "Watered trees cannot end heat stress" }, { says: "Even watered trees could not end heat stress", facts: [] }), null);
+  assert.equal(lostDoubt({ headline: "Anything" }, null), null);
+});
+
+test("a sign lost from a figure is found in the research when the slide's own facts lack it", () => {
+  const slide = { type: "stats", stats: [{ value: "45", label: "energy saved at Quimper supermarket" }] };
+  const research = "A walk of 45 metres is enough.\nIn Quimper, a supermarket painted its roof and saved 45% of its energy.";
+  assert.equal(withSigns(slide, ["White roofs reflect sunlight."], research).stats[0].value, "45%");
+  assert.equal(withSigns(slide, ["White roofs reflect sunlight."]).stats[0].value, "45");
 });
