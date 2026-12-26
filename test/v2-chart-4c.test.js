@@ -187,7 +187,7 @@ describe("v2-4c pie and doughnut", () => {
     assert.ok(pathD, "slice wedge paths");
     const bodies = [...inner.matchAll(/<path d="M[\d.]+,[\d.]+L[\s\S]*?Z" fill-rule="evenodd"/g)];
     assert.equal(bodies.length, 2, "two wedges");
-    assert.ok(inner.includes(">A<") && inner.includes(">B<") && inner.includes(">S<"), "legend maps categories and series");
+    assert.ok(inner.includes(">A<") && inner.includes(">B<") && !inner.includes(">S<"), "legend names the slices");
     assertFinite(inner, "pie");
   });
 

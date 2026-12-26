@@ -388,7 +388,7 @@ function renderBlockPrimary(
         const rows = (block.categories ?? []).map((c, ci) => [c, ...series.map((s) => String(s.values[ci] ?? ""))]);
         return tableElement(id, block.id, region, [header, ...rows], true, z, design, fitBase);
       }
-      const labels = chartLabelStyle(design);
+      const labels = chartLabelStyle(design, kind === "pie" || kind === "doughnut");
       assessChartCapacity(design, block, region, { slideId, elementId: id, semanticRef: block.id, sink: ctx.sink });
       return {
         id, kind: "chart", x: region.x, y: region.y, w: region.w, h: region.h, z,
@@ -1380,9 +1380,11 @@ function chartKindFor(block: ContentBlock): "bar" | "hbar" | "line" | "pie" | "d
 // nominal size in the muted ink secondary text deserves. Labels
 // never shrink — the size below is the floor as well as the
 // nominal, so unreadable labels diagnose instead of shrinking.
-function chartLabelStyle(design: DesignSystem): { family: string; size: number; color: string } {
+// A pie has no axes to crowd, so its few words are read from the back row.
+const ROUND_LABEL = 16;
+function chartLabelStyle(design: DesignSystem, round = false): { family: string; size: number; color: string } {
   const { run } = resolveRunStyle(design, "caption", { color: design.palette.inkMuted.hex });
-  return { family: run.family, size: run.size, color: run.color };
+  return { family: run.family, size: round ? Math.max(ROUND_LABEL, run.size) : run.size, color: run.color };
 }
 
 const shortLabel = (t: string): string => (t.length > 40 ? `${t.slice(0, 40)}…` : t);
@@ -1452,7 +1454,7 @@ function assessChartCapacity(
       emit(`chart hbar has ${cats.length} rows in ${round2(region.h)}in — labels need ${round2(lineH)}in each; cut categories or grow the chart`);
     }
   }
-  const legend = [...names, ...((kind === "pie" || kind === "doughnut") && names.length <= 1 ? cats : [])];
+  const legend = (kind === "pie" || kind === "doughnut") && names.length <= 1 && cats.length ? cats : names;
   const { lines: legendLines, lineH: legendLineH } = measureLegendLines(design, legend, region.w);
   if (legendLines * legendLineH > region.h) {
     emit(`chart ${kind} legend needs ${round2(legendLines * legendLineH)}in in a ${round2(region.h)}in chart — shorten series names`);
@@ -1470,27 +1472,31 @@ function chartScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const bottom = box.bottom - (comp.takeawayTreatment === "verdict" || comp.takeawayTreatment === "annotation" ? 0.6 : 0);
   const charts = slide.blocks.filter((b) => b.kind === "chart");
   const rest = slide.blocks.filter((b) => b.kind !== "chart");
-  const chartH = rest.length
+  // A pie is as large as its box is high, so what is said of it goes beside it.
+  const round = charts.length === 1 && rest.length > 0 && rest.every((b) => b.kind === "text" || b.kind === "list") && box.w >= 9 && ["pie", "doughnut"].includes(chartKindFor(charts[0]));
+  const chartH = round ? bottom - y : rest.length
     ? Math.max(1.5, (bottom - y) * (comp.densityClass === "sparse" ? 0.7 : 0.6))
     : Math.max(1.5, bottom - y);
   // Three or more charts with nothing beside them are small multiples: a
   // two-column grid, so each keeps a readable height.
   const grid = charts.length >= 3 && !rest.length;
   const cols = grid ? 2 : 1, rowsN = Math.ceil(charts.length / cols);
-  const cellW = grid ? (box.w - 0.4) / 2 : box.w;
+  const cellW = grid ? (box.w - 0.4) / 2 : round ? box.w * 0.58 : box.w;
   charts.forEach((block, i) => {
     const h = grid ? (chartH - 0.3 * (rowsN - 1)) / rowsN
       : charts.length > 1 ? Math.max(1.0, (chartH - 0.3 * (charts.length - 1)) / charts.length) : chartH;
     const cy = y + (grid ? Math.floor(i / cols) * (h + 0.3) : charts.length > 1 ? i * (h + 0.3) : 0);
     const cx = box.x + (grid ? (i % cols) * (cellW + 0.4) : 0);
-    const capH = (block.unit !== undefined ? 0.3 : 0) + (block.caption ? 0.4 : 0);
+    // Every slice carries its own share, so "percent" under the pie says nothing.
+    const unit = ["pie", "doughnut"].includes(chartKindFor(block)) && /^(?:%|per ?cent(?:age)?)$/i.test(block.unit ?? "") ? undefined : block.unit;
+    const capH = (unit !== undefined ? 0.3 : 0) + (block.caption ? 0.4 : 0);
     const chartRegion = { x: cx, y: cy, w: cellW, h: Math.max(0.4, h - capH) };
     placePrimary(ctx, els, block, chartRegion, takeZ);
     let ty = cy + Math.max(0.4, h - capH);
-    if (block.unit !== undefined) {
+    if (unit !== undefined) {
       els.push(textEl(`${slide.id}:${block.id}:unit`, block.id,
         { x: cx, y: ty, w: cellW, h: 0.3 },
-        [{ runs: [{ text: `Unit: ${block.unit}`, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const }],
+        [{ runs: [{ text: `Unit: ${unit}`, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const }],
         takeZ(), fitOf(ctx)));
       ty += 0.3;
     }
@@ -1501,11 +1507,12 @@ function chartScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
         takeZ(), fitOf(ctx)));
     }
   });
-  let ry = y + chartH + 0.2;
+  let ry = round ? y : y + chartH + 0.2;
+  const aside = round ? { x: box.x + cellW + 0.4, w: box.w - cellW - 0.4 } : { x: box.x, w: box.w };
   const heights = distribute(Math.max(0.4, bottom - ry) - 0.1 * rest.length, rest.map(() => 1), 0.3);
   rest.forEach((block, i) => {
     const h = heights[i];
-    placePrimary(ctx, els, block, { x: box.x, y: ry, w: box.w, h }, takeZ);
+    placePrimary(ctx, els, block, { ...aside, y: ry, h }, takeZ);
     ry += h + 0.1;
   });
   if (comp.takeawayTreatment === "verdict" || comp.takeawayTreatment === "annotation") {
