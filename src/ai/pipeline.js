@@ -249,7 +249,8 @@ async function papersOn(brief, profile) {
   const full = await paperFullTexts(papers, { top: profile.papers_fulltext }), read = new Set(full.map((f) => f.title));
   const abstracts = papers.filter((p) => !read.has(p.title)).map((p) => ({ url: p.url, title: p.title, text: String(p.abstract ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }))
     .map((p) => ({ ...p, words: p.text.split(" ").length })).filter((p) => p.words >= ABSTRACT_LEAST);
-  return { pages: [...full, ...abstracts], sources: [...mergePapers([], papers), ...full.map(({ url, title, words }) => ({ url, title, words, kind: "paper" }))] };
+  const known = new Set(full.map((f) => String(f.title).toLowerCase()));
+  return { pages: [...full, ...abstracts], sources: [...mergePapers([], papers).filter((p) => !known.has(String(p.title).toLowerCase())), ...full.map(({ url, title, words }) => ({ url, title, words, kind: "paper" }))] };
 }
 
 export async function runSubtopicResearch({ brief, subtopics, papers = false, level = null, onProgress } = {}) {
