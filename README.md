@@ -12,82 +12,83 @@
 <h2 align="center">Bring the topic. <i>Leave with the deck.</i></h2>
 
 <p align="center">
-  The open-source AI presentation maker. A free alternative to Gamma that runs on your computer.
+  An open-source AI presentation maker, and a free alternative to Gamma.<br/>
+  You get slides you can edit, the Word report and the speaker script.
 </p>
 
 <p align="center">
-  <b><a href="https://deepnar.github.io/presentation-forge/">Try it in your browser</a></b> ·
-  <b><a href="#run-it">Run it</a></b> ·
-  <a href="published">Samples</a> ·
-  <a href="LOCAL_SETUP.md">Setup help</a> ·
-  <a href="https://github.com/Deepnar/presentation-forge/discussions">Ask something</a>
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-242424?style=flat-square" alt="MIT license" /></a>
-  <a href="https://github.com/Deepnar/presentation-forge/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Deepnar/presentation-forge/ci.yml?branch=main&style=flat-square&label=tests&labelColor=242424" alt="Test status" /></a>
+  <a href="https://deepnar.github.io/presentation-forge/"><img src="docs/assets/try.svg" height="44" alt="Try it in your browser" /></a>&nbsp;
+  <a href="#run-it-at-home"><img src="docs/assets/run.svg" height="44" alt="Run it at home" /></a>
 </p>
 
 https://github.com/user-attachments/assets/be25845a-0a28-470e-83e1-7a351b980e54
 
 <p align="center">
-  <b>That deck, as it came out:</b>
-  <a href="published/heatwave.pptx">PowerPoint</a> ·
-  <a href="published/heatwave.pdf">PDF</a> ·
-  <a href="published/heatwave-report.docx">Word report</a> ·
-  <a href="published/heatwave-script.docx">speaker script</a> ·
-  <a href="published#the-full-film">the full film (2 min)</a>
+  Nobody tidied that deck up. <a href="published">Open the PowerPoint, the report and the script</a>.
 </p>
 
 ## What you get
 
-- **Slides you can edit.** Click a word and type. In PowerPoint, too: real text and charts, not pictures.
-- **The Word report and the speaker script**, written with the deck.
+- **Slides you can edit**, here and in PowerPoint: real text and charts, not pictures.
 - **Sources you can check**, on the slide and in the reference list.
-- **74 kinds of slide, 68 themes.** Change the whole look in one click.
-- **Your own material.** Links, papers, PDF, Word, CSV or an old `.pptx`.
+- **Your own material**: links, papers, PDF, Word, CSV or an old `.pptx`.
 - **Your say.** You approve the plan first, and every edit the Assistant suggests.
-- **Any AI.** Your own key, a free model, or one on your computer.
-- **Your files at home.** Only model requests and web research leave your machine.
+- **Any AI**: your own key, a free model, or one on your computer.
 
-<img src="docs/media/themes.webp" alt="Nine kinds of slide, each in a different theme: a cover with a photo, a bar chart, a timeline, a big number, a pyramid, two overlapping circles, a four-box grid, steps and a comparison" />
+### 74 kinds of slide, 68 themes, one click between them
 
-## Run it
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/themes.webp" />
+  <img src="docs/media/looks.webp" width="100%" alt="Nine slides, one after another, each of another kind and in another theme: a cover with a photo, a bar chart, a timeline, a big number, a pyramid, two overlapping circles, a four-box grid, steps and a comparison" />
+</picture>
 
-With [Docker](https://docs.docker.com/get-docker/), nothing to build:
+### Say who is listening
+
+Both decks answer "How do volcanoes erupt?". The level changes the sources, the
+facts and the order, not only the words. Click one to download its PowerPoint.
+(Both were edited by hand afterwards, as you would before a talk.)
+
+<table>
+  <tr>
+    <th width="50%">For the young and curious</th>
+    <th width="50%">For people who know it well</th>
+  </tr>
+  <tr>
+    <td><a href="published/volcano-curious.pptx?raw=true"><img src="docs/media/volcano-curious.webp" alt="Slide: Is it runny or sticky? Runny magma, like cooking oil, lets gas bubbles out. Sticky magma, like peanut butter, traps them." /></a></td>
+    <td><a href="published/volcano-deep.pptx?raw=true"><img src="docs/media/volcano-deep.webp" alt="Slide: Fragmentation does not have to end in an explosion. The usual view beside viscous shear near the conduit wall." /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="published/volcano-curious.pptx?raw=true">PowerPoint</a> · <a href="published/volcano-curious.pdf">look inside</a></td>
+    <td align="center"><a href="published/volcano-deep.pptx?raw=true">PowerPoint</a> · <a href="published/volcano-deep.pdf">look inside</a></td>
+  </tr>
+</table>
+
+## Run it at home
+
+On Windows, Mac or Linux, with [Docker](https://docs.docker.com/get-docker/):
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
 docker compose up -d --wait
 ```
 
-Open <http://localhost:8090>, then add a key from OpenAI, Anthropic, Gemini,
-Groq or OpenRouter (which has free models), or use a local model through
-[Ollama](https://ollama.com). Stuck? [LOCAL_SETUP.md](LOCAL_SETUP.md).
+Open <http://localhost:8090> and add a key from OpenAI, Anthropic, Gemini, Groq
+or OpenRouter (which has free models), or use a local model through
+[Ollama](https://ollama.com). In Windows PowerShell, type `curl.exe`.
+[Every step, one at a time](https://deepnar.github.io/presentation-forge/#/install).
 
-On Windows, type `curl.exe` instead of `curl`. The steps for
-[Windows, Mac and Linux](https://deepnar.github.io/presentation-forge/#/install), one at a time.
+Your files stay on your computer. Only model requests and web research leave it.
+Claude Code, Cursor, VS Code and Gemini can work on your decks too, over MCP.
 
-The [trial](https://deepnar.github.io/presentation-forge/) needs none of this: the real editor, themes and downloads,
-with the AI's part played back from a recorded run.
-
-Already use Claude Code, Claude Desktop, Cursor, VS Code or Gemini? They can
-work on your decks over MCP.
-
-## Same question, different room
-
-"How volcanoes erupt", once for *Young and curious*, once for *Knows it well*.
-The level changes the sources, the facts and the order, not only the words.
-
-<p align="center">
-  <img src="docs/media/levels.webp" width="640" alt="Two opening slides on volcanoes. For the young and curious: Why do volcanoes erupt? For people who know it well: Shallow fragmentation triggers monogenetic eruptions." />
-</p>
-
-A model can still be wrong. Check the facts before you present.
+The [trial](https://deepnar.github.io/presentation-forge/) is the same app with the AI's part
+played back from a recorded run, so your own topics need the real one. A model
+can still be wrong: check the facts before you present.
 
 ## More
 
-[How it is built](docs/ARCHITECTURE.md) · [Host it for others](docs/DEPLOY.md) · [What is next](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/Deepnar/presentation-forge/issues) · [Security](SECURITY.md)
+**Using it:** [Setup help](LOCAL_SETUP.md) · [Ask something](https://github.com/Deepnar/presentation-forge/discussions) · [Report a bug](https://github.com/Deepnar/presentation-forge/issues)
+
+**Working on it:** [How it is built](docs/ARCHITECTURE.md) · [Host it for others](docs/DEPLOY.md) · [What is next](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 If it saved you an evening, a star helps other people find it.
 

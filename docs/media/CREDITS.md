@@ -4,7 +4,8 @@ Nemotron 3.5 Lightning on OpenRouter; waiting is shortened. The README plays `sh
 `demo.mp4`, both from copies GitHub hosts, because GitHub does not play a video
 from the repository itself.
 
-`themes.webp` shows the cover of that deck and eight slides written by hand to
+`looks.webp`, and `themes.webp` for people who switch animations off, show the
+cover of that deck and eight slides written by hand to
 show the kinds of slide; the app laid out and drew all nine.
 
 The photo on the cover slide is "Tree-lined avenue leading to St Denys Church"
