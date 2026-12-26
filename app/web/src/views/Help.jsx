@@ -53,7 +53,8 @@ const NEWS = [
   ["26 December 2026", "Version 1.0", [
     "Forge can be tried in the browser, with nothing to install: the real editor, themes and downloads, with the AI's part played back from a real run.",
     "The steps to run it on Windows, Mac and Linux are on a page of their own.",
-    "The install is tried on clean computers after every change.",
+    "The install is tried on clean Windows, Mac and Linux computers after every change.",
+    "PowerPoint files are up to three times smaller: a background many slides share is saved once.",
   ]],
   ["26 December 2026", "Work from other AI apps", [
     "Claude Code, Claude Desktop, Cursor, VS Code and Gemini can make and change your presentations here. Settings, Connected apps shows how.",

@@ -39,3 +39,24 @@ export async function finishMovement(bytes: Uint8Array, scenes: readonly SlideSc
   }
   return zip.generateAsync({ type: "uint8array" });
 }
+
+// PptxGenJS writes a theme's painted ground once for every slide that stands
+// on it, and packs nothing: nine slides came to 10 MB, too much for a mail.
+// Equal pictures become one part, and the text parts are compressed.
+export async function compactPptx(bytes: Uint8Array): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(bytes);
+  const kept: { name: string; data: Uint8Array }[] = [], instead = new Map<string, string>();
+  for (const part of zip.file(/^ppt\/media\/[^/]+$/)) {
+    const data = await part.async("uint8array"), kind = part.name.split(".").pop();
+    const same = kept.find((k) => k.data.length === data.length && k.name.endsWith(`.${kind}`) && k.data.every((b, i) => b === data[i]));
+    if (!same) { kept.push({ name: part.name, data }); continue; }
+    instead.set(part.name.slice("ppt/".length), same.name.slice("ppt/".length));
+    zip.remove(part.name);
+  }
+  if (instead.size) for (const rels of zip.file(/^ppt\/.*\.rels$/)) {
+    const xml = await rels.async("string");
+    const pointed = xml.replace(/(Target=")\.\.\/(media\/[^"]+)(")/g, (all, a, target, z) => instead.has(target) ? `${a}../${instead.get(target)}${z}` : all);
+    if (pointed !== xml) zip.file(rels.name, pointed);
+  }
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
