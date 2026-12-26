@@ -1246,11 +1246,18 @@ touches no disk, so the browser and the server run the same code.
   not a presenter. A setting (slides, text amount, sources) needs the exact
   words that asked for it, and a number must be the one in those words. What is
   not found is left out, never shown as known.
-- **At most three questions**, the most telling first: what to make, who
-  presents, the model's own (two at most, two to four choices, always room for
-  another answer), how many slides. Only a missing topic must be answered.
+- **At most three questions**, the most telling first: who will listen (when
+  neither the audience nor a level was said), what to make, who presents, the
+  model's own (two at most, two to four choices, always room for another
+  answer; a broad subject always gets one about itself), how many slides. When
+  there are more than three, those the card already shows a usual value for
+  give way. Only a missing topic must be answered.
   They are asked once; a line set by the person (`set`) survives a second
   reading.
+- **What a small model misses is heard by rule**: the audience, how many
+  pictures, "only these links", a paper's title and authors, who takes which
+  part. A quote is proof only of the setting it speaks of (`SPEAKS_OF`): "no
+  pictures" does not ask for little text.
 - **Without the model** (its answer unusable, the service silent) the message is
   read by rule and the brief is marked `unread`. A refused key or a reached
   limit is raised instead: the deck would meet it too.
@@ -1262,6 +1269,24 @@ touches no disk, so the browser and the server run the same code.
 
 `POST /api/briefing/understand` streams it and creates nothing;
 `forge read "<anything>" --upload <file>` prints it.
+
+## What somebody asks to have read
+
+`readings` in the brief: links, DOIs, arXiv numbers and titles of papers, found
+in the message or typed on its line. `src/ai/readings.js` opens each one:
+
+- a link is read whatever it is, a web page, a PDF or a document. On a shared
+  server only addresses on the public web are opened, and the address is checked
+  as it is connected to, so a redirect or a name that changes its answer gains
+  nothing;
+- a title is looked for at arXiv and Crossref, then at OpenAlex for a copy that
+  stands open, then on the web. Every word of the title counts, and the authors
+  when they are named: a paper called almost the same is another paper;
+- these pages are `chosen`: first in the notes, never set aside as off the
+  topic, and a talk may lean on one of them alone. The web fills in
+  (`researchSource: "both"`) unless the person says otherwise;
+- what could not be read, or only in its summary, is kept in
+  `research/unread.json` and told above the outline, with the reason.
 
 ## Pictures from the person's document
 
@@ -1408,10 +1433,23 @@ it in the brief, where each stands with its meaning and one sample sentence;
 `--level` on the CLI, `meta.level` in the deck.
 
 Each writing step is told the level in the same words (`levelNote`): the talk,
-the slides, the report and the script. A level sets the words and what is worth
-saying, **not how full a slide is**: every level proves a point with three or
+the slides, the report and the script. A level sets the words, the facts and
+the order of the talk, **not how full a slide is**: every level proves a point with three or
 four facts (`factsWanted`, `amountNote`), and a slide that leaves some out is
-asked for once more. `tooHard` measures the text of the two easiest levels.
+asked for once more. `tooHard` measures the text of the two easiest levels, the
+slide as a whole and each longer line by itself.
+
+The research follows the level too. `seek` says what is searched for and in
+which words; each page read is asked who it is written for, and pages for other
+people are set aside where enough are left (`pagesForLevel`). Papers are read
+for `deep` whether or not they were asked for. `shape` is the order such a talk
+goes in: a child starts from something seen, a specialist from the open
+question, somebody who decides from the choice.
+
+A plan is checked against what was asked: a subject of the request that no part
+speaks of (`unsaid`) and a talk that stands on one source where four or more
+were read (`leansOn`) are both sent back once. `unfinishedLines` finds
+sentences that stop before they have said anything.
 
 A slide that still says little is set to fill its room by the compiler: text up
 to 24 pt (`ROOMY_BODY`, `linesRead`), cards that grow with their text
