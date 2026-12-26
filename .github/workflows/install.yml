@@ -80,6 +80,13 @@ jobs:
           mkdir -p ~/try && cd ~/try && cat /tmp/lines.sh && zsh -e /tmp/lines.sh
       - name: Sign up, make a slide, download it
         run: node tools/local-check.mjs && node tools/install-check.mjs make
+      - name: What went wrong
+        if: failure()
+        run: |
+          date; colima ssh -- date
+          docker compose -p presentation-forge ps -a
+          docker inspect presentation-forge-forge-1 --format '{{json .State}}'
+          docker compose -p presentation-forge logs --tail 200
 
   # Docker Desktop may not run on a Windows build machine, so Docker sits in
   # WSL2, where Docker Desktop keeps it too. Windows' own docker command and
