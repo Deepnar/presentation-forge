@@ -31,6 +31,7 @@ import { generateReport } from "./report.js";
 import { scoreDeck } from "../deckscore.js";
 import { recordScore } from "../scorelog.js";
 import { loadIdentity, deepMerge } from "./identity.js";
+import { isLevel, levelNote } from "../../packages/brief/levels.js";
 import { chatJSON, researchProfile, researchExcerptCap, authorTransport } from "./ollama.js";
 import { loadTheme } from "../theme.js";
 import { render } from "../render.js";
@@ -200,7 +201,7 @@ function looksFurther({ topic, pages, web, model, signal, onProgress }) {
  * The outline, from the whole talk thought through first. The plain planner
  * stands in only when no plan came of it.
  */
-async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
+async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], level = null, identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
   const presenters = presentingNames(identity);
   const { total, exact } = talkLength({ maxSlides, slidesPerMember, people: presenters.length });
   // Parts somebody presents, or a number of them that was asked for, are
@@ -213,7 +214,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [],
     // Unasked, a talk is as long as its argument and no longer than people sit through.
     total: exact ? total : Math.min(total, Math.max(AUTO_POINTS, presenters.length)), exact,
     partsMost: fixed?.length ?? Math.max(3, Math.min(5, Math.round(total / 4))),
-    cap: await researchExcerptCap({ model }), model, signal, onProgress,
+    cap: await researchExcerptCap({ model }), level, model, signal, onProgress,
   }).catch((err) => {
     if (signal?.aborted || endsRun(err)) throw err;
     return null;
@@ -226,7 +227,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [],
   }
   onProgress?.({ status: "planning" });
   return planDeck({
-    brief: topic, briefing, theme, identity,
+    brief: topic, briefing: [briefing, levelNote(level)].filter(Boolean).join("\n\n"), theme, identity,
     research: excerptResearch(research, await researchExcerptCap({ model })),
     maxSlides, model, signal, slidesPerMember,
     sections: subtopics?.map((s) => s.title) ?? null,
@@ -407,7 +408,7 @@ async function groundNotesLabel(dir) {
 export async function createDeck({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
-  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [],
+  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [], level = null,
   model, identity, owner, onProgress, signal, look = null,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -451,6 +452,7 @@ export async function createDeck({
     ...(slidesPerMember != null ? { slidesPerMember } : {}),
     ...(mode === "team" || mode === "solo" ? { mode } : {}),
     ...(subtopicCount != null ? { subtopicCount } : {}),
+    ...(isLevel(level) ? { level } : {}),
     status: "planning",
     createdAt: new Date().toISOString(),
     ...(owner ? { owner } : {}),
@@ -496,7 +498,7 @@ export async function createDeck({
   if (src.mode === "web" && !found.text) throw new Error(NOTHING_FOUND);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic, briefing, ...found, given, research: found.text, identity: identityObj, subtopics, owners,
+    dir, topic, briefing, ...found, given, level, research: found.text, identity: identityObj, subtopics, owners,
     partCount: Number(subtopicCount) > 0 ? Number(subtopicCount) : null,
     theme: theme ? await loadTheme(theme) : undefined,
     maxSlides, slidesPerMember: splitMode === "solo" ? null : slidesPerMember, model, signal, onProgress,
@@ -519,7 +521,7 @@ export function reportUnavailable(donor) {
 
 export async function createReport({
   brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
-  upload = null, depth = "full", density = "balanced",
+  upload = null, depth = "full", density = "balanced", level = null,
   model, identity, owner, onProgress, signal,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -537,6 +539,7 @@ export async function createReport({
 
   const meta = {
     slug, brief, sources, research, papers, depth, density,
+    ...(isLevel(level) ? { level } : {}),
     ...(researchSource ? { researchSource } : {}),
     status: "report",
     createdAt: new Date().toISOString(),
@@ -554,7 +557,7 @@ export async function createReport({
   const looked = looksFurther({ topic, pages: found.pages, web: found.pages.some((p) => p.url), model, signal, onProgress });
   const thought = await thinkTalk({
     brief: topic, briefing, pages: found.pages, document: found.document, identity: identity ?? null, asks: briefAsks(topic), seek: looked.seek,
-    total: AUTO_POINTS, cap: await researchExcerptCap({ model }), model, signal, onProgress,
+    total: AUTO_POINTS, cap: await researchExcerptCap({ model }), level, model, signal, onProgress,
   }).catch((err) => { if (signal?.aborted || endsRun(err)) throw err; return null; });
   await looked.keep(dir);
   if (thought) await keepTalk(dir, thought.talk);
@@ -611,7 +614,7 @@ export async function createDeckFromReport({
   const brief = reportBrief(report);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic: brief, briefing: meta.briefing ?? "", identity: identityObj, theme: themeObj,
+    dir, topic: brief, briefing: meta.briefing ?? "", level: meta.level ?? null, identity: identityObj, theme: themeObj,
     pages: await readResearchPages(dir) ?? (researchText ? [{ title: "Notes", text: researchText }] : []), document: null, research: researchText,
     maxSlides: meta.maxSlides ?? 24, slidesPerMember: meta.slidesPerMember ?? null, model, signal, onProgress,
   });
@@ -730,6 +733,7 @@ export async function writeDeckContent({
     baseDeck,
     fromIndex,
     talk: await readTalk(dir),
+    ...(meta.level ? { level: meta.level } : {}),
     onProgress: (p) => onProgress?.({ status: "writing", ...p }),
     onSlide: async (deck, written, total, uncut, kept) => {
       await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(deck), "utf8");
@@ -862,7 +866,7 @@ export async function finalizeDeck({
     const pass = await optionalPass("coherence pass", async () => coherencePass({
       deck: tr.grounded.deck,
       sections: plan.sections ?? [],
-      argument: talkDigest(talk),
+      argument: [talkDigest(talk), levelNote(meta.level, { about: "Every slide" })].filter(Boolean).join("\n\n"),
       model,
       signal,
       chat: modelChat,

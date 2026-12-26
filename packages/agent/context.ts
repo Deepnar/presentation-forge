@@ -22,8 +22,8 @@ const fail = (code: ContextFailure['code'], message: string): ContextFailure => 
 
 // Context is acquired through the same scoped tools, never supplied as a raw scene.
 // Model content is isolated in a user data message; policy has no caller override.
-export async function composeInstructions({ session, request, reads, maxChars = 24000, conversation = false }: {
-  session: ToolSession; request: string; reads: unknown; maxChars?: number; conversation?: boolean;
+export async function composeInstructions({ session, request, reads, maxChars = 24000, conversation = false, pitch = '' }: {
+  session: ToolSession; request: string; reads: unknown; maxChars?: number; conversation?: boolean; pitch?: string;
 }): Promise<ContextSuccess | ContextFailure> {
   if (!Number.isSafeInteger(maxChars) || maxChars < 2048 || maxChars > 100000) return fail('invalid-context', 'Invalid context budget.');
   if (typeof request !== 'string' || !request.trim() || request.length > maxChars) return fail('invalid-context', 'Provide a nonempty bounded user request.');
@@ -35,7 +35,7 @@ export async function composeInstructions({ session, request, reads, maxChars = 
     const section = instructionSection(session.mode); let tools = session.catalog(), note = '';
     const context: Json[] = [];
     let revision: number | null = null;
-    const messages = () => [{ role: 'system' as const, content: `${CORE_POLICY}\n\n${section.text}${note}` }, { role: 'user' as const, content: JSON.stringify({ request, ...(revision === null ? {} : { revision }), context }) }];
+    const messages = () => [{ role: 'system' as const, content: `${CORE_POLICY}\n\n${section.text}${note}${pitch && `\n\n${pitch}`}` }, { role: 'user' as const, content: JSON.stringify({ request, ...(revision === null ? {} : { revision }), context }) }];
     const size = () => JSON.stringify({ messages: messages(), tools }).length;
     if (size() > maxChars) return fail('context-too-large', 'Policy, tools and request exceed the context budget.');
     let indexed = false;

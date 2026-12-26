@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
+import { levelNote } from "../../packages/brief/levels.js";
 import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { excerptResearch } from "./research.js";
@@ -50,7 +51,7 @@ function digestSlide(slide) {
   return withoutMarks(lines.join("\n"));
 }
 
-function writerSystem() {
+function writerSystem(level) {
   return [
     "You write SPEAKER SCRIPTS — the words a presenter says aloud for ONE slide",
     "of a presentation. You are not writing slide content; the slide already exists.",
@@ -73,7 +74,8 @@ function writerSystem() {
     "  notes verbatim. Never invent a statistic, name or number.",
     "- Open strongly (a hook, not 'hello everyone, today we will...').",
     "- No stage directions, no bullet lists, no headers; one flowing spoken passage.",
-  ].join("\n");
+    levelNote(level, { about: "What is said" }),
+  ].filter(Boolean).join("\n");
 }
 
 // What a presenter needs beside one slide's own words. Handed everything, a
@@ -88,7 +90,7 @@ function lengthFor(text) {
 }
 
 export async function writeSlideScript({
-  deck, plan, slide, index, presenter, research, argument = "", model, signal, chat,
+  deck, plan, slide, index, presenter, research, argument = "", level = null, model, signal, chat,
 }) {
   const isDivider = DIVIDER_TYPES.has(slide.type);
   const sectionName = plan?.sections?.[slide.section];
@@ -114,7 +116,7 @@ export async function writeSlideScript({
     signal,
     schema: slideScriptSchema(isDivider),
     messages: [
-      { role: "system", content: writerSystem() },
+      { role: "system", content: writerSystem(level) },
       {
         role: "user",
         content: [
@@ -251,7 +253,7 @@ export async function generateScript({
     try {
       const words = await writeSlideScript({
         deck, plan, slide: slides[i], index: i,
-        presenter: slides[i].presenter, research, argument, model, signal, chat,
+        presenter: slides[i].presenter, research, argument, level: talk?.level, model, signal, chat,
       });
       if (!words) throw new Error("empty script");
       blocks[i] = blockFor(i, slides[i], words);

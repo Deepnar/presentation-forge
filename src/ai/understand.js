@@ -9,6 +9,7 @@ import { listFullThemes, themePairs } from "../theme-loader.js";
 import { luminance } from "../../packages/core/chartpalette.ts";
 import { listMyThemes, myThemeRef } from "../my-themes.js";
 import { FIELDS, MAKES, withDefaults } from "../../packages/brief/brief.js";
+import { LEVELS, LEVEL_KEYS, levelSaid } from "../../packages/brief/levels.js";
 
 // A person says what they need in their own way and attaches what they have.
 // One call reads all of it and fills in the brief, so that only what is
@@ -47,12 +48,13 @@ const NUMBERS = new Set(["maxSlides", "minutes", "slidesPerMember", "subtopicCou
 const str = (maxLength, description) => ({ type: "string", maxLength, ...(description ? { description } : {}) });
 const schemaFor = ({ documents, themes }) => ({
   type: "object",
-  required: ["topic", "makes", "cover", "people", "settings", "questions", ...(documents.length ? ["documents"] : [])],
+  required: ["topic", "makes", "level", "cover", "people", "settings", "questions", ...(documents.length ? ["documents"] : [])],
   properties: {
     topic: str(300, "What the work is about, in their wording. Not who presents, not how long."),
     makes: { type: "array", items: { enum: MAKES }, maxItems: MAKES.length },
     title: str(90, "Only a title they gave."),
     audience: str(240, "Who will see it."),
+    level: { enum: LEVEL_KEYS, description: LEVEL_KEYS.map((k) => `${k}: ${LEVELS[k].who}`).join("; ") },
     thesis: str(240, "Only a view they said they want argued."),
     emphasis: str(300, "Only what they said matters most."),
     cover: { type: "array", maxItems: 12, items: str(160), description: "The separate things they said it has to cover, in their wording." },
@@ -93,6 +95,8 @@ const SYSTEM = [
   "  Never make up a name, a roll number, a subject or a number.",
   "- `makes`: `deck` for slides, `report` for a written report, `script` for the words the speakers",
   "  say. Only what they want made: a report they attached is not a report they want written.",
+  "- `level`: who it has to be pitched at, judged from who will see it, the course or the company, the",
+  "  words they use and what the documents assume. With nothing to go on, `basics`.",
   "- `people`: those who present or whose work it is. Never the authors of cited books or papers.",
   "- `settings`: only what they asked for, each with their exact words.",
   "- `documents`: `instructions` for an assignment sheet or a marking scheme that says how the work",
@@ -349,6 +353,10 @@ export async function understand({ words = "", documents = [], themes = [], kept
   for (const key of ["title", "thesis", "emphasis", "evidence"]) put(key, raw[key], tidy(raw[key]) && origin(tidy(raw[key]), read));
   if (tidy(raw.audience)) put("audience", raw.audience, origin(tidy(raw.audience), read) ?? "assumed");
   else if (AUDIENCE.test(words)) put("audience", opened(tidy(AUDIENCE.exec(words)[1])), "said");
+  // Who will see it says it best; the message as a whole is only a hint.
+  const heard = fields.audience?.from !== "assumed" ? levelSaid(fields.audience?.value) : null;
+  if (heard) put("level", heard, fields.audience.from);
+  else put("level", LEVELS[raw.level] ? raw.level : levelSaid(words) ?? "basics", "assumed");
   const cover = (Array.isArray(raw.cover) ? raw.cover : []).map(tidy).map((c) => ({ c, from: c && origin(c, read) })).filter((x) => x.from && flat(x.c) !== flat(topic));
   if (cover.length) put("cover", cover.map((x) => x.c), surest(cover.map((x) => x.from)));
   // The parts of a format are its headings, whoever read it.

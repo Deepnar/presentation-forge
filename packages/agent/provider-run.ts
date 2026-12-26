@@ -3,6 +3,7 @@ import { createDocument } from '../tools/executor.ts';
 import { createToolSession, sceneTitle, validatedToolRequest, type ToolResult } from '../tools/session.ts';
 import type { ToolRequest } from '../tools/request.generated.ts';
 import { composeInstructions } from './context.ts';
+import { levelNote } from '../brief/levels.js';
 import { providerProfile, providerFailure, normalizedExchange, prepareExchange, type ModelProvider, type ProviderExchange, type ProviderCode, type ReadRound, type ExchangeOptions } from './provider.ts';
 import { parsePlan, parseProviderRunRequest, parseConversationRequest } from './run-state.ts';
 import { createRuntime, type Binding, type RuntimeBackend, type RunView } from './runtime.ts';
@@ -162,11 +163,14 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
           list: async () => (await store.listProjectFiles!({ owner: trusted.owner ?? null, id: trusted.id })).files ?? [],
           read: async (fileId: string, offset: number, limit: number) => (await store.readProjectFile!({ owner: trusted.owner ?? null, id: trusted.id, fileId, offset, limit })).file,
         } : undefined;
+        // New words are pitched as the rest of the deck is. Not knowing how is no reason to refuse.
+        const talk = typeof store.getProjectIntent === 'function' ? (await store.getProjectIntent({ owner: trusted.owner ?? null, id: trusted.id }).catch(() => null))?.intent?.talk : null;
+        const pitch = levelNote(talk?.level, { about: 'Anything you write or reword' });
         const session = createToolSession({ document, projectId: trusted.id, ownerId: identity,
           actorId: identity, agentId: request.requestId, ...request.scope, ...(files ? { files } : {}),
           ...(loop ? { limits: { maxCalls: request.reads.length + loop.limits.maxToolCalls + 6 } } : {}) });
         const composed = await composeInstructions({ session, request: request.request, reads: request.reads,
-          maxChars: loop ? Math.min(request.contextChars, profile.capabilities.contextChars) : request.contextChars, conversation: Boolean(loop) });
+          maxChars: loop ? Math.min(request.contextChars, profile.capabilities.contextChars) : request.contextChars, conversation: Boolean(loop), pitch });
         if (signal?.aborted) return fail('cancelled');
         if (!composed.ok) return fail(composed.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');
         let context = composed;

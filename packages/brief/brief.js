@@ -4,6 +4,8 @@
 // what the pipeline takes. Nothing here asks a model or touches a disk, so the
 // screen and the server run the same code.
 
+import { LEVEL_KEYS } from "./levels.js";
+
 const text = (max) => (v) => (typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, max) || undefined : undefined);
 const count = (most) => (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= most ? n : undefined; };
 const oneOf = (...list) => Object.assign((v) => (list.includes(v) ? v : undefined), { options: list });
@@ -35,6 +37,7 @@ export const FIELDS = {
   title: { clean: text(90) },
   thesis: { clean: text(240) },
   audience: { clean: text(240) },
+  level: { clean: oneOf(...LEVEL_KEYS) },
   emphasis: { clean: text(300) },
   cover: { clean: lines(160, 12) },
   evidence: { clean: text(500) },
@@ -203,7 +206,7 @@ export function pipelineArgs(u, { model } = {}) {
   };
   const shared = {
     brief, briefing: briefingText(u), researchSource: source, research: ["web", "both"].includes(source), papers: v("papers") && ["web", "both"].includes(source),
-    ...(upload.length ? { upload } : {}), density: v("density"), identity, ...(model ? { model } : {}),
+    ...(upload.length ? { upload } : {}), density: v("density"), identity, ...(v("level") ? { level: v("level") } : {}), ...(model ? { model } : {}),
   };
   const covers = (solo ? [] : named(u)).filter((m) => m.covers).map((m) => ({ name: m.name, covers: m.covers }));
   return {
