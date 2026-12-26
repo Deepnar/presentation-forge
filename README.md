@@ -81,4 +81,13 @@ A model can still be wrong. Check the facts before you present.
 
 If it saved you an evening, a star helps other people find it.
 
+<p align="center">
+  <a href="https://www.star-history.com/#Deepnar/presentation-forge&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Deepnar/presentation-forge&type=Date&theme=dark" />
+      <img alt="Star history" width="600" src="https://api.star-history.com/svg?repos=Deepnar/presentation-forge&type=Date" />
+    </picture>
+  </a>
+</p>
+
 [MIT](LICENSE). Logos, college templates and files you add stay yours.
