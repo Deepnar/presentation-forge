@@ -1,0 +1,89 @@
+name: Install
+
+# A stranger's first five minutes: the lines the install page gives, pasted as
+# they are on a computer that has only Docker, against the published image.
+on:
+  workflow_run:
+    workflows: [Image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The second is the processor of an Apple silicon Mac and of a Raspberry Pi.
+  linux:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Paste the lines
+        run: |
+          node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.linux.join("\n")))' > /tmp/lines.sh
+          mkdir /tmp/home && cd /tmp/home && cat /tmp/lines.sh && bash -e /tmp/lines.sh
+      - name: Sign up, make a slide, download it
+        run: node tools/local-check.mjs && node tools/install-check.mjs make
+      - name: Remove it, start it again, find the slide
+        working-directory: /tmp/home/forge
+        run: |
+          docker compose down
+          docker compose up -d --wait
+          node "$GITHUB_WORKSPACE/tools/install-check.mjs" again
+          docker stats --no-stream
+      - if: failure()
+        working-directory: /tmp/home/forge
+        run: docker compose logs --tail 200
+
+  # A Mac without Docker Desktop, which may not run on a build machine: Colima
+  # gives the same docker command.
+  mac:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Docker, by Colima
+        run: |
+          brew install --quiet colima docker docker-compose
+          mkdir -p ~/.docker && echo '{"cliPluginsExtraDirs":["/usr/local/lib/docker/cli-plugins"]}' > ~/.docker/config.json
+          colima start --cpu 3 --memory 6 --disk 20
+      - name: Paste the lines
+        run: |
+          node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.mac.join("\n")))' > /tmp/lines.sh
+          mkdir -p ~/try && cd ~/try && cat /tmp/lines.sh && zsh -e /tmp/lines.sh
+      - name: Sign up, make a slide, download it
+        run: node tools/local-check.mjs && node tools/install-check.mjs make
+
+  # Docker Desktop cannot run on a Windows build machine, so this stops before
+  # the start: PowerShell takes the lines, and Docker's own reader the file.
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Paste the lines, up to the start
+        shell: powershell
+        run: |
+          $lines = node -e "import('./app/web/src/lib/installLines.js').then(({ LINES }) => console.log(LINES.windows.join('\n')))"
+          $lines
+          Invoke-Expression $lines[0]
+          Invoke-Expression $lines[1]
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          docker compose version
+          docker compose config --quiet
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          docker compose config --images
