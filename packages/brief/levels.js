@@ -1,12 +1,14 @@
 // How a piece of work is pitched: by what the people hearing it already know,
 // and whether they came to learn or to decide. Named so that nobody is put in
 // a school year. The person picks one or leaves the app's guess; every writing
-// step is told what it means in the same words.
+// step is told what it means in the same words. `sample` is one subject, tides,
+// told at each level: it shows the person picking what the difference is.
 
 export const LEVELS = {
   curious: {
     label: "Young and curious",
     hint: "Small words, everyday comparisons, one idea at a time",
+    sample: "The Moon pulls on the sea, and the water climbs up the beach.",
     who: "children or anyone who wants it told as simply as it can be",
     write: [
       "Use words a ten year old uses. A word they would not know is left out, or said once with what it means in plain words beside it.",
@@ -22,6 +24,7 @@ export const LEVELS = {
   new: {
     label: "New to it",
     hint: "No background needed, every term explained",
+    sample: "Tides are the sea rising and falling. They come mostly from the Moon's gravity, its pull.",
     who: "adults or students hearing of this for the first time",
     write: [
       "Assume nothing about the subject. The first time a term is needed, say what it means in the same sentence.",
@@ -36,6 +39,7 @@ export const LEVELS = {
   basics: {
     label: "Knows the basics",
     hint: "Skips the definitions, explains how and why",
+    sample: "Twice a month the Sun and Moon pull in line, and the tides run highest.",
     who: "people who have met the subject before",
     write: [
       "Do not define what anyone who has met the subject knows. Explain the less common terms once.",
@@ -48,6 +52,7 @@ export const LEVELS = {
   deep: {
     label: "Knows it well",
     hint: "Methods, numbers, limits and trade-offs",
+    sample: "Spring range peaks a day or two after syzygy, because the ocean's response lags the forcing.",
     who: "people who study or work in the field and will question it",
     write: [
       "Use the field's own terms without defining them. No introduction to the subject and nothing a textbook's first chapter says.",
@@ -61,6 +66,7 @@ export const LEVELS = {
   decide: {
     label: "Here to decide",
     hint: "What it means, what it costs, what to do",
+    sample: "Tides can be forecast years ahead, so their power is easy to plan for. Building for it is the costly part.",
     who: "managers, a panel, clients or investors who have to choose or approve something",
     write: [
       "Lead with what it means for them: what to do, what it brings, what it costs, what could go wrong.",
@@ -84,10 +90,10 @@ export function levelNote(level, { about = "It" } = {}) {
 }
 
 /** How many facts a point is to be proved by for this level. */
-export const factsWanted = (level) => LEVELS[level]?.holds ?? 2;
+export const factsWanted = (level) => LEVELS[level]?.holds ?? 3;
 
 /** How much one slide is to say, as its writer is told it. */
-export const amountNote = (level) => (isLevel(level) ? `HOW MUCH THIS SLIDE SAYS: ${LEVELS[level].much} Only what the facts bear out: never pad it to reach the number.` : "");
+export const amountNote = (level) => `HOW MUCH THIS SLIDE SAYS: ${isLevel(level) ? LEVELS[level].much : "Three or four points, each a whole sentence."} Only what the facts bear out: never pad it to reach the number.`;
 
 const CHILD = /\b(?:kids?|child(?:ren)?|toddlers?|kindergarten|pre-?school|primary school|elementary|(?:grade|class|std\.?|standard)\s*(?:[1-7]|one|two|three|four|five|six|seven|i{1,3}|iv|vi{0,2})\b|(?:[1-7](?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh)[\s-]*(?:graders?|grade|standard|class)|(?:[4-9]|1[0-2])[\s-]*(?:year|yr)s?[\s-]*olds?)\b/i;
 const DECIDER = /\b(?:board|investors?|clients?|customers?|stakeholders?|managers?|management|executives?|leadership|c-?suite|ceo|cto|cfo|directors?|pitch(?:ing)?|sponsors?|company|proposal)\b/i;

@@ -60,11 +60,17 @@ test("the talk is thought through for its level, keeps it, and the script is tol
   assert.doesNotMatch(calls[0], /PITCHED/, "nothing is said when nobody chose");
 });
 
+test("each level says what it is and shows it", () => {
+  const samples = LEVEL_KEYS.map((k) => LEVELS[k].sample);
+  assert.equal(new Set(samples).size, LEVEL_KEYS.length);
+  for (const k of LEVEL_KEYS) { assert.ok(LEVELS[k].hint, k); assert.equal(tooHard([LEVELS[k].sample], k, "tides gravity"), null, k); }
+});
+
 test("every level fills its slides, and those who know the subject are given the most", () => {
   for (const level of LEVEL_KEYS) assert.ok(factsWanted(level) >= 3 && factsWanted(level) <= factsWanted("deep"), level);
-  assert.equal(factsWanted(undefined), 2);
+  assert.equal(factsWanted(undefined), 3);
   assert.match(amountNote("deep"), /Four or five points/);
-  assert.equal(amountNote("nonsense"), "");
+  assert.match(amountNote("nonsense"), /Three or four points/);
 });
 
 test("a card whose sentence runs on from its title is told of, and made whole", () => {
