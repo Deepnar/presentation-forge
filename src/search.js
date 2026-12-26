@@ -43,6 +43,27 @@ class Semaphore {
 }
 const gate = new Semaphore(MAX_CONCURRENT);
 
+// Asked when the usual engines answer with little of use. They mind a robot
+// less, and one that is missing from an installation is passed over.
+const SPARE_ENGINES = "yandex,seznam,mwmbl,wikibooks", ENOUGH_FOUND = 4;
+
+// Safe search is asked for, and not every engine keeps to it.
+const ADULT = /porn|\bxxx\b|xvideos|xhamster|xnxx|redtube|youporn|onlyfans|brazzers|chaturbate|hentai|\bnsfw\b|\bsex\s+(?:videos?|tubes?|movies?|cams?|chat)\b|\b(?:nude|naked)\s+(?:girls?|teens?|women|celebs?|pics?|photos?|videos?)\b|\bescorts?\s+(?:service|girls?)\b/i;
+export const isAdult = (r) => ADULT.test(`${r.title ?? ""} ${r.url} ${r.content ?? ""}`) || /\.(?:xxx|porn|adult|sex)$/.test(hostOf(r.url) ?? "");
+
+// An engine that takes us for a robot answers with pages about nothing that
+// was asked: "Paxos Made Simple" came back as questions on browser caches.
+const COMMON = new Set("the and for with from that this what when where which who why how does are was were has have had can could should would into than then their its about between over under more most made make used using use not your you our".split(" "));
+const wordsOf = (text) => [...new Set((String(text).toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !COMMON.has(w)))];
+export function isDecoy(r, asked) {
+  if (!asked.length) return false;
+  const text = `${r.title ?? ""} ${r.content ?? ""} ${decodeURIComponentSafe(r.url)}`.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+  // The start of a word is enough: "erupt" for "eruptions".
+  const met = asked.filter((w) => text.includes(w.slice(0, Math.max(4, w.length - 3)))).length;
+  return met < (asked.length >= 4 ? 2 : 1);
+}
+function decodeURIComponentSafe(url) { try { return decodeURIComponent(url); } catch { return String(url); } }
+
 function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); }
   catch { return null; }
@@ -61,46 +82,51 @@ export async function search(query, {
   language = "en",
   timeRange = "",
 } = {}) {
-  const params = new URLSearchParams({ q: query, format: "json", categories, language });
-  if (timeRange) params.set("time_range", timeRange);
+  const ask = async (which, late) => {
+    const params = new URLSearchParams({ q: query, format: "json", language, safesearch: "2", ...which });
+    if (timeRange) params.set("time_range", timeRange);
+    let res;
+    try {
+      res = await withTimeout(`${SEARX}/search?${params}`, { headers: { "User-Agent": UA } }, late);
+    } catch (err) {
+      throw new Error(
+        `SearXNG unreachable at ${SEARX} (${err.message}). ` +
+        `Start it with: docker compose -f docker/docker-compose.yml up -d`,
+      );
+    }
+    if (!res.ok) throw new Error(`SearXNG returned ${res.status}`);
+    return res.json();
+  };
 
-  let res;
-  try {
-    res = await withTimeout(`${SEARX}/search?${params}`, { headers: { "User-Agent": UA } }, 20_000);
-  } catch (err) {
-    throw new Error(
-      `SearXNG unreachable at ${SEARX} (${err.message}). ` +
-      `Start it with: docker compose -f docker/docker-compose.yml up -d`,
-    );
-  }
-  if (!res.ok) throw new Error(`SearXNG returned ${res.status}`);
+  const general = categories === "general", asked = general ? wordsOf(query) : [];
+  const seenUrl = new Set(), hostCount = new Map(), out = [];
+  const keep = (results) => {
+    for (const r of results ?? []) {
+      if (out.length >= limit) return;
+      if (!r.url || seenUrl.has(r.url) || isAdult(r) || isDecoy(r, asked)) continue;
+      const host = hostOf(r.url);
+      if (!host || BLOCKED_HOSTS.has(host)) continue;
 
-  const body = await res.json();
-  const seenUrl = new Set();
-  const hostCount = new Map();
-  const out = [];
+      const n = hostCount.get(host) ?? 0;
+      if (n >= perHost) continue;
 
-  for (const r of body.results ?? []) {
-    if (!r.url || seenUrl.has(r.url)) continue;
-    const host = hostOf(r.url);
-    if (!host || BLOCKED_HOSTS.has(host)) continue;
+      seenUrl.add(r.url);
+      hostCount.set(host, n + 1);
+      out.push({
+        title: r.title?.trim() ?? "",
+        url: r.url,
+        host,
+        snippet: r.content?.trim() ?? "",
+        engine: r.engine ?? "",
+        score: r.score ?? 0,
+        published: r.publishedDate ?? null,
+      });
+    }
+  };
 
-    const n = hostCount.get(host) ?? 0;
-    if (n >= perHost) continue;
-
-    seenUrl.add(r.url);
-    hostCount.set(host, n + 1);
-    out.push({
-      title: r.title?.trim() ?? "",
-      url: r.url,
-      host,
-      snippet: r.content?.trim() ?? "",
-      engine: r.engine ?? "",
-      score: r.score ?? 0,
-      published: r.publishedDate ?? null,
-    });
-    if (out.length >= limit) break;
-  }
+  const body = await ask({ categories }, 20_000);
+  keep(body.results);
+  if (general && out.length < Math.min(limit, ENOUGH_FOUND)) keep((await ask({ engines: SPARE_ENGINES }, 12_000).catch(() => null))?.results);
 
   return {
     query,
@@ -115,7 +141,7 @@ export async function imagePages(query, { limit = 20, signal } = {}) {
   const params = new URLSearchParams({ q: query, format: "json", categories: "images", safesearch: "2" });
   const res = await withTimeout(`${SEARX}/search?${params}`, { headers: { "User-Agent": UA }, ...(signal ? { signal } : {}) }, 15_000);
   if (!res.ok) return [];
-  return ((await res.json()).results ?? []).filter((r) => r.url && !BLOCKED_HOSTS.has(hostOf(r.url))).slice(0, limit)
+  return ((await res.json()).results ?? []).filter((r) => r.url && !BLOCKED_HOSTS.has(hostOf(r.url)) && !isAdult(r)).slice(0, limit)
     .map((r) => ({ landing: r.url, title: String(r.title ?? "").replace(/\s*\.\.\.\s*\S*$/, "").trim(), creator: null, licence: null }));
 }
 

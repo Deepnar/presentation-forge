@@ -17,6 +17,7 @@ before(async () => {
   server = http.createServer((req, res) => {
     if (req.url === "/moved") return res.writeHead(302, { location: "/page" }).end();
     if (req.url === "/round") return res.writeHead(302, { location: "/round" }).end();
+    if (req.url === "/named") return /Mozilla/.test(req.headers["user-agent"]) ? res.writeHead(403).end() : res.writeHead(200, { "content-type": "text/html" }).end(page);
     if (req.url === "/closed") return res.writeHead(403).end();
     if (req.url === "/empty") return res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><p>Hi</p>");
     if (req.url === "/page") return res.writeHead(200, { "content-type": "text/html", "content-encoding": "gzip" }).end(gzipSync(page));
@@ -49,6 +50,7 @@ test("a link is read, through a redirect too, and what cannot be is said plainly
   assert.equal(got.title, "Tidal bores");
   assert.match(got.text, /runs up a river/);
   assert.doesNotMatch(got.text, /Menu/);
+  assert.equal((await readLink(`${base}/named`, { hosted: false })).title, "Tidal bores", "turned away as a browser, let in by name");
   assert.match((await readLink(`${base}/notes`, { hosted: false })).title, /Notes on tidal bores/);
   const { pages, unread } = await readNamed([`${base}/page`, `${base}/closed`, `${base}/gone`, `${base}/empty`, `${base}/round`], { hosted: false });
   assert.deepEqual(pages.map((p) => [p.title, p.chosen]), [["Tidal bores", true]]);
@@ -103,12 +105,15 @@ test("a paper with a name like the one asked for is not the one asked for", asyn
   globalThis.fetch = async (url) => {
     if (String(url).includes("arxiv.org/api")) return new Response(`<feed>${titles.map((t, i) => `<entry><id>http://arxiv.org/abs/2501.0000${i}</id><title>${t}</title><summary>${text}</summary><author><name>A Person</name></author></entry>`).join("")}</feed>`);
     if (String(url).includes("crossref")) return Response.json({ message: { items: [{ DOI: "10.1/x", title: ["Attention Is All You Need"], URL: "https://doi.org/10.1/x", abstract: text, author: [{ given: "Ashish", family: "Vaswani" }] }] } });
+    if (String(url).includes("openalex")) return Response.json({ results: [{ id: "https://openalex.org/W1", title: "A Closed Paper", doi: null, authorships: [{ author: { display_name: "Lin Wu" } }], locations: [], abstract_inverted_index: Object.fromEntries(text.trim().split(" ").map((w, i) => [`${w}${i}`, [i]])) }] });
     return Response.json({ results: [] });
   };
   try {
     const { pages, unread } = await readNamed(["Attention Is All You Need by Vaswani"], { hosted: true });
     assert.deepEqual(pages.map((p) => [p.title, p.url]), [["Attention Is All You Need", "https://doi.org/10.1/x"]]);
     assert.deepEqual(unread, [{ asked: "Attention Is All You Need by Vaswani", why: "only its summary is open to read", part: true }]);
+    const closed = await readNamed(["A Closed Paper by Lin Wu"], { hosted: true });
+    assert.deepEqual([closed.pages[0].url, closed.unread[0].part], ["https://openalex.org/W1", true]);
     assert.equal((await readNamed(["Attention Is All You Need by Hinton"], { hosted: true })).unread[0].why, "nothing was found under that name");
   } finally { globalThis.fetch = real; }
 });
