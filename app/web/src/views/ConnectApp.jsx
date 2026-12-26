@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Button, Skeleton } from "../components/ui.jsx";
+import { LOGO } from "../lib/logo.js";
 
 export default function ConnectApp({ id }) {
   const [request, setRequest] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState("");
@@ -15,7 +16,7 @@ export default function ConnectApp({ id }) {
 
   return (
     <div data-connect-app className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-5 py-10">
-      <img src="/logo.svg" alt="Presentation Forge" className="mb-6 h-10 w-10" />
+      <img src={LOGO} alt="Presentation Forge" className="mb-6 h-10 w-10" />
       {!request && !error && <Skeleton className="h-64" />}
       {!request && error && <><h1 className="text-xl font-semibold text-fg">This app cannot be connected</h1><p role="alert" className="mt-2 text-body text-fg-muted">{error}</p><p className="mt-5"><a href="#/chat" className="link-quiet text-fg underline">Go to Presentation Forge</a></p></>}
       {request && (

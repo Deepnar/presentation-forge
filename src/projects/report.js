@@ -11,6 +11,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { reportPreview } from "../preview.js";
 import { projectStore } from "./backend.js";
+import { slideText } from "./slide-words.js";
 import { generateReport } from "../ai/report.js";
 import { factPages } from "../ai/talk.js";
 import { researchExcerptCap } from "../ai/ollama.js";
@@ -19,27 +20,9 @@ import { donorDirFor, resolveDonor, donorSections, renderReportBytes } from "../
 import { createSourceRegistry } from "./sources.js";
 import { DEFAULT_REPORT_SECTIONS } from "../../packages/model/report.ts";
 
+export { slideText };
+
 const refuse = (code, message) => Object.assign(new Error(message), { code });
-
-const runsText = (paragraphs) => (paragraphs ?? []).map((p) => (p.runs ?? []).map((r) => r.text).join("")).filter((t) => t.trim()).join("\n");
-
-// A slide's words as a reader would take them in: the heading, then the
-// rest top to bottom, tables and charts as plain rows. The theme's marks
-// (slide number, presenter line) say nothing about the subject.
-export function slideText(scene) {
-  const els = (scene.elements ?? []).filter((e) => !e.hidden && !String(e.id).includes(":chrome:"));
-  const heading = els.find((e) => e.kind === "text" && String(e.id).endsWith(":title:heading"));
-  const rest = els.filter((e) => e !== heading).sort((a, b) => (a.y - b.y) || (a.x - b.x));
-  const lines = [];
-  for (const e of rest) {
-    if (e.kind === "text") lines.push(runsText(e.paragraphs));
-    else if (e.kind === "table") lines.push(...(e.table?.rows ?? []).map((r) => r.map((c) => (typeof c === "string" ? c : runsText(c?.paragraphs) || c?.text || "")).join(" | ")));
-    else if (e.kind === "chart" && e.chart) {
-      lines.push(`Chart: ${(e.chart.series ?? []).map((s) => `${s.name}: ${(e.chart.categories ?? []).map((c, i) => `${c} ${s.values[i]}`).join(", ")}`).join("; ")}`);
-    }
-  }
-  return { title: heading ? runsText(heading.paragraphs).replace(/\n/g, " ") : "", body: lines.filter((l) => l.trim()).join("\n") };
-}
 
 async function fileText(store, who, id, file, budget) {
   let text = "", offset = 0;

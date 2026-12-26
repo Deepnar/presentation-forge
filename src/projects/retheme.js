@@ -9,8 +9,8 @@
 import { projectStore } from "./backend.js";
 import { compileSceneDeck } from "../v2-compile.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
-import { chromeFromRecipe } from "./import-source.js";
-import { storePlates } from "./import-generated.js";
+import { chromeFromRecipe } from "./chrome-recipe.js";
+import { storePlates } from "./stored-plates.js";
 import { storedSlide } from "./slide-layouts.js";
 import { hasOwn, repaint } from "./repaint.js";
 import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";

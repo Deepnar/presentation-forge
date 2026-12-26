@@ -1,6 +1,6 @@
 {
   "name": "presentation-forge",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Local-first generator for academic presentations and reports. Node + pptxgenjs + Ollama.",
   "main": "index.js",
   "scripts": {
@@ -32,6 +32,7 @@
     "coverage": "node --env-file-if-exists=.env tools/coverage.mjs",
     "v2capfit": "node --env-file-if-exists=.env tools/v2capfit.mjs",
     "v2fit": "node --env-file-if-exists=.env tools/v2fit.mjs",
+    "site": "node app/web/site/build.mjs",
     "landing:scenes": "node --env-file-if-exists=.env tools/landing-scenes.mjs",
     "deckscore": "node --env-file-if-exists=.env tools/deckscore.mjs",
     "local:check": "node tools/local-check.mjs",

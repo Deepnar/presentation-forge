@@ -472,10 +472,15 @@ function backgroundSvg(scene, opts = {}) {
 // browser fetches them from the asset route, which checks ownership.
 // Server-side callers that rasterize pass their own resolver.
 export const ASSET_ROUTE = "/api/v2/assets/";
+let placed = (hash) => `${ASSET_ROUTE}${hash}`;
+/** For a page that keeps its pictures somewhere else. */
+export const placeAssets = (address) => { placed = address; };
+/** Where a browser finds a picture: a stored one by its address, any other as it is. */
+export const pictureAddress = (src) => String(src ?? "").replace(/^asset:([0-9a-f]{64})$/, (_all, hash) => placed(hash));
 function imageSrc(src, opts) {
   const match = /^asset:([0-9a-f]{64})$/.exec(src);
   if (!match) return src;
-  return opts.assetUrl ? opts.assetUrl(match[1]) ?? "" : `${ASSET_ROUTE}${match[1]}`;
+  return opts.assetUrl ? opts.assetUrl(match[1]) ?? "" : placed(match[1]);
 }
 
 export function sceneToSvg(scene, opts = {}) {

@@ -36,3 +36,6 @@
 !docker/
 !docker/Dockerfile
 !docker/entrypoint.sh
+
+# The public page is built on its own and never served from the image.
+app/web/site

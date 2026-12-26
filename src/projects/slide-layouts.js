@@ -5,7 +5,7 @@
 // undoable slide replacement, and the choice travels on the scene.
 import { projectStore } from "./backend.js";
 import { compileSceneDeck } from "../v2-compile.js";
-import { chromeFromRecipe } from "./import-source.js";
+import { chromeFromRecipe } from "./chrome-recipe.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
 import { LAYOUT_CHOICES, PICTURE_CHOICES, SPREAD, pictureSide, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";

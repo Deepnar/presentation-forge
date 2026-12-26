@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <b><a href="https://deepnar.github.io/presentation-forge/">Try it in your browser</a></b> ·
   <b><a href="#run-it">Run it</a></b> ·
   <a href="published">Samples</a> ·
   <a href="LOCAL_SETUP.md">Setup help</a> ·
@@ -63,6 +64,12 @@ docker compose up -d --wait
 Open <http://localhost:8090>, then add a key from OpenAI, Anthropic, Gemini,
 Groq or OpenRouter (which has free models), or use a local model through
 [Ollama](https://ollama.com). Stuck? [LOCAL_SETUP.md](LOCAL_SETUP.md).
+
+On Windows, type `curl.exe` instead of `curl`. The steps for
+[Windows, Mac and Linux](https://deepnar.github.io/presentation-forge/#/install), one at a time.
+
+The [trial](https://deepnar.github.io/presentation-forge/) needs none of this: the real editor, themes and downloads,
+with the AI's part played back from a recorded run.
 
 Already use Claude Code, Claude Desktop, Cursor, VS Code or Gemini? They can
 work on your decks over MCP.

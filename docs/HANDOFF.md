@@ -18,8 +18,10 @@ file and no build: GitHub publishes the image after every green `main`
    2026-12-26: account, deck over MCP, themes, PowerPoint, PDF, bundle, report.
    Not tried there: a deck written by a model. The owner wants it to cost
    nothing, for the owner and for the people using it: `docs/DEPLOY.md`, *Where to
-   host it free*, has what is free today and the catches. It needs the owner's
-   Oracle account, name and mail account; steps there and in
+   host it free*, has what is free today and the catches. The owner has no
+   credit card, so Oracle is out; what is left without one is GitHub Codespaces
+   (a copy each visitor starts on their own free hours), the owner's own PC
+   behind Tailscale Funnel, a college server, or Azure for Students. Steps in
    `out/launch/hosting.md`.
 3. **On the hosted site:** sign in from claude.ai and ChatGPT (`/mcp`), which
    only reach a public address.
