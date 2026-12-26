@@ -1448,7 +1448,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       // What the frame asked for says what the picture shows better than a file name.
       const asked = el.image?.src ? "" : String(el.image?.alt ?? "").replace(/^put\b.*?\bhere:\s*/i, "");
       const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { ...dress(el.image), src, alt: asked || alt, fit: el.image?.fit ?? "contain" } }, baseRevision: doc.snapshot().revision, actor: "human",
+        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { ...dress(el.image), src, alt: asked || alt, fit: el.image?.fit ?? (el.image?.src ? "cover" : "contain") } }, baseRevision: doc.snapshot().revision, actor: "human",
       });
       if (!result.ok) return track(report(result));
       sync();
