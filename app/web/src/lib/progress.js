@@ -19,7 +19,7 @@ export function progressLabel(p) {
     case "rendering": return "Rendering slides…";
     case "report_planning": return "Planning the report…";
     case "report_writing": return `Writing section ${(p.index ?? 0) + 1} of ${p.total ?? "…"}…`;
-    case "sweeping": return `Sweeping slide ${(p.index ?? 0) + 1} of ${p.total ?? "…"}…`;
+    case "sweeping": return `Checking slide ${(p.index ?? 0) + 1} of ${p.total ?? "…"}…`;
     case "converting": return `Converting slide ${(p.index ?? 0) + 1}…`;
     case "reading": return "Reading the deck…";
     case "editing": return "Editing the deck…";
@@ -30,9 +30,9 @@ export function progressLabel(p) {
       return `Shortening slide ${(p.index ?? 0) + 1} of ${p.total ?? "…"}…`;
     case "coherence_checking": return "Checking the deck holds together…";
     case "coherence_fixing":
-      return `Rewriting ${p.count ?? ""} slide${p.count === 1 ? "" : "s"} that drifted…`.replace("  ", " ");
+      return `Rewriting ${p.count ?? ""} slide${p.count === 1 ? "" : "s"} to follow the talk better…`.replace("  ", " ");
     case "coherence":
-      return p.round ? `Checking coherence, round ${p.round}…` : "Checking coherence…";
+      return "Checking the deck holds together…";
     case "images":
       return p.total
         ? `Finding image ${(p.done ?? 0) + 1} of ${p.total}…`

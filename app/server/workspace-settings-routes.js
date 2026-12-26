@@ -196,7 +196,7 @@ export function registerWorkspaceSettingsRoutes(app, { sniffImage }) {
 
   app.get("/api/admin/donor", wrap(async (req, res) => {
     if (!(await requireAdminUser(req, res))) return;
-    const donor = await donorStatus();
+    const donor = await donorStatus(await donorDirFor(null));
     ok(res, { ...donor, message: donor.ok ? null : reportUnavailable(donor) });
   }));
   app.post("/api/admin/donor", (req, res) => {

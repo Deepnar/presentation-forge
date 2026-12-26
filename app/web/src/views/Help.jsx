@@ -53,6 +53,7 @@ const NEWS = [
   ["26 December 2026", "Work from other AI apps", [
     "Claude Code, Claude Desktop, Cursor, VS Code and Gemini can make and change your presentations here. Settings, Connected apps shows how.",
     "You make a key for each app and take it back whenever you like. No app can delete a presentation.",
+    "An app that runs in a browser asks you to sign in here and say yes, with no key to copy.",
   ]],
   ["26 December 2026", "Pitched at the people in the room", [
     "Pick a level: young and curious, new to it, knows the basics, knows it well, or here to decide. The facts, the sources, the words and the order all follow it; the slides stay just as full.",
@@ -66,6 +67,10 @@ const NEWS = [
     "One tick says that everyone on the team speaks.",
     "Covers and part slides are set large, and never say their heading twice.",
     "A picture site that does not answer no longer holds up a deck.",
+    "The points of a bulleted slide can be laid out as cards, steps, columns and more.",
+    "Words you changed take the colours and typeface of a new theme with the rest of the slide.",
+    "The Assistant keeps the source numbers when it rewords a line.",
+    "A report goes back to a section the AI did not answer for.",
   ]],
   ["24 December 2026", "A new look, and faster", [
     "The whole workspace, the chat and the editor were redesigned. Dark is the first look; light is in Settings.",

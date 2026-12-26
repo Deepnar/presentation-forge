@@ -553,9 +553,9 @@ designed twice, and the old deck page is deleted, not restyled.
   7. **[x] small public pages** (2026-12-24): Questions, Accessibility and
      What's new, `app/web/src/views/Help.jsx`. *What's new* gets an entry with
      every change a person would notice;
-  8. **[x] the README, a demo film and new pictures** (2026-12-24): one film of
-     the whole app made with a free model, cut from real runs, in
-     `docs/media/`. The README is a third of its old length;
+  8. **[x] the README, a demo film and new pictures** (2026-12-24, both made
+     again 2026-12-26 with a voice and captions): one film of the whole app
+     made with a free model, cut from real runs, in `docs/media/`;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product;
   10. **[x] a search that holds on a shared site** (2026-12-26). SearXNG asks
       the engines as a browser would, so an address that asks for many people
@@ -582,8 +582,11 @@ designed twice, and the old deck page is deleted, not restyled.
   - **[x] one tick for "everyone speaks"**, for a team of any size;
   - *seen on the way, not done:* a rounded figure that is not in the notes got
     past the grounding check once; the *Bands* layout is odd for a plain list;
-    a report section that fails is not tried again by itself; the old command
-    line file has no cover picture.
+    the old command
+    line file has no cover picture;
+  - *seen while filming the app, not done:* a headline edited until it wraps
+    covers the line under it, since its neighbours do not move; the Assistant
+    turned "was estimated to save" into "saved".
 
   > **Learned.** Easy subjects hide faults. Cooling cities and coral reefs came
   > out well for weeks; Raft, transformers and diatremes for geologists showed in

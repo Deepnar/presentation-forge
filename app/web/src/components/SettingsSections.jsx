@@ -317,14 +317,14 @@ export function IdentitySection({ identity, onIdentityChanged }) {
       <section>
         <h3 className="text-body font-medium text-fg">Report template</h3>
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line py-2.5">
-          <span className="min-w-0 flex-1 truncate text-sm text-fg">{donor?.own?.ok ? donor.own.detail : donor?.effective?.ok ? "This site's own" : "None yet, so reports cannot be made"}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-fg">{donor?.own?.ok ? donor.own.detail : donor?.effective?.plain ? "A plain one. Upload your college's or company's to use that" : donor?.effective?.ok ? "This site's own" : "None that can be used"}</span>
           <Button size="sm" variant="outline" disabled={donorBusy} onClick={() => donorRef.current?.click()}>{donor?.own?.ok ? "Replace" : "Upload a Word file"}</Button>
           {donor?.own?.ok && <IconButton size="sm" label="Remove your report template" icon={TrashIcon} disabled={donorBusy} onClick={() => setRemoving({ what: "donor", label: "Your report template" })} />}
           <input ref={donorRef} type="file" accept=".docx" hidden onChange={(e) => uploadDonor(e.target.files?.[0])} />
         </div>
         {said(donorState)}
       </section>
-      {removing && <ConfirmModal title={removing.what === "donor" ? "Remove your report template?" : `Remove the ${removing.label.toLowerCase()}?`} body={removing.what === "donor" ? "Reports go back to this site's own template." : "New slides are made without it."} confirmLabel="Remove" danger
+      {removing && <ConfirmModal title={removing.what === "donor" ? "Remove your report template?" : `Remove the ${removing.label.toLowerCase()}?`} body={removing.what === "donor" ? "Reports go back to the template they had before." : "New slides are made without it."} confirmLabel="Remove" danger
         onCancel={() => setRemoving(null)} onConfirm={() => { const r = removing; setRemoving(null); if (r.what === "donor") removeDonor(); else removeBrand(r.id); }} />}
     </div>
   );

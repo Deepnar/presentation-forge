@@ -11,7 +11,7 @@ import { pruneAutoEvents } from "../../src/limits.js";
 import { pruneByokUsage } from "../../src/byok-budget.js";
 import { mailConfigured } from "../../src/mail.js";
 import { ROOT } from "../../src/paths.js";
-import { donorStatus } from "../../src/report.js";
+import { donorDirFor, donorStatus } from "../../src/report.js";
 import { reportUnavailable } from "../../src/ai/pipeline.js";
 import { settingValue } from "../../src/runtime.js";
 import { localOwnerMode } from "./auth-routes.js";
@@ -107,7 +107,7 @@ async function serveBuiltUi(app) {
 }
 
 export async function reportBootGaps() {
-  const donor = await donorStatus();
+  const donor = await donorStatus(await donorDirFor(null));
   if (!donor.ok) console.warn(`  WARNING: ${reportUnavailable(donor)}`);
   const identity = await identityStatus();
   if (!identity.ok) console.warn(`  WARNING: ${identityUnconfigured(identity)}`);

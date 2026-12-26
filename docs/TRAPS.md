@@ -2455,3 +2455,11 @@ where it has to. Compare the drawn letters, not `document.fonts`.
 An edited paragraph is kept whole across a recompile, colour and font included,
 so a heading stayed dark on a dark slide. `src/projects/repaint.js` asks what
 the old theme would have drawn and changes only what still looks like it.
+
+## Your own machine hides what a fresh install lacks
+
+`reference/` held a college's template here, so reports always worked; a clone
+had none, and the README's own promise failed on the first try. The example
+identity's made-up college was also thanked in reports by anybody who had set
+none. Before a release, clone into an empty folder, start it as the README says
+and make one of everything.

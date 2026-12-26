@@ -64,7 +64,9 @@ function caption(text: unknown): string {
 function cover(title: string, coverCtx: ReportCoverContext): string {
   const members = Array.isArray(coverCtx.members) ? coverCtx.members : [];
   const out: string[] = [];
-  out.push(centerBold(title, 44));
+  // Alone on its page, the title stands a third of the way down.
+  const alone = !members.length && !coverCtx.teamLabel && !coverCtx.examType && !coverCtx.subject && !coverCtx.guideName;
+  out.push(alone ? centerBold(title, 44).replace("<w:pPr>", '<w:pPr><w:spacing w:before="4400"/>') : centerBold(title, 44));
   if (coverCtx.teamLabel) {
     out.push(centerBold(`By ${coverCtx.teamLabel}`, 44));
     out.push(centerBold(`By ${coverCtx.teamLabel}`, 32));
