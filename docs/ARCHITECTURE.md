@@ -1399,6 +1399,25 @@ impossible to miss:
   slide with a per-slide Regenerate button (a scoped chat turn that rewrites
   the slide from research), plus a badge on each affected slide card.
 
+## Level — who the talk is pitched at
+
+`packages/brief/levels.js` holds the five levels: `curious`, `new`, `basics`,
+`deep`, `decide`. They are named by what the listeners know, never by a school
+year. The app guesses one from the request (`levelSaid`) and the person changes
+it in the brief, where each stands with its meaning and one sample sentence;
+`--level` on the CLI, `meta.level` in the deck.
+
+Each writing step is told the level in the same words (`levelNote`): the talk,
+the slides, the report and the script. A level sets the words and what is worth
+saying, **not how full a slide is**: every level proves a point with three or
+four facts (`factsWanted`, `amountNote`), and a slide that leaves some out is
+asked for once more. `tooHard` measures the text of the two easiest levels.
+
+A slide that still says little is set to fill its room by the compiler: text up
+to 24 pt (`ROOMY_BODY`, `linesRead`), cards that grow with their text
+(`filled`), a short list on a panel. That is geometry, so it is never asked of
+the model.
+
 ## Image supply — the model describes, the app fetches
 
 The three-layer rule says the model never writes layout. It also never writes a
@@ -1409,9 +1428,22 @@ a **description, not an address**. When a slide wants a picture the writer emits
 rewrite any URL it invents into that same shape. Everything downstream works
 from the description.
 
-`src/ai/images.js` closes the loop, opt-in per deck via `meta.imageSupply`
-(asked in the briefing beside research, `--images` on the CLI). It runs in
-`finalizeDeck` after the coherence pass.
+`src/ai/images.js` closes the loop. How many is the person's choice,
+`meta.imageSupply`: `none`, `few`, `auto` (where one says more than words) or
+`all` (`--images` on the CLI). It runs in `finalizeDeck` after the coherence
+pass.
+
+Any slide can carry one, not only the picture types. A slide's `picture` becomes
+an image block with `mediaRole: "beside"`, and `picturePlaces()` in
+`packages/compiler/mechanisms.ts` decides where it stands (left, right, a band
+above or below, one place in a grid) by the slide's own arrangement and what
+stood beside its neighbours. Layout in the editor adds or takes away the
+picture and moves it (`layoutHint.mediaSide`), which is a change of intent.
+
+Where nothing free fits, the slide keeps an empty frame (`frameUnfilled`)
+saying what belongs there, with a link to a page that has it, found by image
+search. The picture itself is never fetched from such a page: the person opens
+it and decides.
 
 **Sources are chosen by one property: they state the licence themselves.** An
 image whose rights cannot be established is unusable in an academic submission,
@@ -1423,9 +1455,10 @@ API is retired. So:
   per file, has no punitive rate limit, and is deep in technical figures where
   photo aggregators are empty. `iiurlwidth` rasterises SVG server-side, so a
   vector diagram arrives as a PNG the renderer can place.
-- **Openverse**, secondary, for photographic breadth. Anonymous budget is
-  20/min and 200/day, enforced by `makeBudget` and re-read from the response's
-  `x-ratelimit-available-anon_sustained`. `OPENVERSE_API_TOKEN` raises it.
+- **Openverse**, secondary, for photographic breadth. Its anonymous search
+  allowance is small (ten a day when measured on 2026-12-26) and it then asks
+  for a wait of hours, so a site that asks for more than five seconds is left
+  alone until that time has passed. `OPENVERSE_API_TOKEN` raises the allowance.
 
 **Licences rank, they do not filter.** `licenceTier` maps both upstreams'
 vocabularies onto: 0 public domain and CC0 (nothing owed), 1 CC BY, 2 CC BY-SA.
