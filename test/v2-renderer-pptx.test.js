@@ -112,3 +112,16 @@ describe("v2 renderer node adapter", () => {
     assert.equal(zip.file(/ppt\/slides\/slide\d+\.xml/).length, scenes.length);
   });
 });
+
+describe("a file small enough to mail", () => {
+  it("saves a picture that many slides share once, and every slide still points at it", async () => {
+    const [plain, other] = ["iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="].map((b) => `data:image/png;base64,${b}`);
+    const [scene] = compileDeck(sampleDeckIntent(), await warmDesign());
+    const on = ["a", "b", "c"].map((id) => ({ ...scene, id })).map((s, i) => ({ ...s, background: { ...s.background, image: { src: i === 1 ? other : plain, hash: String(i % 2).repeat(64) } } }));
+    const zip = await JSZip.loadAsync(await renderPptx(on));
+    for (const rels of zip.file(/^ppt\/.*\.rels$/)) for (const [, target] of (await rels.async("string")).matchAll(/Target="\.\.\/([^"]+)"/g)) assert.ok(zip.file(`ppt/${target}`), `${rels.name} -> ${target}`);
+    const picture = async (n) => /media\/[^"]+/.exec(await zip.file(`ppt/slides/_rels/slide${n}.xml.rels`).async("string"))[0];
+    assert.equal(await picture(1), await picture(3));
+    assert.notEqual(await picture(1), await picture(2));
+  });
+});

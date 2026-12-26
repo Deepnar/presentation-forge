@@ -20,7 +20,7 @@ import { runBold, visibleText } from "../core/text-run.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { uniquePptxShapeIds } from "./shape-ids.ts";
 import { CORNER_RADIUS, isSystemChrome } from "../model/scene-constants.ts";
-import { finishDrawing, finishMovement, pictureName, iconName } from "./finish.ts";
+import { finishDrawing, finishMovement, pictureName, iconName, compactPptx } from "./finish.ts";
 import { moves, type Drawn } from "./movement.ts";
 import { SHAPE_FORMS } from "../core/shapes.ts";
 import { iconSquare, iconSteps, iconWeight } from "../core/icons.ts";
@@ -553,7 +553,7 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
   }
   const dressed = scenes.some((s) => [...walkElements(s.elements)].some((el) => !el.hidden && (el.shape?.icon || (el.kind === "image" && (el.image?.radius || el.image?.stroke)))));
   const named = await uniquePptxShapeIds(dressed ? await finishDrawing(out) : out);
-  const bytes = scenes.some(moves) ? await finishMovement(named, scenes, drawn) : named;
+  const bytes = await compactPptx(scenes.some(moves) ? await finishMovement(named, scenes, drawn) : named);
   if (trace) await trace.verify(bytes);
   return bytes;
 }
