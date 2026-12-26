@@ -556,6 +556,18 @@ designed twice, and the old deck page is deleted, not restyled.
   8. **[x] the README, a demo film and new pictures** (2026-12-24, both made
      again 2026-12-26 with a voice and captions): one film of the whole app
      made with a free model, cut from real runs, in `docs/media/`;
+     Cut to a third on 2026-12-26: the film plays in the page, one slide in
+     nine themes, one question at two levels, and the film's own deck to open
+     in place of three from the old product. Two more decks are to be written
+     when there are AI calls for them; seven were looked at and turned down, for
+     these faults in the generated text: an instruction to the writer printed as
+     a bullet ("Include speaker note field for each bullet", 24 December), a
+     call to action naming a company from a source (23 December), a number slide
+     with no number, and card lines cut mid-phrase (both 26 December, volcanoes
+     for *Knows it well*). Check whether today's code still lets each through.
+     Also: a base theme in its own dark mode (`aurora-mesh`, `glassmorphism`)
+     draws pale text on pale cards. The app offers only the `-dark` themes,
+     which are fine, so this reaches decks saved before those existed;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product;
   10. **[x] a search that holds on a shared site** (2026-12-26). SearXNG asks
       the engines as a browser would, so an address that asks for many people

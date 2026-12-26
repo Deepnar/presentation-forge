@@ -1123,13 +1123,10 @@ Frontend `Admin.jsx` has five tabs — Overview (4 stat cards + `BarChart` for t
 
 ### Published presentations — public without leaking private decks
 
-`published/` holds three complete visually verified examples: mixed-mode HPC,
-first impressions and perovskite solar cells. Each example includes a
-GitHub-viewable presentation PDF, editable PPTX, companion DOCX report and
-Markdown speaker script; `published/previews/` supplies the README thumbnails.
-The directory is force-added through `!published/**` while private `decks/*`
-remains ignored. The README presents these outputs immediately after the product
-badges, and `published/README.md` records their provenance.
+`published/` holds the deck made in the README's film, as the app exported it:
+the PowerPoint, its PDF, the Word report on the plain template and the speaker
+script. `published/README.md` says how it was made. The directory is force-added
+through `!published/**` while private `decks/*` remains ignored.
 
 Theme selection is persisted in deck content. `writeDeckContent()` resolves an
 explicit override first, then a resumed deck's theme, then `meta.yaml`; finalizing
@@ -3062,7 +3059,10 @@ editor's renderer (`sceneToSvg`), never screenshots. `npm run landing:scenes`
 The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 
 The README's film and pictures are in `docs/media/`, not here: `app/` goes into
-the Docker image.
+the Docker image. GitHub plays a video in a README only from its own
+attachments, so the README holds the address of an uploaded copy of
+`docs/media/demo.mp4` (10 MB at most): after changing the film, upload it in
+GitHub's editor and put the new address in.
 
 The same tool compiles **the neutral specimen**
 (`decks/_public/specimen/deck.yaml`, words about no topic) in every theme.

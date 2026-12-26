@@ -1,16 +1,10 @@
-# Published Presentations
+# The deck from the film
 
-Three complete outputs generated with the current Presentation Forge pipeline.
+*How cities cool down in a heatwave*, as Presentation Forge exported it. Nobody
+tidied it up afterwards. It was written with a free model, Nemotron 3.5
+Lightning, from the sources listed on its References slide.
 
-Each topic includes a GitHub-viewable PDF, editable PPTX, companion DOCX report
-and Markdown speaker script. No private deck sources or credentials are included.
+[PowerPoint](heatwave.pptx) · [PDF](heatwave.pdf) · [Word report](heatwave-report.docx) · [speaker script](heatwave-script.docx)
 
-| File | Description |
-|---|---|
-| `mixed-mode-programming-*` | Mixed-mode HPC — Sci-Fi HUD, 21 slides |
-| `first-impressions-*` | First impressions and networking — Letterpress, 20 slides |
-| `perovskite-solar-cells-*` | Perovskite solar cells — academic, 14 slides |
-
-The presentations and reports come from the strongest visually verified local
-deck runs. Speaker scripts were generated separately. Private deck sources
-remain under gitignored `decks/<slug>/` directories.
+Cover photo: "Tree-lined avenue leading to St Denys Church" by Trevor Rickard,
+[CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
