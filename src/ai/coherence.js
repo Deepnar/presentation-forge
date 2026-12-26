@@ -150,7 +150,7 @@ export function headlineEchoes(slide) {
 }
 
 // What a model was told to do with the slide, written on the slide.
-const ORDERS = /\bspeaker[ _]notes?\s+field|\bspeaker_note\b|\bstandfirst\b|\bfields?\s+(?:for|in|of|on)\s+(?:each|every|the|this)\s+(?:bullet|card|item|slide|point)s?\b|\bplaceholder text\b/i;
+const ORDERS = /\b(?:from|in|per|see|according to) (?:the |our )?(?:research |source )?notes\b|\bspeaker[ _]notes?\s+field|\bspeaker_note\b|\bstandfirst\b|\bfields?\s+(?:for|in|of|on)\s+(?:each|every|the|this)\s+(?:bullet|card|item|slide|point)s?\b|\bplaceholder text\b/i;
 export const isOrder = (text) => ORDERS.test(text);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -428,6 +428,16 @@ const cutInTwo = (item) => item && typeof item === "object" && /^[a-z]/.test(Str
 
 /** The titles of cards whose sentence runs on into the text under them. */
 export const cutSentences = (slide) => (slide?.cards ?? []).filter(cutInTwo).map((c) => c.title);
+
+const LEFT_OPEN = /\b(?:must|should|cannot|could|would|is|are|was|were|be|been|has|have|had|not|their|its|that|which|who|whose|when|where|if|because|than|as|by|from|into|of|to|in|on|with|and|or|the|an?|for)$/i;
+const ONLY_A_CONDITION = /^(?:if|when|while|because|although|though|since|unless|whereas)\b[^,;:.?!]*$/i;
+
+/** Sentences that stop before they have said anything: "scores must", or an "if" with nothing after it. */
+export function unfinishedLines(slide) {
+  if (!slide || DECK_LEVEL.has(slide.type) || STRUCTURAL_TYPES.has(slide.type) || SOURCE_MAP_TYPES.has(slide.type) || slide.type === "code") return [];
+  const { headline, notes, speaker_note, cites, ...shown } = slide;
+  return flattenSlide(shown).map((t) => t.trim()).filter((t) => t.split(/\s+/).length >= 5 && (LEFT_OPEN.test(t) || (ONLY_A_CONDITION.test(t) && t.split(/\s+/).length <= 14)));
+}
 
 /** The same slide with such sentences whole again, as a list. */
 export function wholeSentences(slide) {

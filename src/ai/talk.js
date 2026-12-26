@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { factsWanted, isLevel, levelNote } from "../../packages/brief/levels.js";
+import { factsWanted, isLevel, levelNote, shapeNote } from "../../packages/brief/levels.js";
 import YAML from "yaml";
 import { chatJSON } from "./ollama.js";
 import { passagesFor, shareOfNotes } from "./retrieve.js";
@@ -11,7 +11,7 @@ import { readPages, sourceOf, standsOn } from "./standing.js";
 import { publisherNames, namesOneOf } from "./publishers.js";
 import { headWords, jaccard } from "./coherence.js";
 import { measured, unsourcedInText } from "./chartfacts.js";
-import { subjectTerms } from "./research.js";
+import { subjectTerms, topicTerms, topicalHits } from "./research.js";
 import { partShares } from "./share.js";
 import { documentHeadings } from "./subtopics.js";
 import { captionIn, namesFigure } from "../../packages/brief/captions.js";
@@ -392,6 +392,9 @@ const ABOUT_ITSELF = /\b(?:claims?|(?:previous|next|last|first|this|these|that) 
 
 const pictured = (f) => ({ from: "document", figure: f.name, shows: f.caption, ...(f.file ? { file: f.file } : {}) });
 
+// A line of a program proves nothing said aloud: "args.Term < rf.Term return false".
+const CODE = /\b\w+\.\w+\s*(?:[<>]=?|[!=]==?|:=|=)\s*\S|\breturn (?:true|false|null|nil)\b|[{};]\s*$/;
+
 function readPoint(raw, { labels, figures, read }) {
   const says = clean(withoutCopiedMarks(raw?.says)).replace(/[\s,;:]+$/, "");
   if (says.split(" ").length < 3) return null;
@@ -399,7 +402,7 @@ function readPoint(raw, { labels, figures, read }) {
   for (const f of Array.isArray(raw.facts) ? raw.facts : []) {
     // The report's own numbers count its list, not this talk's.
     const text = clean(withoutCopiedMarks(typeof f === "string" ? f : f?.fact));
-    if (text.split(" ").length < 3 || facts.some((x) => x.text === text)) continue;
+    if (text.split(" ").length < 3 || CODE.test(text) || facts.some((x) => x.text === text)) continue;
     const named = labels.indexOf(f?.source);
     const source = read ? sourceOf(text, read, { prefer: named >= 0 ? [named] : [] }) : null;
     facts.push({ text, ...(source != null ? { source } : {}) });
@@ -470,6 +473,23 @@ export function soundPoints(points, { read = null, companies = [], given = "", s
     kept.push(next);
   }
   return { kept, spare };
+}
+
+/**
+ * What the brief speaks of and nothing said does, as it words it. Two of its
+ * words side by side make a subject: a talk on how "replicated logs" stay
+ * "consistent" was planned, twice, as one on elections. A single word missing
+ * is only another way to say it.
+ */
+export function unsaid(brief, said, least = 2) {
+  const text = said.join(" "), runs = [[]];
+  for (const word of String(brief ?? "").split("\n")[0].replace(/\s+for\s+[^:;,]*$/i, "").split(/\s+/)) { // "for" whom is not what of
+    const [term] = topicTerms(word);
+    if (!term || topicalHits(text, [term]).hits || headed(text, term)) { runs.push([]); continue; }
+    runs.at(-1).push(term);
+    if (/[,;:.?!]$/.test(word)) runs.push([]);
+  }
+  return runs.filter((r) => r.length >= least).map((r) => r.join(" "));
 }
 
 const headed = (text, term) => [...headWords(term)].some((w) => headWords(text).has(w));
@@ -559,6 +579,7 @@ export async function thinkTalk({
     `- ${count}`,
     pages.length ? "" : unread,
     pitched,
+    shapeNote(level),
   ].filter(Boolean).join("\n");
   const proofSystem = [
     ...opening,
@@ -614,8 +635,11 @@ export async function thinkTalk({
   }
   if (!first) return null;
   onProgress?.({ status: "thinking", again: true });
+  const claimed = (data) => (data.parts ?? []).flatMap((p) => p?.points ?? []).map((x) => (typeof x === "string" ? x : x?.says ?? ""));
+  const silent = unsaid(brief, claimed(first));
   const better = await ask([...FAULTS, "", "Rules for the plan:", ...storySystem.split("\n").slice(storySystem.split("\n").indexOf("Rules:") + 1)].join("\n"), secondLook(storySchema({ least, most, perPart, asks: asks.length })), [
     notes ? `NOTES\n${notes}\n` : "", theirs, about, `\nTHE PLAN\n${JSON.stringify(first)}`,
+    silent.length ? `\nThe BRIEF speaks of ${silent.map((s) => `"${s}"`).join(" and ")} and no point of this plan does. That is a fault: give it its share of the points.` : "",
   ].filter(Boolean).join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
   const pointsIn = (data) => (data.parts ?? []).reduce((n, p) => n + (p?.points?.length ?? 0), 0);
   if (better.faults?.length && onSubject(better) && pointsIn(better) >= pointsIn(first) * 0.75 && (!fixed || better.parts.length === first.parts.length)) first = better;
@@ -716,10 +740,11 @@ export async function thinkTalk({
     const from = (x, t) => [x.says, ...x.facts.map((f) => f.text)].some((line) => standsOn(line, t.read, 0) >= 0.55);
     const tells = (t) => parts.some((p) => p.points.some((x) => from(x, t)));
     const unanswered = asks.map((_, i) => i).filter((i) => (i >= asks.length - told.length ? !tells(told[i - (asks.length - told.length)]) : !parts.some((p) => p.covers.includes(i) && p.points.length)));
-    if (!short.length && !unanswered.length) break;
-    const count = Math.max(unanswered.length, short.reduce((n, s) => n + s.count, 0));
+    const missed = round ? [] : unsaid(brief, parts.flatMap((p) => p.points.flatMap((x) => [x.says, ...x.facts.map((f) => f.text)])), 3);
+    if (!short.length && !unanswered.length && !missed.length) break;
+    const count = Math.max(unanswered.length + missed.length * 2, short.reduce((n, s) => n + s.count, 0));
     const have = parts.map((p, i) => `${i}. ${p.title}: ${p.answers}\n${listed(p.points)}`).join("\n");
-    const wantedOn = [...short.filter((s) => s.part != null).map((s) => `${parts[s.part].title} ${parts[s.part].answers}`), ...unanswered.map((i) => asks[i])].join(" ") || `${brief} ${first.question}`;
+    const wantedOn = [...short.filter((s) => s.part != null).map((s) => `${parts[s.part].title} ${parts[s.part].answers}`), ...unanswered.map((i) => asks[i]), ...missed.map((m) => `${m} ${brief}`)].join(" ") || `${brief} ${first.question}`;
     const data = await ask(proofSystem, moreSchema({ labels, figures, parts: parts.length, count: count + 1 }), [
       passages(wantedOn),
       theirs,
@@ -727,6 +752,7 @@ export async function thinkTalk({
       `\nTHE TALK SO FAR\nQuestion: ${first.question}\nAnswer: ${first.answer}\n${have}`,
       `\nGive ${count} more point${count > 1 ? "s" : ""}, each a claim none of those makes, proved by facts none of them uses.`,
       ...short.filter((s) => s.part != null).map((s) => `- ${s.count} for part ${s.part}, ${parts[s.part].title}`),
+      ...missed.map((m) => `- two on what the brief calls "${m}", which the talk so far leaves out`),
       ...unanswered.map((i) => `- one that answers this part of the brief: ${asks[i]}`),
       "Give the points only, each with the number of the part it belongs to.",
     ].filter(Boolean).join("\n")).catch((err) => {
@@ -739,7 +765,7 @@ export async function thinkTalk({
       const raw = (data.points ?? []).find((r) => clean(r?.says).startsWith(point.says));
       return Math.min(Math.max(Number.isInteger(raw?.part) ? raw.part : parts.length - 1, 0), parts.length - 1);
     };
-    for (const point of kept) parts[partOf(point)].points.push({ ...point, ...(told.some((t) => from(point, t)) ? { needed: true } : {}) });
+    for (const point of kept) parts[partOf(point)].points.push({ ...point, ...(told.some((t) => from(point, t)) || missed.some((m) => unsaid(m, [point.says]).length === 0) ? { needed: true } : {}) });
     spare.push(...aside.map((p) => ({ ...p, part: partOf(p) })));
     for (const i of unanswered) {
       const wanted = headWords(asks[i]);
