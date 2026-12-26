@@ -19,7 +19,7 @@ const BYTES_MOST = 20 * 1024 * 1024, HOPS_MOST = 5, LATE = 20_000, WORDS_LEAST =
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
 
 const LINK = /\bhttps?:\/\/[^\s<>"'`]+/gi;
-const DOI = /\b(?:doi:\s*)?(10\.\d{4,9}\/[^\s<>"'`]+)/gi;
+const DOI = /\b(?:doi:?\s*)?(10\.\d{4,9}\/[^\s<>"'`]+)/gi;
 const ARXIV = /\barxiv:\s*(\d{4}\.\d{4,5})(?:v\d+)?\b/gi;
 const trimmed = (link) => { let l = link.replace(/[.,;:!?'"]+$/, ""); while (/[)\]]$/.test(l) && !/[([]/.test(l)) l = l.slice(0, -1).replace(/[.,;:!?]+$/, ""); return l; };
 
@@ -35,12 +35,12 @@ export function addressOf(reading) {
   const said = String(reading ?? "").trim();
   const arxiv = /^(?:arxiv:\s*|https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf|html)\/)(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?$/i.exec(said);
   if (arxiv) return `https://arxiv.org/pdf/${arxiv[1]}`;
-  if (/^(?:doi:\s*)?10\.\d{4,9}\/\S+$/i.test(said)) return `https://doi.org/${said.replace(/^doi:\s*/i, "")}`;
+  if (/^(?:doi:?\s*)?10\.\d{4,9}\/\S+$/i.test(said)) return `https://doi.org/${said.replace(/^doi:?\s*/i, "")}`;
   if (/^https?:\/\/\S+$/i.test(said)) return said;
   return /^(?:www\.)?[\w-]+(?:\.[\w-]+)+\/\S*$/i.test(said) || /^www\.\S+$/i.test(said) ? `https://${said}` : null;
 }
 
-const DOI_ONLY = /^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i;
+const DOI_ONLY = /^(?:doi:?\s*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i;
 const refuse = (why) => Object.assign(new Error(why), { why });
 const NOT_PUBLIC = "it is not an address on the public web";
 
