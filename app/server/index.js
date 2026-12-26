@@ -236,6 +236,11 @@ function startSSE(res) {
     res.write(`event: ${event}\n`);
     res.write(`data: ${JSON.stringify(data)}\n\n`);
   };
+  // A proxy in front (Cloudflare: 125 seconds) drops an answer that goes quiet,
+  // and a slow model is quiet for longer. A comment line is not an event.
+  const awake = setInterval(() => { if (!res.writableEnded && !res.destroyed) res.write(": awake\n\n"); }, 25_000);
+  awake.unref();
+  res.on("close", () => clearInterval(awake));
   const done = new Promise((resolve, reject) => {
     res.on("close", () => reject(new Error("client disconnected")));
     res.on("error", reject);
