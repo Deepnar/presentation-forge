@@ -278,9 +278,9 @@ describe("v2-3f-4 invariants", () => {
     const design = await warmDesign();
     const { scenes } = compileDeckDetailed(sampleDeckIntent(), design);
     const s2 = scenes.find((s) => s.id === "s2");
-    const list = s2.elements.find((e) => e.semanticRef === "s2b1");
+    const list = s2.elements.find((e) => e.kind === "text" && e.semanticRef === "s2b1"), around = s2.elements.find((e) => e.id === "s2:s2b1:frame");
     const title = s2.elements.find((e) => e.id === "s2:title:heading");
-    const top = title.y + title.h + 0.15;
-    assert.ok(Math.abs((list.y - top) - (6.18 - list.y - list.h)) < 0.05, "prose stays centred in its region");
+    const box = around ?? { y: title.y + title.h + 0.15, h: 6.18 - title.y - title.h - 0.15 };
+    assert.ok(Math.abs((list.y - box.y) - (box.y + box.h - list.y - list.h)) < 0.05, "prose stays centred in its region");
   });
 });

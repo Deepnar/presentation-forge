@@ -133,7 +133,10 @@ function finishFit(
     }
     return finishScale(need, rule);
   }
-  if (rule.floor != null) reportFloor(style, min * nominal, rule.bound * nominal, events);
+  // Nothing on the grid fitted: text large enough to stop at `min` and not at
+  // its floor overflows all the same, and has to say so.
+  if (rule.floor != null && rule.floorBinds) reportFloor(style, min * nominal, rule.bound * nominal, events);
+  else if (style._role) events?.push(`${style._role} does not fit at ${Math.round(rule.bound * nominal * 10) / 10}pt, the smallest it may be set (cut text, don't shrink)`);
   return rule.floorBinds ? rule.bound : Math.round(rule.bound * 100) / 100;
 }
 
