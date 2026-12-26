@@ -18,7 +18,7 @@ server:
   image_proxy: false
 
 search:
-  safe_search: 0
+  safe_search: 2   # strict: decks are made for children, too
   autocomplete: ""
   default_lang: "en"
   formats:
@@ -51,6 +51,15 @@ engines:
   - name: bing
     disabled: false
   - name: brave
+    disabled: false
+  # These answer when the large ones take a busy installation for a robot.
+  - name: yandex
+    disabled: false
+  - name: seznam
+    disabled: false
+  - name: mwmbl
+    disabled: false
+  - name: wikibooks
     disabled: false
   - name: wikipedia
     disabled: false
