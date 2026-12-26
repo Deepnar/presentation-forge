@@ -154,3 +154,16 @@ test("onlyTypes still narrows both key spaces — the critic's path is unchanged
     Object.keys(slideProps(ops)).sort(),
   );
 });
+
+test("a model's own picture address or source is not taken; the slide keeps the one it has", () => {
+  const made = { picture: { link: { url: "https://example.com/roof.jpg", by: "Study team", licence: "CC BY 4.0" } }, cites: [{ url: "https://example.com/paper", title: "Made up" }] };
+  const own = { picture: { src: "images/roof.jpg" }, cites: [{ url: "https://www.epa.gov/heatislands", title: "Heat islands" }] };
+  const deck = { slides: [{ type: "bullets", headline: "Roofs", points: ["White"], ...own }] };
+  const after = applyOps(deck, [
+    { op: "append_slide", slide: { type: "bullets", headline: "New", points: ["One"], ...made } },
+    { op: "replace_slide", index: 0, slide: { type: "bullets", headline: "White roofs", points: ["Cool"], ...made } },
+    { op: "update_slide", index: 0, patch: { headline: "Whiter roofs", ...made } },
+  ]).deck;
+  assert.deepEqual(after.slides[0], { type: "bullets", headline: "Whiter roofs", points: ["Cool"], ...own });
+  assert.deepEqual(after.slides[1], { type: "bullets", headline: "New", points: ["One"] });
+});
