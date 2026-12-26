@@ -7,7 +7,7 @@ import { getDb, setDbPathForTest } from "../src/db.js";
 import * as store from "../src/projects/store.js";
 import { reserveByokCall, settleByokCall, startByokRun, ByokBudgetError } from "../src/byok-budget.js";
 import { reserveAuto } from "../src/limits.js";
-import { seed } from "./v2-tool-fixture.js";
+import { seed } from "./tool-fixture.js";
 
 // A project save keeps its transaction open across awaits, on the connection
 // that token accounting also writes to.

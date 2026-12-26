@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 /**
  * Reasoning depth, sent only where the provider serves it.
  *
- * The CoE gateway runs with thinking OFF by default and takes it per request
+ * The shared gateway runs with thinking OFF by default and takes it per request
  * (Student Developer Guide v1.0, §6), so the passes that actually reason —
  * planning a deck, reviewing whether it coheres, reading a rendered slide —
  * have to ask for it. Everything else stays fast and cheap.

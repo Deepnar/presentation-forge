@@ -1,0 +1,11 @@
+import { scenario } from './runtime-fixture.js';
+import { turnContract, recoveryContract, boundsContract, admissionContract, settlementContract, unicodeContract, cancellationContract, abortRecoveryContract, bindingContract } from './turns-contract.js';
+bindingContract('SQLite',scenario);
+turnContract('SQLite',scenario);
+recoveryContract('SQLite',scenario);
+boundsContract('SQLite',scenario);
+admissionContract('SQLite',scenario);
+settlementContract('SQLite',scenario);
+unicodeContract('SQLite',scenario);
+cancellationContract('SQLite',scenario);
+abortRecoveryContract('SQLite',scenario);

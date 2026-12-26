@@ -83,7 +83,7 @@ test("the model is told the length to aim for, apart from the most a layout hold
   walk(slide);
 });
 
-test("the V2 layouts hold every cap of the common slide types", async () => {
+test("the layouts hold every cap of the common slide types", async () => {
   const types = ["bullets", "cards", "feature-grid", "compare", "stats", "takeaway", "agenda", "milestone"];
   const rows = await v2CapFit({ types, scales: [1] });
   assert.ok(rows.length > types.length);

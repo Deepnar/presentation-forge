@@ -1,4 +1,4 @@
-// F6b: a person's own themes. Saved to the account under a name, chosen
+// A person's own themes. Saved to the account under a name, chosen
 // wherever a theme is by reference, resolved to a base theme and a look
 // before anything is drawn, and gone with the account. What was drawn in one
 // keeps its own copy.

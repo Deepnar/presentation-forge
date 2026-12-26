@@ -7,7 +7,9 @@ import { readFile } from "node:fs/promises";
  * `api.something()` there failed on the click, and nothing said so before.
  */
 test("the editor makes its server calls on the server, and only ones there are", async () => {
-  const [viewer, client] = await Promise.all(["SceneViewer.jsx", "../api.js"].map((f) => readFile(new URL(`../app/web/src/components/${f}`, import.meta.url), "utf8")));
+  const read = (f) => readFile(new URL(`../app/web/src/components/${f}`, import.meta.url), "utf8");
+  const client = await read("../api.js");
+  const viewer = (await Promise.all(["SceneViewer", "EditorTopBar", "EditorToolbar", "EditorStatusBar", "EditorSidePanels", "FormatPanel", "VersionHistory"].map((f) => read(`${f}.jsx`)))).join("\n");
   const calls = new Set([...client.matchAll(/^ {2}(\w+): /gm)].map(([, name]) => name));
   assert.ok(calls.has("importProject") && calls.has("figures"));
   const made = [...viewer.matchAll(/\bserver\.(\w+)\(/g)].map(([, name]) => name);
