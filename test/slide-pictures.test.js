@@ -3,7 +3,7 @@
 // belongs in it and where one can be seen.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import YAML from "yaml";
@@ -172,4 +172,17 @@ test("the person says how many pictures: a few, or one wherever there is room", 
   const plain = { title: "T", slides: [KINDS.title, KINDS.bullets, { type: "table", headline: "V", columns: ["A", "B"], rows: [["1", "2"], ["3", "4"]] }, { type: "references", headline: "R", items: ["One. https://a.example"] }] };
   const all = await pictureWishes(plain, "all", async (s) => `a photograph of ${s.type}`);
   assert.deepEqual(all.slides.map((s) => /\[image\]/.test(s.notes ?? "")), [true, true, false, false], "a table and the sources have none");
+});
+
+test("the command line's own file has the picture too, under the title and beside the words", async () => {
+  const { render } = await import("../src/render.js");
+  const dir = path.join(process.env.FORGE_DECKS_DIR, "plain");
+  await mkdir(dir, { recursive: true });
+  const deckFile = path.join(dir, "deck.yaml");
+  await writeFile(deckFile, YAML.stringify({ title: "P", theme: "warm-humanist", slides: [{ ...KINDS.bullets, picture }] }));
+  const { outFile } = await render({ deckFile });
+  const zip = await JSZip.loadAsync(await readFile(outFile));
+  const xml = await zip.file("ppt/slides/slide1.xml").async("string");
+  assert.match(xml, /Put a picture here: a street/);
+  assert.match(await zip.file("ppt/slides/_rels/slide1.xml.rels").async("string"), /photos\.example/);
 });

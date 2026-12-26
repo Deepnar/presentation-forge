@@ -16,6 +16,7 @@ import { resetFloorEvents, drainFloorEvents } from "./fit.js";
 import { watchGeometry } from "./geometry.js";
 import { loadIdentity } from "./ai/identity.js";
 import { exportDeck } from "./export.js";
+import { seenAt } from "../packages/model/picture.ts";
 
 function drawBackground(slide, theme) {
   const decor = theme.tokens?.background?.decor;
@@ -34,6 +35,27 @@ function drawBackground(slide, theme) {
       ...(d.rotation ? { rotation: d.rotation } : {}),
     });
   }
+}
+
+// A picture beside a slide's own layout: the layout gets the rest of the
+// room and is drawn as it always is.
+function besidePicture(box, side) {
+  const gap = 0.45, w = (box.w - gap) * 0.38, rest = box.w - w - gap;
+  const x = side === "left" ? box.x + w + gap : box.x;
+  return {
+    box: { ...box, x, w: rest, right: x + rest, titleW: rest },
+    beside: { x: side === "left" ? box.x : box.x + rest + gap, w },
+  };
+}
+
+function drawPicture(slide, picture, at, resolveAsset) {
+  const file = resolveAsset(picture.src);
+  if (file) { slide.addImage({ path: file, ...at, altText: picture.shows ?? "", sizing: { type: "cover", w: at.w, h: at.h } }); return; }
+  const look = { align: "center", color: "4A4A47", fontSize: 14 };
+  slide.addText([{ text: picture.shows ?? "Put a picture here", options: { ...look, breakLine: Boolean(picture.link) } },
+    ...(picture.link ? [{ text: seenAt(picture.link), options: { ...look, fontSize: 12, hyperlink: { url: picture.link.url } } }] : [])], {
+    shape: "rect", ...at, valign: "middle", margin: 18, fill: { color: "E9E9E4" }, line: { color: "8A8A84", width: 1.5, dashType: "dash" },
+  });
 }
 
 async function plateChromeBg(png) {
@@ -121,7 +143,8 @@ export async function render({
       : theme.palette.bg;
 
     const noteBar = data.speaker_note && !isFull;
-    const box = content(theme, brand, { full: isFull, note: noteBar ? 0.7 : 0, identity, type: data.type });
+    const whole = content(theme, brand, { full: isFull, note: noteBar ? 0.7 : 0, identity, type: data.type });
+    const { box, beside } = data.picture && !isFull ? besidePicture(whole, data.picture.side === "left" ? "left" : "right") : { box: whole };
     const ctx = { theme, deck, data, identity, box, pres, resolveAsset, index: i + 1, total, problems };
 
     const plate = await renderSlidePlate({ theme, surface, slide: data, box, signal });
@@ -138,6 +161,7 @@ export async function render({
       resetFloorEvents();
       const watch = watchGeometry(slide);
       if (!isFreeform) layout(watch.slide, ctx);
+      if (beside) { const y = ctx.underHeading ?? box.y; drawPicture(slide, data.picture, { ...beside, y, h: box.bottom - y }, resolveAsset); }
       for (const g of watch.problems()) problems.push(`slide ${i + 1} (${data.type}): ${g}`);
       drawn.push(watch.drawn());
     } catch (err) {
