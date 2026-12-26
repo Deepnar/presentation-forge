@@ -1,0 +1,32 @@
+# The other version of neubrutalism: everything not said here is taken from it.
+name: neubrutalism-dark
+extends: neubrutalism
+label: Neubrutalism Dark
+summary: "Thick cream outlines and yellow block shadows on black."
+tokens:
+  palette:
+    bg: "#161616"
+    surface: "#262626"
+    ink: "#F7F3EA"
+    ink_muted: "#BDB7AB"
+    accent: "#FFC700"
+    accent_alt: "#6E9BFF"
+    rule: "#F7F3EA"
+    on_accent: "#141414"
+  surfaces:
+    title:
+      bg: "#FFC700"
+      ink: "#141414"
+      muted: "#4F3F06"
+      accent: "#1D4ED8"
+    section:
+      bg: "#225AE0"
+      ink: "#FFFFFF"
+      muted: "#E4ECFF"
+  shape:
+    border:
+      color: "#F7F3EA"
+  shadow:
+    card:
+      color: "FFC700"
+      opacity: 1

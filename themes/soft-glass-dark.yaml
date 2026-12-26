@@ -1,0 +1,38 @@
+# The other version of soft-glass-light: everything not said here is taken from it.
+name: soft-glass-dark
+extends: soft-glass-light
+label: Soft Glass Dark
+summary: "Amber light through smoked glass — warm, soft and calm."
+swap:
+  "{{tokens.palette.ink}}": "#3D3226"
+  "{{tokens.palette.accent_alt}}": "#B2574C"
+tokens:
+  palette:
+    bg: "#221B12"
+    surface: "#3A2F21"
+    ink: "#F8F0E1"
+    ink_muted: "#C2B29B"
+    accent: "#E3AB62"
+    accent_alt: "#E0897D"
+    rule: "#54462F"
+    on_accent: "#1D1409"
+  surfaces:
+    title:
+      bg: "#17110A"
+      ink: "#FDF9F1"
+      muted: "#C9BBA6"
+      accent: "#E3AB62"
+    section:
+      bg: "#A04A40"
+      ink: "#FDF9F1"
+      muted: "#F6DDD8"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    border:
+      color: "#FDF9F12E"
+    card_fill:
+      color: "#3A2F21"
+      transparency: 30

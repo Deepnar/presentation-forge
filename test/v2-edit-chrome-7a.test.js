@@ -713,6 +713,7 @@ describe("v2-7a editor shell", () => {
       await clickSelector(page, '[aria-label="Close side panel"]');
       await clickSelector(page, '[data-file-menu]'); const history = await page.evaluate(byText('Version history')); await page.click(...history);
       await waitFor(page, `document.querySelector('[data-history-panel]') !== null`);
+      await waitFor(page, `document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)`);
       const dialog = await page.evaluate(`(() => {const r=document.querySelector('[data-history-panel]').getBoundingClientRect(); return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:innerWidth,h:innerHeight};})()`);
       assert.ok(dialog.x>=0 && dialog.y>=0 && dialog.right<=dialog.w && dialog.bottom<=dialog.h,'narrow dialog stays inside viewport');
       await page.screenshot(`${OUT}/editor-narrow-projects.png`);
@@ -742,6 +743,11 @@ describe("v2-7a editor shell", () => {
       const dt = Date.now() - t0;
       await writeFile(`${OUT}/large-deck.json`, JSON.stringify({ project: id, slides: 120, thumbs: 120, openMs: dt }, null, 2));
       assert.ok(dt < 120000, `large deck opens in reasonable time (${dt}ms)`);
+      const at = () => page.evaluate("[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected)");
+      const first = await at();
+      await page.key(34, "PageDown"); await waitFor(page, `[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected) === ${first + 1}`, 10000);
+      await new Promise((r) => setTimeout(r, 600));
+      await page.key(33, "PageUp"); await waitFor(page, `[...document.querySelectorAll('[data-thumb]')].findIndex((n) => n.dataset.thumbSelected) === ${first}`, 10000);
     } finally {
       await page.close();
     }

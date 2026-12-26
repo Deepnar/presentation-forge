@@ -83,7 +83,7 @@ the big ones should each be tried once before launch (F10).
 2. One AI connection with tested Anthropic, Gemini and OpenRouter presets,
    and the "coming soon" provided-model card (F10).
 3. Operator items that no code removes: SMTP, a domain and TLS, a host
-   (`BLOCKED.md` §2).
+   (`BLOCKED.md` §1).
 4. A scripted browser pass over the main journeys before release (§1.4),
    and the journeys nobody has run (§3) driven once on a real key.
 5. Abuse and cost controls for an open signup on someone else's key:

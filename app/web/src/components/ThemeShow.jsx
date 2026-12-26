@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import { SceneSlide } from "./landing/slides.jsx";
 import { ensureDeckFonts } from "../fonts.js";
+import { Segmented } from "./ui.jsx";
+import { MoonIcon, SunIcon } from "./icons.jsx";
 
 const luminance = (hex) => {
   const h = String(hex ?? "").replace("#", "");
@@ -13,6 +15,12 @@ const luminance = (hex) => {
 };
 export const toneOf = (t) => (luminance(t.palette?.bg) < 0.35 ? "dark" : "light");
 export const TONES = [["all", "All"], ["light", "Light"], ["dark", "Dark"]];
+
+/** Light or dark: the two versions of one theme. */
+export const Ground = ({ value, onChange, ...rest }) => (
+  <Segmented label="Light or dark" value={value} onChange={onChange} {...rest}
+    options={[{ value: "light", label: "Light", icon: <SunIcon className="h-4 w-4" /> }, { value: "dark", label: "Dark", icon: <MoonIcon className="h-4 w-4" /> }]} />
+);
 
 // The same sample deck compiled in every theme (npm run landing:scenes),
 // so a visitor compares designs, not content. A theme whose background is
@@ -54,11 +62,12 @@ export const Swatches = ({ theme, className = "h-3.5 w-3.5" }) => (
 );
 
 /** Every slide of the sample, then the colours and the type. */
-export function ThemeSheet({ theme, scenes }) {
+export function ThemeSheet({ theme, scenes, onPair = null }) {
   const p = theme.palette ?? {};
   const swatches = [["Ground", p.bg], ["Text", p.ink], ["Accent", p.accent], ["Second accent", p.accent_alt]].filter(([, c]) => c);
   return (
     <>
+          {theme.pair && onPair && <Ground className="mb-5" value={toneOf(theme)} onChange={() => onPair(theme.pair)} />}
           {scenes ? (
             <div className="grid gap-4 sm:grid-cols-2">
               {scenes.map((s, i) => <SceneSlide key={s.id} scene={s} label={`Slide ${i + 1} in the ${theme.label} theme`} />)}

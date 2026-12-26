@@ -12,6 +12,7 @@
 import { runBold } from "../core/text-run.ts";
 import { ICON_NAMES } from "../core/icons.ts";
 import { replaceOps } from "./scene-find.js";
+import { restoreOps, settleOp } from "../model/held.ts";
 import { SCENE_W, SCENE_H, isSystemChrome } from "../model/scene-constants.ts";
 import { CHART_KINDS, styleParagraphs, textStyleError } from "../model/commands.ts";
 import { SNAP_PX, PASTE_STEP, unionBox, snapTargets, snapMove, snapResize, constrainAxis, keepAspect, copyElements, alignMoves, distributeMoves, groupElements, ungroupElement, visualBox, toLocal, toWorld, rotatedResize, slideFromLayout } from "./scene-arrange.js";
@@ -41,7 +42,7 @@ import {
 } from "./layout-templates.js";
 
 // Documented keybinding contract (see the viewer toolbar hint and
-// docs/V2-5C-EVAL.md): arrows move selection, Shift+arrows move
+// docs/history/V2-5C-EVAL.md): arrows move selection, Shift+arrows move
 // further, Delete/Backspace removes, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
 // (or Ctrl+Y) undo and redo. Arrows navigate slides when nothing is
 // selected or the viewer is read-only.
@@ -2479,6 +2480,31 @@ export function attachEditor(viewer, doc, opts = {}) {
     return { ...result, replaced: matches.length - locked, locked, scenes: doc.snapshot().scenes };
   }
 
+  // What the slide's words said before they were shortened to fit: put back
+  // where the shorter ones stand, or settled as it is. One undo either way.
+  async function restoreHeld(slideId, id) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const snap = doc.snapshot(), scene = snap.scenes.find((s) => s.id === slideId), ops = scene && restoreOps(scene, id);
+    if (!ops) return { ok: true, noop: true };
+    const target = scene.elements.find((e) => e.id === ops[0].op.id);
+    const result = await submitOps([...(ops[0].op.type === "element.updateText" ? withGrowToFit(slideId, target, ops[0].op.paragraphs, ops[0].op) : [ops[0]]), ops[1]], snap.revision);
+    if (!result.ok) return report(result);
+    sync();
+    noticeOverflow(slideId, target.id);
+    return result;
+  }
+  async function settleHeld(slideId, ids, extra = []) {
+    const gated = await gateTextForSlides();
+    if (!gated.ok) return gated;
+    const snap = doc.snapshot(), scene = snap.scenes.find((s) => s.id === slideId), op = scene && settleOp(scene, ids);
+    if (!op) return { ok: true, noop: true };
+    const result = await submitOps([op, ...extra], snap.revision);
+    if (!result.ok) return report(result);
+    sync();
+    return result;
+  }
+
   // ——— V2-5J layer operations ———
   //
   // Draw order, user locks, and visibility over authoritative
@@ -2792,6 +2818,8 @@ export function attachEditor(viewer, doc, opts = {}) {
     lockSlide: (id, locked) => track(lockSlide(id, locked)),
     pictureBehind: (id, ratio) => track(pictureBehind(id, ratio)),
     replaceText: (matches, words) => track(replaceText(matches, words)),
+    restoreHeld: (slideId, id) => track(restoreHeld(slideId, id)),
+    settleHeld: (slideId, ids, extra) => track(settleHeld(slideId, ids, extra)),
     setScriptNotes: (entries) => track(setScriptNotes(entries)),
     insertScenes: (scenes, at) => track(insertScenes(scenes, at)),
     detach() {

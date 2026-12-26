@@ -221,6 +221,10 @@ export function registerV2ProjectRoutes(app) {
     const index = place(req.body?.index, 0, 0);
     return { scene: await kinds.slideOfType({ owner: who.owner, admin: who.admin, id: req.params.id, type: String(req.params.type), index, total: place(req.body?.total, index + 1, index + 1) }) };
   }));
+  app.post("/api/v2/projects/:id/slides/from-words", typed(async (kinds, who, req) => {
+    const index = place(req.body?.index, 0, 0);
+    return { scene: await kinds.slideOfWords({ owner: who.owner, admin: who.admin, id: req.params.id, title: req.body?.title, text: req.body?.text, index, total: place(req.body?.total, index + 1, index + 1) }) };
+  }));
   app.post("/api/v2/projects/from-slide-type", typed(async (kinds, who, req) => {
     const title = String(req.body?.title ?? "").trim().slice(0, 200) || "Untitled presentation";
     return { project: await kinds.projectFromType({ owner: who.owner, title, type: String(req.body?.type ?? ""), theme: req.body?.theme ? String(req.body.theme) : undefined }) };

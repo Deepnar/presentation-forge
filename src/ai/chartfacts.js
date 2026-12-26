@@ -43,6 +43,12 @@ const THOUSANDS = /^\s?[kMGT]Wh?\b/;
 // measured quantity, a decimal or a count in the thousands. Bare whole numbers, years and list positions are left
 // alone: they are often counts of what the slide itself shows.
 const STATED = new RegExp(String.raw`(?:[$\u20ac\u00a3\u20b9]\s?)\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?=\s?(?:%|percent\b|per cent\b|\u00b0|degrees?\b|[x\u00d7](?![a-z0-9])|times\b|(?:million|billion|trillion|crore|lakh)\b|${UNIT}\b))|\d[\d,]*\.\d+|\d{1,3}(?:,\d{2,3})+`, "gi");
+// How long to wait or speak is advice, not a finding.
+const ADVICE = /\b(?:within|under|every|for|after|up to|at least|at most|less than|more than|no more than)\s+(?:the first\s+)?(?:\d+\s?[-\u2013]\s?)?\d+\s?(?:minutes?|mins?|hours?|hrs?)\b/gi;
+
+/** What a sentence measures: the numbers it states as a share, a multiple, money or a quantity. */
+export const measured = (text) => [...new Set((String(text).replace(ADVICE, " ").match(STATED) ?? []).map((n) => Number(n.replace(/[^\d.]/g, ""))))];
+
 const SKIP = new Set(["type", "notes", "section", "cites", "presenter", "image", "icon", "url", "href", "id"]);
 const REFERENCE = new Set(["references", "sources", "bibliography"]);
 

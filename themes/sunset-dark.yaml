@@ -1,0 +1,34 @@
+# The other version of sunset: everything not said here is taken from it.
+name: sunset-dark
+extends: sunset
+label: Sunset Dark
+summary: "The last light — ember orange and rose over a dusk sky."
+swap:
+  "{{tokens.palette.ink}}": "#4A2B24"
+tokens:
+  palette:
+    bg: "#24161E"
+    surface: "#38242D"
+    ink: "#FBEDE0"
+    ink_muted: "#CDAFA2"
+    accent: "#F0935A"
+    accent_alt: "#E677A4"
+    rule: "#573A44"
+    on_accent: "#220F06"
+  surfaces:
+    title:
+      bg: "#1A0F16"
+      ink: "#FFF9F0"
+      muted: "#D8B7A4"
+      accent: "#F0A45C"
+    section:
+      bg: "#A23360"
+      ink: "#FFF9F0"
+      muted: "#F8D3E2"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    border:
+      color: "#FFF9F02E"

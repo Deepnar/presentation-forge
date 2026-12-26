@@ -3,9 +3,9 @@
 Frozen source **6d51cd409945e94266e23596b57f925553e62e31**, branchv2, from accepted
 J1 **f161901cf29bd7ebd2c12ef634a86cacf5f90ea3**. Human approved scoped retention
 and implementation on2026-10-28, pinned6416e1b before runtime code. The approved
-[contract](V2-8J-2-PLAN.md), separate [readiness](reviews/V2-8J-2-plan-84e1582.json)
-and [roadmap](ROADMAP.md#assistant-project-source-registry) bound this work.
-Independent [ACCEPT](reviews/V2-8J-2-6d51cd4.json) names this exact source after
+[contract](V2-8J-2-PLAN.md), separate readiness
+and roadmap bound this work.
+Independent ACCEPT names this exact source after
 reviewing the completed packet at9a8d119. Acceptance covers only the approved
 headless registry, with no blocking finding or required unexecuted gate.
 
@@ -79,8 +79,8 @@ old product suites are unexecuted. Final applicable typecheck exits0; lightweigh
 dev:protocol reports0errors/0warnings. No skipped backend stands in for PostgreSQL:
 its new ten-case contract actually ran.
 
-[Execution summary](v2-8j-2-evidence/execution-summary.json),
-[source manifest](v2-8j-2-evidence/source-manifest.json) and raw logs retain commands,
+Execution summary,
+source manifest and raw logs retain commands,
 actual exits, counts and source applicability. Early runner snapshots omitted
 src/projects and src/db.js: they are not frozen-byte proof for those new modules.
 After fixing capture, the23 storage cases repeated once on exact committed0549daf
@@ -130,10 +130,10 @@ opaque private refusal rolled back fully and rethrew the same object. Mutating
 owner/project/full input/source/catalog/document tokens after an await could not
 rewrite the captured registration, and foreign ownership still refused. The
 reviewer's unique database/pools were closed/dropped; initial and final user
-catalogs were both empty. [Independent evidence](v2-8j-2-evidence/independent/)
+catalogs were both empty. Independent evidence
 records actual invocation SHA; it is not rewritten to the later null-list hunk.
 That hunk is source-reviewed and outside both challenge operations. Final exact-
-source [ACCEPT](reviews/V2-8J-2-6d51cd4.json) follows the complete packet audit;
+source ACCEPT follows the complete packet audit;
 the original challenge execution SHA and applicability remain unchanged.
 
 ## Resources, cleanup and observations
@@ -150,7 +150,7 @@ The fixture had1CPU/512MiB limits and256MiB tmpfs, with no hardware/power-loss
 qualification claim. Actual initial user database catalog was empty. After all
 root/reviewer tests, cleanup saved/fsynced the actual empty catalog, removed the
 single exact owned container ID once, verified its absence and deleted temporary
-private credentials. [Cleanup evidence](v2-8j-2-evidence/owned-postgres-cleanup.json)
+private credentials. Cleanup evidence
 records actual0; this is separate from historical I4's unavailable count. All
 SQLite files/servers/child fixtures closed; no owned persistent service remains.
 

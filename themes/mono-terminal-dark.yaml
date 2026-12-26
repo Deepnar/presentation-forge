@@ -1,0 +1,30 @@
+# The other version of mono-terminal-light: everything not said here is taken from it.
+name: mono-terminal-dark
+extends: mono-terminal-light
+label: Mono Terminal Dark
+summary: "A real terminal — monospace on near-black, one green accent."
+swap:
+  "#2E7D32": "#7BCB7F"
+tokens:
+  palette:
+    bg: "#11130D"
+    surface: "#1B1E15"
+    ink: "#EBF0E0"
+    ink_muted: "#A9B09B"
+    accent: "#7BCB7F"
+    accent_alt: "#7DBDF5"
+    rule: "#363B2C"
+    on_accent: "#0E150D"
+  surfaces:
+    title:
+      bg: "#0A0C07"
+      ink: "#F4F4F0"
+      muted: "#A9ADA1"
+      accent: "#7BCB7F"
+    section:
+      bg: "#2A722E"
+      ink: "#FFFFFF"
+      muted: "#D5EDD6"
+  shape:
+    border:
+      color: "#3D4332"

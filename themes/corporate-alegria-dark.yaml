@@ -1,0 +1,29 @@
+# The other version of corporate-alegria: everything not said here is taken from it.
+name: corporate-alegria-dark
+extends: corporate-alegria
+label: Corporate Alegria Dark
+summary: "The same flat optimism on midnight blue — bright blue and orange."
+tokens:
+  palette:
+    bg: "#0F1B33"
+    surface: "#1B2B4B"
+    ink: "#F0F4FC"
+    ink_muted: "#AAB8D3"
+    accent: "#6E9BFF"
+    accent_alt: "#FF9838"
+    rule: "#33466B"
+    on_accent: "#0B1529"
+  surfaces:
+    title:
+      bg: "#2158DB"
+      ink: "#FFFFFF"
+      muted: "#DCE7FF"
+      accent: "#FFB066"
+    section:
+      bg: "#FF7A00"
+      ink: "#1A1206"
+      muted: "#4A2A06"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

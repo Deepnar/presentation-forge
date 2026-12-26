@@ -5,8 +5,8 @@ import { createSourceRegistry } from '../src/projects/sources.js';
 import { seed } from './v2-tool-fixture.js';
 import { child } from './v2-source-registry-fixture.js';
 import { contracts } from './v2-source-registry-contract.js';
-const url=process.env.FORGE_J2_TEST_PG_URL;
-if(!url) test('Registry PostgreSQL: backend unavailable, contracts unexecuted',t=>t.skip('Owned isolated FORGE_J2_TEST_PG_URL is required.'));
+const url=process.env.TEST_PG_URL;
+if(!url) test('Registry PostgreSQL: backend unavailable, contracts unexecuted',t=>t.skip('TEST_PG_URL is required: a PostgreSQL these tests may write to.'));
 else {
   const database='forge_source_j2_'+process.pid+'_'+Date.now().toString(36),maintenance=new Pool({connectionString:url,connectionTimeoutMillis:3000});
   const connection=new URL(url);connection.pathname='/'+database;

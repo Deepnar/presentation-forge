@@ -75,6 +75,23 @@
       "enum": ["fade", "push", "wipe"],
       "description": "How this slide takes over from the one before it. Absent: at once."
     },
+    "held": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "description": "What this slide's words said before its making shortened them to fit, or left them out, until the person says what becomes of each. Never drawn or exported.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "shown": { "type": "string", "minLength": 1, "maxLength": 4000, "description": "The shorter wording on the slide. Absent: a point that is not on it at all." },
+          "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "cut": { "type": "boolean", "description": "True when words are missing; otherwise the slide says the same in fewer." }
+        }
+      }
+    },
     "notesEdited": {
       "type": "boolean",
       "description": "True once a human set the notes. Regeneration keeps human notes instead of replacing them with the intent's."

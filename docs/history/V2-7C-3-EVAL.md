@@ -1,12 +1,12 @@
 # V2-7C-3 — production editor controls
 
 Implemented, validated and **independently accepted 2026-10-18** for exact
-source484875f; [separate decision](reviews/V2-7C-3-484875f.json).
+source484875f; separate decision.
 Accepted baseline bf1bd8f7dbce827be04ed530b2e7330b385e8baa, task-entry checkout
 abadb9ec3177cf265e578505c13dd829c0845a89 on v2. Frozen implementation:
 **484875ff5c826a34028889ed2fc6118bfdc407ad**. Later commits only record evidence,
 procedure and review: no app/package/src/test/tool delta from this source.
-[Approved contract](ROADMAP.md#v2-7c-3-plan), [complete inventory/runbook](v2-7c-3-evidence/RUNBOOK.md).
+Approved contract, complete inventory/runbook.
 
 The human selected **Standalone scene viewer only** for fixture selection, Live,
 the duplicate Projects dialog and developer diagnostics. One shared viewer now
@@ -50,18 +50,18 @@ local SQLite mode probe. Every listed case executes; neither qualification is a 
 Production build and strict typecheck pass. Canonical benchmark executes **50/50
 cells**, with no L1/L2/fit/takeaway findings, missing representations or chart
 mismatches; invariance comparisons agree. Raster-none benchmark metrics are not
-visual inspection. [Summary](v2-7c-3-evidence/summary.json), [commands/order](v2-7c-3-evidence/coordinator.json),
-[benchmark](v2-7c-3-evidence/benchmark-50.json) and per-gate JSON index raw logs.
+visual inspection. Summary, commands/order,
+benchmark and per-gate JSON index raw logs.
 
 Separate standing probe: BYOK under en_IN.UTF-8 is **9 pass/1 fail**,0 skip/cancel.
 Its unchanged Indian-vs-Western grouping assertion remains
-[separately registered](ROADMAP.md#byok-locale-standing-failure), with raw failed
-[output](v2-7c-3-evidence/logs/byok-locale.tap). Under C.UTF-8 it passes in bulk.
+separately registered, with raw failed
+output. Under C.UTF-8 it passes in bulk.
 It is not relabeled green or added to the distinct selected matrix.
 
 ## Corrections and attempts
 
-[All earlier attempts](v2-7c-3-evidence/attempts.json) are retained separately:
+All earlier attempts are retained separately:
 expected fail-first control separation; CDP scalar/geometry/hit-target and ambiguous
 Slides selector corrections; local-vs-hosted Live fixture and HTTP200 expectation
 corrections. No original behavioral or geometry assertion was removed to get green.
@@ -77,12 +77,12 @@ unexecuted selections; it is not a pass. Final complete focus37/37 and serial208
 contain the correction. No new unresolved product regression was found.
 
 The unchanged B2 file passes11/11 on its first full run here. Its previously recorded
-restore timeout remains [unexplained](ROADMAP.md#v2-7b-2-restore-timeout); a pass here
+restore timeout remains unexplained; a pass here
 does not diagnose or resolve it. No final serial retry or per-file selection was needed.
 
 ## Frontend, native and performance evidence
 
-[Visual review](v2-7c-3-evidence/VISUAL-REVIEW.md) records inspection of **123 final
+Visual review records inspection of **123 final
 images**, including **7 enlarged native slide rasters**. Source/backend/hash are
 indexed in images.json and measurement provenance. Current historical suite outputs
 were copied into the C3 namespace before their tracked originals were restored.
@@ -115,9 +115,9 @@ finish before the full frozen-source run. Niceness10/ionice2:7,4 bulk workers,
 30-minute bulk and15-minute per-file watchdogs; browser/build/LibreOffice owners
 never overlap. Forge-only PostgreSQL15.18 uses cached postgres:15-alpine, one CPU,
 512MiB,192MiB tmpfs and localhost5544. Ownership and cleanup observations are in
-[environment.json](v2-7c-3-evidence/environment.json). Other processes/databases and
+environment.json. Other processes/databases and
 three unrelated untracked paths were untouched. Service remained available through
-independent review and is now removed;5544closed. [Cleanup](v2-7c-3-evidence/cleanup.json)
+independent review and is now removed;5544closed. Cleanup
 records an immediate post-stop verification race and unavailable pre-removal
 database count. No zero-count claim is made; root and reviewer confirmed removal.
 

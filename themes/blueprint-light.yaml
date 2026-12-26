@@ -1,0 +1,34 @@
+# The other version of blueprint: everything not said here is taken from it.
+name: blueprint-light
+extends: blueprint
+label: Blueprint Light
+summary: "A technical drawing on white paper — blue linework, mono labels."
+swap:
+  "#AEC4E8": "#3F6DB0"
+tokens:
+  palette:
+    bg: "#F3F7FC"
+    surface: "#FFFFFF"
+    ink: "#16315C"
+    ink_muted: "#4F688F"
+    accent: "#B45309"
+    accent_alt: "#0F7C72"
+    rule: "#C3D3E8"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#1C3A6B"
+      ink: "#FFFFFF"
+      muted: "#B9CCEA"
+      accent: "#F5A623"
+    section:
+      bg: "#DCE8F7"
+      ink: "#16315C"
+      muted: "#456089"
+  shape:
+    border:
+      color: "#9DB6DA"
+  shadow:
+    card:
+      color: "16315C"
+      opacity: 0.1

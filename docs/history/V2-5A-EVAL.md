@@ -73,7 +73,7 @@ and element.
 
 ## 6. Command/revision architecture
 
-`docs/V2-5A-EDITOR-ARCHITECTURE.md`: envelope
+`docs/history/V2-5A-EDITOR-ARCHITECTURE.md`: envelope
 (id/cmd/baseRevision/actor), revision integer with
 stale-base rejection, history of inverses (undo = apply
 inverse, redo = re-apply forward), copy-on-write atomicity

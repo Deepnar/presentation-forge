@@ -1,6 +1,6 @@
 import { render } from "./render.js";
 import { specimenDeck } from "./specimens.js";
-import { listThemes } from "./theme.js";
+import { listFullThemes } from "./theme-loader.js";
 import { DECKS } from "./paths.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -23,7 +23,8 @@ async function matrixDeck() {
 }
 
 export async function themeMatrix({ themes, types, modes = ["light"], onRun, deck: given, deckDir, notes = false } = {}) {
-  const names = themes?.length ? themes : await listThemes();
+  // Both versions of a theme are set the same, so what fits one fits the other.
+  const names = themes?.length ? themes : await listFullThemes();
   const { deck: specimen, dir: scratch } = await matrixDeck();
   const dir = deckDir ?? scratch;
   const deck = given ?? specimen;

@@ -1,7 +1,8 @@
-// V2-3F-3: content-aware vertical rhythm. Sparse frameless text
-// recenters inside its allocated region BEFORE fitting; dense
-// regions, frames, titles, takeaways, caveats, badges, captions,
-// stats, images, charts, and tables keep byte-identical geometry.
+// V2-3F-3: content-aware vertical rhythm. Sparse frameless text gets a box
+// as tall as its words BEFORE fitting: in the middle of a divider, under the
+// title of a content slide, so neighbouring slides start at one height. A
+// card is as tall as what it holds. Stats, images, charts and tables keep
+// the region they are given.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { compileDeckDetailed } from "../packages/compiler/compile.js";
@@ -32,22 +33,21 @@ const regionTop = (scene) => title(scene).y + title(scene).h + 0.15;
 const sizes = (el) => [...new Set(el.paragraphs.flatMap((p) => p.runs.map((r) => r.size)))];
 
 describe("v2-3f-3 sparse distribution", () => {
-  it("research-defense sparse list recenters with text intact and no new diagnostics", async () => {
+  it("research-defense sparse list starts under its title with text intact and no new diagnostics", async () => {
     const design = await warmDesign();
     const intent = benchmarkIntents()["research-defense"];
     const { scenes, fitDiagnostics } = compileDeckDetailed(intent, design);
     const list = scenes.find((s) => s.id === "rd-problem")
       .elements.find((e) => e.semanticRef === "rd-problem-b1");
     const top = regionTop(scenes.find((s) => s.id === "rd-problem")), bottom = 6.18;
-    assert.ok(list.y > top + 0.5, `list moved down from top anchor, y=${list.y}`);
-    assert.ok(list.h < bottom - top, `list box shrank to content, h=${list.h}`);
-    assert.ok(Math.abs((list.y - top) - (bottom - list.y - list.h)) < 0.05, `as far from the top as the bottom, y=${list.y} h=${list.h}`);
+    assert.ok(Math.abs(list.y - top) < 0.01, `list starts under the title, y=${list.y}`);
+    assert.ok(list.h < (bottom - top) * 0.8, `list box shrank to content, h=${list.h}`);
     assert.ok(textOf(list).includes("Flammable organic solvents"), "text exact");
     assert.deepEqual(sizes(list), [20], "a sparse list is set at the largest size");
-    assert.deepEqual(fitDiagnostics, [], "no artificial diagnostics from centering");
+    assert.deepEqual(fitDiagnostics, [], "no artificial diagnostics from the smaller box");
   });
 
-  it("divider subtitle and standard framed prose center; framed cards do not", async () => {
+  it("a divider subtitle centers; a framed card is as tall as what it holds", async () => {
     const design = await warmDesign();
     const intent = benchmarkIntents()["research-defense"];
     const { scenes } = compileDeckDetailed(intent, design);
@@ -58,16 +58,18 @@ describe("v2-3f-3 sparse distribution", () => {
     const framed = scenes.find((s) => s.id === "rd-limit")
       .elements.find((e) => e.kind === "text" && e.semanticRef === "rd-limit-b1");
     const limit = scenes.find((s) => s.id === "rd-limit");
-    assert.ok(Math.abs(framed.y - (regionTop(limit) + 0.2)) < 0.01 && Math.abs(framed.y + framed.h - 5.53) < 0.01, "bordered card keeps full-region geometry");
+    const card = limit.elements.find((e) => e.id === "rd-limit:rd-limit-b1:frame");
+    assert.ok(Math.abs(card.y - regionTop(limit)) < 0.01 && card.y + card.h < 5.9, `bordered card starts under the title and ends with its text, bottom=${card.y + card.h}`);
+    assert.ok(framed.y >= card.y + 0.2 - 1e-9 && framed.y + framed.h < card.y + card.h, "its text stands inside it");
     const caveat = scenes.find((s) => s.id === "rd-limit")
       .elements.find((e) => e.id === "rd-limit:rd-limit-b1:caveat");
-    assert.ok(Math.abs(caveat.y - 5.58) < 0.01 && Math.abs(caveat.h - 0.35) < 0.01, "caveat stays at region bottom");
+    assert.ok(Math.abs(card.y + card.h - 0.2 - caveat.y - caveat.h) < 0.01 && Math.abs(caveat.h - 0.35) < 0.01, "caveat stands at the foot of the card");
     const takeaway = scenes.find((s) => s.id === "rd-close")
       .elements.find((e) => e.id === "rd-close:takeaway:headline");
     assert.ok(Math.abs(takeaway.y - regionTop(scenes.find((s) => s.id === "rd-close"))) < 0.01 && Math.abs(takeaway.h - 0.70) < 0.01, "takeaway reservation honored");
   });
 
-  it("framed-prose standard text centers while verdict card geometry holds", async () => {
+  it("framed-prose standard text starts under the title, its annotation at the foot", async () => {
     const design = await warmDesign();
     const intent = {
       id: "d", title: "D",
@@ -80,7 +82,7 @@ describe("v2-3f-3 sparse distribution", () => {
     const { scenes, plan } = compileDeckDetailed(intent, design);
     assert.equal(plan.slides[0].family, "framed-prose");
     const body = scenes[0].elements.find((e) => e.semanticRef === "q1");
-    assert.ok(body.y > regionTop(scenes[0]) + 0.5 && body.h < 1, `standard prose centered, y=${body.y} h=${body.h}`);
+    assert.ok(Math.abs(body.y - regionTop(scenes[0])) < 0.01 && body.h < 1, `standard prose under the title, y=${body.y} h=${body.h}`);
     const note = scenes[0].elements.find((e) => e.id === "s1:takeaway:annotation");
     assert.ok(Math.abs(note.y - 5.83) < 0.01, "annotation reservation honored");
   });
@@ -99,6 +101,18 @@ describe("v2-3f-3 sparse distribution", () => {
     );
     const stat = scene.elements.find((e) => e.semanticRef === "e1");
     assert.ok(Math.abs(stat.y - regionTop(scene)) < 0.01 && Math.abs(stat.y + stat.h - 6.23) < 0.01, "stat tile keeps full region");
+  });
+
+  it("a short and a long slide start at one height, and a card is as tall as its words", async () => {
+    const design = await warmDesign();
+    const deck = (blocks) => ({ id: "d", title: "D", slides: [{ id: "s1", purpose: "p", title: "Title", blocks }] });
+    const [short, long] = [2, 7].map((n) => compileDeckDetailed(deck([{ id: "b1", kind: "list", items: Array.from({ length: n }, (_, i) => `Point number ${i} says something`) }]), design).scenes[0]);
+    const top = (scene) => scene.elements.find((e) => e.semanticRef === "b1").y;
+    assert.ok(Math.abs(top(short) - top(long)) < 0.01, `${top(short)} and ${top(long)}`);
+    const cards = (text) => compileDeckDetailed(deck(["a", "b"].map((id) => ({ id, kind: "text", label: "Name", text }))), design).scenes[0].elements.filter((e) => e.id.endsWith(":frame"));
+    const small = cards("A few words."), large = cards("A sentence that goes on for a while and says a good deal more. ".repeat(5).trim());
+    assert.ok(small.length === 2 && small[0].h < 2, `a card of a few words is small, h=${small[0].h}`);
+    assert.ok(large[0].h > small[0].h + 0.5, "a card with more to say is taller");
   });
 
   it("dense content fills its region at one size", async () => {

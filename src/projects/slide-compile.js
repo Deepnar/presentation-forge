@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { projectStore } from "./backend.js";
 import { compileInPlace, slideInLayout } from "./slide-layouts.js";
 import { storePlates } from "./import-generated.js";
-import { withPresenter } from "./slide-choices.js";
+import { keepNotes, withPresenter } from "./slide-choices.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 
 const MAX_REWRITES = 40;
@@ -45,7 +45,7 @@ export async function compileSlide(binding, { slide, index, total, replaces = nu
   if (prev) {
     const kept = structuredClone(prev);
     for (const el of kept.elements) for (const k of ["contentCustomized", "formatCustomized", "dataCustomized", "tableCustomized"]) delete el[k];
-    scene = carryEdits(scene, kept, compiled.design, id, []);
+    scene = keepNotes(carryEdits(scene, kept, compiled.design, id, []), prev);
     if (prev.presenter) scene.presenter = prev.presenter;
   }
   // Kept so a later theme change recompiles it like any imported slide. This

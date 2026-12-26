@@ -3,10 +3,7 @@ import { api } from "../api.js";
 import { catalogEntries, filterCatalog, createCatalogLoader } from "../lib/projectCatalog.js";
 import GeneratedProjectCard from "../components/GeneratedProjectCard.jsx";
 import ProjectCover from "../components/ProjectCover.jsx";
-import { createCoverLoader, createCoverPreparer } from "../lib/projectCovers.js";
-import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
-import { validateScene } from "../../../../packages/model/scene.ts";
-import { ensureDeckFonts } from "../fonts.js";
+import { openCovers } from "../lib/covers.js";
 import ProjectTile, { RenameForm } from "../components/ProjectTile.jsx";
 import { usualTheme } from "../lib/usualTheme.js";
 import SlideTypes, { drawnTypes } from "../components/SlideTypes.jsx";
@@ -15,12 +12,11 @@ import { LayoutIcon, PencilNewIcon, PlusIcon, SlideIcon, UploadIcon } from "../c
 import { useStarts } from "../lib/useStarts.js";
 import { useProjectExport } from "../components/ProjectExportButton.jsx";
 import { ProjectExportProvider,useProjectExports } from "../components/ProjectExports.jsx";
-import { apiList, apiLoad, apiCopy, apiRename, apiRemove, apiCover, projectSessionKey } from "../lib/v2project.js";
+import { apiList, apiLoad, apiCopy, apiRename, apiRemove } from "../lib/v2project.js";
 import { onProjectsChanged, pinnedProjects, pinProject } from "../lib/projectPins.js";
 import { relative } from "../lib/time.js";
 import { Button, Empty, ConfirmModal, Loading, Page, SearchField, Select, Skeleton } from "../components/ui.jsx";
 
-const prepareCover = createCoverPreparer({ validate: validateScene, fonts: ensureDeckFonts, render: sceneToSvg });
 
 function metaLine(p) {
   const count = p.slideCount ?? 0, bits = [`${count} slide${count === 1 ? "" : "s"}`];
@@ -74,8 +70,7 @@ export default function Workspace({ onOpen, onHistory, onStart, onAuth, onOpenGe
   const [covers, setCovers] = useState(null);
   useEffect(() => {
     let discovery;
-    const loader = createCoverLoader({ request: apiCover, current: projectSessionKey, prepare: prepareCover,
-      onExpired: () => { discovery?.dispose(); setSessionChanged(true); setCatalog({ saved: { status: 'idle', items: [] }, generated: { status: 'idle', items: [] }, search: { status: 'idle', query: '', hits: [] } }); } });
+    const loader = openCovers(() => { discovery?.dispose(); setSessionChanged(true); setCatalog({ saved: { status: 'idle', items: [] }, generated: { status: 'idle', items: [] }, search: { status: 'idle', query: '', hits: [] } }); });
     discovery = createCatalogLoader({
       saved: options => apiList(undefined, options),
       generated: options => api.decks(options).then(result => result.decks),

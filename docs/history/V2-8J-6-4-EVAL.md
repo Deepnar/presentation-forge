@@ -6,8 +6,8 @@ pushed to `origin/v2`. Accepted entry baseline remains J6-3
 Human explicitly approved appendix-first reviewed contract `36146428`, including
 ordinary scene/history/admin/later-provider disclosure. Direction and six-gate
 inventory were pinned at `5b2c9e0b` before runtime. Read the
-[approved contract](V2-8J-6-4-PLAN.md), [direction](v2-8j-6-4-evidence/human-direction.json)
-and [manifest](v2-8j-6-4-evidence/manifest.json). Later commits are documentation
+[approved contract](V2-8J-6-4-PLAN.md), direction
+and manifest. Later commits are documentation
 and evidence; implementation is not accepted by this evaluation.
 
 ## Result and bounded behavior
@@ -42,12 +42,12 @@ All selected checks have **0 fail, 0 skip, 0 cancelled, 0 unexecuted**:
 
 | Gate | Executed selected leaves | Evidence |
 |---|---:|---|
-| Compiler/domain, including affected notes qualification | 14/14 | [selection](v2-8j-6-4-evidence/appendix-domain.json) |
-| Actual SQLite contract | 5/5 | [selection](v2-8j-6-4-evidence/appendix-sqlite.json) |
-| Actual isolated PostgreSQL contract | 5/5 | [selection](v2-8j-6-4-evidence/appendix-postgres.json) |
-| CLI/native editing and authority | 2/2 | [selection](v2-8j-6-4-evidence/appendix-cli-native.json) |
-| Strict TypeScript | exit 0, final 1,817ms | [final invocation](v2-8j-6-4-evidence/typecheck-final-04.json) |
-| Native raster/SVG reopen and visual inspection | exit 0; viewed | [visual gate](v2-8j-6-4-evidence/frontend-visual.json) |
+| Compiler/domain, including affected notes qualification | 14/14 | selection |
+| Actual SQLite contract | 5/5 | selection |
+| Actual isolated PostgreSQL contract | 5/5 | selection |
+| CLI/native editing and authority | 2/2 | selection |
+| Strict TypeScript | exit 0, final 1,817ms | final invocation |
+| Native raster/SVG reopen and visual inspection | exit 0; viewed | visual gate |
 
 The **26/26 selection is an explicit union of successful executed leaves**, with
 each leaf linked to its original invocation and source snapshot. It is not a
@@ -73,8 +73,8 @@ distinct retained identities and cross-slide dedup/ordinals produced **four**
 detached pages. A real commit followed by simulated lost acknowledgement preserved
 complete text, original scenes/private bodies, one write and one history increment;
 old retry was stale. Its original
-[invocation](v2-8j-6-4-evidence/independent/long-mixed-postgres-01.json) and
-[observations](v2-8j-6-4-evidence/independent/long-mixed-observations.json) are retained.
+invocation and
+observations are retained.
 This is new challenge coverage, not a repeat of the root five-case run. Final
 packet decision remains pending. Root lightweight audit1204/0 passes.
 
@@ -118,7 +118,7 @@ No overlapping controls/text, clipping or unexpected canvas movement observed.
 Native original slides are pixel-identical to the retained control. All four
 browser stage rectangles are
 `[256,108.1875,919.9892578125,517.490478515625]`: maximum delta **0px**.
-[Inspection](v2-8j-6-4-evidence/visual-inspection.md) links the actual artifacts.
+Inspection links the actual artifacts.
 
 Final mixed-width correction followed the last raster. A focused production-
 compiler check recompiles the complete retained displayed fields and proves exact
@@ -150,17 +150,17 @@ under the same two-CPU affinity; do not infer every command ran strictly seriall
 No browser/Vite builds overlapped. Maximum sampled owned group RSS was **1,843.9MiB**;
 one-second samples can miss short children and summed RSS includes shared mappings.
 All **21 root + 1 reviewer recorded groups are absent**:
-[resource summary](v2-8j-6-4-evidence/resource-summary.json).
+resource summary.
 
 The only newly created PostgreSQL container had 1 CPU/512MiB/120pid/256MiB tmpfs
 caps. Root and reviewer dropped their own unique databases. Root saved/fsynced an
 actual **empty user-database catalog and zero other clients before removal**,
 then removed the identity/label-verified exact container once, checked port32768
 closed and deleted its private credential directory. Read
-[pre-removal record](v2-8j-6-4-evidence/cleanup-pre-removal.json) and
-[cleanup](v2-8j-6-4-evidence/cleanup.json). No unrelated service was stopped.
+pre-removal record and
+cleanup. No unrelated service was stopped.
 Separate reviewer verified container/port/private-file absence read-only in
-[independent cleanup](v2-8j-6-4-evidence/independent/cleanup-verification.json). Its
+independent cleanup. Its
 first probe had a case-sensitive error-string false negative, preserved and
 explained; no second stop/delete occurred. Do not recreate or rerun cleanup.
 
@@ -186,4 +186,4 @@ No claims are marked supported by retained identity or quote presence alone.
 
 Stop after J6-4 review, acceptance/hold and scoped documentation/evidence push.
 The next dependency and its direction gate live only in
-[the roadmap](ROADMAP.md#assistant-citation-editable-appendix).
+the roadmap.

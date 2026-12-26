@@ -5,7 +5,7 @@
 The 2026-10-27 continuation authorizes preparing the immediate dependency after
 accepted I6. Entry HEAD33e45b7f252bd33970ad535e371b75602d245b9d; accepted source
 dce562834f2d4641280d8df6f61dd4872d566b87 is independently accepted in
-[the I6 decision](reviews/V2-8I-6-dce5628.json). Branch/push v2/origin/v2.
+the I6 decision. Branch/push v2/origin/v2.
 At planning entry, runtime/test/governance delta from accepted source was empty; original three
 untracked paths remain untouched. I6 has no pending validation/review blocker.
 Its roadmap checkbox was stale despite the exact-source decision; this planning
@@ -14,7 +14,7 @@ also corrects that documentation inconsistency, without rerunning product tests.
 The human selected **Exact project and turn (Recommended)** on2026-10-27.
 Implementation and focused offline validation of this contract are authorized;
 production activation, live/local model calls and the Assistant UI are excluded.
-The separate [plan review](reviews/V2-8I-7-plan-b026dd8.json) found the existing
+The separate plan review found the existing
 seams suitable and required the admission/coalescing distinction below, pinned
 before runtime code. It is plan readiness, not implementation acceptance.
 
@@ -160,4 +160,4 @@ state/evaluation/roadmap/continuity, commit focused changes to origin/v2 and sto
 after I7. No next feature, production activation, live model spend or UI follows.
 
 Exact source3da0801 is now independently accepted; see [evaluation](V2-8I-7-EVAL.md)
-and [decision](reviews/V2-8I-7-3da0801.json). This does not authorize later work.
+and decision. This does not authorize later work.

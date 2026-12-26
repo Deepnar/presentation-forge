@@ -87,6 +87,7 @@ test("a generated report is kept with the project and renders to .docx on the do
   assert.deepEqual(documents.map((d) => d.id), [out.document.id]);
   assert.equal("body" in documents[0], false, "the list never carries the body");
   const rendered = await renderProjectReport({ owner, id: doc.id, documentId: out.document.id, toc: false });
+  assert.equal((await renderProjectReport({ owner, id: doc.id, documentId: out.document.id, toc: false })).bytes, rendered.bytes, "looking and then downloading makes the file once");
   const xml = await (await JSZip.loadAsync(rendered.bytes)).file("word/document.xml").async("string");
   assert.ok(xml.includes("The interface is where cells fail."));
   await assert.rejects(renderProjectReport({ owner: "other@example.test", id: doc.id, documentId: out.document.id }), { code: "not-found" });
@@ -117,9 +118,10 @@ test("a report's sections come back as compiled slides: lead sentences, entries,
   const { validateScene } = await import("../packages/model/scene.ts");
   assert.equal(leadSentence("Cells fail at the interface. Pressure helps."), "Cells fail at the interface.");
   assert.ok(leadSentence("word ".repeat(80)).endsWith("…") && leadSentence("word ".repeat(80)).length <= 200);
+  const LONG = `Pressure ${"holds the layers together ".repeat(10)}until the cell is cold.`;
   const doc = await project();
   const body = { title: "Solid-State Batteries", order: ["Introduction", "Application", "References", "Conclusion"], content: {
-    Introduction: { paragraphs: ["Dendrites grow where solid meets solid. More detail follows.", "Coatings keep contact. Again more."] },
+    Introduction: { paragraphs: ["Dendrites grow where solid meets solid. More detail follows.", "Coatings keep contact. Again more.", LONG] },
     Application: { paragraphs: ["Cells were cycled at 1C."], table: { caption: "Table 1: Retention.", header: ["Cell", "Retention"], rows: [["LFP", "95%"], ["NMC", "88%"]] } },
     References: { entries: ["1. A. (2024). One.", "2. B. (2023). Two."] },
     Conclusion: { paragraphs: [] },
@@ -128,6 +130,7 @@ test("a report's sections come back as compiled slides: lead sentences, entries,
   assert.equal(sectionSlide(body, "Conclusion"), null, "an empty section is not a slide");
   const scenes = await reportSlides({ owner, id: doc.id, documentId: "doc_slides", sections: ["References", "Introduction", "Application", "Conclusion"], index: 2, total: 5 });
   assert.equal(scenes.length, 3, "report order, empty section left out");
+  assert.deepEqual(scenes.map((s) => s.held?.map((h) => h.text) ?? null), [[LONG], null, null], "a sentence too long for a point keeps its end");
   for (const sc of scenes) assert.ok((await validateScene(sc)).ok);
   const texts = scenes.map((sc) => JSON.stringify(sc.elements));
   assert.ok(texts[0].includes("Introduction") && texts[0].includes("Dendrites grow where solid meets solid.") && !texts[0].includes("More detail follows"));

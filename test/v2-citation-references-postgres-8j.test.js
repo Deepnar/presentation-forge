@@ -4,8 +4,8 @@ import * as store from '../src/projects/store-postgres.js';
 import { createSourceRegistry } from '../src/projects/sources.js';
 import { createCitationReferenceChecker } from '../src/projects/citation-references.js';
 import { citationContracts,citationScenes,waitForPgLock } from './v2-citation-references-contract.js';
-const url=process.env.FORGE_J3_TEST_PG_URL;
-if(!url) test('Citation PostgreSQL: backend unavailable, contracts unexecuted',t=>t.skip('Owned isolated FORGE_J3_TEST_PG_URL is required.'));
+const url=process.env.TEST_PG_URL;
+if(!url) test('Citation PostgreSQL: backend unavailable, contracts unexecuted',t=>t.skip('TEST_PG_URL is required: a PostgreSQL these tests may write to.'));
 else {
   const database='forge_citation_j3_'+process.pid+'_'+Date.now().toString(36),maintenance=new Pool({connectionString:url,connectionTimeoutMillis:3000});
   const connection=new URL(url);connection.pathname='/'+database;const previous=process.env.FORGE_PROJECTS_DATABASE_URL;

@@ -12,7 +12,7 @@ import { carryEdits } from "../../packages/compiler/compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { storePlates } from "./import-generated.js";
 import { storedSlide } from "./slide-layouts.js";
-import { keepChoices, withPresenter } from "./slide-choices.js";
+import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
 import { isMyTheme, resolveTheme } from "../my-themes.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 
@@ -65,7 +65,7 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
     if (prev.layoutState === "detached") return prev;
     if (!fresh && prev.backgroundEdited) return prev;
     if (!fresh) return { ...prev, background: structuredClone(ground) };
-    return keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev);
+    return keepNotes(keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev), prev);
   });
   for (const asset of await storePlates(scenes)) await store.putProjectAsset({ owner, admin, id, asset });
   const label = look ? (look.id ? look.source : `the look of ${look.source}`) : look === null && !doc.theme?.look?.id ? `${theme} without the PowerPoint look` : `${theme}${mode === "dark" ? " (dark)" : ""}`;

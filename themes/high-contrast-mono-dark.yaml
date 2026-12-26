@@ -1,0 +1,34 @@
+# The other version of high-contrast-mono: everything not said here is taken from it.
+name: high-contrast-mono-dark
+extends: high-contrast-mono
+label: High Contrast Mono Dark
+summary: "White on pure black, huge type, hard edges."
+tokens:
+  palette:
+    bg: "#000000"
+    surface: "#000000"
+    ink: "#FFFFFF"
+    ink_muted: "#FFFFFF"
+    accent: "#FFFFFF"
+    accent_alt: "#000000"
+    rule: "#FFFFFF"
+    on_accent: "#000000"
+  surfaces:
+    title:
+      bg: "#FFFFFF"
+      ink: "#000000"
+      muted: "#000000"
+      accent: "#000000"
+    section:
+      bg: "#FFFFFF"
+      ink: "#000000"
+      muted: "#000000"
+  shape:
+    border:
+      color: "#FFFFFF"
+  shadow:
+    card:
+      color: "FFFFFF"
+      opacity: 1
+  chart:
+    series: ["#FFFFFF", "#FF6A5E", "#5CAEFF", "#FFD400", "#3DDC84", "#CFA8FF"]

@@ -4,11 +4,11 @@ Approved continuation on 2026-10-20. Entry checkout
 `8e966552149f87686d624a05bfc55feab1dcbd76` is recorded by the roadmap/state;
 accepted baseline is `e41d509c20fca21a70b9a0c587ccb83684aee7e6`.
 Branch `v2`, push `origin/v2`. Implementation is frozen at `8c1e5c4e193340dd64ef3e68cd27bfe8ac55e23c`. Complete final-source validation and a separate
-[ACCEPT decision](reviews/V2-8D-8c1e5c4.json) qualify this bounded slice.
+ACCEPT decision qualify this bounded slice.
 
 ## Bounded contract and gates
 
-[The roadmap contract](ROADMAP.md#v2-8d-provider-run-preparation) defines approved
+The roadmap contract defines approved
 scope, acceptance criteria, look-ahead, non-goals and stop point. A headless
 single-turn preparation/queue boundary reuses accepted scoped context, provider
 exchanges, canonical commands and durable runs. Opaque host-owned proposals keep
@@ -47,8 +47,8 @@ V2-8C evidence and development attempts are not current-source passes.
 | Separate qualification repeat |1|25|0|0|0|
 | Separate standing en_IN BYOK locale probe |1|9|1|0|0|
 
-[Full matrix](v2-8d-evidence/full-matrix.json), validation-plan.json and raw
-[coordinator](v2-8d-evidence/logs/coordinator.json) retain exact commands, UTC exits,
+Full matrix, validation-plan.json and raw
+coordinator retain exact commands, UTC exits,
 backends and leaf counts. The designated project/import PostgreSQL contract gate
 is23cases; the cross-process/fault gate is19cases. Both are overlapping subsets
 of the complete128PostgreSQL cases in postgres-complete.json. Complete7A28/28,
@@ -58,7 +58,7 @@ Build/typecheck passed (0.565461s/1.266622s command wall times); canonical50cell
 completed in537ms compiler/ZIP time (0.716649s command wall time). The benchmark
 records documentation HEAD1ebc5e2; source equality against8c1e5c4 is verified.
 
-All115 final images were inspected; the [visual report](v2-8d-evidence/VISUAL-REVIEW.md)
+All115 final images were inspected; the visual report
 records overlap/clipping and known limits. All9 required evidence gates are passed;
 state records the separate ACCEPT decision and acceptedtrue. The validator initially refused an
 expanded PostgreSQL gate file list; the report now preserves its exact23-case
@@ -93,7 +93,7 @@ are retained separately; neither failure run supplies a passing final-source gat
 
 A separate high-effort reviewer initially could not start due an account usage
 limit. After its reported reset, the same context completed a
-[read-only source audit](v2-8d-evidence/preliminary-source-review.md) of exact8c1e5c4
+read-only source audit of exact8c1e5c4
 with no confirmed blocker. It executed0tests and supplied no acceptance. Root
 retains the heavy slot until the complete packet is ready.
 
@@ -109,7 +109,7 @@ host TCP SELECT1 probes passed with6total server processes/connections reported.
 The original test catch retained no error; its precise cause is unknown rather
 than proven timing or product failure. Preserve this environmental/setup limitation.
 
-[The archived attempt](v2-8d-evidence/attempts/pg-readiness/assessment.json) retains
+The archived attempt retains
 raw TAP, original coordinator and service/probe observations. Only the archived
 skipped record was removed from the active continuation index;32 completed zero-
 exit jobs stay retained. No source, assertion or timeout changed. Resume requires
@@ -123,7 +123,7 @@ attempt remains separate; its precise original availability error is still unkno
 
 ## Final visual, native and performance evidence
 
-[Performance](v2-8d-evidence/performance.json) retains four local protocol/backend
+Performance retains four local protocol/backend
 samples. Prepare8.949–33.932ms, queue1.133–3.755ms, actual HTTP exchange4.435–20.198ms,
 worker commit3.821–11.589ms, reopen0.413–8.877ms; each bounded trace1306bytes.
 Existing process-kill/checkpoint recovery was203.297ms SQLite/282.583ms PostgreSQL
@@ -175,7 +175,7 @@ no parent V2-8 completion or further feature implementation is implied.
 
 ## Independent acceptance and final cleanup
 
-The [separate decision/report](reviews/V2-8D-8c1e5c4.md) compares accepted V2-8C
+The separate decision/report compares accepted V2-8C
 with exact `8c1e5c4e193340dd64ef3e68cd27bfe8ac55e23c` and packet `93bed02`.
 Independent evidence is committed at `02e1c97`; the decision is `ff0be70`.
 The reviewer finished and staged its explicit ACCEPT files, then hit a usage limit
@@ -214,9 +214,9 @@ All 3898 snapshot files (3893 evidence files, including 68 original PPTXs, plus
 originals were preserved. Independent resources retained 58 observations, 0 critical
 samples and 9 pre-job samples withholding work; global PSI provenance stays unknown.
 
-[Pre-removal observation](v2-8d-evidence/pre-removal-observation.json) records the
+Pre-removal observation records the
 fresh actual zero-project-database count, saved and fsynced before stopping the
-exact owned service. [Cleanup proof](v2-8d-evidence/owned-postgres-cleanup.json)
+exact owned service. Cleanup proof
 confirms actual container absence through inspect/ps and closed loopback port 5544.
 The initial stop command returned exit 0 but its exact-stdout assertion failed;
 that raw reply was not retained. Fresh state checks establish removal, and the

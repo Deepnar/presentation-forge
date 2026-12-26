@@ -3,8 +3,8 @@
 Frozen source **b9c2d2075da21608a92a458c1395ede0bbe67297**, branch v2; accepted
 baseline **3da0801f64e88f7911f655cee288bb9b750c7c3d**, entry3b35c39. Human selected
 **Existing Assistant tab (Recommended)** on2026-10-27. The [approved contract](V2-8I-8-PLAN.md)
-and [separate plan review](reviews/V2-8I-8-plan-d5f789a.json) were pinned at4ef8491
-before runtime code. Separate [independent ACCEPT](reviews/V2-8I-8-b9c2d20.json) reviewed exact source
+and separate plan review were pinned at4ef8491
+before runtime code. Separate independent ACCEPT reviewed exact source
 and packet841176d. The reviewer found no remaining blocker; the implementer records
 that decision, with no self-acceptance. Later commits are documentation/evidence only.
 
@@ -50,12 +50,12 @@ PID1723 and other projects' processes/databases were left untouched.
 Chrome coverage is an explicit **selected-case composite**, not an all-green
 whole-file invocation: first5 successes from full attempt2, corrected narrow dark
 from targeted attempt1, corrected save/stale case from targeted attempt2.
-[Collector](v2-8i-8-evidence/collect-evidence.py), [selection digest](v2-8i-8-evidence/assistant-browser-selected.tap)
-and [constituent records](v2-8i-8-evidence/assistant-browser.json) expose each actual
+Collector, selection digest
+and constituent records expose each actual
 process exit and selected leaf. Failed full/targeted attempts remain retained.
 No successful scenario was replayed solely to obtain a green whole-file report.
 
-[Source manifest](v2-8i-8-evidence/source-manifest.json) verifies relevant invocation
+Source manifest verifies relevant invocation
 bytes against frozen source. First5 Chrome case bodies and other web paths match;
 subsequent controller changes only retain recovery on failed loading and clear its
 resolved error, with independent focused coverage. Shared capture adds metadata;
@@ -66,7 +66,7 @@ All4 serial production builds exited0 (745/686/626/467ms); final467ms build used
 c6abdb2. The subsequent source delta only wires availability/export read aborts,
 covered by focused controller checks; success rendering is unchanged. Timings measure fixtures/builds, not live model latency or
 large-deck performance. Raw commands, watchdog status, hashes and backend are in
-[v2-8i-8-evidence](v2-8i-8-evidence/validation-plan.json).
+v2-8i-8-evidence.
 
 Browser cases exercise natural message → real H proposal → approval → canonical
 text/chart/table scene/history → guarded loading → History restore → reopen;
@@ -107,7 +107,7 @@ availability/export reads to owned AbortControllers for dispose/auth expiry,
 without changing successful browser flows. Auth/foreign expiry still clears
 private recovery state. Independent final3/3 (254ms) passes with exact frozen
 hashes; the intermediate2/2 (85ms), loading-error2/2 (103ms), and original failing source/log remain distinct
-in [independent evidence](v2-8i-8-evidence/independent/review.md). The separate reviewer accepted the exact source with these retained limits; its
+in independent evidence. The separate reviewer accepted the exact source with these retained limits; its
 decision supplies acceptance rather than the implementer's recommendation.
 
 No accepted H/I2/I5/I7 engine, persistence, compiler or renderer was weakened.
@@ -124,7 +124,7 @@ it did not execute product tests or change their raw results.
 
 Inspected final desktop proposal/applied light, grid draft, clear confirmation,
 disabled/read-only, narrow dark and stale-proposal desktop dark screenshots.
-[Visual index](v2-8i-8-evidence/visual-inspection.json) records actual dimensions,
+Visual index records actual dimensions,
 hashes and observations. Controls/dialog fit without UI overlaps. Timeline
 content scrolls inside its fixed area; bottom portions outside its viewport are
 intentional scroll content. Stale fixture text inserted by the human intentionally
@@ -138,7 +138,7 @@ observations held Chrome while lightweight docs/checks proceeded. Sustained boun
 and all retained samples are in browser-admission-attempt-*.json. Global I/O PSI
 remains elevated with unresolved provenance; it is reported, not called quiet or
 attributed to graphics. Admission uses measured CPU/memory/backing-storage limits.
-[Provenance notes](v2-8i-8-evidence/provenance.json) preserve two limits: first
+Provenance notes preserve two limits: first
 admission raw data was overwritten before unique names were introduced; only its
 reported headroom summary survives. A later fresh admission initially occupied
 attempt1 filename and is now correctly named chronological attempt3. The initial

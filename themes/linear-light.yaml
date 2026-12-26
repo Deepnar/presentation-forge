@@ -1,0 +1,33 @@
+# The other version of linear-dark: everything not said here is taken from it.
+name: linear-light
+extends: linear-dark
+label: Linear Light
+summary: "Precise product UI in daylight — hairline borders, violet accent."
+tokens:
+  palette:
+    bg: "#F3F3F8"
+    surface: "#FFFFFF"
+    ink: "#16171D"
+    ink_muted: "#5C606B"
+    accent: "#5B3FE0"
+    accent_alt: "#4457D6"
+    rule: "#E3E4EA"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#F1F1F6"
+      ink: "#16171D"
+      muted: "#5A5E6A"
+      accent: "#5B3FE0"
+    section:
+      bg: "#E9E6FD"
+      ink: "#241A5E"
+      muted: "#56508A"
+      accent: "#5B3FE0"
+  shape:
+    border:
+      color: "#E1E2E9"
+  shadow:
+    card:
+      color: "16171D"
+      opacity: 0.07

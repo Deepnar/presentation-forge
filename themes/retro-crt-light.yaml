@@ -1,0 +1,38 @@
+# The other version of retro-crt: everything not said here is taken from it.
+name: retro-crt-light
+extends: retro-crt
+label: Retro CRT Light
+summary: "A pale green screen in daylight — scanlines and dark phosphor ink."
+swap:
+  "#040704": "#D3E4CF"
+  "#030603": "#C9DEC6"
+  "rgba(0,0,0,.34)": "rgba(16,48,26,.055)"
+  "rgba(0,0,0,.32)": "rgba(16,48,26,.055)"
+  "rgba(0,0,0,.5)": "rgba(16,48,26,.10)"
+tokens:
+  palette:
+    bg: "#EDF5EA"
+    surface: "#F8FCF6"
+    ink: "#10301A"
+    ink_muted: "#3F6248"
+    accent: "#0B7A2C"
+    accent_alt: "#8A6500"
+    rule: "#BBD3BD"
+    on_accent: "#FFFFFF"
+  surfaces:
+    title:
+      bg: "#D9EAD5"
+      ink: "#10301A"
+      muted: "#3A5C43"
+      accent: "#0B7A2C"
+    section:
+      bg: "#CFE6CB"
+      ink: "#10301A"
+      muted: "#33543B"
+  shape:
+    border:
+      color: "#9DBFA2"
+  shadow:
+    card:
+      color: "10301A"
+      opacity: 0.12

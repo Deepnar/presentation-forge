@@ -1,39 +1,50 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { parseHash, hashFor } from "./lib/router.js";
+import { parseHash, hashFor, READING } from "./lib/router.js";
 import { createGuardedHashRouter } from "./lib/guarded-hash-router.js";
 import { projectSessionKey } from './lib/v2project.js';
 import HeaderBar from "./components/HeaderBar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
-import SearchDialog from "./components/SearchDialog.jsx";
-import AuthModal from "./components/AuthModal.jsx";
-import RecoveryScreen from "./components/RecoveryScreen.jsx";
 import VerifyBanner from "./components/VerifyBanner.jsx";
 import { defaultProjectPage } from "./components/ProjectNav.jsx";
-import SettingsDialog from "./components/SettingsDialog.jsx";
 import { Button, Empty, PageSkeleton } from "./components/ui.jsx";
 import LimitDialog from "./components/LimitDialog.jsx";
 import RunNotice from "./components/RunNotice.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
+// Windows nobody has opened yet. They are fetched when the page has settled
+// (below), so opening one never waits for it.
+const WINDOWS = {
+  settings: () => import("./components/SettingsDialog.jsx"),
+  search: () => import("./components/SearchDialog.jsx"),
+  signIn: () => import("./components/AuthModal.jsx"),
+};
+const SettingsDialog = lazy(WINDOWS.settings), SearchDialog = lazy(WINDOWS.search), AuthModal = lazy(WINDOWS.signIn);
+const VIEWS = {
+  chat: () => import("./views/ChatView.jsx"),
+  workspace: () => import("./views/Workspace.jsx"),
+  editor: () => import("./components/SceneViewer.jsx"),
+};
+const RecoveryScreen = lazy(() => import("./components/RecoveryScreen.jsx"));
+
 const Home = lazy(() => import("./views/Home.jsx"));
-const ChatView = lazy(() => import("./views/ChatView.jsx"));
+const ChatView = lazy(VIEWS.chat);
 const DeckGate = lazy(() => import("./views/DeckGate.jsx"));
 const ReportView = lazy(() => import("./views/ReportView.jsx"));
 const ResearchView = lazy(() => import("./views/ResearchView.jsx"));
 const ScriptView = lazy(() => import("./views/ScriptView.jsx"));
 const Themes = lazy(() => import("./views/Themes.jsx"));
-const Workspace = lazy(() => import("./views/Workspace.jsx"));
-const SceneViewer = lazy(() => import("./components/SceneViewer.jsx"));
+const Workspace = lazy(VIEWS.workspace);
+const SceneViewer = lazy(VIEWS.editor);
 const TourThemes = lazy(() => import("./views/TourThemes.jsx"));
 const Admin = lazy(() => import("./views/Admin.jsx"));
-const legalView = (name) => lazy(() => import("./views/Legal.jsx").then((module) => ({ default: module[name] })));
-const Privacy = legalView("Privacy");
-const Terms = legalView("Terms");
-const Contact = legalView("Contact");
-const Docs = legalView("Docs");
-const Usage = legalView("Usage");
+const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const legal = () => import("./views/Legal.jsx"), help = () => import("./views/Help.jsx");
+const PAGE = {
+  privacy: page(legal, "Privacy"), terms: page(legal, "Terms"), contact: page(legal, "Contact"), docs: page(legal, "Docs"), usage: page(legal, "Usage"),
+  faq: page(help, "Faq"), accessibility: page(help, "Accessibility"), news: page(help, "News"),
+};
 
 function AppContent() {
   const [user, setUser] = useState(undefined); // undefined = auth still checking
@@ -77,6 +88,14 @@ function AppContent() {
       setAuthConfig(config);
     });
   }, []);
+
+  // Once the page has settled, what is likely to be opened next.
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    const next = user ? [WINDOWS.settings, WINDOWS.search, VIEWS.chat, VIEWS.workspace, VIEWS.editor] : [WINDOWS.signIn];
+    const id = setTimeout(async () => { for (const load of next) await load().catch(() => {}); }, 2500);
+    return () => clearTimeout(id);
+  }, [Boolean(user)]);
 
   useEffect(() => {
     if (!user) { setIdentity({}); setOrg(""); return; }
@@ -131,7 +150,7 @@ function AppContent() {
 
   const isAdminUser = Boolean(user && user.role === "admin");
 
-  const isTourView = view === "home" || ["privacy","terms","contact","docs","tour-themes","usage"].includes(view);
+  const isTourView = view === "home" || view === "tour-themes" || READING.includes(view);
   useEffect(() => {
     if (view !== "home") return;
     const header = document.querySelector("header");
@@ -276,16 +295,12 @@ function AppContent() {
       case "tour-themes":
       case "home":
       case "projects":
-      case "privacy":
-      case "terms":
-      case "contact":
-      case "docs":
-      case "usage":
       case "admin":
         setView(r.view);
         break;
       case "chat":
       default:
+        if (READING.includes(r.view)) { setView(r.view); break; }
         setView("chat");
         if (r.chatId) {
           let fresh = chats;
@@ -434,7 +449,8 @@ function AppContent() {
       setAuthOpen(true);
     };
     const tourView = parseHash(window.location.hash).view;
-    const tourExtra = ["privacy","terms","contact","docs","usage","tour-themes","themes","projects"].includes(tourView) ? tourView : null;
+    const tourExtra = [...READING, "tour-themes", "themes", "projects"].includes(tourView) ? tourView : null;
+    const Page = PAGE[tourExtra];
     return (
       <div className="relative min-h-screen bg-base">
         <div className="relative z-10 flex min-h-screen flex-col pt-14">
@@ -446,7 +462,7 @@ function AppContent() {
             onAuthClick={(mode) => openAuth(mode === "register" ? "register" : "login")}
           />
           <div className="flex-1">
-            {tourExtra === "privacy" ? <Privacy /> : tourExtra === "terms" ? <Terms /> : tourExtra === "contact" ? <Contact /> : tourExtra === "docs" ? <Docs /> : tourExtra === "usage" ? <Usage /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "projects" ? (
+            {Page ? <Page /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "projects" ? (
               <Workspace navigationStamp={navigationStamp}
                 onOpen={() => openAuth("login")}
                 onHistory={() => openAuth("login")}
@@ -465,16 +481,19 @@ function AppContent() {
           </div>
         </div>
         {authOpen && (
-          <AuthModal
-            mode={authMode}
-            onDone={(u) => { setUser(u); setAuthOpen(false); }}
-            onClose={() => setAuthOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              mode={authMode}
+              onDone={(u) => { setUser(u); setAuthOpen(false); }}
+              onClose={() => setAuthOpen(false)}
+            />
+          </Suspense>
         )}
       </div>
     );
   }
 
+  const OpenPage = PAGE[view];
   return (
     <div className={`relative bg-base ${isTourView ? "min-h-screen" : "h-screen overflow-hidden overflow-x-hidden"}`}>
 
@@ -624,28 +643,28 @@ function AppContent() {
                 onBrowseThemes={() => navigate("tour-themes")}
               />
             )}
-            {view === "privacy" && <Privacy />}
-            {view === "terms" && <Terms />}
-            {view === "contact" && <Contact />}
-            {view === "docs" && <Docs />}
-            {view === "usage" && <Usage />}
+            {OpenPage && <OpenPage />}
             {view === "admin" && <Admin user={user} />}
             </Suspense>
           </main>
         </div>
 
         {authOpen && (
-          <AuthModal
-            mode={authMode}
-            onDone={(u) => { setUser(u); setAuthOpen(false); }}
-            onClose={() => setAuthOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              mode={authMode}
+              onDone={(u) => { setUser(u); setAuthOpen(false); }}
+              onClose={() => setAuthOpen(false)}
+            />
+          </Suspense>
         )}
 
-        <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} user={user} identity={identity} onLogout={doLogout}
-          onIdentityChanged={(next) => { setIdentity(next); setOrg(next?.institution?.short ?? ""); }} />
+        <Suspense fallback={null}>
+        {settingsTab && <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} user={user} identity={identity} onLogout={doLogout}
+          onIdentityChanged={(next) => { setIdentity(next); setOrg(next?.institution?.short ?? ""); }} />}
         {searching && <SearchDialog chats={chats} onClose={() => setSearching(false)} onNew={() => newChat("deck")} onChat={openChat}
           onProject={(id) => navigate("project", { projectId: id })} onGenerated={(p) => navigate(defaultProjectPage(p), { slug: p.slug })} onThemes={() => navigate("themes")} />}
+        </Suspense>
         <LimitDialog />
         <RunNotice titleOf={runTitle} isWatching={isWatchingRun} onOpen={(id) => navigate("chat", { chatId: id })} />
       </div>

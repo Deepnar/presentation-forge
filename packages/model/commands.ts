@@ -265,7 +265,7 @@ function markCustomized(scene: SlideScene, el: SceneElement, geometry = true): v
 // Text ownership is recorded separately from geometry: a moved
 // element keeps compiler-refreshed text on regeneration, while a
 // rewritten element keeps its human paragraphs (see recompileSlide
-// and docs/V2-5A-EDITOR-ARCHITECTURE.md §10). One boolean, set only
+// and docs/history/V2-5A-EDITOR-ARCHITECTURE.md §10). One boolean, set only
 // here, is the whole extension — no field-level CRDT.
 function markContentCustomized(scene: SlideScene, el: SceneElement): void {
   if (el.provenance === "compiler") el.provenance = "human";

@@ -1,0 +1,28 @@
+# The other version of brutalist-paper: everything not said here is taken from it.
+name: brutalist-paper-dark
+extends: brutalist-paper
+label: Brutalist Paper Dark
+summary: "The print poster turned over — off-white type on black, hard edges."
+tokens:
+  palette:
+    bg: "#121210"
+    surface: "#1E1E1A"
+    ink: "#F1EFE7"
+    ink_muted: "#B2AEA2"
+    accent: "#F0504C"
+    accent_alt: "#D9D5C7"
+    rule: "#45433C"
+    on_accent: "#11110E"
+  surfaces:
+    title:
+      bg: "#EFEDE6"
+      ink: "#11110E"
+      muted: "#5A574E"
+      accent: "#C62828"
+    section:
+      bg: "#B92323"
+      ink: "#FFFFFF"
+      muted: "#FFE4E2"
+  shape:
+    border:
+      color: "#F1EFE7"

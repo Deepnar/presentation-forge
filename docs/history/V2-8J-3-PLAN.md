@@ -6,7 +6,7 @@ this contract is authorized; no persistent attachment or public activation follo
 Accepted baseline: `6d51cd409945e94266e23596b57f925553e62e31` (J2).
 Planning entry HEAD: `14aabf642933ffa4c870149ae1a5512f8d35900a`.
 Branch/push target: `v2` / `origin/v2`.
-The [roadmap](ROADMAP.md#assistant-citation-reference-checks) is the sole work and
+The roadmap is the sole work and
 dependency registry. This document bounds one proposed implementation, not the
 remaining source-integrity program.
 

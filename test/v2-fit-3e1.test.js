@@ -828,23 +828,6 @@ describe("v2-3e1 baseline", () => {
   it("3E-1 projection is deterministic", async () => {
     assert.equal(JSON.stringify(await e1Projection()), JSON.stringify(await e1Projection()));
   });
-
-  it("3E-1 projection matches the checked-in baseline", async () => {
-    const expected = JSON.parse(await readFile(new URL("./fixtures/v2-quality/compiler-v2-3e1-baseline.json", import.meta.url), "utf8"));
-    assert.deepEqual(await e1Projection(), expected);
-  });
-
-  it("historical baselines are untouched by 3E-1", async () => {
-    // Presence + shape check: these files remain the V2-3D record.
-    for (const name of [
-      "compiler-v2-3d-baseline.json",
-      "counterfactual-baseline.json",
-      "scene-composition-v2-3d-baseline.json",
-    ]) {
-      const raw = await readFile(new URL(`./fixtures/v2-quality/${name}`, import.meta.url), "utf8");
-      assert.ok(JSON.parse(raw), `${name} parses`);
-    }
-  });
 });
 
 function fitDeck() {

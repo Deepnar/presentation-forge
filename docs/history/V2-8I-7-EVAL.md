@@ -4,8 +4,8 @@ Implementation source **3da0801f64e88f7911f655cee288bb9b750c7c3d**, branch v2,
 accepted baseline **dce562834f2d4641280d8df6f61dd4872d566b87**. Entry33e45b7;
 proposalb026dd8 and approved clarification78a0056 precede runtime code. Human
 selected **Exact project and turn (Recommended)** on2026-10-27. Read the
-[approved contract](V2-8I-7-PLAN.md), [plan review](reviews/V2-8I-7-plan-b026dd8.json)
-and [roadmap](ROADMAP.md#assistant-targeted-wake). Separate [independent ACCEPT](reviews/V2-8I-7-3da0801.json) reviewed exact source
+[approved contract](V2-8I-7-PLAN.md), plan review
+and roadmap. Separate independent ACCEPT reviewed exact source
 and packeta1beb50, with2/2 new supplemental challenges. No dependent feature is
 authorized; later commits record only documentation and evidence.
 
@@ -42,7 +42,7 @@ Node24.16.0, temporary SQLite project/account databases, injected/loopback provi
 fixtures only. Production-process tests launch the actual Express entry with an
 isolated temporary configuration. No real API/local inference/GPU calls occurred.
 All jobs used serial nice10/idle-I/O processes with55second process-group watchdogs.
-[Resource observation](v2-8i-7-evidence/resources.json): load9.43, memory available
+Resource observation: load9.43, memory available
 6618740kB and elevated existing I/O pressure; only short headless work ran. No
 heavy render/build/browser matrix or unrelated process/service was touched.
 
@@ -59,8 +59,8 @@ accepted coordinator cases. Governance **4/4** is separate. Final selected produ
 plus typecheck took9378ms; governance added717ms. These are fixture/process timings,
 not provider throughput or production latency measurements. Raw logs, commands,
 exit statuses and invocation hashes are retained alongside the
-[gate records](v2-8i-7-evidence/validation-plan.json).
-[Source manifest](v2-8i-7-evidence/source-manifest.json) compares each gate's relevant
+gate records.
+Source manifest compares each gate's relevant
 tested working bytes to frozen source. Tests ran before freeze commits; later
 fixture/governance edits affect only their applicable gate. No SHA-only reruns.
 
@@ -86,13 +86,13 @@ invalid authority/bytes/default-off exits. No production activation occurred.
 - Initial fail-first runner timed out at30s because deferred fixture work could
   remain unresolved on assertion failure. Its runner raised before preserving
   captured TAP; exact counts/exit are unavailable, with no pass credit. The
-  [harness limitation](v2-8i-7-evidence/fail-first-harness.json) records this.
+  harness limitation records this.
 - The next pre-implementation fail-first run retained two failed targeting
   assertions before its30s watchdog killed the group (exit-9); no completed TAP
   totals. A missing target implementation allowed a capacity assertion to await
   an admission the old core would not reserve as intended. Deferred release in
   cleanup and2000ms per-test bounds were added without weakening assertions.
-  [Partial raw output](v2-8i-7-evidence/fail-first.log) and metadata are retained.
+  Partial raw output and metadata are retained.
 - An exploratory four-case coordinator pass appeared in tool output before the
   final metadata case was added; no separate raw file is available. It overlaps
   the final gate and receives no additional acceptance count.
@@ -103,8 +103,8 @@ invalid authority/bytes/default-off exits. No production activation occurred.
   or a proven environmental explanation. An admission assertion was added;
   the isolated case passed1/1 exit0, then the final file passed8/8 exit0 with
   the101-hint oracle added. Assertions and five-second state wait were preserved.
-  All [initial raw evidence](v2-8i-7-evidence/target-wake-sqlite-attempt-1.tap),
-  [isolated result](v2-8i-7-evidence/human-save-diagnostic.json) and final run remain.
+  All initial raw evidence,
+  isolated result and final run remain.
 
 No actual product regression was found and no accepted H/I2/I5 behavior was
 modified to make tests green. The new functionality implements the authorized
@@ -140,7 +140,7 @@ explicitly preserving that uncertainty. Independent new challenges **2/2**, exit
 refused first/pending coalesced receipts without work; account recreation after
 preflight refused the captured old-ID work session before configuration/provider.
 No primary or governance suite was repeated. The controlled timer is not a real
-110second latency measurement. [Independent audit](v2-8i-7-evidence/independent-turn-review/packet-audit.json)
+110second latency measurement. Independent audit
 checks all14 changed runtime/test/governance paths using15 unique matching source
 paths including the affected unchanged unit file. No material defect or required
 waiver. Root records the independent decision and does not self-accept.

@@ -1,7 +1,8 @@
 import { BrandLockup } from "./Brand.jsx";
 import { GithubIcon } from "./icons.jsx";
+import { READING } from "../lib/router.js";
 export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, authConfig }) {
-  const isTour = view === "home" || view === "tour-themes" || view === "privacy" || view === "terms" || view === "contact" || view === "docs" || view === "usage";
+  const isTour = view === "home" || view === "tour-themes" || READING.includes(view);
   const logoHref = isTour && !user ? "#/home" : "#/chat";
   return (
     <header className="site-head">

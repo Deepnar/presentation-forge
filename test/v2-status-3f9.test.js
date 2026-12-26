@@ -405,7 +405,7 @@ describe("v2-3f-9 status robustness", () => {
     assert.deepEqual(recompileSlide(slide, detached, design, plan.slides[0], [], null), detached);
   });
 
-  it("blocks without status keep byte-identical elements", async () => {
+  it("a neighbour's badge makes the row taller and changes nothing else", async () => {
     const design = await themeDesign("warm-humanist");
     const plain = statusSlide("s24", [
       { id: "a", kind: "text", label: "Done", text: "Shipped" },
@@ -417,16 +417,18 @@ describe("v2-3f-9 status robustness", () => {
     ]);
     const [plainScene] = compileDeck(deckWith("d24", [plain]), design);
     const [annotatedScene] = compileDeck(deckWith("d24", [annotated]), design);
-    // A neighbor's badge shifts the shared draw-order counter, so z
-    // is excluded: geometry, ids, typography, and refs must match
-    // exactly, proving the sibling's content is untouched.
+    // A neighbor's badge shifts the shared draw-order counter and makes the
+    // cards of its row taller, so z and the vertical box are excluded: ids,
+    // columns, typography, and refs must match exactly.
     const substance = (els) => els.map((e) => {
-      const { z, ...rest } = e;
+      const { z, y, h, ...rest } = e;
       return rest;
     });
     const plainB = substance(plainScene.elements.filter((e) => e.semanticRef === "b"));
     const annotatedB = substance(annotatedScene.elements.filter((e) => e.semanticRef === "b"));
     assert.deepEqual(annotatedB, plainB, "unspecified sibling untouched by a neighbor's status");
+    const frame = (b) => annotatedScene.elements.find((e) => e.id === `s24:${b}:frame`);
+    assert.deepEqual([frame("a").y, frame("a").h], [frame("b").y, frame("b").h], "cards of a row stay level");
     assert.ok(annotatedScene.elements.some((e) => e.id === "s24:a:status"), "annotated block gains a badge");
   });
 

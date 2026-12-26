@@ -1,0 +1,35 @@
+# The other version of aurora-mesh: everything not said here is taken from it.
+name: aurora-mesh-dark
+extends: aurora-mesh
+label: Aurora Mesh Dark
+summary: "The mesh at night — violet and pink light over deep indigo."
+swap:
+  "{{tokens.palette.ink}}": "#2B2255"
+tokens:
+  palette:
+    bg: "#17122E"
+    surface: "#251D47"
+    ink: "#EFEAFF"
+    ink_muted: "#B3A8D6"
+    accent: "#9C82FF"
+    accent_alt: "#FF77B4"
+    rule: "#3B3163"
+    on_accent: "#17122E"
+  surfaces:
+    title:
+      bg: "#100B24"
+      ink: "#FFFFFF"
+      muted: "#BFB4E8"
+      accent: "#FF77B4"
+    section:
+      bg: "#6B3CE8"
+      ink: "#FFFFFF"
+      muted: "#E3DBFF"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    card_fill:
+      color: "#251D47"
+      transparency: 0
