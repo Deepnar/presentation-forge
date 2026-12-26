@@ -15,6 +15,9 @@ import { webSourceId } from "../../packages/model/source-identity.ts";
 import { observed } from "./citation-observations.js";
 import { CITATION_LIMITS } from "../../packages/model/citations.ts";
 import { readTalk, withSources } from "../ai/talk.js";
+import { keptBySlide, readKept } from "../ai/kept.js";
+import { RUN_FILE } from "../paths.js";
+import { whereSaid } from "../../packages/model/held.ts";
 import { readResearchPages } from "../ai/research.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
 import { createSourceRegistry, SOURCE_LIMITS } from "./sources.js";
@@ -172,6 +175,15 @@ async function keptTalk(dir) {
   return talk ? { talk: withSources(talk, await readResearchPages(dir) ?? []) } : {};
 }
 
+// What the deck's making shortened or left out goes with the slide it is
+// missing from. `sceneAt(i)` is the drawn slide of the deck's i-th.
+async function holdWords(dir, deck, sceneAt) {
+  for (const [i, rows] of keptBySlide(await readKept(dir, RUN_FILE), deck.slides)) {
+    const scene = sceneAt(i);
+    if (scene) scene.held = rows.map(({ shown, text, cut }, n) => ({ id: `held-${n + 1}`, ...(shown && whereSaid(scene, shown) ? { shown } : {}), text, ...(cut ? { cut: true } : {}) }));
+  }
+}
+
 export async function importGeneratedProject(args) {
   const start = performance.now();
   const source = await readImportSource(args);
@@ -201,6 +213,7 @@ export async function importGeneratedProject(args) {
   const compiled = await compileSceneDeck({ intent, theme: source.theme, style: source.style, mode: source.mode, look: source.look, chromeForDeck: chromeFromRecipe(chrome) });
   const { analysis, compileMs } = await acceptCompiled(intent, compiled, compileStart);
   assets.push(...await storePlates(compiled.scenes));
+  await holdWords(source.dir, source.deck, (i) => compiled.scenes[i]);
   const projectId = mintProjectId();
   const sources = cites.length ? await citeSources(projectId, cites, compiled.scenes) : null;
   await source.unchanged();
@@ -264,6 +277,7 @@ async function updateImportedProject({ store, source, intent, chrome, cites, ass
   // The references of the slides that changed, anchored to their new wording.
   // Those of an unchanged slide are carried with it, and so is every one a
   // person attached.
+  await holdWords(source.dir, source.deck, (i) => compiled.scenes[order.indexOf(pairs[i].id)]);
   const registry = createSourceRegistry(store);
   const inspected = await registry.inspect(who);
   const place = new Map(order.map((id, i) => [id, i]));
@@ -278,8 +292,10 @@ async function updateImportedProject({ store, source, intent, chrome, cites, ass
     const { prev, same } = kept[i];
     if (!prev) return fresh;
     if (prev.layoutState === "detached") return prev;
-    const cited = fresh.citations ?? [];
+    const cited = fresh.citations ?? [], held = same ? prev.held : fresh.held;
     const out = keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, fresh.id, []), prev);
+    if (held) out.held = held;
+    else delete out.held;
     if (same) return out;
     delete out.contentVersion;
     const citations = [...(prev.citations ?? []).filter((c) => !own(c, fresh.id)), ...cited];

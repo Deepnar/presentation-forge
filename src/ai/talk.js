@@ -9,7 +9,7 @@ import { withoutCopiedMarks } from "./grounding.js";
 import { readPages, sourceOf, standsOn } from "./standing.js";
 import { publisherNames, namesOneOf } from "./publishers.js";
 import { headWords, jaccard } from "./coherence.js";
-import { unsourcedInText } from "./chartfacts.js";
+import { measured, unsourcedInText } from "./chartfacts.js";
 import { subjectTerms } from "./research.js";
 import { partShares } from "./share.js";
 import { documentHeadings } from "./subtopics.js";
@@ -27,6 +27,19 @@ export const TALK_FILE = "talk.yaml";
 const FACTS_MOST = 5;
 const figured = (facts) => facts.filter((f) => /\d/.test(f.text)).length;
 
+/** The slide for a claim that numbers prove, whatever the plan called it. A
+ * claim about one number shows that number; several findings each with their
+ * own are shown side by side. Otherwise the numbers are only details. */
+function proof(facts, says) {
+  const each = facts.map((f) => measured(f.text)), claimed = measured(says);
+  if (claimed.length === 1 && each.some((m) => m.includes(claimed[0]))) return "big-number";
+  const own = each.filter((m) => m.length);
+  return own.length >= 2 && own.length === facts.length && new Set(own.map((m) => m[0])).size === own.length ? "stats" : null;
+}
+
+// One fact is one statement. As a list it was padded until it was long enough.
+const oneOr = (facts, type) => (facts.length === 1 ? "emphasis" : type);
+
 const CHANGED = /\b(?:used to|no longer|formerly|previously|originally|turned into|replac(?:ed|es)|rose|fell|grew|dropped|increased|decreased|reduced|improved|from\s+\D{0,12}\d\S*\s+(?:\S+\s+){0,3}to\s+\D{0,12}\d)/i;
 const YEARS = /\b(?:1[5-9]|20)\d\d\b/g;
 /** Whether facts hold two sides of a before and after. "Follow up after the event" does not. */
@@ -43,8 +56,8 @@ export function tellsChange(facts) {
  * through a deck, so slides differ where their content does.
  */
 export const KINDS = {
-  reasons: ["separate reasons, findings or examples that each support the claim", () => "cards"],
-  explain: ["how something works or why it happens, told in sentences", () => "bullets"],
+  reasons: ["separate reasons, findings or examples that each support the claim", (f, says) => proof(f, says) ?? oneOr(f, "cards")],
+  explain: ["how something works or why it happens, told in sentences", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
   define: ["one term the audience must have before going on", () => "definition"],
   figures: ["two to four measured figures that prove it", (f) => (figured(f) >= 2 ? "stats" : figured(f) ? "big-number" : "cards")],
   trend: ["one measure over years, or across the same kind of thing, with a figure for each", (f) => (figured(f) >= 2 ? "chart" : figured(f) ? "big-number" : "bullets")],
@@ -69,7 +82,7 @@ export function slideTypeFor(point) {
   // A figure out of their own document is the point of its slide; a picture
   // found somewhere sits beside words, never in place of a drawing.
   if (point.picture && (point.picture.from !== "web" || TELLS.has(kind))) return PICTURE_TYPE;
-  return KINDS[kind][1](point.facts ?? []);
+  return KINDS[kind][1](point.facts ?? [], point.says ?? "");
 }
 
 /** The figures a person's document captions, by number. A list of figures and the caption itself name one twice. */
@@ -324,6 +337,41 @@ export function mustTell(document) {
     out && { ...out, ask: `What came out of it, with its figures (their section "${out.title}")` },
   ].filter(Boolean);
 }
+const MORE_FACTS = [
+  "You find facts for a talk. Each claim below has one fact told already. From the NOTES only, give",
+  "two or three MORE facts that prove or explain that same claim: another case, the mechanism, a",
+  "measured result, a condition. Each is one plain sentence of at most 30 words, with the label of",
+  "the source it stands in, figures exactly as given. Say it as a fact about the subject, never as",
+  "\"we found\". Do not say the told fact again in other words. If the NOTES hold no more for a",
+  "claim, give it an empty list.",
+].join("\n");
+
+const factsSchema = ({ labels, ids }) => ({
+  type: "object",
+  required: ["claims"],
+  properties: {
+    claims: {
+      type: "array",
+      minItems: ids.length,
+      maxItems: ids.length,
+      items: {
+        type: "object",
+        required: ["id", "facts"],
+        properties: {
+          id: { enum: ids },
+          facts: { type: "array", maxItems: 3, items: pointSchema({ labels, figures: [] }).properties.facts.items },
+        },
+      },
+    },
+  },
+});
+
+/** Whether two sentences tell one thing: most of the shorter one's words are in the other. */
+function sameFact(a, b) {
+  const [p, q] = [headWords(a), headWords(b)], shared = [...p].filter((w) => q.has(w)).length;
+  return shared >= Math.max(3, Math.min(p.size, q.size) * 0.7);
+}
+
 const PROOF_CHARS = 18_000;
 const PROVE_AT_ONCE = 4;
 const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
@@ -608,6 +656,26 @@ export async function thinkTalk({
         : proven.filter((p) => p.part === part)));
     }
   }
+
+  // Asked for two facts a small model often gives one, and one is a slide with
+  // a sentence on it. The notes usually hold more: they are asked again, for
+  // that and nothing else.
+  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < 2) : [];
+  const batchesOfLean = [];
+  for (let at = 0; at < lean.length; at += PROVE_AT_ONCE) batchesOfLean.push(lean.slice(at, at + PROVE_AT_ONCE));
+  await Promise.all(batchesOfLean.map(async (batch) => {
+    const data = await ask(MORE_FACTS, factsSchema({ labels, ids: batch.map((_, i) => `c${i + 1}`) }), [
+      passages(batch.map((p) => p.point.says).join(" ")),
+      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts[0].text}`).join("\n")}`,
+    ].join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
+    batch.forEach((p, i) => {
+      const more = readPoint({ says: p.point.says, facts: (data.claims ?? []).find((c) => c?.id === `c${i + 1}`)?.facts }, { labels, figures, read })?.facts ?? [];
+      for (const fact of more) {
+        if (p.point.facts.length >= FACTS_MOST) break;
+        if (fact.source != null && !proven.some((q) => q.point.facts.some((f) => sameFact(f.text, fact.text)))) p.point.facts.push(fact);
+      }
+    });
+  }));
 
   // A part the brief names is somebody's, in their words.
   const inBrief = (title) => { const words = [...headWords(title)], theirs = headWords(`${brief} ${briefing}`); return words.length > 0 && words.every((w) => theirs.has(w)); };

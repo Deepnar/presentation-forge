@@ -13,8 +13,8 @@ Drivers: contract `test/v2-projects-6c-sqlite.test.js` (17/17) +
 `test/v2-projects-6c-faults.test.js` (8/8); browser
 `test/v2-edit-chrome-6c.test.js` (3/3, pg-backed API + built dist).
 Evidence: `docs/v2-6c-evidence/` + README. Decision record:
-`docs/V2-6C-HOSTED-STORAGE.md`. Architecture deltas:
-`docs/V2-6-PERSISTENCE-ARCHITECTURE.md` §11.
+`docs/history/V2-6C-HOSTED-STORAGE.md`. Architecture deltas:
+`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md` §11.
 
 ## Verdict
 
@@ -28,7 +28,7 @@ PASS recommended; V2-6C `[~]` pending independent review.
 PostgreSQL 16 for shared state; SQLite stays the local and
 single-instance backend. Rationale, costs, pooling, secrets,
 backup, migrations, dev requirements, and limitations are in
-`docs/V2-6C-HOSTED-STORAGE.md` §§1–9. Nothing was invented:
+`docs/history/V2-6C-HOSTED-STORAGE.md` §§1–9. Nothing was invented:
 validated against real PostgreSQL 16; no production deployment
 is claimed (no credentials exist here).
 

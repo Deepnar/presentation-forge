@@ -1,0 +1,29 @@
+# The other version of memphis-postmodern: everything not said here is taken from it.
+name: memphis-postmodern-dark
+extends: memphis-postmodern
+label: Memphis Postmodern Dark
+summary: "Eighties geometry under neon — teal and pink on charcoal."
+tokens:
+  palette:
+    bg: "#1B1B1F"
+    surface: "#2A2A30"
+    ink: "#F7F3EA"
+    ink_muted: "#BAB6AC"
+    accent: "#3FD0CF"
+    accent_alt: "#FF7EA6"
+    rule: "#45454E"
+    on_accent: "#0C1717"
+  surfaces:
+    title:
+      bg: "#FF6F98"
+      ink: "#1B1B1F"
+      muted: "#4A1024"
+      accent: "#00504F"
+    section:
+      bg: "#007172"
+      ink: "#FFFFFF"
+      muted: "#CFF1F0"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

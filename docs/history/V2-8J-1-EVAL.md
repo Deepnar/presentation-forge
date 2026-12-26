@@ -3,9 +3,9 @@
 Frozen source **f161901cf29bd7ebd2c12ef634a86cacf5f90ea3**, branch v2; accepted
 baseline **b9c2d2075da21608a92a458c1395ede0bbe67297** (I8). Human approved scoped
 implementation/query disclosure on2026-10-27, pinned a9edeba before runtime code.
-The [approved contract](V2-8J-1-PLAN.md), [plan-readiness record](reviews/V2-8J-1-plan-11696f9.json)
-and [roadmap](ROADMAP.md#assistant-web-research-preparation) bound this task.
-Independent exact-source [ACCEPT](reviews/V2-8J-1-f161901.json) was issued on2026-10-28
+The [approved contract](V2-8J-1-PLAN.md), plan-readiness record
+and roadmap bound this task.
+Independent exact-source ACCEPT was issued on2026-10-28
 by /root/i8_source_review, separate from implementer /root. The reviewed packet
 is deb2e20; later changes are documentation/evidence closeout only.
 
@@ -35,7 +35,7 @@ shared model helper; first retrieval provenance is retained. Sources establish
 retrieval identity, not verified claim support. No page fetching, H accounting
 hooks, saved query/transcript/source storage or automatic saved-chat context.
 
-The [changed-file inventory](v2-8j-1-evidence/changed-files.json) isolates J1 from
+The changed-file inventory isolates J1 from
 the prior I8 documentation closeout: ten runtime/schema/generated paths, six test/
 fixture paths, the protocol validator and its state schema, plus J1 documentation
 and evidence. The main implementation is research.ts; the shared source helper,
@@ -46,8 +46,8 @@ tools/session contracts and provider normalization supply its canonical boundari
 Node24.16.0; serial nice10/idle-I/O process groups with55sec watchdogs. New unit
 cases use an injected in-memory backend/provider. Integration uses owned temporary
 SQLite plus actual loopback model HTTP and SearXNG adapters, never external APIs.
-[Raw attempts and summary](v2-8j-1-evidence/execution-summary.json),
-[source manifest](v2-8j-1-evidence/source-manifest.json) and the collector preserve
+Raw attempts and summary,
+source manifest and the collector preserve
 invocation HEADs, working-source hashes, process exits and applicability.
 
 | Selected final check | Pass | Fail | Skip | Cancelled |
@@ -110,8 +110,8 @@ now identify the actual fixtures. No raw execution/failure has been relabeled.
 Separate review compared the accepted baseline, approved contract and exact pushed
 source, inspected all selected evidence and audited552captured paths across seven
 gates, including eight unchanged durable authority/preparation boundaries. The
-[review report](v2-8j-1-evidence/independent/review.md) and
-[packet audit](v2-8j-1-evidence/independent/packet-audit.json) report0audit errors.
+review report and
+packet audit report0audit errors.
 Only two new injected nice10/watchdog challenges ran independently:2/2pass,
 0fail/skip/cancel,616ms. They check same-ID text/scope refusal, concurrent
 cross-factory reuse and complete DTO overflow without source/text publication.
@@ -146,7 +146,7 @@ Standing BYOK locale failure remains separate and unrerun. I7 timing and inherit
 I4 operational/native/visual provenance limits remain as documented; no removed
 backend was recreated or historical count reconstructed. Source registry/locator/
 retention, source-to-claim validation, research-enabled orchestration and semantic
-creation remain in the [roadmap](ROADMAP.md#assistant-search-source-integrity).
+creation remain in the roadmap.
 
 Independent acceptance supports only the approved J1 headless boundary. The
 source-integrity parent remains incomplete. Scoped documentation/evidence closeout

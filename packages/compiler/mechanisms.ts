@@ -347,7 +347,7 @@ function renderBlockPrimary(
   block: ContentBlock,
   region: Box,
   z: number,
-  opts?: { centerSparse?: boolean },
+  opts?: { sparse?: "center" | "top" },
 ): SceneElement {
   const design = ctx.design;
   const slideId = ctx.slide.id;
@@ -410,13 +410,16 @@ function renderBlockPrimary(
       // Only a slide's one list: two side by side would be spaced differently.
       const paras = block.kind === "list" && ctx.slide.blocks.filter((b) => b.kind === "list").length === 1
         ? spacedPoints(design, region, built.paras as RoleParagraph[]) as Para[] : built.paras;
-      // Sparse centering applies only to frameless running text.
+      // A box no taller than its words, for frameless running text only. A
+      // divider's stands in the middle; a content slide's starts where every
+      // other slide's does, so nothing jumps from one slide to the next.
       // Stats keep their tile geometry; images, charts, and tables
       // never reach this branch. Measurement lives in text-fit.ts so
       // mechanisms never do height arithmetic for layout.
-      const center = opts?.centerSparse === true &&
+      const hug = opts?.sparse !== undefined &&
         (block.kind === "text" || block.kind === "list" || block.kind === "quote" || block.kind === "callout");
-      const box = center ? centerSparseBox(design, region, paras as RoleParagraph[]) : region;
+      const seated = hug ? centerSparseBox(design, region, paras as RoleParagraph[]) : region;
+      const box = opts?.sparse === "top" ? { ...seated, y: region.y } : seated;
       return textEl(id, block.id, box, paras, z, { ...fitBase, policy });
     }
   }
@@ -451,6 +454,21 @@ function distribute(available: number, weights: number[], floor: number): number
   if (sum <= available) return shares;
   return shares.map((s) => Math.max(0.2, (s / sum) * available));
 }
+
+// Heights that follow what each part says: its need and some air, so a card
+// with little in it is a small card and not a tall empty one. When the parts
+// need the whole space it is shared out by need instead.
+const AIR = 1.18, AIR_MAX = 0.6;
+function snug(available: number, needs: number[], floor: number, least = floor): number[] {
+  const own = needs.map((n) => Math.max(least, Math.min(n * AIR, n + AIR_MAX)));
+  return own.reduce((a, b) => a + b, 0) <= available ? own : distribute(available, needs, floor);
+}
+
+// Where a card's text starts, so what is spare stands above it as well as
+// below: `need` is the measured demand, its planning slack included.
+const INSET_MAX = 0.4;
+const cardInset = (h: number, need: number, least: number): number =>
+  Math.min(INSET_MAX, Math.max(least, (h - need + CAPACITY_SLACK) / 2));
 
 // Status badge band: authored implementation status reads as a
 // small filled (implemented) or hollow (planned) square plus an
@@ -509,6 +527,8 @@ const CAVEAT_GAP = 0.1;
 // sparse-centering slack's reasoning. Generous is safe (trailing
 // whitespace); tight is not (spurious floor-hits).
 const CAPACITY_SLACK = 0.25;
+// The part of it a crowded slide may take back.
+const SLACK_GIVE = 0.2;
 // Minimum useful heights: a side card below this reads as a sliver
 // whatever it holds; a support block below this cannot carry a line.
 const MIN_SIDE_ROW = 0.8;
@@ -549,7 +569,7 @@ function placePrimary(
   region: Box,
   takeZ: () => number,
   render?: (region: Box, z: number) => SceneElement,
-  opts?: { centerSparse?: boolean },
+  opts?: { sparse?: "center" | "top" },
 ): SceneElement {
   const needsCaveat = block.uncertainty !== undefined;
   const caveatH = needsCaveat ? CAVEAT_H : 0;
@@ -650,6 +670,8 @@ const isContext = (b: ContentBlock): boolean => b.kind === "callout" && b.emphas
 // muted. A labelled one (the section, a note) is a caption line.
 const SUBTITLE_MIN = 13, SUBTITLE_MAX = 16;
 const CONTEXT_LINES = 3;
+// Between those lines and the slide proper, where there is room for it.
+const CONTEXT_GAP = 0.16;
 
 function contextParas(design: DesignSystem, block: ContentBlock): RoleParagraph[] {
   const color = design.palette.inkMuted.hex;
@@ -691,9 +713,9 @@ function contextLines(ctx: MechanismCtx, blocks: ContentBlock[], top: number, ta
 const unlabelled = (block: ContentBlock): ContentBlock =>
   isContext(block) && block.label === "Context" ? { ...block, label: undefined } : block;
 
+// One title style for every content slide, however little is on it. The
+// display face belongs to the covers and section slides.
 function headlineSize(ctx: MechanismCtx): { role: string; size: number } {
-  const density = ctx.comp.densityClass;
-  if (density === "sparse") return { role: "display", size: ctx.design.roles.display?.size ?? 40 };
   return { role: "heading", size: roleSize(ctx.design, "heading", 30) };
 }
 
@@ -753,13 +775,23 @@ function dividerScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const heights = distribute(Math.max(0.4, bottom - y), slide.blocks.map(() => 1), 0.4);
   slide.blocks.forEach((block, i) => {
     const h = heights[i];
-    const el = placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h: Math.max(0.2, h - 0.1) }, takeZ, undefined, { centerSparse: true });
+    const el = placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h: Math.max(0.2, h - 0.1) }, takeZ, undefined, { sparse: "center" });
     if (el.kind === "text" && el.paragraphs) {
       for (const p of el.paragraphs) p.align = "center";
     }
     y += h;
   });
   return els;
+}
+
+// Texts one under another. A lone one has the slide to spread its points in;
+// several follow each other closely instead of each floating in its share.
+function stackHeights(ctx: MechanismCtx, available: number, width: number): number[] {
+  const { blocks } = ctx.slide;
+  const flows = blocks.length > 1 && blocks.every((b) => ["text", "list", "quote", "callout"].includes(b.kind));
+  if (!flows) return distribute(available, blocks.map(() => 1), 0.4);
+  const gap = (roleSize(ctx.design, "body", 13) * 0.6) / 72;
+  return snug(available, blocks.map((b) => textDemand(ctx.design, b, width) + statusBand(b) + 0.15 + (b.kind === "list" ? gap * ((b.items?.length ?? 1) - 1) : 0)), 0.4);
 }
 
 function proseListScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
@@ -773,7 +805,7 @@ function proseListScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] 
   const bottom = box.bottom - takeawayReserve(ctx) - (hasHeadlineTakeaway ? 0 : 0);
   void bottom;
   const contentBottom = box.bottom - (comp.takeawayTreatment === "verdict" || comp.takeawayTreatment === "annotation" ? 0.6 : 0);
-  const heights = distribute(Math.max(0.4, contentBottom - y), slide.blocks.map(() => 1), 0.4);
+  const heights = stackHeights(ctx, Math.max(0.4, contentBottom - y), comp.variantKey === "prose-list/evidence" ? box.w - 0.25 : box.w);
   slide.blocks.forEach((block, i) => {
     const h = heights[i];
     if (comp.variantKey === "prose-list/evidence") {
@@ -782,11 +814,11 @@ function proseListScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] 
       // keeps its established array position and z sequence; only its
       // y/h track the carrier instead of the full allocation.
       const ruleZ = takeZ();
-      const primary = placePrimary(ctx, els, block, { x: box.x + 0.25, y, w: box.w - 0.25, h: Math.max(0.2, h - 0.15) }, takeZ, undefined, { centerSparse: true });
+      const primary = placePrimary(ctx, els, block, { x: box.x + 0.25, y, w: box.w - 0.25, h: Math.max(0.2, h - 0.15) }, takeZ, undefined, { sparse: "top" });
       els.splice(els.indexOf(primary), 0, shapeEl(`${slide.id}:${block.id}:rule`, block.id,
         { x: box.x, y: primary.y, w: 0.06, h: primary.h }, "rect", design.palette.accent.hex, ruleZ));
     } else {
-      placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h: Math.max(0.2, h - 0.15) }, takeZ, undefined, { centerSparse: true });
+      placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h: Math.max(0.2, h - 0.15) }, takeZ, undefined, { sparse: "top" });
     }
     y += h;
   });
@@ -978,12 +1010,16 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     const below = Math.min(iconH, region.h / 2);
     return placePrimary(ctx, els, iconless, { ...region, y: region.y + below, h: Math.max(0.2, region.h - below) }, takeZ);
   };
-  const primaryHeights = distribute(Math.max(0.4, bottom - y) - gap * primaries.length, primaries.map(() => 1.6), 0.8);
+  const primaryNeed = primaries.map((b) => textDemand(design, { ...b, icon: undefined }, box.w - 0.6) + statusBand(b) + (b.icon ? iconH : 0));
+  const primaryHeights = rest.length
+    ? distribute(Math.max(0.4, bottom - y) - gap * primaries.length, primaries.map(() => 1.6), 0.8)
+    : snug(Math.max(0.4, bottom - y) - gap * primaries.length, primaryNeed.map((n) => n + 0.3), 0.8, 1.3);
   primaries.forEach((block, pi) => {
     const h = primaryHeights[pi];
     els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
       { x: box.x, y, w: box.w, h }, "roundRect", design, takeZ()));
-    placeCard(block, { x: box.x + 0.3, y: y + 0.15, w: box.w - 0.6, h: Math.max(0.2, h - 0.3) });
+    const inset = cardInset(h, primaryNeed[pi], 0.15);
+    placeCard(block, { x: box.x + 0.3, y: y + inset, w: box.w - 0.6, h: Math.max(0.2, h - inset - 0.15) });
     y += h + gap;
   });
   if (rest.length) {
@@ -995,7 +1031,7 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     const n = rest.length;
     const candidates = n <= 2 ? [n] : n === 4 ? [2] : dense ? [3, 2] : [2, 3];
     const room = Math.max(0.4, bottom - y);
-    const cardText = (block: ContentBlock, w: number) => textDemand(design, { ...block, icon: undefined }, w - 0.5) + 0.3 + (block.icon ? iconH : 0);
+    const cardText = (block: ContentBlock, w: number) => textDemand(design, { ...block, icon: undefined }, w - 0.5) + statusBand(block) + 0.3 + (block.icon ? iconH : 0);
     const shapeFor = (c: number) => {
       const r = Math.ceil(n / c), w = (box.w - gap * (c - 1)) / c;
       const rowNeed = Array.from({ length: r }, (_, ri) => Math.max(...rest.slice(ri * c, ri * c + c).map((b) => cardText(b, w))));
@@ -1007,7 +1043,7 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     const cols = shape.c, rows = shape.r, cw = shape.w;
     // One height per row, shared by what each row holds — a row of long
     // references gets more of the slide than a row of short ones.
-    const heights = distribute(room - gap * (rows - 1), shape.rowNeed, 0.6);
+    const heights = snug(room - gap * (rows - 1), shape.rowNeed, 0.6, 1.3);
     let ri = 0;
     rest.forEach((block, i) => {
       if (i % cols === 0 && i > 0) {
@@ -1018,7 +1054,8 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
       const cx = box.x + (i % cols) * (cw + gap);
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x: cx, y, w: cw, h: ch }, "roundRect", design, takeZ()));
-      placeCard(block, { x: cx + 0.25, y: y + 0.15, w: cw - 0.5, h: Math.max(0.2, ch - 0.3) });
+      const inset = cardInset(ch, shape.rowNeed[ri] - 0.3, 0.15);
+      placeCard(block, { x: cx + 0.25, y: y + inset, w: cw - 0.5, h: Math.max(0.2, ch - inset - 0.15) });
     });
   }
   if (comp.takeawayTreatment === "verdict" || comp.takeawayTreatment === "annotation") {
@@ -1115,9 +1152,15 @@ function comparisonScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[]
   const available = bottom - y;
   let rowHs: number[];
   let supHs: number[];
-  if (rowsH + supportH <= available) {
-    rowHs = rowDemands;
-    supHs = supportDemands;
+  // What is missing comes out of the planning slack first: every part gives
+  // up the same little, and no text is set smaller for want of a margin.
+  const over = rowsH + supportH - available;
+  const underCards = support.length ? gap - Math.max(0, Math.min(gap / 2, over)) : gap;
+  const short = (over - (gap - underCards)) / (sideRows + support.length);
+  if (short <= SLACK_GIVE) {
+    const give = Math.max(0, short);
+    rowHs = rowDemands.map((h) => h - give);
+    supHs = supportDemands.map((h) => h - give);
   } else {
     // Scarce space splits proportional to need: each row keeps at
     // least the card minimum, support at least one line, and
@@ -1142,9 +1185,10 @@ function comparisonScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[]
     const x = box.x + (i % cols) * (cw + gap);
     els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
       { x, y, w: cw, h }, "roundRect", design, takeZ()));
-    placePrimary(ctx, els, block, { x: x + 0.3, y: y + 0.2, w: cw - 0.6, h: Math.max(0.2, h - 0.4) }, takeZ);
+    const inset = cardInset(h, rowDemands[ri] - 0.4, 0.2);
+    placePrimary(ctx, els, block, { x: x + 0.3, y: y + inset, w: cw - 0.6, h: Math.max(0.2, h - inset - 0.15) }, takeZ);
   });
-  y += rowHs[rowHs.length - 1] + gap;
+  y += rowHs[rowHs.length - 1] + (short <= SLACK_GIVE ? underCards : gap);
   const supportHeights = supHs;
   support.forEach((block, i) => {
     const h = supportHeights[i];
@@ -1233,13 +1277,15 @@ function metricScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     // what each says stands in its middle.
     const alone = !rest.length;
     const tileH = Math.max(1.2, alone ? room : Math.min(room, Math.max(room * 0.55, need)));
+    const own = stats.map((b, i) => Math.min(tileH - 0.4, textDemand(design, b, widths[i] - 0.6) + 0.25));
+    // One height for all of them, the tallest's, or the numbers stand on a stair.
+    const from = alone ? (tileH - Math.max(...own)) / 2 : 0.2;
     let x = box.x;
     stats.forEach((block, i) => {
-      const w = ((box.w - gap * (stats.length - 1)) * shares[i]) / total;
+      const w = widths[i];
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x, y, w, h: tileH }, "roundRect", design, takeZ()));
-      const own = Math.min(tileH - 0.4, textDemand(design, block, w - 0.6) + 0.25);
-      placePrimary(ctx, els, block, { x: x + 0.3, y: alone ? y + (tileH - own) / 2 : y + 0.2, w: w - 0.6, h: alone ? own : tileH - 0.4 }, takeZ);
+      placePrimary(ctx, els, block, { x: x + 0.3, y: y + from, w: w - 0.6, h: alone ? own[i] : tileH - 0.4 }, takeZ);
       x += w + gap;
     });
     y += tileH + gap;
@@ -2058,23 +2104,33 @@ function framedProseScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[
   let y = hasHeadlineTakeaway ? below + 0.7 : below;
   if (hasHeadlineTakeaway) els.push(...takeawayEls(ctx, below, box.bottom, takeZ()));
   const bottom = box.bottom - (comp.takeawayTreatment === "verdict" || comp.takeawayTreatment === "annotation" ? 0.6 : 0);
-  const heights = distribute(Math.max(0.6, bottom - y) - 0.2 * slide.blocks.length, slide.blocks.map(() => 1.2), 0.6);
+  const carded = ["framed-prose/limitation", "framed-prose/recommendation", "framed-prose/conclusion"].includes(comp.variantKey);
+  const texts = slide.blocks.every((b) => ["text", "list", "quote", "callout"].includes(b.kind)), space = Math.max(0.6, bottom - y) - 0.2 * slide.blocks.length;
+  const needs = slide.blocks.map((b) => texts ? textDemand(design, b, box.w - 0.8) + statusBand(b) : Infinity);
+  const heights = !texts ? distribute(space, slide.blocks.map(() => 1.2), 0.6)
+    : carded ? snug(space, needs.map((n) => n + 0.5), 0.6, 1.1)
+    : stackHeights(ctx, space, box.w);
   slide.blocks.forEach((block, i) => {
     const h = heights[i];
+    const inset = cardInset(h - 0.08, needs[i], 0.2);
     if (comp.variantKey === "framed-prose/limitation") {
       // Bordered card: rule-border frame plus inset content.
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x: box.x, y, w: box.w, h }, "roundRect", design, takeZ()));
-      placePrimary(ctx, els, block, { x: box.x + 0.4, y: y + 0.2, w: box.w - 0.8, h: Math.max(0.2, h - 0.4) }, takeZ);
+      placePrimary(ctx, els, block, { x: box.x + 0.4, y: y + inset, w: box.w - 0.8, h: Math.max(0.2, h - inset - 0.2) }, takeZ);
     } else if (comp.variantKey === "framed-prose/recommendation" || comp.variantKey === "framed-prose/conclusion") {
       // Filled card with an accent top rule.
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x: box.x, y, w: box.w, h }, "roundRect", design, takeZ()));
       els.push(shapeEl(`${slide.id}:${block.id}:rule`, block.id,
         { x: box.x, y, w: box.w, h: 0.08 }, "rect", design.palette.accent.hex, takeZ()));
-      placePrimary(ctx, els, block, { x: box.x + 0.4, y: y + 0.3, w: box.w - 0.8, h: Math.max(0.2, h - 0.5) }, takeZ);
+      placePrimary(ctx, els, block, { x: box.x + 0.4, y: y + 0.08 + inset, w: box.w - 0.8, h: Math.max(0.2, h - 0.08 - inset - 0.2) }, takeZ);
+    } else if (standsAlone(slide)) {
+      const at = y + 0.15, primary = placePrimary(ctx, els, block, { x: box.x + 0.35, y: at, w: box.w - 0.35, h: h - 0.15 }, takeZ, undefined, { sparse: "top" });
+      els.splice(els.indexOf(primary), 0, shapeEl(`${slide.id}:${block.id}:rule`, block.id,
+        { x: box.x, y: at, w: 0.08, h: Math.min(h - 0.15, textDemand(design, block, box.w - 0.35) + 0.1) }, "rect", design.palette.accent.hex, takeZ()));
     } else {
-      placePrimary(ctx, els, block, { x: box.x + 0.6, y, w: box.w - 1.2, h }, takeZ, undefined, { centerSparse: true });
+      placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ, undefined, { sparse: "top" });
     }
     y += h + 0.2;
   });
@@ -2096,7 +2152,7 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const heights = distribute(Math.max(0.4, bottom - y) - 0.1 * slide.blocks.length, slide.blocks.map(() => 1), 0.3);
   slide.blocks.forEach((block, i) => {
     const h = heights[i];
-    placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ, undefined, { centerSparse: true });
+    placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h }, takeZ, undefined, { sparse: "top" });
     y += h + 0.1;
   });
   if (ctx.comp.takeawayTreatment === "verdict" || ctx.comp.takeawayTreatment === "annotation") {
@@ -2108,7 +2164,13 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
 // Body sizes a slide may be set in, largest first, in points. A theme's own
 // body size is the smallest it reads well at; a slide with room to spare is
 // set larger, as a person would, rather than leaving its lower half empty.
-const ROOMY_BODY = [20, 18, 16.5, 15, 14];
+const ROOMY_BODY = [20, 18, 16.5, 15, 14, 13];
+// One statement is all its slide says, and is set to be read from the back row.
+const ALONE_BODY = [28, 25, 22.5];
+const standsAlone = (slide: SlideIntent): boolean => {
+  const own = slide.blocks.filter((b) => !isContext(b));
+  return own.length === 1 && ["text", "callout"].includes(own[0].kind);
+};
 // Past this a slide has little to say. Running text and cards may grow into
 // the room; a table, a chart or a drawing has its own use for it.
 const SPACIOUS = 18;
@@ -2149,15 +2211,17 @@ export function compilePlannedSlide(
   const headline = roleSize(design, "heading", 30);
   const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
   const steps = [
-    ...ROOMY_BODY.filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= UNDER_HEADING * headline))).map((size) => ({ size, title: 1 })),
+    ...[...(standsAlone(slide) ? ALONE_BODY : []), ...ROOMY_BODY].filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= (standsAlone(slide) ? 0.95 : UNDER_HEADING) * headline))).map((size) => ({ size, title: 1 })),
     { size: base, title: 1 },
     { size: base, title: 0.8 },
     ...(compact < base ? [{ size: compact, title: 0.8 }] : []),
   ];
   let fallback: { scene: SlideScene; diagnostics: FitDiagnostic[]; lost: number } | null = null;
-  for (const step of steps) {
+  // A smaller size never pays for the space under the subtitle.
+  const framed = comp.family !== "divider" && slide.blocks.some(isContext);
+  for (const step of steps.flatMap((s) => (framed && s.size > base ? [{ ...s, gap: true }, { ...s, gap: false }] : [{ ...s, gap: false }]))) {
     const diagnostics: FitDiagnostic[] = [], folded: string[] = [];
-    const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded);
+    const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded, step.gap);
     // A fallback to a table is a choice of form, not a misfit of size.
     const misfits = diagnostics.filter((d) => d.kind !== "chart-fallback-table");
     if (!misfits.length && !folded.length && (step.size <= base || setAt(scene, step.size)) && (step.size <= SPACIOUS || linesRead(scene, step.size))) {
@@ -2191,9 +2255,10 @@ function drawPlannedSlide(
   chrome: SlideChromePlan | null,
   backgrounds: SlideBackgrounds | null,
   folded: string[],
+  roomy: boolean,
 ): SlideScene {
   slide = { ...slide, blocks: slide.blocks.map(unlabelled) as SlideIntent["blocks"] };
-  const grounded = designForSurface(design, comp, backgrounds);
+  const grounded = designForSurface(design, comp);
   const box = contentBox(grounded);
   const context = comp.family === "divider" ? [] : slide.blocks.filter(isContext);
   const carriers = slide.blocks.filter((b) => !context.includes(b));
@@ -2201,7 +2266,7 @@ function drawPlannedSlide(
   const ctx: MechanismCtx = {
     slide: framed ? { ...slide, blocks: carriers as SlideIntent["blocks"] } : slide,
     comp, design: grounded, box, sink, topRightReserve: chrome?.topRightReserve ?? 0,
-    ...(framed ? { contextH: contextHeights(grounded, context, box.w).reduce((n, h) => n + h, 0) } : {}),
+    ...(framed ? { contextH: contextHeights(grounded, context, box.w).reduce((n, h) => n + h, 0) + (roomy ? CONTEXT_GAP : 0) } : {}),
     folded,
   };
   let z = 0;

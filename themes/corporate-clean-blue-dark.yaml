@@ -1,0 +1,34 @@
+# The other version of corporate-clean-blue: everything not said here is taken from it.
+name: corporate-clean-blue-dark
+extends: corporate-clean-blue
+label: Corporate Clean Blue Dark
+summary: "Navy boardroom calm with one clear blue accent."
+swap:
+  "#1F5FA8": "#6FAAE3"
+tokens:
+  palette:
+    bg: "#0F1B28"
+    surface: "#1B2B3C"
+    ink: "#E9F0F7"
+    ink_muted: "#A3B5C7"
+    accent: "#6FAAE3"
+    accent_alt: "#9CC3EA"
+    rule: "#33465A"
+    on_accent: "#0C1722"
+  surfaces:
+    title:
+      bg: "#0A131D"
+      ink: "#FFFFFF"
+      muted: "#A3B5C7"
+      accent: "#7BA7D9"
+    section:
+      bg: "#1F5FA8"
+      ink: "#FFFFFF"
+      muted: "#C9DBEF"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
+  shape:
+    border:
+      color: "#33465A"

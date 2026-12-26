@@ -5,10 +5,16 @@ import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import SceneViewer from "./components/SceneViewer.jsx";
+import mechPlain from "./scenes/mech-warm-humanist-plain.json";
+import mechChromed from "./scenes/mech-warm-humanist-chromed.json";
+import sourceOfTruth from "./scenes/source-of-truth-warm-humanist-plain.json";
+import decision from "./scenes/decision-warm-humanist-plain.json";
 import { startAppearance } from "./lib/appearance.js";
 import "./styles.css";
 
 startAppearance();
+
+const DECKS = [mechPlain, mechChromed, sourceOfTruth, decision];
 
 // Deep-link initialization (?deck=&slide=&select=&zoom=): the smoke
 // test drives viewer states through URLs, and V2-5 will reuse slide
@@ -25,6 +31,6 @@ function initialFromQuery() {
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <SceneViewer initial={initialFromQuery()} />
+    <SceneViewer decks={DECKS} initial={initialFromQuery()} />
   </React.StrictMode>,
 );

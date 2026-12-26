@@ -5,24 +5,24 @@
 The 2026-10-25 continuation requests the immediate next work after I2 acceptance.
 The existing-deck-first dependency order and preference for proceeding with the
 recommended bounded step are already given. This implements the submission
-transport dependency of [the approved sequence](ROADMAP.md#assistant-surface-integration).
+transport dependency of the approved sequence.
 It preserves the explicitly approved H retention/ownership policy and adds no
 provider dispatch or new data disclosure. No further product choice is inferred.
 
 Accepted baseline: `58662ecc074f7cc29bf29a0dd410d581ffca0eef`, independently
-[accepted as I2](reviews/V2-8I-2-58662ec.json). Entry checkout:
+accepted as I2. Entry checkout:
 `aeeb9de5f504c04f7269a1bb6259df005dc5bcff`; branch/push: `v2`/`origin/v2`.
 Original `.agents/` and both untracked master/architecture prompt files stay intact.
 At plan preparation no new product code, tests, services or model calls had run.
 Source/tests are now committed at `2ba82cb5c321c21d5648f577469f69e82cdcfb24`.
-The [source manifest](v2-8i-3-evidence/source-manifest.json) binds seven changed
+The source manifest binds seven changed
 source/test/governance files and the new validation helpers. Syntax/protocol checks
 passed at the initial checkpoint; resumed execution is recorded below.
 Full exact-source validation and separate implementation acceptance are complete.
-The [separate source/helper review](reviews/V2-8I-3-2ba82cb-source-harness.json)
+The separate source/helper review
 found no material product blocker. Its required native fixture setup-failure
 cleanup correction was committed at `d09b61c`, with old/new helper hashes in
-[the correction record](v2-8i-3-evidence/helper-review-correction.json). The same
+the correction record. The same
 reviewer subsequently checked the exact delta and confirmed readiness, without
 executing tests or issuing implementation acceptance. Quiet-window qualification
 did not admit execution; the admission-only attempt is closed below.
@@ -31,7 +31,7 @@ did not admit execution; the admission-only attempt is closed below.
 
 Implementation source/tests/governance remain exact `2ba82cb`; there is no working
 source delta. All nine required gates pass. Separate
-[ACCEPT](reviews/V2-8I-3-2ba82cb.json), committed at3a955a6, accepts this exact
+ACCEPT, committed at3a955a6, accepts this exact
 source against I2baseline58662ec after reviewing packet8666ab0 and actual cleanup.
 The state now attaches that decision. No product regression was found or product
 correction required in the final run. Validation-helper
@@ -50,10 +50,10 @@ corrections and the cancelled attempt are retained below.
 Distinct required flow total is3052/3052. Designated PostgreSQL23, concurrency/
 fault19 and combined process47 are overlapping subsets, not extra coverage. Build
 and typecheck exit0; canonical benchmark completes all50cells (compiler/ZIP478ms).
-[Full matrix](v2-8i-3-evidence/full-matrix.json),
-[ordered commands/raw logs](v2-8i-3-evidence/logs/coordinator.json),
-[performance](v2-8i-3-evidence/performance.json) and
-[visual inspection](v2-8i-3-evidence/VISUAL-REVIEW.md) bind the same source.
+Full matrix,
+ordered commands/raw logs,
+performance and
+visual inspection bind the same source.
 
 All119 current images were inspected and hash-verified;15exact original PPTXs
 passed107part/365nonvisual-property identity checks without duplicate per-part IDs.
@@ -74,7 +74,7 @@ Remaining limitations: inherited narrow horizontal overflow/partial canvas, sour
 loading/transition/scroll capture limits, SVG mixed-run styling and chart-consumer
 differences; unresolved global I/O PSI/iowait provenance; no live Auto/local
 inference or interactive Microsoft PowerPoint execution. Those are outside this
-submission-only slice and retain their [roadmap scope](ROADMAP.md#v2-8-remaining).
+submission-only slice and retain their roadmap scope.
 Saved visible chat is not automatically provider context. No scheduler/provider
 policy, Assistant UI, semantic creation or search integration was added.
 
@@ -91,7 +91,7 @@ native repeats and typecheck, all overlapping the3052distinct cases. The reviewe
 inspected all119images with17packet/4fresh full-size views,32fresh raster matches
 and25original PPTX archives/177parts/595nonvisual properties. Its snapshot7306files/
 236PPTXs plus5canonical outputs remains hash-identical. See the
-[separate report](reviews/V2-8I-3-2ba82cb.md) for independently executed versus
+separate report for independently executed versus
 inspected coverage and residuals. No required case is unexecuted. Acceptance
 applies to I3 only. Stop here; no dependent planning/implementation is authorized.
 
@@ -100,7 +100,7 @@ the current complete results above.
 
 ## Historical admission-only checkpoint — 2026-10-25
 
-[The retained assessment](v2-8i-3-evidence/admission-only-2026-10-25/assessment.json)
+The retained assessment
 records 45 samples over 677.38 seconds: mean CPU 22.18%, peak 79.77%, five samples
 at or above 50%, and no qualified 180-second window under unchanged thresholds.
 Global I/O PSI/iowait provenance remains unresolved. Only the exact owned read-only
@@ -127,13 +127,13 @@ then stop after I3. No validation process or I3 owned service remains.
 
 Fresh qualification passed after the host restart: 180.42 seconds, mean CPU4.72%
 and backing-storage busy2.34%, with unchanged thresholds and fresh admission.
-[Provenance](v2-8i-3-evidence/qualification-provenance.json) distinguishes the new
+Provenance distinguishes the new
 window from the preserved prior attempt. A new exact owned PostgreSQL15.18 instance
-at loopback5544 is recorded in [the ownership record](v2-8i-3-evidence/owned-postgres.json).
+at loopback5544 is recorded in the ownership record.
 Preparation snapshotted/hash-verified all6965historical files/221original PPTXs and
 five canonical outputs before any generator.
 
-The [focused HTTP gate](v2-8i-3-evidence/conversation-http.json) passed66/66 across
+The focused HTTP gate passed66/66 across
 the actual SQLite and PostgreSQL entries, with0fail/skip/cancelled. These two files
 overlap the complete primary inventory; no complete matrix total is inferred.
 The196-file nonbrowser bulk set also passed2545/2545,0fail/skip/cancelled. The
@@ -145,7 +145,7 @@ The first7A browser attempt was cancelled by three critical backing-storage samp
 at97.87/97.96/98.27%busy. Its retained partial TAP records20passing leaves and8
 uncompleted/unreported leaves, no final summary and no reported leaf failure/skip/
 cancellation total. The file is cancelled, not passed; all28leaves must run again.
-[The interruption packet](v2-8i-3-evidence/resource-interrupted-7a-attempt-1/assessment.json)
+The interruption packet
 retains raw logs, samples and available captures. No Node/Chrome validation process
 remained; an unrelated system fstrim was observed and left untouched, without
 claiming exclusive causation of the disk contention.
@@ -154,7 +154,7 @@ The resource audit then found executable-link visibility could misclassify a
 permission-denied userspace process as a kernel task. The validation helper now
 uses readable per-thread stat PF_KTHREAD flags; only positively identified kernel
 tasks are exempt, and unknown metadata blocks admission. Numeric resource
-thresholds are unchanged. [The correction record](v2-8i-3-evidence/blocked-thread-classifier-correction/record.json)
+thresholds are unchanged. The correction record
 binds old/new helper hashes and10passing metadata-oracle checks, separately from
 product leaf cases. Old samples remain unchanged; the disappeared trim task's old
 flags are unavailable and are not reconstructed. Fresh corrected qualification and
@@ -220,8 +220,8 @@ fixtures only. Future orchestration derives authority and policy from the host,
 discovers work over existing stored identities, and reuses I2; submitting a client
 token budget is not host authorization to spend it. Save/draft synchronization and
 visible proposal/cancel/status interactions retain the next surface contract.
-All future work lives only in [the roadmap](ROADMAP.md#assistant-surface-integration).
-The separate [plan readiness review](reviews/V2-8I-3-plan-a20ebad.json) is
+All future work lives only in the roadmap.
+The separate plan readiness review is
 READY_FOR_IMPLEMENTATION with the UTF-8/identity clarification above; it supplies
 no implementation acceptance or test execution.
 
@@ -249,7 +249,7 @@ All common gates apply through the same nine-check inventory: conversation-http,
 complete nonbrowser bulk, bounded serial browser/build files, PostgreSQL contracts,
 designated cross-process faults, production build, typecheck, canonical 50-cell
 benchmark and frontend/native visual inspection. The prepared
-[234-file inventory](v2-8i-3-evidence/validation-plan.json) is complete and disjoint;
+234-file inventory is complete and disjoint;
 freeze its implementation SHA only after source/test/helper review. The focused
 HTTP gate repeats two primary files; fault/project subsets and development repeats
 must not be added to distinct coverage. The locale probe remains a separate
@@ -288,7 +288,7 @@ attempt remains excluded from complete primary totals. Bounded serial execution
 continues on unchanged runtime/test source2ba82cb.
 
 The bounded serial checkpoint preserves147/147 leaves across19of26complete files,
-0fail/skip/cancelled, in [serial-progress-19-files](v2-8i-3-evidence/serial-progress-19-files/checkpoint.json).
+0fail/skip/cancelled, in serial-progress-19-files.
 This checkpoint is incomplete and does not mark the serial gate passed. The
 remaining seven serial files and subsequent PostgreSQL checks are in progress.
 
@@ -300,6 +300,6 @@ subsequent gates are still pending.
 The complete primary inventory subsequently passed3048/3048 across234files:
 196bulk2545,26serial208,12PostgreSQL295;0fail/skip/cancelled. Designated
 PostgreSQL23 and concurrency/fault19 overlap those cases. Production build passed.
-[The primary checkpoint](v2-8i-3-evidence/primary-matrix-checkpoint.json) preserves
+The primary checkpoint preserves
 exact commands/counts; additional native/type/benchmark/visual gates and review
 remain pending.

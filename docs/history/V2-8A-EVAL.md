@@ -1,16 +1,16 @@
 # V2-8A — validated tool/context foundation
 
 Independently **accepted on 2026-10-18 for the approved foundation only**.
-[Separate decision](reviews/V2-8A-d4f446c.json), reviewed/committed in `2c82f86`.
+Separate decision, reviewed/committed in `2c82f86`.
 Implementation **d4f446c7b2fcae851c37d1a46288cf91317c38b4**, branch `v2`; accepted task-entry baseline
 484875ff5c826a34028889ed2fc6118bfdc407ad, planning checkout `7f3b276`.
 Later checkout `f565235` contains source-index/preliminary evidence only; runtime,
 tests and validation drivers have no delta from the frozen implementation.
 
 The human selected **Tool/context foundation first**. The
-[approved contract](ROADMAP.md#v2-8a-scope-proposal),
+approved contract,
 [as-built architecture](V2-8-AGENT-ARCHITECTURE.md) and
-[runbook](v2-8a-evidence/RUNBOOK.md) define the bounded scope.
+runbook define the bounded scope.
 No Assistant UI, provider call, durable runtime/store, search, migration,
 deployment, paid infrastructure or full-V2-8 acceptance is claimed.
 
@@ -42,16 +42,16 @@ The actual backend is bound in-memory EditorHandle for foundation tests/proof;
 SQLite for saved-project regression suites and PostgreSQL15.18 for hosted6C
 browser/contracts/import/concurrency/fault suites. The exclusively owned
 localhost:5544 service is identified by exact container ID/config in
-[service provenance](v2-8a-evidence/postgres-environment.json). Other databases
+service provenance. Other databases
 and unrelated processes were not used or stopped. Quiet-window CPU/memory/I/O
 samples and low-priority watchdog commands are retained. The service was removed after review: 0 remaining project databases observed and
 saved before stop, exact container auto-removed and localhost:5544closed.
-[Pre-stop SQL](v2-8a-evidence/cleanup-pre-stop.json),
-[cleanup](v2-8a-evidence/cleanup.json).
+Pre-stop SQL,
+cleanup.
 
-Evidence: [summary](v2-8a-evidence/summary.json),
-[full inventory](v2-8a-evidence/validation-plan.json),
-[coordinator](v2-8a-evidence/coordinator.json), all 9 state-linked gate records and
+Evidence: summary,
+full inventory,
+coordinator, all 9 state-linked gate records and
 raw logs underv2-8a-evidence/logs. Original canonical screenshots/measurements were
 copied under this source before restoration;79 historical paths were restored,
 and123 C3 plus 106 C2 image hashes still match their committed manifests.
@@ -85,7 +85,7 @@ a distinct1-case trace confirms down/up/click all stay on the action with unchan
 bounds, one dark-mode import200 and saved editor. Then the source was refrozen and
 the **entire209-file matrix rerun**; no passing retry replaces the failed attempt.
 
-[All earlier attempts/classifications](v2-8a-evidence/attempts.json) retain the
+All earlier attempts/classifications retain the
 initial missing-module smoke, canonical ownership expectation correction,
 credential-word false positive, optional-header TypeScript correction,2 fail-first
 audit cases, headless evidence-driver expectation/chart-part lookup errors and
@@ -117,9 +117,9 @@ SVG rasters. Narrow dialog/dark toolbar and representative headless/shell native
 pages enlarged; all hashes verified. No new overlap or clipped dialog observed.
 Real native chart/table OOXML and exact decimals retained;0 geometry change and
 byte-identical unrelated SVG verified before/after. See
-[visual review](v2-8a-evidence/VISUAL-REVIEW.md),
-[image provenance](v2-8a-evidence/images.json),
-[headless inspection](v2-8a-evidence/headless-inspection.json) and authenticated
+visual review,
+image provenance,
+headless inspection and authenticated
 export/shell inspection records.
 
 ## Known limitations and recommendation
@@ -129,7 +129,7 @@ timeout remains unexplained despite final11/11. Registered Fit/narrow canvas
 behavior and C1 rail/B2 composer/C2 pending-search capture timing remain open.
 Mixed-style text is preserved in scene/native PPTX, while SVG applies the first
 run's style to the paragraph before and after editing; this inherited difference
-is [registered separately](ROADMAP.md#mixed-run-svg-parity). Scene preservation
+is registered separately. Scene preservation
 does not establish pixel equivalence or per-run SVG styling fidelity.
 LibreOffice/Poppler does not establish interactive Microsoft PowerPoint behavior.
 
@@ -145,7 +145,7 @@ scenes/SVG/PNG and raw TAP remain exact. Fresh independently checked PPTX archiv
 are committed in the independent namespace with new hashes. The old canonical
 binary paths were removed to avoid presenting different bytes under historical
 hashes. This is an explicit accepted provenance limitation, not original-byte
-recovery: [record](v2-8a-evidence/independent/archive-provenance-limit.json).
+recovery: record.
 
 Provider/durable/search/UI and later V2 slices remain in
-[the roadmap](ROADMAP.md#v2-8a-scope-proposal). Stop after review/handoff; no automatic next-slice authorization.
+the roadmap. Stop after review/handoff; no automatic next-slice authorization.

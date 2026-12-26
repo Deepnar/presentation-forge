@@ -78,6 +78,12 @@ test("native chart series, units and table cells survive semantic conversion exa
   assert.deepEqual(intent.slides[1].blocks.find(b => b.kind === "table").rows, [["Sample", "Score"], ["A", "-1.25"], ["B", "0"]]);
 });
 
+test("a divider headed by its section's name does not say it again underneath", async () => {
+  const { intent } = await convertGeneratedDeck(deck([{ type: "section", headline: "Roofs", section: 0 }, { ...bullets, section: 0 }], { sections: ["Roofs"] }));
+  const lines = (i) => intent.slides[i].blocks.filter((b) => b.kind === "callout").map((b) => [b.label, b.text].filter(Boolean).join(" "));
+  assert.deepEqual([lines(0), lines(1)], [["Section 01"], ["Section 01 Roofs"]]);
+});
+
 test("repeated section labels retain their distinct authored ordinal", async () => {
   const { intent } = await convertGeneratedDeck(deck([{ ...bullets, section: 0 }, { ...bullets, section: 1 }], { sections: ["Results", "Results"] }));
   assert.deepEqual(intent.slides.map(slide => slide.blocks[0]), [

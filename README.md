@@ -18,7 +18,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-242424?style=flat-square" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/node-24%2B-242424?style=flat-square" alt="Node.js 24 or newer" />
-  <img src="https://img.shields.io/badge/themes-34-242424?style=flat-square" alt="34 themes" />
+  <img src="https://img.shields.io/badge/themes-68-242424?style=flat-square" alt="68 themes" />
   <img src="https://img.shields.io/badge/slide%20types-74-242424?style=flat-square" alt="74 slide types" />
   <img src="https://img.shields.io/badge/test%20suite-242424?style=flat-square" alt="Automated test suite" />
   <img src="https://img.shields.io/badge/local--first-242424?style=flat-square" alt="Local-first" />
@@ -119,8 +119,8 @@ Which is what makes this possible. **The same slide, same words, four themes:**
 | <img src="app/gallery/landing/theme-system.gif" width="720" alt="The same statistics slide cycling through Swiss International, Neubrutalism, Editorial Magazine, and Sci-Fi HUD themes" /> |
 
 This is a real render loop, not a product simulation. Nothing in the content
-changes between frames; switching theme is one field in `deck.yaml`, and 34 of
-them ship. [Download the MP4](app/gallery/landing/theme-system.mp4).
+changes between frames; switching theme is one field in `deck.yaml`, and 34
+designs ship, each in light and in dark. [Download the MP4](app/gallery/landing/theme-system.mp4).
 
 ## The pipeline
 
@@ -176,7 +176,7 @@ be inspected without running the application:
 | **First Impressions and Networking** | 20 slides + report + script | [PDF](./published/first-impressions-presentation.pdf) · [PPTX](./published/first-impressions-presentation.pptx) · [DOCX](./published/first-impressions-report.docx) · [script](./published/first-impressions-script.md) |
 | **Perovskite Solar Cells** | 14 slides + report + script | [PDF](./published/perovskite-solar-cells-presentation.pdf) · [PPTX](./published/perovskite-solar-cells-presentation.pptx) · [DOCX](./published/perovskite-solar-cells-report.docx) · [script](./published/perovskite-solar-cells-script.md) |
 
-Browse [`published/`](./published/). Private decks live in `decks/<slug>/` and
+Browse [`published/`](published/). Private decks live in `decks/<slug>/` and
 are gitignored.
 
 ---
@@ -291,7 +291,7 @@ app/server/       Express transport over the shared core — no logic of its own
 app/web/          Vite + React browser application
 packages/         slide model, compiler, editor, PowerPoint/Word exports, Assistant
 src/              pipeline, projects, research, validation, previews, metering
-themes/           34 design languages
+themes/           34 design languages, each in light and dark
 styles/           reusable token overrides layered over a theme
 schema/           the content contracts for decks and reports
 config/           models, identity, accounts, keys

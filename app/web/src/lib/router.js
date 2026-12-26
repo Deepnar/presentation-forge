@@ -1,4 +1,7 @@
 
+/** The pages of plain reading, the same signed in or not. */
+export const READING = ["privacy", "terms", "contact", "docs", "usage", "faq", "accessibility", "news"];
+
 export function parseHash(hash) {
   const parts = String(hash ?? "")
     .replace(/^#/, "")
@@ -20,16 +23,6 @@ export function parseHash(hash) {
       return { view: "tour-themes" };
     case "home":
       return { view: "home" };
-    case "privacy":
-      return { view: "privacy" };
-    case "terms":
-      return { view: "terms" };
-    case "contact":
-      return { view: "contact" };
-    case "docs":
-      return { view: "docs" };
-    case "usage":
-      return { view: "usage" };
     case "chat":
       return { view: "chat", chatId: rest[0] || null };
     case "projects":
@@ -39,7 +32,7 @@ export function parseHash(hash) {
     case "admin":
       return { view: "admin" };
     default:
-      return { view: "chat" };
+      return { view: READING.includes(kind) ? kind : "chat" };
   }
 }
 
@@ -67,20 +60,10 @@ export function hashFor(view, { slug, chatId, token, projectId, history } = {}) 
       return "#/tour-themes";
     case "home":
       return "#/home";
-    case "privacy":
-      return "#/privacy";
-    case "terms":
-      return "#/terms";
-    case "contact":
-      return "#/contact";
-    case "docs":
-      return "#/docs";
-    case "usage":
-      return "#/usage";
     case "admin":
       return "#/admin";
     case "chat":
     default:
-      return chatId ? `#/chat/${chatId}` : "#/chat";
+      return READING.includes(view) ? `#/${view}` : chatId ? `#/chat/${chatId}` : "#/chat";
   }
 }

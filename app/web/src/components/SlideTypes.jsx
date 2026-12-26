@@ -4,19 +4,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, SearchField, Skeleton, Spinner } from "./ui.jsx";
 import { apiSlideTypes } from "../lib/v2project.js";
-import { ensureDeckFonts } from "../fonts.js";
-import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
-import { LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene } from "../../../../packages/editor/layout-templates.js";
 
 /** The kinds a project (or a theme) has, as pictures. */
 export async function drawnTypes(where) {
-  const { groups, types } = await apiSlideTypes(where);
+  const [{ groups, types }, { ensureDeckFonts, sceneToSvg }] = await Promise.all([apiSlideTypes(where), import("../lib/drawing.js")]);
   await ensureDeckFonts(types.map((t) => t.scene)).catch(() => {});
   return { groups, types: types.map(({ scene, ...t }) => ({ ...t, words: `${t.type} ${t.name} ${t.about}`, svg: sceneToSvg(scene, { wrapText: true }) })) };
 }
 
 /** Where nothing is saved there is no theme to compile in: the plain layouts, coloured like the slide beside them. */
-export function drawnTemplates(sibling) {
+export async function drawnTemplates(sibling) {
+  const [{ LAYOUT_CATEGORIES, listLayoutTemplates, buildLayoutScene }, { sceneToSvg }] = await Promise.all([import("../../../../packages/editor/layout-templates.js"), import("../lib/drawing.js")]);
   let n = 0;
   return { groups: LAYOUT_CATEGORIES, types: listLayoutTemplates().map((t) => ({
     type: t.id, group: t.category, name: t.name, about: t.useCase, words: [t.name, t.description, t.useCase, ...(t.legacyAliases ?? [])].join(" "),

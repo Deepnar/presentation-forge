@@ -4,14 +4,14 @@
 
 Entry HEAD **3b35c39ea1ec951f5e42624171d106b2c9681fdd**, branch v2,
 push origin/v2 only. Accepted implementation **3da0801f64e88f7911f655cee288bb9b750c7c3d**
-is independently accepted by [the I7 decision](reviews/V2-8I-7-3da0801.json).
+is independently accepted by the I7 decision.
 Its closeout is complete; runtime/test/governance bytes at entry match that source.
 Original .agents/ and the two untracked prompt documents remain untouched.
 
 The 2026-10-27 continuation authorizes the immediate next planning work. This
 was a proposed surface contract. The human has now selected **Existing Assistant
 tab (Recommended)** on2026-10-27, authorizing this bounded implementation and
-focused offline validation. The [independent plan review](reviews/V2-8I-8-plan-d5f789a.json)
+focused offline validation. The independent plan review
 requires the clarifications below, pinned before code. The roadmap
 requires agreeing that interaction; the choice now supplies direction. Keep the accepted I7 state/validation until a new
 approved implementation exists. No service, browser/build, model or GPU work is

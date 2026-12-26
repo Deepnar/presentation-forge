@@ -1,6 +1,6 @@
 // V2-4B: shared typography calibration. Every assertion here is a
 // projection contract — scene points to browser pixels — verified
-// against PPTX rasters in docs/V2-4B-EVAL.md. The F1 (first
+// against PPTX rasters in docs/history/V2-4B-EVAL.md. The F1 (first
 // baseline) and F2 (pt->px scale) cases fail on the accepted V2-4A
 // baseline `c5b564a` and pass after the correction; the rest pin
 // the behavior that must not move with it.

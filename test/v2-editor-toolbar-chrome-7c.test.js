@@ -183,6 +183,29 @@ test('looking through a saved project changes and saves nothing', async () => {
   } finally { await page.close(); }
 });
 
+test('words cut to fit wait at their box: put back, given a slide of their own, or left out', async () => {
+  const { project } = await make(), scenes = structuredClone(project.scenes), box = scenes[0].elements.find(e => e.paragraphs?.[0]?.runs[0]?.text.trim());
+  const shown = box.paragraphs[0].runs.map(r => r.text).join(''), full = `${shown} and what was cut from it`;
+  scenes[0].held = [{ id: 'a', shown, text: full, cut: true }, { id: 'b', text: 'A point that found no room. It had a reason.', cut: true }, { id: 'c', text: 'Not worth a slide', cut: true }];
+  const put = await fixture.request(`/api/v2/projects/${project.id}`, { token: fixture.token, method: 'PUT', body: JSON.stringify({ baseRevision: project.revision, title: project.title, theme: project.theme, scenes }) });
+  assert.equal(put.status, 200, await put.clone().text());
+  const page = await editor(project), says = () => page.evaluate("document.querySelector('.stage-mount svg').textContent.replace(/\\s+/g,' ')");
+  const card = async (id, act) => { if (!await page.evaluate(`document.querySelector('[data-held-card="${id}"]').matches(':popover-open')`)) await click(page, `[data-held-mark="${id}"]`); await wait(page, `document.querySelector('[data-held-card="${id}"]').matches(':popover-open')`); await click(page, `[data-held-card="${id}"] [data-held-${act}]`); await wait(page, `!document.querySelector('[data-held-mark="${id}"]')`); };
+  try {
+    await wait(page, "document.querySelectorAll('[data-held-mark]').length===3&&document.querySelectorAll('[data-held-thumb]').length===1");
+    assert.match(await page.evaluate("document.querySelector('[data-overflow-next]').getAttribute('aria-label')"), /^(Words left out|Text to check) on 1 slide/);
+    await card('a', 'restore'); assert.ok((await says()).replace(/\s/g, '').includes(full.replace(/\s/g, '')));
+    await card('c', 'settle');
+    await card('b', 'slide'); await wait(page, `${SAVED} && ${PROJECT}.slides?.length!==${scenes.length}`);
+    await wait(page, `document.querySelectorAll('[data-thumb]').length===${scenes.length + 1}&&!document.querySelector('[data-held-thumb]')`);
+    await wait(page, SAVED);
+    const now = await stored(project.id);
+    assert.equal(now.scenes.length, scenes.length + 1); assert.equal(now.scenes.some(s => s.held), false);
+    assert.match(JSON.stringify(now.scenes[1]), /A point that found no room\./);
+    assert.deepEqual(page.errors ?? [], []);
+  } finally { await page.close(); }
+});
+
 test('a triangle stays where it is drawn when it is pressed, moved and pressed again', async () => {
   const { project } = await make(), page = await editor(project);
   const at = () => page.evaluate("(()=>{const o=[...document.querySelectorAll('[data-stage] [data-el][transform]')].at(-1)?.getBoundingClientRect(),s=document.querySelector('[data-stage]').getBoundingClientRect();return o&&[o.x-s.x,o.y-s.y].map(Math.round)})()");
@@ -229,6 +252,7 @@ test('a guide pulled out of the ruler stays for next time, catches what is moved
   try {
     await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(82, 'R', { modifiers: 8, text: 'R' });
     await wait(page, "document.querySelectorAll('[data-ruler]').length===2 && !document.querySelector('[data-glide]')");
+    await wait(page, "(()=>{const x=document.querySelector('[data-stage-live]').getBoundingClientRect(),k=[x.x,x.width].join();const still=window.__k===k;window.__k=k;return still&&document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getComputedTiming().iterations===Infinity)})()");
     const at = await page.evaluate("(()=>{const r=document.querySelector('[data-ruler=y]').getBoundingClientRect(),s=document.querySelector('[data-stage-live]').getBoundingClientRect();return {from:[r.x+10,r.y+r.height/2],to:[s.x+s.width*.3,r.y+r.height/2],off:[s.x-60,r.y+r.height/2]}})()");
     await page.drag(...at.from, ...at.to); await wait(page, "document.querySelectorAll('[data-guide=x]').length===1");
     const value = Number(await page.evaluate("document.querySelector('[data-guide=x]').getAttribute('aria-valuenow')")); assert.ok(value > 9 && value < 11, `guide at ${value} cm`);

@@ -1,0 +1,32 @@
+# The other version of paper-pastel: everything not said here is taken from it.
+name: paper-pastel-dark
+extends: paper-pastel
+label: Paper Pastel Dark
+summary: "Pastel blocks on slate — mint, blush and lilac after hours."
+swap:
+  "#E7B8B4": "#8A5F5C"
+  "#C7C0E0": "#635C82"
+tokens:
+  palette:
+    bg: "#24262D"
+    surface: "#33363F"
+    ink: "#F4F3F0"
+    ink_muted: "#B7BAC4"
+    accent: "#A9D3B6"
+    accent_alt: "#EBC0BC"
+    rule: "#484C57"
+    on_accent: "#1B2A21"
+  surfaces:
+    title:
+      bg: "#1A1C22"
+      ink: "#FFFFFF"
+      muted: "#C2C5CC"
+      accent: "#B7D3C0"
+    section:
+      bg: "#456354"
+      ink: "#FFFFFF"
+      muted: "#DCE9E0"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

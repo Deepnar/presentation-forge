@@ -2384,3 +2384,22 @@ batch of correct sentences refused. The same model took the id `legacy-s12` for
 slide 12 when it was slide 13. Every number a tool wants back must stand next
 to the thing it numbers. When an answer is refused, say what was wrong: asked
 again without a reason, a model repeats itself.
+
+## A minimum in a schema is an order to invent
+
+A list of at least three bullets made a model with one fact write two more, and
+once it copied its own instruction onto the slide to reach three. Set a minimum
+to what still reads as a list (two), show a single fact as a statement, and
+look for more facts before writing, not while writing.
+
+## Slides named from 1 and answered from 0
+
+The review was told "slide 5" and asked for an index counted from 0. The model
+answered 5, so every rewrite was refused as being for the wrong slide, for
+weeks, with nothing worse than a line in a log. When only one slide was asked
+about, take the answer for that slide (`opsInPlace`).
+
+## A preview that sets `transform` and then clears it takes the element's own
+
+Clearing the inline value left a turned object standing straight until the next
+redraw. Keep what was there and put it back.

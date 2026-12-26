@@ -2,12 +2,12 @@
 
 Frozen implementation **f79ae07d6ad1696da3106a2a1148ae0ce7f58f51**, branch `v2`,
 2026-10-17. Task-entry accepted baseline **03cc89ef233db5469066599391cbaac68c2fc646** is
-[V2-7B-2](reviews/V2-7B-2-03cc89e.json); task-entry checkout was b8dc425.
+V2-7B-2; task-entry checkout was b8dc425.
 Human direction approved first-slide previews above existing project-card titles
-and actions. The bounded [task contract](ROADMAP.md#v2-7c-1-plan) defines scope,
+and actions. The bounded task contract defines scope,
 invariants, non-goals, gates and stop. Later commits contain documentation and
 evidence only. All required validation is complete. Separate independent review **ACCEPTs**
-this exact source; [decision/report](reviews/V2-7C-1-f79ae07.md), committed as
+this exact source; decision/report, committed as
 87b324d. Later documentation/evidence commits do not change that source.
 
 ## Result and source boundaries
@@ -33,10 +33,10 @@ original unrelated untracked paths remain untouched.
 
 ## Executions
 
-The [202-file plan](v2-7c-1-evidence/validation-plan.json) partitions 174 bulk files,
+The 202-file plan partitions 174 bulk files,
 24 serial browser/build owners and four PostgreSQL files. All browser/build owners
 run one bounded process group at a time with niceness 10/ionice 2:7, per-file
-watchdogs and retained exit status. Commands are in the [runbook](v2-7c-1-evidence/RUNBOOK.md).
+watchdogs and retained exit status. Commands are in the runbook.
 Final exact-source results:
 
 | Execution | Files | Pass | Fail | Skip | Cancelled |
@@ -60,8 +60,8 @@ checks agree. The native driver verifies three actual exported PPTX files and
 produces five inspected rasters. These commands are gates, not extra leaf cases.
 The separate **en_IN.UTF-8 BYOK probe is 9 pass / 1 standing failure /0 skip /
 0 cancelled**, exit 1; the C.UTF-8 version passes within bulk. Its assertion is
-unchanged. [Summary](v2-7c-1-evidence/summary.json), per-gate JSON and retained
-[ordered command/exit records](v2-7c-1-evidence/logs/coordinator.json) supply exact
+unchanged. Summary, per-gate JSON and retained
+ordered command/exit records supply exact
 provenance. Earlier attempts and independent reruns are reported separately.
 
 The initial busy I/O window was used for lightweight work. CPU, memory and I/O
@@ -70,7 +70,7 @@ against actual Express production server/CSP (plus a separate actual Vite dev
 StrictMode case). SQLite is the default fixture backend. PostgreSQL 15.18 uses
 only the owned disposable service at localhost:5544 with unique per-suite databases,
 one CPU, 512MiB memory and 192MiB tmpfs. No unrelated service/database is used or
-stopped. [Environment evidence](v2-7c-1-evidence/environment.json) records samples,
+stopped. Environment evidence records samples,
 source and service ownership; cleanup is complete after independent review: zero owned test databases remained,
 the exact container/tmpfs was removed, and all 29 checked validation ports closed.
 
@@ -106,7 +106,7 @@ space because its former word was valid under the accepted ID grammar. A static
 WOFF2-only outage correctly fell back to WOFF, so the real outage regression fails
 both sources rather than expecting the successful fallback to fail.
 
-[Preliminary attempts](v2-7c-1-evidence/attempts/README.md) retain exact pass/fail/
+Preliminary attempts retain exact pass/fail/
 skip/cancelled totals, failed probes, archived drivers and classification. The
 superseded 0f6276a coordinator passed focused 42, bulk 2053 and five serial files / 52
 leaf tests, then stopped between files. Its remaining 19 serial files and later
@@ -116,8 +116,8 @@ candidate restarts the complete inventory after both font corrections.
 ## Performance and visual evidence
 
 All **39 final images** were inspected: 16 cover, two hosted supplement, 11 shell,
-five imported and five native. [Visual review](v2-7c-1-evidence/VISUAL-REVIEW.md)
-and [hash inventory](v2-7c-1-evidence/images.json) distinguish backends and exact
+five imported and five native. Visual review
+and hash inventory distinguish backends and exact
 captures. No new control overlap, clipped dialog or unexpected canvas shift was
 found. Narrow inspector overlay and toolbar/table scrolling retain existing
 behavior. The completed-chat action/original link remain above the composer.
@@ -151,15 +151,15 @@ one import POST, human-edit preservation, authenticated CLI receipt replay and
 native export. Its raw 3113.268ms combines browser boot, handoff, screenshots,
 return to chat and teardown; it is not pure handoff latency. Canonical server
 import time is 269.681ms and receipt replay 92.559ms for that observation.
-[Measurement provenance](v2-7c-1-evidence/measurements/index.json) identifies files
+Measurement provenance identifies files
 and excludes one older scratch font measurement. These are individual readings
 with different boundaries, not latency percentiles or interchangeable metrics.
 
 ## Limits and review
 
-The known [BYOK locale assertion](ROADMAP.md#byok-locale-standing-failure),
-[Fit content-box defect](ROADMAP.md#viewer-fit-content-box) and
-[isolated B2 restore timeout](ROADMAP.md#v2-7b-2-restore-timeout) remain separate.
+The known BYOK locale assertion,
+Fit content-box defect and
+isolated B2 restore timeout remain separate.
 Passing new restore interactions does not establish the earlier timeout's cause.
 The first saved slide is the cover; there is no cover picker or unsaved-draft
 preview. Oversize/unsupported content stays unavailable while Open remains usable.
@@ -176,16 +176,16 @@ fresh native three-page inspection, protocol/typecheck and 50-cell benchmark.
 Eleven other canonical cases were unexecuted only in the diagnostic's name-filtered
 run; the complete required matrix has no unexecuted case. These reruns are not
 new distinct matrix cases. All 39 current main hashes were rechecked after the
-settled narrow evidence replacement. [Independent evidence](v2-7c-1-evidence/logs/independent/reproduction.json)
+settled narrow evidence replacement. Independent evidence
 retains commands, exits, captures and exact-source audit.
 
 The canonical narrow capture timing limitation has its sole future-work entry in
-[the roadmap](ROADMAP.md#v2-7c-1-narrow-capture). Existing BYOK/Fit/B2 timeout
+the roadmap. Existing BYOK/Fit/B2 timeout
 residuals were explicitly assessed in the acceptance decision. The accepted
 baseline/state now point to f79ae07; no feature, deployment or migration follows.
 Stop after this review/handoff. The next workspace candidate remains
-[roadmap-gated](ROADMAP.md#workspace-followups).
+roadmap-gated.
 
 Repeated post-documentation governance passes 21/21 at packet preparation and
 21/21 after acceptance propagation, excluded from distinct totals; exact logs
-are indexed in [governance evidence](v2-7c-1-evidence/governance-documentation.json).
+are indexed in governance evidence.

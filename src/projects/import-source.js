@@ -80,14 +80,15 @@ export function chromeRecipe(profile, source, identity, brand = {}) {
 export function chromeFromRecipe(recipe) {
   return (intent, design, { backgrounds, plan }) => ({ slides: intent.slides.map((slide, index) => {
     const known = recipe.slides[index] ?? { surface: "content", suppressPresenter: false, presenterText: recipe.fallback };
+    const ground = surfaceForPlan(plan.slides[index]);
     return {
       slideId: slide.id, surface: known.surface, ...recipe.profile,
       banner: recipe.banner, selectedCrest: recipe.selectedCrest, primaryCrestRatio: recipe.primaryCrestRatio,
       suppressPresenter: known.suppressPresenter,
       presenterText: known.presenterText,
       index: index + 1, total: intent.slides.length,
-      background: contrastBackground(backgrounds, surfaceForPlan(plan.slides[index]), design),
-      mutedInk: design.palette.inkMuted.hex, captionFamily: design.roles.caption?.family,
+      background: contrastBackground(backgrounds, ground, design),
+      mutedInk: (ground === "content" ? design.palette.inkMuted : design.surfaces[ground].muted).hex, captionFamily: design.roles.caption?.family,
     };
   }) });
 }

@@ -4,10 +4,10 @@ Independently accepted 2026-10-18; validation executed 2026-10-17, branch `v2`. 
 **bf1bd8f7dbce827be04ed530b2e7330b385e8baa**. Task baseline was C1
 `f79ae07d6ad1696da3106a2a1148ae0ce7f58f51`; task-entry checkout `5190887`.
 Later commits contain evidence/documentation only. The separate
-[ACCEPT decision](reviews/V2-7C-2-bf1bd8f.json) establishes acceptance; this
+ACCEPT decision establishes acceptance; this
 implementer report supplies its supporting evidence.
 
-The approved [contract](ROADMAP.md#v2-7c-2-plan) delivers one Projects grid for
+The approved contract delivers one Projects grid for
 saved editable presentations and generated decks/reports, search/type filters,
 source-qualified identities and one sidebar destination. Originals and editable
 copies remain distinct. Reads never import, merge or mutate documents; deletion
@@ -17,13 +17,13 @@ receipt-based reopening remain canonical.
 
 ## Execution and provenance
 
-The [runbook](v2-7c-2-evidence/RUNBOOK.md) and
-[205-file inventory](v2-7c-2-evidence/validation-plan.json) partition all test entry
+The runbook and
+205-file inventory partition all test entry
 files into 176 bulk, 25 serial browser/build owners and four PostgreSQL files.
 Node 24.16.0 and Chrome 151.0.7922.173 ran at low priority in a measured quiet
 window; browser/build/LibreOffice owners ran serially. SQLite and a dedicated
 PostgreSQL 15.18 service on localhost 5544 were exercised. No other project's
-process or database was interrupted. [Environment](v2-7c-2-evidence/environment.json).
+process or database was interrupted. Environment.
 
 The initial final-source serial attempt passed 22 files, then the unchanged B2
 handoff file reported 10 pass/1 restore timeout. One unchanged bounded retry passed
@@ -32,8 +32,8 @@ the first 22 successful logs with that complete retry and the remaining two file
 All original outputs and replacement provenance are retained. This is not a claim
 that every attempt was green, or that a retry resolved the timeout's cause.
 
-The [summary](v2-7c-2-evidence/summary.json), exact per-file logs and
-[coordinator](v2-7c-2-evidence/coordinator.json) retain commands, source and outcomes:
+The summary, exact per-file logs and
+coordinator retain commands, source and outcomes:
 
 | Selected final inventory | Pass | Fail | Skip | Cancelled |
 |---|---:|---:|---:|---:|
@@ -46,8 +46,8 @@ The [summary](v2-7c-2-evidence/summary.json), exact per-file logs and
 
 **2321 distinct final cases pass; required unexecuted cases:0.** The selected
 serial result is assembled as disclosed above, with the failed attempt retained
-in [serial-initial logs](v2-7c-2-evidence/logs/serial-initial/runs.json) and
-[selection provenance](v2-7c-2-evidence/serial-recovery.json). Initial serial totals
+in serial-initial logs and
+selection provenance. Initial serial totals
 were 170 pass/1 fail across 23 files; two remaining files were then unexecuted.
 The unchanged B2 retry passed 11, followed by C1 twelve and C2 sixteen.
 
@@ -68,7 +68,7 @@ are compiler/OOXML evidence; visual evidence comes from actual native exports.
 ## Frontend and performance
 
 All 106 selected final images were inspected and hashed; seven actual authenticated
-native export pages were rasterized and inspected. The [visual review](v2-7c-2-evidence/VISUAL-REVIEW.md)
+native export pages were rasterized and inspected. The visual review
 distinguishes automated interaction coverage from inspection, settled alternatives
 from inherited transitional frames, and native OOXML assertions from client limits.
 New discovery views/dialogs show no observed overlap or clipping. C2 narrow search
@@ -92,7 +92,7 @@ Imported 60-slide opening is 1499ms; explicit60-slide handoff 468ms. Hosted two 
 clicks send one import POST; human rename/CLI receipt replay retains revision 1 and
 native values 1.25/12.5. That hosted sample records 206.931ms import total and 60.483ms
 receipt replay, while 2897.833ms browser boot-and-handoff includes unrelated UI work.
-[Backend/source-qualified measurements](v2-7c-2-evidence/measurements) retain raw data.
+Backend/source-qualified measurements retain raw data.
 
 ## Corrections and retained attempts
 
@@ -115,7 +115,7 @@ receipt replay, while 2897.833ms browser boot-and-handoff includes unrelated UI 
   The original spontaneous failure did not capture events, so its classification
   is supported by the diagnostic rather than directly traced.
 
-[Attempts and exact counts](v2-7c-2-evidence/attempts.json) retain earlier unit,
+Attempts and exact counts retain earlier unit,
 HTTP, build, Chrome and filtered diagnostics separately. The earlier canonical 7A
 failure contains real deck titles, so its raw log stays in ignored local scratch;
 its counts/classification are published without those names. Earlier-source
@@ -123,10 +123,10 @@ results do not substitute for final-source evidence.
 
 ## Limits and stop point
 
-The recurring [B2 restore timeout](ROADMAP.md#v2-7b-2-restore-timeout),
-[BYOK locale failure](ROADMAP.md#byok-locale-standing-failure),
-[Fit content-box defect](ROADMAP.md#viewer-fit-content-box) and
-[C1 narrow capture timing](ROADMAP.md#v2-7c-1-narrow-capture) remain separate.
+The recurring B2 restore timeout,
+BYOK locale failure,
+Fit content-box defect and
+C1 narrow capture timing remain separate.
 No Auto writing-quality, deployment or interactive Microsoft PowerPoint claim is
 made. Native output is checked through OOXML and actual LibreOffice/Poppler rasters.
 No deployment, migration, toolbar, agent runtime or other feature scope is included.
@@ -135,12 +135,12 @@ Stop after this slice's independent review and handoff.
 
 ## Recommendation and review
 
-The [independent review](reviews/V2-7C-2-bf1bd8f.md) accepts exact source `bf1bd8f`
+The independent review accepts exact source `bf1bd8f`
 after 109/109 fresh passing test executions, independent typecheck/protocol/50-cell
 checks and a fresh PostgreSQL cover/edit/restore/delete-original/native proof.
 The reviewer audited the complete matrix, 106 finalized images, 44 fresh browser
 captures and three fresh native pages; it did not independently duplicate the
-whole matrix. No required validation waiver was used. [State](development-state.json)
+whole matrix. No required validation waiver was used. State
 now points to the separately accepted source. No next feature is authorized.
 
 Historical suite outputs were restored only after current-source copies/hashes
@@ -150,4 +150,4 @@ absent and all 29 checked validation ports were closed; closeout did not stop
 unrelated services. Its pre-removal database count could not be re-queried and is
 recorded as unknown. Actual completed PostgreSQL results remain retained, rather
 than being replaced by an assertion that a currently unavailable service passed.
-[Cleanup observation](v2-7c-2-evidence/environment.json).
+Cleanup observation.

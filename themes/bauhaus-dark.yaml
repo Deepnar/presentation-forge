@@ -1,0 +1,25 @@
+# The other version of bauhaus: everything not said here is taken from it.
+name: bauhaus-dark
+extends: bauhaus
+label: Bauhaus Dark
+summary: "Primary colours and hard geometry on black."
+tokens:
+  palette:
+    bg: "#161616"
+    surface: "#252422"
+    ink: "#F5F1E6"
+    ink_muted: "#B5AFA3"
+    accent: "#F25A54"
+    accent_alt: "#FDD835"
+    rule: "#45423C"
+    on_accent: "#0A0A0A"
+  surfaces:
+    title:
+      bg: "#FDD835"
+      ink: "#161616"
+      muted: "#5C5414"
+      accent: "#C62F2B"
+    section:
+      bg: "#C62F2B"
+      ink: "#FFFFFF"
+      muted: "#FFE3DF"

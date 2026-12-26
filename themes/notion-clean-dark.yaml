@@ -1,0 +1,35 @@
+# The other version of notion-clean: everything not said here is taken from it.
+name: notion-clean-dark
+extends: notion-clean
+label: Notion Clean Dark
+summary: "The neutral workspace at night — soft grays, one blue accent."
+swap:
+  "#2383E2": "#5AA7F8"
+tokens:
+  palette:
+    bg: "#191919"
+    surface: "#252525"
+    ink: "#F0EFEC"
+    ink_muted: "#AFADA7"
+    accent: "#5AA7F8"
+    accent_alt: "#BFA8FB"
+    rule: "#3A3A39"
+    on_accent: "#0B1520"
+  surfaces:
+    title:
+      bg: "#0F0F0F"
+      ink: "#FFFFFF"
+      muted: "#BDBBB5"
+      accent: "#5AA7F8"
+    section:
+      bg: "#2B2B2A"
+      ink: "#F0EFEC"
+      muted: "#B5B3AD"
+      accent: "#5AA7F8"
+  shape:
+    border:
+      color: "#3A3A39"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.3

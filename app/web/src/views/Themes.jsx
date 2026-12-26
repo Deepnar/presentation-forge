@@ -71,7 +71,7 @@ export default function Themes({ onStart }) {
       {mine.length > 0 && <section aria-labelledby="own-themes" data-my-themes className="mb-10"><h2 id="own-themes" className="mb-4 text-title font-semibold">Yours</h2>{tiles(mine)}</section>}
       {rest.length > 0 && <section aria-labelledby="built-themes"><h2 id="built-themes" className={mine.length ? "mb-4 text-title font-semibold" : "sr-only"}>Every theme</h2>{tiles(rest)}</section>}
 
-      {current && <ThemeDialog theme={current} scenes={gallery?.get(current.name)} usual={current.name === usual} onClose={() => setOpen(null)} onUsual={() => choose(current)}
+      {current && <ThemeDialog theme={current} scenes={gallery?.get(current.name)} usual={current.name === usual} onClose={() => setOpen(null)} onPair={setOpen} onUsual={() => choose(current)}
         onStart={() => onStart(current.name)} onMake={ownKnown ? () => { setOpen(null); setMaking(current.mine ? { theme: current } : { start: current.name }); } : null}
         onDelete={current.mine ? () => { setOpen(null); setRemoving({ theme: current }); } : null} />}
       {making && <Dialog title={making.theme ? `Edit ${making.theme.label}` : "New theme"} width="64rem" onClose={() => setMaking(null)}>
@@ -97,7 +97,7 @@ function Tile({ theme, scenes, usual, onOpen, onUsual }) {
   );
 }
 
-function ThemeDialog({ theme, scenes, usual, onClose, onUsual, onStart, onMake, onDelete }) {
+function ThemeDialog({ theme, scenes, usual, onClose, onPair, onUsual, onStart, onMake, onDelete }) {
   // A theme of the person's own is drawn when it is opened.
   const [drawn, setDrawn] = useState(null);
   useEffect(() => {
@@ -114,7 +114,7 @@ function ThemeDialog({ theme, scenes, usual, onClose, onUsual, onStart, onMake, 
       <Button variant="primary" data-theme-start onClick={onStart}>Start a presentation</Button>
     </>}>
       {theme.summary && <p className="mb-5 max-w-2xl text-body leading-relaxed text-fg-muted">{theme.summary}</p>}
-      <ThemeSheet theme={theme} scenes={scenes ?? drawn} />
+      <ThemeSheet theme={theme} scenes={scenes ?? drawn} onPair={onPair} />
     </Dialog>
   );
 }

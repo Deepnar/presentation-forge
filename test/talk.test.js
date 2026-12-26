@@ -53,6 +53,22 @@ test("a fact is put under the page it stands on, whichever the model named", asy
   assert.equal(sourceOf("Trees cool the pavement by up to 40 degrees in the afternoon", readPages(PAGES)), null, "a figure the page does not give");
 });
 
+test("a point with one fact is looked for more, and only new facts the pages give are added", async () => {
+  const answer = model(), shade = "Mature street trees cool the pavement beneath them by up to 12 degrees in the afternoon.";
+  let asked = 0;
+  const { talk } = await think({ chat: async (q) => {
+    if (!q.schema.properties.claims) return answer(q);
+    asked++;
+    return { data: { claims: q.schema.properties.claims.items.properties.id.enum.map((id) => ({ id, facts: /c1/.test(id) ? [
+      { fact: "The canopy of the trees also lowers the demand for air conditioning in nearby homes.", source: "S1" },
+      { fact: "Mature street trees cool the pavement by up to 12 degrees.", source: "S1" },
+      { fact: "Trees were planted along ninety motorways in Norway last winter.", source: "S1" },
+    ] : [] })) } };
+  } });
+  assert.equal(asked, 1);
+  assert.deepEqual(talkPoints(talk)[0].facts.map((f) => f.text), [shade, "The canopy of the trees also lowers the demand for air conditioning in nearby homes."]);
+});
+
 test("a plan about something else than the brief is not used", async () => {
   const seven = { ...STORY, title: "The number seven", question: "Why is seven special?", answer: "Seven recurs everywhere." };
   assert.equal(await think({ chat: model([], { story: seven }) }), null);
@@ -253,6 +269,17 @@ test("a before and after is drawn only for something that changed", () => {
   assert.equal(drawn("Schedule a brief meeting after the event."), "bullets");
   assert.equal(tellsChange(facts("Send a note after the event.", "Mention what you spoke of.")), false);
   assert.equal(slideTypeFor({ kind: "compare", facts: facts("Classmates become colleagues.") }), "bullets", "one thing is not a comparison");
+});
+
+test("a claim that numbers prove shows the numbers", () => {
+  const facts = (...texts) => texts.map((text) => ({ text }));
+  const drawn = (says, ...texts) => slideTypeFor({ kind: "reasons", says, facts: facts(...texts) });
+  assert.equal(drawn("Water is about 830 times denser than air", "Water is about 830 times denser than air.", "Turbines must be sturdier."), "big-number");
+  assert.equal(drawn("Tidal power costs far more than wind", "Tidal energy costs about $130 per megawatt-hour.", "Wind energy costs about $20 per megawatt-hour."), "stats");
+  assert.equal(drawn("Follow up soon", "Send a note within 24-48 hours.", "Speak for under 2 minutes."), "cards", "how long to wait is advice");
+  assert.equal(drawn("Alumni help", "The network has 830 million members.", "Ask alumni for advice.", "Send a note."), "cards", "one number among reasons is a detail");
+  assert.equal(slideTypeFor({ kind: "explain", says: "The gateway decides", facts: facts("The gateway compares readings.", "It switches the relay itself.") }), "bullets");
+  assert.equal(slideTypeFor({ kind: "explain", says: "The gateway decides", facts: facts("The gateway compares readings.") }), "emphasis", "one fact is one statement, not a list");
 });
 
 test("the cover's second line is not its title again", () => {

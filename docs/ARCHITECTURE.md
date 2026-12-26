@@ -137,7 +137,18 @@ treatments expressible as plain translucent shapes. `drawBackground()` in
 `render.js` reads it and nothing in deck.yaml can reach it — same three-layer
 boundary as the palette.
 
-The gallery sits at **34 themes**: the native reference (warm-humanist), a
+The gallery sits at **68 themes: 34 designs, each in light and in dark**. The
+second version is a file of its own that says `extends: <theme>` and holds only
+colours (`tokens`), with an optional `swap` that replaces words inside the
+inherited strings, plate templates included; type, grid, layout and voice come
+from the first (`loadThemeDocument`, `src/theme-loader.js`). `themePairs()`
+gives each theme its other version, `/api/themes` lists the two together, and
+the editor's Light / Dark moves a deck from one to the other. The older `dark:`
+block and a project's `variant: "dark"` still work, for saved decks and
+people's own themes. `themematrix` measures the 34, because a partner has the
+same type and boxes; `test/themes.test.js` checks the colours of all 68.
+
+The designs are: the native reference (warm-humanist), a
 broad native family (Swiss grid, editorial magazine, Muji, neubrutalism,
 brutalist paper, Bauhaus, Memphis, Art Deco, Linear, Material You, newsprint,
 editorial serif, Notion, Alegria, corporate blue, nature organic, blueprint,
@@ -146,7 +157,8 @@ chalkboard, sci-fi HUD) and plated ones (glassmorphism, claymorphism,
 neumorphism, aurora-mesh, soft glass, sunset, gradient mesh dark, isometric
 dark, retro CRT). It sat at 38 until four were culled as duplicates of a
 survivor rather than designs of their own — a theme earns its place by being a
-different design, and palette alone is not one. Theme cards are REAL renders — two surfaces
+different design, and palette alone is not one: a second palette is a version
+of a theme, never a new theme. Theme cards are REAL renders — two surfaces
 side by side, a title and a body slide, produced by `npm run landing:scenes` from the
 neutral specimen deck with institutional branding off, so the card shows the
 design and never an institution. That branding is why they were once switched
@@ -154,8 +166,8 @@ off, leaving every card a flat block of the title colour: two themes with
 similar title grounds became indistinguishable, and type, which is most of what
 separates these designs, was not shown at all. The images are committed —
 without them the picker falls back to a token synthesis that cannot show a
-plate background, and regenerating 34 themes needs LibreOffice and several
-minutes, which is the wrong thing to do on a container's first boot. The
+plate background, and drawing them all is work for a build, not for a
+container's first boot. The
 specimen slides are neutral the same way (`src/specimens.js`
 carries hand-written payloads rather than reaching into demo decks, which is
 what broke when those decks were pruned).
@@ -616,6 +628,14 @@ A slide's one list then gets space between its points out of what room is left
 smaller, and none is drawn above the first paragraph of a box. The fitter, the
 editor's drawing, the PowerPoint export and the PowerPoint import all read it.
 
+Room that is left over stays at the foot of a slide. Every content slide starts
+under its title, whose style is the same however little the slide says; the
+display face is for covers and section slides, which alone stand in the middle.
+A card is as tall as what it holds (`snug`: its need and some air), the cards of
+a row as tall as the fullest one, and what is spare stands above the text as
+well as below (`cardInset`). When the parts of a slide lack a little, they give
+up their planning slack before any text is set smaller.
+
 **The same fit question against the V2 compiler: `npm run v2fit -- --deck
 decks/<slug>/deck.yaml`** (`src/v2-fit.js`). Every instrument above measures
 the legacy renderer; decks now live in the editor, compiled by
@@ -767,7 +787,9 @@ pages read → judged → story → second look → proof per point → placed �
 4. **Proof**: a few claims at a time, each against the passages that speak of
    it. A part left mostly unproven is searched for by its own claims
    (`pagesForClaims`) and tried again. What nothing proves is left out, unless a
-   length the person chose needs it.
+   length the person chose needs it. A point that came back with one fact is
+   looked up once more in the same notes; with still one, its slide is a
+   statement, never a list padded to three.
 5. **Placed**: `kind` says what a point's facts are, and code turns that into a
    slide type, the same one each time (`KINDS`). Figures captioned in the
    person's document go to the point told by the text around them
@@ -1608,7 +1630,7 @@ paths yet, `packages/` holds the first agent-native primitive:
   unchanged; an ambiguous connector/animation shape target refuses export.
   Already-unique archives retain their original bytes. This is generated-output
   correction, not an imported-PPTX repair service; source `45c2c4c` is
-  [independently accepted](reviews/V2-PPTX-ID-45c2c4c.json), with
+  independently accepted, with
   [native/visual preservation evidence](history/V2-PPTX-ID-EVAL.md). The scene remains
   the only document authority.
 - `packages/renderer-docx/` — `renderDocx(report, donorBytes, options)
@@ -1645,9 +1667,10 @@ Layer C carries three background truths, all resolved by the compiler
 from renderer-neutral inputs, all projected behind editable content
 by both renderers:
 
-- **Flat ground.** `background.fill` — the palette ground, as before.
-  Themes without dressing compile byte-identical scenes to the
-  pre-decor output.
+- **Flat ground.** `background.fill` — the palette ground on a content
+  slide; the theme's own `surfaces.title` and `surfaces.section` ground on a
+  cover or a divider. `designForSurface` gives everything drawn there that
+  surface's ink, and a card and a line taken from its ground.
 - **Native decor.** `background.decor` — theme-owned shapes resolved
   from `DesignSystem.background.decor` (with alpha), drawn after the
   slide background and before every element. Dressing lives in the
@@ -1686,10 +1709,9 @@ hostile templates (scripts, remote/file references) fail explicitly
 before reaching Chrome.
 
 Deliberately deferred: shadow projection (declared widely, projected
-nowhere — a real channel, not a constant tweak), live frost over
+nowhere — a real channel, not a constant tweak) and live frost over
 native cards (the baked panel plus flat translucent fills is the
-honest static approximation), and divider title/section grounds
-(scenes still render the single palette ground on every family).
+honest static approximation).
 
 ## V2 quality measurement (V2-3A)
 
@@ -1873,22 +1895,22 @@ will bind commands to the same stable `data-el` identities.
 The shared projection converts scene points at `pt × 96/72`
 with the first baseline at box top + 0.05in PPTX margin +
 0.8em ascent (V2-4B calibration; the pre-4B fixed `+14px`
-baseline and `×1.1` scale are recorded in `docs/V2-4B-EVAL.md`).
+baseline and `×1.1` scale are recorded in `docs/history/V2-4B-EVAL.md`).
 Chart geometry lives in `packages/editor/scene-chart.js`, a
 pure Layer-C-to-SVG projector covering all six scene kinds
 with deterministic nice-tick axes spanning zero, grouped
 multi-series, signed bars, gapped lines, zero-baseline areas,
-and exact-share pies (V2-4C; `docs/V2-4C-EVAL.md`). Multi-series
+and exact-share pies (V2-4C; `docs/history/V2-4C-EVAL.md`). Multi-series
 pie/doughnut cannot survive native export, so Layer B falls
 back to editable tables with a `chart-fallback-table`
 diagnostic instead of dropping data (V2-4C-2;
-`docs/V2-4C2-EVAL.md`). Series
+`docs/history/V2-4C2-EVAL.md`). Series
 colors are an explicitly interim ramp pending the
 theme-resolved contract (`chartSeries` in
 `packages/core/chartpalette.ts` carried as `series[].color`).
 Known projection gaps are recorded in the eval docs with
 owning layers, not corrected by compiler floors. Browser
-fonts are local and scene-driven (V2-4D; `docs/V2-4D-EVAL.md`):
+fonts are local and scene-driven (V2-4D; `docs/history/V2-4D-EVAL.md`):
 `app/web/src/fonts.js` loads only the faces compiled scenes
 reference (Fontsource woff2, code-split per face; Inter and
 IBM Plex Mono ride static imports), the viewer mounts after
@@ -1899,7 +1921,7 @@ with no network dependency and no scene mutation. The ~4.8px
 left-text difference against PPTX is the native 0.05in
 text-box margin against box-exact SVG, accepted as a
 documented renderer difference. Selection is read-only and
-scene-driven (V2-4E; `docs/V2-4E-EVAL.md`): `selectedIds` in
+scene-driven (V2-4E; `docs/history/V2-4E-EVAL.md`): `selectedIds` in
 `scene-dom.js` with outermost-unit resolution (group children
 resolve to their parent; locked elements and locked
 descendants never resolve), pointer-transparent overlay rings
@@ -1920,8 +1942,8 @@ refreshes moved text from the compiler. Transactions
 serialize FIFO per document with checks inside the turn
 (V2-5B-1); undo/redo restore exact state images including
 ownership metadata, with semantic inverses retained for
-audit (`docs/V2-5B1-EVAL.md`). Live compilation is
-stateless and transport-thin (V2-4F; `docs/V2-4F-EVAL.md`):
+audit (`docs/history/V2-5B1-EVAL.md`). Live compilation is
+stateless and transport-thin (V2-4F; `docs/history/V2-4F-EVAL.md`):
 `POST /api/v2/scenes` runs the fixture-driver pipeline
 (theme allowlist, plates, planned compile, scene validation)
 and the viewer swaps returned scenes through the same mount
@@ -1929,14 +1951,14 @@ and the viewer swaps returned scenes through the same mount
 scaled slide gives zoomed content real scrollbars without
 touching scene coordinates. The compile endpoint is public
 for local development and denied on hosted deployments
-unless `FORGE_V2_LIVE=1` (V2-4 gate; `docs/V2-4-FINAL-EVAL.md`
+unless `FORGE_V2_LIVE=1` (V2-4 gate; `docs/history/V2-4-FINAL-EVAL.md`
 §6). Editing runs through one adapter (`packages/editor/
 scene-edit.js`) over the revisioned engine: pointer drags
 preview by node transform and commit single moves or atomic
 batches, arrows nudge by documented increments, Delete
 removes with slide-scoped tombstones, and Ctrl/Cmd+Z/Y walk
 snapshot history — the viewer re-renders from engine
-snapshots without remounting (`docs/V2-5C-EVAL.md`). Inline
+snapshots without remounting (`docs/history/V2-5C-EVAL.md`). Inline
 text editing opens from double-click or Enter into a textarea
 overlay over the text box; typing stays draft-only and each
 session commits exactly one `element.updateText` (D2 per
@@ -1945,7 +1967,7 @@ refused rather than flattened. `+ Text` / `+ Rect` / `+ Round`
 insert native human-owned elements at deterministic
 scene-center through `element.add`, reusing the same history,
 tombstone, regeneration-carry, and native PPTX projection
-(`docs/V2-5D-EVAL.md`). Resize handles reshape single text,
+(`docs/history/V2-5D-EVAL.md`). Resize handles reshape single text,
 shape, image, and chart units through one atomic
 `element.setGeometry` per gesture under a dashed preview, and a
 shape inspector commits fill/stroke/width through
@@ -1953,32 +1975,32 @@ shape inspector commits fill/stroke/width through
 mirroring the content-ownership contract; repeated inserts
 cascade diagonally from content-derived indices, and text
 commits share one in-flight submission with layout-stable
-double-click (`docs/V2-5E-EVAL.md`). Uniform multi-paragraph
+double-click (`docs/history/V2-5E-EVAL.md`). Uniform multi-paragraph
 text (every paragraph exactly one run) edits in place with
 slot-attached per-paragraph styles, and paragraph-scoped
 `element.setTextStyle` recolors/resizes/emphasizes whole runs
 under a `formatCustomized` rule that keeps human paint over
 fresh compiler wording; multi-run input stays honestly refused
-(`docs/V2-5F-EVAL.md`). Chart data edits through atomic
+(`docs/history/V2-5F-EVAL.md`). Chart data edits through atomic
 `element.setChartData` with fail-closed pie/doughnut conversion
 and `dataCustomized` preservation (label typography stays
 compiler-owned), edited in a dock grid panel and verified down
-to the inline OOXML chart caches (`docs/V2-5G-EVAL.md`). Table
+to the inline OOXML chart caches (`docs/history/V2-5G-EVAL.md`). Table
 cells edit through atomic `element.setTableData` as verbatim
 full matrices with `tableCustomized` preservation, ragged input
 refused before commit, and native `<a:tbl>` verification
-(`docs/V2-5H-EVAL.md`). Slides manage through the same engine:
+(`docs/history/V2-5H-EVAL.md`). Slides manage through the same engine:
 blank insert, deep duplication with deck-wide identity, atomic
 delete, id-based reorder, multiselect, and a revisioned detach
 transition, all behind a filmstrip that owns no slide
-collection (`docs/V2-5I-EVAL.md`). Layers arrange through the
+collection (`docs/history/V2-5I-EVAL.md`). Layers arrange through the
 same engine: an authoritative panel tree, `element.reorder`
 under a z-is-the-rank contract both projections share, user
 locks with system-chrome protection, and truthful hide/show
-with native PPTX parity (`docs/V2-5J-EVAL.md`). New slides are chosen from
+with native PPTX parity (`docs/history/V2-5J-EVAL.md`). New slides are chosen from
 every slide type (*Every slide type by its picture*, below); the 15 skeletons
 of `packages/editor/layout-templates.js` remain for a document that is not a
-project. The editor's contracts (V2-5A; `docs/V2-5A-EDITOR-ARCHITECTURE.md`): command
+project. The editor's contracts (V2-5A; `docs/history/V2-5A-EDITOR-ARCHITECTURE.md`): command
 envelope with revision log and history, copy-on-write
 atomicity, (slideId, elementId) addressing, batch entries,
 two-layer provenance, and regeneration-suppression rules
@@ -2002,10 +2024,10 @@ history is in-memory only (deferred explicitly). Routes
 (`app/server/v2-projects-routes.js`) are a thin transport with hosted
 session gating and exact-match ownership (`canAccessProject` —
 ownerless rows are never public); renames carry `baseRevision` under
-the same no-lost-update contract as saves (`docs/V2-6A1-EVAL.md`);
+the same no-lost-update contract as saves (`docs/history/V2-6A1-EVAL.md`);
 the viewer binds Save/list/rename/delete, refresh recovery, and a
 coalesced autosave lane behind confirmed-save states
-(`docs/V2-6-PERSISTENCE-ARCHITECTURE.md`, `docs/V2-6A-EVAL.md`).
+(`docs/history/V2-6-PERSISTENCE-ARCHITECTURE.md`, `docs/history/V2-6A-EVAL.md`).
 
 ## V2 durable history (V2-6B)
 
@@ -2028,7 +2050,7 @@ history routes reuse the session owner and `canAccessProject`; the
 viewer adds a Version History dialog (list, headline preview,
 guarded restore) and `attachEditor` seats viewer scenes silently on
 attach so reopened and restored documents paint immediately
-(`docs/V2-6B-EVAL.md`).
+(`docs/history/V2-6B-EVAL.md`).
 
 ## V2 hosted persistence (V2-6C)
 
@@ -2042,8 +2064,8 @@ never a per-process queue; misconfiguration answers an honest
 audit, retention, and ownership logic by import and satisfy one
 contract suite unmodified; DDL stays outside write transactions
 and checked-out pg clients carry an error handler so backend
-death maps instead of crashing (`docs/V2-6C-EVAL.md`,
-`docs/V2-6C-HOSTED-STORAGE.md`).
+death maps instead of crashing (`docs/history/V2-6C-EVAL.md`,
+`docs/history/V2-6C-HOSTED-STORAGE.md`).
 
 ## V2 unified workspace (V2-7A)
 
@@ -2063,7 +2085,7 @@ with the editor's authoritative leave policy; Done retains unsaved documents.
 Save & leave awaits all confirmed revisions, discard suppresses follow-up saves,
 and failed replacement loading restores editing/guard ownership. Embedded
 binding waits for the font-gated viewer. The top bar scrolls to keep narrow
-controls reachable (`docs/V2-7A-EVAL.md`, `docs/V2-7-FRONTEND-ARCHITECTURE.md`).
+controls reachable (`docs/history/V2-7A-EVAL.md`, `docs/history/V2-7-FRONTEND-ARCHITECTURE.md`).
 
 The V2-7C-2 Projects page consolidates generated originals and saved editable
 documents through a typed read projection over their canonical metadata APIs.
@@ -2108,7 +2130,7 @@ document without compilation; changed sources conflict and deleted targets
 cannot resurrect through the same request. PostgreSQL cold schema setup uses a
 short advisory-locked DDL transaction outside document transactions. The full
 contracts, audited limits and current review status are in
-`docs/V2-7-FRONTEND-ARCHITECTURE.md` §7 and `docs/V2-7B-1-EVAL.md`.
+`docs/history/V2-7-FRONTEND-ARCHITECTURE.md` §7 and `docs/history/V2-7B-1-EVAL.md`.
 
 Browser scene validation is standalone code generated from the same canonical
 schema at Vite build/dev time, through a narrowly targeted module boundary.
@@ -2118,7 +2140,7 @@ uses the accepted import route from completed deck chats and finalized deck
 pages, with one stable owner/source retry identity, structured refusal recovery
 and guarded navigation. It preserves original-deck access and current human-edited
 projects. It does not synchronize the two copies or extend converter coverage.
-See frontend architecture §8 and `docs/V2-7B-2-EVAL.md` for validation/review state.
+See frontend architecture §8 and `docs/history/V2-7B-2-EVAL.md` for validation/review state.
 
 ### V2-7C-1 saved-project cover projection
 
@@ -2283,7 +2305,7 @@ and only clears the session when departure is allowed. Settings remains a modal
 over the active view; the old `#/identity` hash resolves to chat.
 
 Route views are loaded through React `lazy`. How every screen should look and
-behave is in [`design/workspace-redesign.md`](design/workspace-redesign.md);
+behave is in [`design/workspace-redesign.md`](history/workspace-redesign.md);
 this is what is built. The landing page, the themes tour and the footer pages
 (guide, usage, contact, legal) keep their own header and design; everything
 below is the signed-in workspace.
@@ -2348,6 +2370,30 @@ buttons stand on the page and scroll away with it (`.site-head`).
 - **Model pickers** — `useModels` fetches every model the connection's key can
   use; the picker searches them and marks the free ones.
 
+### What a page weighs
+
+The first view carries only itself. Views, settings, search, signing in and the
+code that draws slides (`lib/drawing.js`) are chunks of their own, fetched when
+wanted and, 2.5 s after the page is up, ahead of time unless the browser asks
+to save data. `lib/covers.js` holds the one set of project covers the sidebar,
+the start of a chat and the projects page share; it ends with the sign-in it
+was read under.
+
+`app/web/precompress-plugin.js` writes a `.br` and a `.gz` beside every built
+file, and `app/server/assets.js` hands out the smallest the browser takes.
+Files under `assets/` carry a hash and are kept for a year; the page itself is
+asked for each time. JSON answers over 2 kB are squeezed too, except to the
+same machine or behind a proxy, which does it.
+
+`npm run speed` opens every page cold on a slowed laptop and phone, `--use`
+measures dragging, typing and scrolling with fifty slides, `--server` the
+requests. `tools/speed.budget.json` is what each page may weigh; CI fails over
+it (`--check`). Times are printed and not judged there.
+
+A finished deck does not wait for LibreOffice: `deckThumb` in `src/preview.js`
+draws a deck's picture the first time somebody looks at it. The last eight
+Word files made for a project's report are kept in memory by content.
+
 ### The editor
 
 `SceneViewer.jsx` is the shell: the bar on top (File, Notes, undo, the name,
@@ -2373,6 +2419,19 @@ thumbnail), `SlideNotes` (with how long the words take to say).
   content goes into the project's intent under `added`, which is what lets a
   change of theme and the Layout picker treat it like any other slide.
   `freeform`, a picture drawn once by the browser, is the one type left out.
+- **Words that did not fit.** Making a deck shortens lines in three places (to
+  the type's cap as they are written, to their box by the model, to their box
+  without it) and may drop a list's last point. `src/ai/kept.js` folds every
+  such change into one record, a line's first wording against its last, kept
+  beside the deck (`kept-text.json`; in the run file while it is written) and
+  held to the same check for made-up figures as the slide. The import puts it on
+  the scene as `held`, which recompiling, a change of theme and undo carry.
+  `packages/model/held.ts` says what still waits: a shorter wording nobody can
+  find on the slide any more was rewritten, so it is settled. In the editor
+  `HeldWords` marks the box and the thumbnail and offers the full text: back in
+  its place, on a slide of its own, or left as it is. A line the model said
+  again in fewer words has no warning; its longer version shows when its box is
+  chosen.
 - **Only what is asked for is made.** `makes` in the brief says slides, a
   report, a script or several; nothing else is written until it is asked for.
 - **Locked chrome can be chosen.** A press on the header or emblem selects it
@@ -3036,7 +3095,7 @@ per-slice records are kept in `docs/history/` as explanation, not procedure.
 The accepted tools/agent/skill foundation binds scoped semantic content tools to
 the existing live command engine and compose bounded model input from filtered
 reads. No provider, Assistant UI, durable run or new document/store is introduced.
-[The as-built boundary](V2-8-AGENT-ARCHITECTURE.md) records schemas, authority,
+[The as-built boundary](history/V2-8-AGENT-ARCHITECTURE.md) records schemas, authority,
 projection, preservation, error and budget contracts. Current validation/review
 state is recorded in the roadmap.
 
@@ -3046,7 +3105,7 @@ The backend-injected run core and headless CLI extend the accepted tool boundary
 with project-scoped persisted plans, attempts, leases/fencing, cancellation and
 checkpoints. Project scenes, existing history and concise edit receipts share one
 SQLite/PostgreSQL transaction. No browser lifetime, live provider or new UI owns
-execution. The [as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8b-durable-run-core)
+execution. The [as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8b-durable-run-core)
 describes distinct revisions, exact ownership, recovery and limits. Source1fb39ff
 is independently accepted; exact review/validation remain indexed in
 the roadmap.
@@ -3058,15 +3117,15 @@ The typed provider profile/preparation/parser in packages/agent is separate from
 credential-owning HTTP transport in src/agent/model-provider.js. Distinct Chat
 Completions and Anthropic Messages protocols produce validated semantic proposals;
 canonical tools and durable project transactions retain editing authority. See
-[the as-built exchange contract](V2-8-AGENT-ARCHITECTURE.md#v2-8c-provider-exchange-boundary)
+[the as-built exchange contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8c-provider-exchange-boundary)
 and [evidence](history/V2-8C-EVAL.md). Source `e41d509` is independently
-[accepted](reviews/V2-8C-e41d509.json). No Assistant or provider loop is introduced
+accepted. No Assistant or provider loop is introduced
 by this boundary.
 
 V2-8G hardens that same model HTTP adapter with response-byte-bounded storage,
 monotonic deadlines, periodic yielding and cancellation before reader release.
 Both protocols and their authority/privacy/usage/configuration contracts remain
-unchanged. Exact source `f3e784a` is [independently accepted](reviews/V2-8G-f3e784a.json);
+unchanged. Exact source `f3e784a` is independently accepted;
 [the evaluation](history/V2-8G-EVAL.md) records complete fixture/native/visual validation,
 sampled retained-memory bounds and the live-quality/peak-memory limitations.
 
@@ -3079,9 +3138,9 @@ transactions. Canonical atomic preflight produces opaque immutable proposals;
 an explicit host action queues their private semantic plan through the accepted
 run core with fresh revision and commit-time cancellation/deadline guards.
 No prompt/transcript store, public route or new UI is introduced.
-[The as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8d-provider-backed-run-preparation)
+[The as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8d-provider-backed-run-preparation)
 and [evaluation](history/V2-8D-EVAL.md) identify exact source8c1e5c4 and its independent
-[acceptance](reviews/V2-8D-8c1e5c4.json).
+acceptance.
 
 
 ### V2-8E bounded tool-conversation preparation
@@ -3090,24 +3149,21 @@ The provider runner's `converse` operation reuses the accepted scoped preparatio
 explicit queue path, adding bounded read-result exchanges and metadata-only traces.
 Provider adapters translate canonical read rounds into their own message protocols;
 network work remains outside project transactions. No public surface or durable
-conversation store is added. [The as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8e-bounded-tool-conversation-preparation)
+conversation store is added. [The as-built contract](history/V2-8-AGENT-ARCHITECTURE.md#v2-8e-bounded-tool-conversation-preparation)
 and [evaluation](history/V2-8E-EVAL.md) identify source `c71d65e` and its independent
-[acceptance](reviews/V2-8E-c71d65e.json). Its historical exports retain the inherited
+acceptance. Its historical exports retain the inherited
 [nonvisual shape-ID limitation](ROADMAP.md#native-pptx-shape-id-uniqueness), now
 addressed separately by V2-PPTX-ID above. Interactive Microsoft PowerPoint
 consumer behavior remains unverified.
 
 
-### V2-8F shared search boundary
+### Web search for the Assistant (removed)
 
-The internal SearchProvider contract normalizes SearXNG web results into the existing
-project-scoped SourceRef representation, independently of model adapters. The
-bounded form-POST transport keeps host binding/configuration out of semantic query
-arguments; no model tools, routes, source store or legacy rewiring are added.
-[The as-built contract](V2-8-AGENT-ARCHITECTURE.md#v2-8f-shared-search-boundary) and
-[evaluation](history/V2-8F-EVAL.md) identify exact source `0cab854` and its independent
-[acceptance](reviews/V2-8F-0cab854.json). J1 below composes this boundary through
-a separate granted headless entry; F itself adds no model catalog or Assistant.
+The Assistant cannot search the web. A search provider (V2-8F) and a granted
+research run (V2-8J-1) were built and accepted, but nothing in the product ever
+called them, and they were removed on 2026-12-24 with their tests; both are in
+the Git history before that day. Research for a new deck is separate and works:
+it lives in `src/ai/research.js`.
 
 ### V2-8H durable visible conversations and approval
 
@@ -3118,10 +3174,10 @@ preparation leases, atomic approval plus the existing run queue, and conservativ
 provider recovery make cross-host decisions durable. Clear preserves committed deck
 history while fencing preparations and cancelling linked nonterminal runs.
 `agent-chat` provides CLI parity; no Assistant surface or HTTP route is added.
-Exact source `22e7c97` is [independently accepted](reviews/V2-8H-22e7c97.json)
+Exact source `22e7c97` is independently accepted
 for this headless boundary. Saved visible chat is not automatic cross-turn provider
 context; later authenticated orchestration and the visible Assistant retain their roadmap gates.
-The [as-built boundary](V2-8-AGENT-ARCHITECTURE.md#v2-8h-durable-visible-conversations-and-approval)
+The [as-built boundary](history/V2-8-AGENT-ARCHITECTURE.md#v2-8h-durable-visible-conversations-and-approval)
 and [evaluation](history/V2-8H-EVAL.md) distinguish implemented behavior from executed evidence.
 
 
@@ -3141,7 +3197,7 @@ queries are strict; export names derive from validated project IDs. No transport
 accepts client edits, provider configuration or worker execution. Queueing/replay,
 revision conflicts, cancellation and clear remain H domain operations with CLI
 parity. The [I1 evaluation](history/V2-8I-1-EVAL.md) and
-[separate exact-source acceptance](reviews/V2-8I-1-5170adc.json) record complete
+separate exact-source acceptance record complete
 validation and cleanup. Public orchestration and the visible Assistant retain
 their separate roadmap scope.
 
@@ -3171,7 +3227,7 @@ persisted run success wins a completion race. Waiting for explicit approval and
 settled observation return0. A shutdown after an entered one-batch commit can
 therefore report success; shutdown does not invent user cancellation.
 
-Exact source `58662ec` is [independently accepted](reviews/V2-8I-2-58662ec.json).
+Exact source `58662ec` is independently accepted.
 [I2's contract/evaluation](history/V2-8I-2-EVAL.md) records completed validation, native
 inspection, cleanup and remaining qualification limits. Later integration lives
 only in the roadmap.
@@ -3196,7 +3252,7 @@ and storage admission map to409. No provider, queue, scene or history authority 
 added; existing CLI submission remains the headless equivalent.
 
 Source `2ba82cb` is implemented, behaviorally validated and independently
-[accepted](reviews/V2-8I-3-2ba82cb.json); exact evidence and limits are in
+accepted; exact evidence and limits are in
 [the I3 evaluation](history/V2-8I-3-EVAL.md). It leaves the visible
 Assistant and host execution policy at their roadmap boundaries.
 
@@ -3222,7 +3278,7 @@ resolution, dispatch, approval or execution. Existing runtime-table initializati
 is retained without new DDL/indexes. Existing indexes may require physical scans
 and sorting; row/output bounds are not a hard database work/time guarantee.
 Returned hints must re-enter I2 for current ownership/generation/lease/approval
-checks. Exact source8378a20 is [independently accepted](reviews/V2-8I-4-8378a20.json);
+checks. Exact source8378a20 is independently accepted;
 [the evaluation](history/V2-8I-4-EVAL.md) records actual validation, focused independent
 review and the unavailable pre-removal service-count provenance. Hosted/UI policy
 remains in the roadmap.
@@ -3249,7 +3305,7 @@ FORGE_AGENT_HOST_ENABLED=1 and hosted mode are required; this slice created no
 activation configuration. Operator agent-chat pickup exposes the headless boundary
 with truthful bounded continuation/failure exits. No server auto-start, HTTP/UI, queue/schema or renderer
 change. [The evaluation](history/V2-8I-5-EVAL.md) records focused execution and the separate
-[exact-source acceptance](reviews/V2-8I-5-5cf5b5c.json). The bridge stays disabled.
+exact-source acceptance. The bridge stays disabled.
 
 
 ### V2-8I-6 authenticated finite wake (accepted at dce5628)
@@ -3275,7 +3331,7 @@ if necessary. HTTP close notification uses that helper; existing global signals 
 other jobs remain unchanged. Restart requires another explicit wake, with canonical
 ambiguity/replay fences. Approved terminal history can consume the finite prefix
 before later work; wake does not guarantee owner-wide progress.
-[Evaluation](history/V2-8I-6-EVAL.md) and [independent acceptance](reviews/V2-8I-6-dce5628.json)
+[Evaluation](history/V2-8I-6-EVAL.md) and independent acceptance
 record exact source, focused tests and limitations. No production activation or
 live model qualification occurred.
 
@@ -3307,7 +3363,7 @@ overrides are refused. Independent CLI processes rely on canonical leases and
 shared account admission, not HTTP-local caps. No schema/query, UI or renderer
 change; owner-wide wake remains finite. [Evaluation](history/V2-8I-7-EVAL.md) records focused
 execution, earlier harness/timing uncertainty and the separate
-[independent acceptance](reviews/V2-8I-7-3da0801.json).
+independent acceptance.
 
 
 ### V2-8I-8 existing-deck browser Assistant (accepted at b9c2d20)
@@ -3353,42 +3409,9 @@ No model, compiler, renderer, store schema/query or canonical H/I2/I5/I7 authori
 changed. Contract/evidence and independent review status are indexed in
 [V2-8I-8-EVAL.md](history/V2-8I-8-EVAL.md).
 
-### V2-8J-1 granted headless web research (accepted at f161901)
-
-`packages/agent/research.ts` composes an inspect-only model conversation with the
-injected F SearchProvider. The trusted capability captures owner/project identity,
-the entire canonical ConversationRequest, explicit query disclosure, a live
-authorization callback and finite search/result ceilings. A private WeakMap
-captures capability state once and consumes it synchronously across all runners
-before any await. Reordering JSON keys preserves identity; changing text, scope,
-reads, budgets or deadline refuses before dispatch without consuming the grant.
-A fresh trusted object constitutes an explicit new grant, never model JSON.
-Consumption is host-instance memory, with no durable cross-process idempotency
-or account-billing guarantee.
-
-The research catalog contains three semantic reads and canonical `web_search`.
-Base sessions, stored plans/receipts and initial reads preserve their earlier
-content/read subsets. Canonical provider validation forbids combining search with
-editing; no existing H/worker/host/Assistant call site receives this capability.
-Network callbacks run outside backend transactions. Authorization, saved revision,
-deadline and cancellation are checked around asynchronous work; late callbacks
-cannot publish or start further work. Search failures stop the invocation.
-
-The final ephemeral DTO contains unverified model text/refusal, accumulated
-normalized project-bound web sources and bounded trace counters. Source identity
-uses the unchanged F formula in `packages/model/source-identity.ts`; the first
-retrieval metadata is retained. Provider context/history/query callbacks receive
-frozen copies. Output reservations and unknown usage are conservative. Each
-invocation permits at most three sequential searches,24 returned rows,four model
-exchanges and30seconds; each search is bounded by10seconds. The complete final
-DTO is capped at65536characters. No source registry, verified claim support,
-query/transcript persistence, H accounting hooks, public transport or activation
-is introduced. [The contract](history/V2-8J-1-PLAN.md), [evaluation](history/V2-8J-1-EVAL.md) and
-state distinguish implemented scope, evidence and independent acceptance.
-
 ### V2-8J-2 immutable project web-source registry
 
-Independently [accepted](reviews/V2-8J-2-6d51cd4.json) at frozen source
+Independently accepted at frozen source
 `6d51cd409945e94266e23596b57f925553e62e31`.
 
 `src/projects/sources.js` exposes headless inspect/register/resolve/list/clear over
@@ -3431,7 +3454,7 @@ project deletion, with existing backup/media limits. [Contract](history/V2-8J-2-
 
 ### V2-8J-3 headless citation-reference observations
 
-Independently [accepted](reviews/V2-8J-3-edda5ec.json) at frozen source
+Independently accepted at frozen source
 `edda5ec7c2105bebff4a429a04b3fbe5b09048b4`.
 
 `src/projects/citation-references.js` exposes `createCitationReferenceChecker(backend)`
@@ -3473,7 +3496,7 @@ a new deadline or cancellation guarantee. [Contract](history/V2-8J-3-PLAN.md),
 
 ### V2-8J-4 revisioned scene citation lifecycle
 
-Independently [accepted](reviews/V2-8J-4-665cd04.json) at exact source
+Independently accepted at exact source
 `665cd0459b0f267b32e808a59046e3d0b914e74f`, after explicit bounded metadata/history
 and copy/export containment approval. Validation/review evidence is in
 [evaluation](history/V2-8J-4-EVAL.md).
@@ -3554,7 +3577,7 @@ Assistant/grid/title drafts, viewport/navigation/session drift defer or suppress
 adoption. The committed copy remains available independently. Generic cited create/
 import and central native export refusal remain; no provider/research authority or
 host activation is added. Exact source `f6487737` is independently
-[accepted](reviews/V2-8J-5-f6487737.json); [evaluation](history/V2-8J-5-EVAL.md) retains
+accepted; [evaluation](history/V2-8J-5-EVAL.md) retains
 focused execution, visual/response limits and cleanup. Later direction/authority
 remains solely in the [roadmap](ROADMAP.md#assistant-citation-native-presentation).
 

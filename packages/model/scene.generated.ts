@@ -62,6 +62,38 @@ export interface SlideScene {
    */
   transition?: "fade" | "push" | "wipe";
   /**
+   * What this slide's words said before its making shortened them to fit, or left them out, until the person says what becomes of each. Never drawn or exported.
+   *
+   * @minItems 1
+   * @maxItems 40
+   */
+  held?: [
+    {
+      id: string;
+      /**
+       * The shorter wording on the slide. Absent: a point that is not on it at all.
+       */
+      shown?: string;
+      text: string;
+      /**
+       * True when words are missing; otherwise the slide says the same in fewer.
+       */
+      cut?: boolean;
+    },
+    ...{
+      id: string;
+      /**
+       * The shorter wording on the slide. Absent: a point that is not on it at all.
+       */
+      shown?: string;
+      text: string;
+      /**
+       * True when words are missing; otherwise the slide says the same in fewer.
+       */
+      cut?: boolean;
+    }[]
+  ];
+  /**
    * True once a human set the notes. Regeneration keeps human notes instead of replacing them with the intent's.
    */
   notesEdited?: boolean;

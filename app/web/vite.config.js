@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { precompressPlugin } from "./precompress-plugin.js";
 import { sceneValidatorPlugin } from "./scene-validator-plugin.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +12,7 @@ export default defineConfig({
   // Vite resolves `root` against the cwd, not the config file, and we run it
   // from the project root so the CLI and API share one node_modules.
   root: here,
-  plugins: [sceneValidatorPlugin(), react(), tailwind()],
+  plugins: [sceneValidatorPlugin(), react(), tailwind(), precompressPlugin()],
   build: {
     // Second entry for the read-only V2 scene viewer. Same build,
     // same static serving, no framework migration: scenes.html is a

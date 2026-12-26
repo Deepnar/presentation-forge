@@ -6,9 +6,24 @@ on:
   pull_request:
 
 jobs:
+  # Three at once, each with a third of the files. The hosted setup keeps its
+  # projects in PostgreSQL, so the tests that need one get one.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_PG_URL: postgres://postgres:test@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,9 +37,8 @@ jobs:
       # export and report tests skip the half that matters.
       - name: Install LibreOffice and Poppler
         run: bash .github/install-office.sh
-      - run: npm run test:core
-      - name: Build the UI
-        run: npx vite build --config app/web/vite.config.js
+      # The files of test:core, a third of them.
+      - run: node --test --test-shard=${{ matrix.shard }}/3 "test/!(*chrome*).test.{js,ts}"
 
   # One browser at a time, away from the other tests: side by side on a small
   # runner they starve each other and time out.
@@ -51,6 +65,11 @@ jobs:
       # The options of test:browser, plus the shard, which has to come before
       # the pattern: node ignores options after it.
       - run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"
+      # What each page weighs and how much it jumps. Times are printed and not
+      # judged: a shared runner's are not a person's laptop.
+      - name: Keep the pages light
+        if: matrix.shard == 3
+        run: npm run speed -- --no-build --machine laptop --check
 
   image:
     runs-on: ubuntu-latest

@@ -5,7 +5,7 @@ No persistence, agent paths, layout switching, group commands, or
 image upload. Drivers: headless `test/v2-layouts-5k.test.js`;
 browser `test/v2-edit-chrome-5k.test.js` (isolated, port 5257).
 Curated evidence: `docs/layout-gallery-evidence/` + README.
-Legacy audit: `docs/V2-LAYOUT-CATALOG-MAP.md`.
+Legacy audit: `docs/history/V2-LAYOUT-CATALOG-MAP.md`.
 
 ## Verdict
 
@@ -225,7 +225,7 @@ own attributes.
 
 ## 15. Legacy map
 
-`docs/V2-LAYOUT-CATALOG-MAP.md`: all 74 legacy types (counted
+`docs/history/V2-LAYOUT-CATALOG-MAP.md`: all 74 legacy types (counted
 from the schema, not assumed) with purpose, closest V2
 composition family, skeleton status (17 direct, 27 alias, 5
 partial, 25 omitted with mechanics or priority), and grouped

@@ -4,13 +4,13 @@ Updated 2026-10-16. Branch `v2`. Accepted source baseline at task entry:
 `fe749fb41e744961df156e8b9dcf80f0155b4e0b`. Final frozen implementation:
 `662f7d6a08647d431eded1ea17c5d13e7ca1c591`. Later commits record documentation
 and evidence only. Independent acceptance is recorded in
-[the separate decision](reviews/V2-7B-1-662f7d6.json), reviewing pushed evidence
+the separate decision, reviewing pushed evidence
 `9e9c51d`. This evaluation remains evidence and an implementer recommendation,
 not the approval authority.
 
 The human approved the bounded contract on 2026-10-15 and authorized a separate
 high-effort reviewer. Scope/common-gate applicability:
-[approved roadmap contract](ROADMAP.md#v2-7b-candidate). No UI handoff action,
+approved roadmap contract. No UI handoff action,
 new semantic/compiler mechanism, AI runtime, deployment or production migration
 is included. V2-7B and V2-7B-2 remain incomplete. V2-7A retains its separate
 accepted decision and historical evidence.
@@ -39,7 +39,7 @@ field mappings and **24** refuse entirely. Of 74 untouched canonical specimen
 slides, **46** convert semantically, **37** persist and **37** refuse atomically
 (24 unsupported families, four field gates, nine readable-fit/capacity limits).
 This is not a full legacy-parity claim. Exact fields, per-type results and
-structured refusals are in [COVERAGE.md](v2-7b-1-evidence/COVERAGE.md) and its
+structured refusals are in COVERAGE.md and its
 machine-readable audit. Every refusal audit checks unchanged project/history/
 receipt counts. Theme/style/mode, section ordinal/label, contextual text,
 locked presenter/footer policy and native data have dedicated checks.
@@ -76,7 +76,7 @@ locked presenter/footer policy and native data have dedicated checks.
   An early actual-CSP run was incomplete after leaked pages and is never counted
   as passing execution.
 
-The [attempt ledger](v2-7b-1-evidence/attempt-history.json) separates failed,
+The attempt ledger separates failed,
 incomplete, diagnostic and superseded runs from the final unique inventory.
 Some earliest console-only observations lack raw logs; that limitation is stated
 rather than reconstructing missing output. Retained negative probes and all final
@@ -114,8 +114,8 @@ localhost 5544 service from a cached image, limited to 1 CPU / 512 MB / 192 MB t
 Suites create/drop their private databases; no other project's database or
 process was reused/stopped. Low-priority bounded execution followed measured
 CPU/memory/I/O headroom. Exact commands, file markers, raw totals and per-file
-exit codes are retained in [the runbook](v2-7b-1-evidence/RUNBOOK.md), gate JSON
-and logs. [Summary](v2-7b-1-evidence/summary.json) keeps repeated and unique totals
+exit codes are retained in the runbook, gate JSON
+and logs. Summary keeps repeated and unique totals
 separate.
 
 The unchanged BYOK assertion was separately run under `en_IN.UTF-8`: **9 pass,
@@ -148,7 +148,7 @@ table edits, repeated section ordinals, stat qualifiers, two real flow steps and
 temporal roles. No new control overlap, clipped dialog action or selection reflow
 was observed. The table grid and top bar scroll; the narrow inspector deliberately
 overlays the canvas. The pre-existing approximately 24px Fit padding overflow
-remains visible. See [visual review](v2-7b-1-evidence/VISUAL-REVIEW.md), image hashes,
+remains visible. See visual review, image hashes,
 measured geometry and native-export inspection records.
 
 ## Limits and recommendation

@@ -5,7 +5,7 @@ after the concrete Inspector/full-URL question is pinned atec2bb489 before code.
 Accepted baseline6068a2a7c5643a1958a140bcc60d0df6b891ccec (J6-2).
 Exact pushed implementation/tests:8d34c95faf7a5c4d9e04dec590b362895d4fd283;
 runtime719498cd. Branch v2, origin/v2 only. Separate
-[ACCEPT](reviews/V2-8J-6-3-8d34c95f.json) is committed unchanged ate96c9ba1 after
+ACCEPT is committed unchanged ate96c9ba1 after
 pushed packet25ca0f92 and independent715/0 audit. No dependent work authorized.
 
 Sources is explicitly opened inside the existing bound editor Inspector. One
@@ -17,7 +17,7 @@ write, provider/research capability, on-slide attribution or native export chang
 
 ## Execution and applicability
 
-[Manifest](v2-8j-6-3-evidence/manifest.json) records exact commands, selected leaves,
+Manifest records exact commands, selected leaves,
 original logs, pre-execution source hashes/content-addressed bytes, original
 failures and applicability to frozen source. Selected cases are an explicitly
 assembled executed-leaf union, **not one final green whole-file process**.
@@ -60,7 +60,7 @@ PowerPoint interactive fidelity or live content-quality qualification.
 ## Findings and corrections
 
 Separate preparatory source findings are retained unchanged in
-[independent/preliminary-source-findings.json](v2-8j-6-3-evidence/independent/preliminary-source-findings.json).
+independent/preliminary-source-findings.json.
 
 1. **Product:** empty streamed chunks were retained without a chunk-count bound
    and could starve timers. client-empty-fail-03 reproduced the timer failure.
@@ -91,20 +91,20 @@ evidence assertion changed.
 ## Visuals, resources and limitations
 
 Root viewed final desktop,320px narrow and320x210 short-reflow PNGs; exact files
-and methods are in [visual inspection](v2-8j-6-3-evidence/visual-inspection.md).
+and methods are in visual inspection.
 No overlapping controls or unexpected canvas movement: desktop stage max delta
 **0px**. Short rail scrolls; all references are not expected to fit simultaneously.
 320x210 emulates logical space of640x420 at200%; actual browser-menu zoom was not
 used. No new export/render change requires native raster repetition.
 
-[Resource summary](v2-8j-6-3-evidence/resource-summary.json) preserves owned
+Resource summary preserves owned
 waited-child CPU and1second live RSS/I/O samples under nice15/idle I/O/CPU20–21,
 finite watchdogs and serial browser/build isolation. Final two Chrome cases took
 6723ms wrapper/3.845s owned CPU; final reflow5175ms/2.793s. Sampled summed browser
 RSS peaked about1.92GB, including shared mappings. Subsecond build samples do not
 establish true peak RSS. Global I/O pressure was not attributed to this work;
 unrelated jobs were untouched. All16 recorded root process groups are absent in
-[root cleanup](v2-8j-6-3-evidence/root-cleanup.json); fixtures close/remove their
+root cleanup; fixtures close/remove their
 owned SQLite/API/browser profiles. No old backend/cleanup was recreated.
 
 Complete URLs may contain private query values; display is owner-private and
@@ -112,14 +112,14 @@ transient, not secure browser memory erasure. Retained identity/range is not cla
 verification. Admission is host-instance, not distributed quota; server read lock
 waits retain inherited behavior. The standing BYOK locale failure remains separate
 and was not rerun. Further scope is only in the
-[roadmap](ROADMAP.md#assistant-citation-native-presentation).
+roadmap.
 
 Independent new challenge passed1/1 against the pushed exact source using existing
 final build02: full long title/URL equality, visible control/bidi escapes, native
 URL drag with title/inline draft preservation, no links/horizontal overflow, and
 first/last reference endpoints plus Show more at320x320 and320x210. All5 images
 were viewed independently; dedicated fixture was closed. See
-[independent invocation](v2-8j-6-3-evidence/independent/browser-long-selection-01.json).
+independent invocation.
 Separate final exact-source ACCEPT is complete. Fresh independent verification
 finds all16root+1reviewer groups absent; cleanup hooks completed. Root additionally
 viewed the independent final short URL-end and Show more images.

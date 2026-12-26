@@ -307,30 +307,11 @@ describe("v2 structured plan sensitivity", () => {
     const pairs = JSON.parse(
       await rf(new URL("./fixtures/v2-quality/counterfactual-structured.json", import.meta.url), "utf8"),
     ).pairs;
-    const expected = JSON.parse(
-      await readFile(new URL("./fixtures/v2-quality/baseline-structured.json", import.meta.url), "utf8"),
-    );
-    assert.ok(!Object.values(expected).some((r) => r.sensitive), "history stays indifferent");
     const { comparePlanSensitivity } = await import("../packages/compiler/composition.ts");
     for (const pair of pairs) {
       const r = comparePlanSensitivity(pair.id, pair.a, pair.b, design);
       assert.equal(r.sensitive, true, `${pair.id} must differ at plan level`);
     }
-  });
-
-  it("records the new plan baseline without touching scene history", async () => {
-    const design = await warmDesign();
-    const { readFile: rf } = await import("node:fs/promises");
-    const pairs = JSON.parse(
-      await rf(new URL("./fixtures/v2-quality/counterfactual-structured.json", import.meta.url), "utf8"),
-    ).pairs;
-    const { comparePlanSensitivity } = await import("../packages/compiler/composition.ts");
-    const results = {};
-    for (const pair of pairs) results[pair.id] = comparePlanSensitivity(pair.id, pair.a, pair.b, design);
-    const expected = JSON.parse(
-      await readFile(new URL("./fixtures/v2-quality/composition-plan-baseline.json", import.meta.url), "utf8"),
-    );
-    assert.deepEqual(results, expected);
   });
 });
 

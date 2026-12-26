@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import pg from "pg";
 
-const url = process.env.FORGE_COPY_TEST_PG_URL;
+const url = process.env.TEST_PG_URL;
 if (!url) {
-  test("SQLite → PostgreSQL copy: backend unavailable, unexecuted", (t) => t.skip("Owned isolated FORGE_COPY_TEST_PG_URL required."));
+  test("SQLite → PostgreSQL copy: backend unavailable, unexecuted", (t) => t.skip("TEST_PG_URL is required: a PostgreSQL these tests may write to."));
 } else {
   const scratch = await mkdtemp(path.join(tmpdir(), "forge-copy-pg-"));
   process.env.FORGE_DB_PATH = path.join(scratch, "forge.db");

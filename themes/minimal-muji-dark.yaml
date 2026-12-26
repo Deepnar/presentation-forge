@@ -1,0 +1,31 @@
+# The other version of minimal-muji: everything not said here is taken from it.
+name: minimal-muji-dark
+extends: minimal-muji
+label: Minimal Muji Dark
+summary: "Quiet restraint in charcoal and clay — mostly empty."
+swap:
+  "#C65D3B": "#E08D6B"
+tokens:
+  palette:
+    bg: "#26241F"
+    surface: "#332F28"
+    ink: "#F0ECE2"
+    ink_muted: "#B3ADA0"
+    accent: "#E08D6B"
+    accent_alt: "#A5B797"
+    rule: "#4B463B"
+    on_accent: "#21140D"
+  surfaces:
+    title:
+      bg: "#1C1A16"
+      ink: "#F4F1EA"
+      muted: "#B3ADA0"
+      accent: "#E08D6B"
+    section:
+      bg: "#A84A2B"
+      ink: "#FFFFFF"
+      muted: "#FBE3DA"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35

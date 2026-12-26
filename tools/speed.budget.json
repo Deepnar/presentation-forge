@@ -1,0 +1,7 @@
+{
+  "landing laptop": { "kB": 340, "scriptkB": 260, "requests": 30, "shift": 0.15 },
+  "start laptop": { "kB": 250, "scriptkB": 210, "requests": 34, "shift": 0.15 },
+  "projects laptop": { "kB": 430, "scriptkB": 260, "requests": 90, "shift": 0.15 },
+  "themes laptop": { "kB": 300, "scriptkB": 210, "requests": 70, "shift": 0.15 },
+  "editor laptop": { "kB": 580, "scriptkB": 345, "requests": 50, "shift": 0.15 }
+}

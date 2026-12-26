@@ -4,7 +4,9 @@ import { askedShape, withoutShape, UNITS } from "./share.js";
 import { documentHeadings, documentOutline } from "./subtopics.js";
 import { endsRun } from "./stops.js";
 import { readStagedUpload } from "./upload.js";
-import { listThemes, loadTheme } from "../theme.js";
+import { loadTheme } from "../theme.js";
+import { listFullThemes, themePairs } from "../theme-loader.js";
+import { luminance } from "../../packages/core/chartpalette.ts";
 import { listMyThemes, myThemeRef } from "../my-themes.js";
 import { FIELDS, MAKES, withDefaults } from "../../packages/brief/brief.js";
 
@@ -281,7 +283,12 @@ function fillKept(fields, kept, themes) {
 
 /** The themes as a model may know them: what each is called and how it feels, never its values. */
 export async function themeChoices(userId = null) {
-  const shipped = await Promise.all((await listThemes()).map(async (name) => { const t = await loadTheme(name); return { name, label: t.label ?? name, feel: tidy(t.voice?.feel) }; }));
+  const [full, pairs] = await Promise.all([listFullThemes(), themePairs()]);
+  // The other version of a theme feels as it does; said once, the list stays short.
+  const shipped = (await Promise.all(full.map(async (name) => {
+    const t = await loadTheme(name), other = pairs.get(name), o = other && await loadTheme(other);
+    return [{ name, label: t.label, feel: tidy(t.voice?.feel) }, ...(o ? [{ name: other, label: o.label, feel: `${t.label}, ${luminance(o.palette.bg) < 0.35 ? "on a dark ground" : "on a light ground"}` }] : [])];
+  }))).flat();
   const own = userId ? listMyThemes(userId).map((t) => ({ name: myThemeRef(t.id), label: t.name, feel: "saved by this person" })) : [];
   return [...own, ...shipped];
 }

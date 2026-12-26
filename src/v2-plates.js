@@ -162,11 +162,8 @@ export function slideBackgrounds(resolved) {
   return out;
 }
 
-// Chrome contrast input for one surface: the sampled plate corner
-// when a plate resolved, else the palette ground — the one a slide with no
-// plate is drawn on, whatever ground the theme declares for its dividers
-// (flatSceneBackground). Judging against the declared one put white page
-// numbers on pale divider slides.
+// What page numbers and names are judged against: the painted ground's own
+// corner, or the flat one the theme gives the slide.
 export function contrastBackground(resolved, surface, design) {
-  return resolved?.assets?.[surface]?.contrastBg ?? `#${design.palette.bg.hex}`;
+  return resolved?.assets?.[surface]?.contrastBg ?? flatFallbackFor(design, surface);
 }

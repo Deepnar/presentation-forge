@@ -4,7 +4,7 @@
 Frozen implementation `f3e784ac6227f46628dc99a54762f6a861eeed64`; later documentation/evidence commits do not change code.
 Task baseline `0cab854bce04b862060829812a9ab6ff0b765fd9`; audit-entry checkout
 `ee52b50bac2ce5704eda39a89ae959259497f331`; correction planning checkout `44377b0`.
-Branch `v2`, scoped push `origin/v2`. The [bounded contract](ROADMAP.md#model-provider-stream-resource-bounds)
+Branch `v2`, scoped push `origin/v2`. The bounded contract
 is separately authorized by the clarification permitting code but forbidding API-backed
 models and local inference. The preceding architecture audit executed zero evaluations.
 
@@ -28,7 +28,7 @@ All 224 planned files executed on frozen source f3e784a: **2,801 pass / 0 fail /
 persisted native cases also passed. Build, typecheck, all 50 canonical benchmark
 cells, native/browser export checks, memory observations and visual inspection
 completed. All nine validation gates have evidence; exact source f3e784a is
-[independently accepted](reviews/V2-8G-f3e784a.json) and is the current accepted baseline.
+independently accepted and is the current accepted baseline.
 
 | Primary group | Files | Pass | Fail | Skip | Cancelled |
 |---|---:|---:|---:|---:|---:|
@@ -44,11 +44,11 @@ never add them as distinct coverage. The exact four-file model-provider gate pas
 set. A wider combined provider log is supplemental, not that exact gate.
 The separate en_IN BYOK run is **9 pass / 1 standing failure**, 0 skip/cancel;
 it is not counted as successful primary coverage. Raw attempts and commands are
-retained in [the coordinator](v2-8g-evidence/logs/coordinator.json).
+retained in the coordinator.
 
 Node 24.16.0, temporary SQLite, actual loopback protocol fixtures, Chrome and
 owned cached PostgreSQL 15.18 were used. The service identity is recorded in
-[owned-postgres.json](v2-8g-evidence/owned-postgres.json); no other project database
+owned-postgres.json; no other project database
 was reused. All real model API calls and local inference calls remained zero.
 The preceding architecture audit itself executed zero evaluations; these are the
 separately authorized correction and continuation phases.
@@ -57,7 +57,7 @@ The original 180.512-second sustained window qualified CPU/memory/backing-storag
 headroom. Unchanged two-sample guards and low priority/watchdogs preceded every
 job. The recorded resource samples include 11 withheld pre-job samples and zero critical
 running samples. Elevated global I/O PSI/iowait retains unresolved provenance;
-no competing workload was stopped. See [resource assessment](v2-8g-evidence/resource-assessment.json).
+no competing workload was stopped. See resource assessment.
 
 ## Earlier correction checkpoints
 
@@ -115,7 +115,7 @@ benchmark or native generator had been launched in the bounded code follow-up.
 
 Frozen source f3e784a previously passed 200/200 across eight complete offline files,
 including all 18 stream cases, 0 fail/skip/cancel, in 5.625 seconds. Those repeated
-runs are retained in [expanded-focused-offline.json](v2-8g-evidence/expanded-focused-offline.json).
+runs are retained in expanded-focused-offline.json.
 At that time 216 inventory files and the complete acceptance gates were unexecuted.
 The continuation above now supersedes that pending-validation status without
 changing product source or assertions.
@@ -127,7 +127,7 @@ measurement command failed before any provider exchange: its harness requested a
 1 MiB response allowance, exceeding the unchanged accepted 256 KiB maximum. Only
 that owned measurement fixture/runbook was corrected. Its failing command, raw
 output, original script and explicit two-entry snapshot adjustment remain in
-[the retained attempt](v2-8g-evidence/attempts/invalid-resource-fixture/assessment.json).
+the retained attempt.
 The evidence checker also caught missing required state reasons and a provider
 gate log containing extra files. Required reasons were restored, grouping was
 corrected, and the dedicated exact four-file gate passed 84/84. Both failed
@@ -142,7 +142,7 @@ job was relabeled passing. The standing locale failure remains separate.
 ## Performance, preservation and visual evidence
 
 - 50 benchmark cells completed in 523 ms of compiler/ZIP time. The runner recorded
-  documentation/harness HEAD 2f53abb; [source integrity](v2-8g-evidence/source-integrity.json)
+  documentation/harness HEAD 2f53abb; source integrity
   proves no product/test/tooling delta from frozen f3e784a.
 - The 120-slide project opened in 1,537 ms with 120 thumbnails. Shell chart/table
   canvas deltas were 0.04953 / 0.02929 px; maximum across all captured cases was
@@ -152,14 +152,14 @@ job was relabeled passing. The standing locale failure remains separate.
   growth was exactly 262,144 bytes in every fresh process; maximum sampled RSS
   delta was 786,432 bytes. Exchange times were 11.26–11.58 ms / 66.13–73.82 ms,
   respectively. Full-GC sampling changes timing; this is not peak RSS profiling
-  or a general process memory ceiling. [Raw observations](v2-8g-evidence/stream-resources.json).
+  or a general process memory ceiling. Raw observations.
 - Four persisted SQLite/PostgreSQL × two-protocol cases passed exact scene/history,
   OOXML, reopen and native export checks. Eight native archives and five actual
   authenticated browser export archives have retained hashes and fresh rasters.
 - All 115 hash-reconciled browser/native/SVG images were inspected through 20
   contact sheets, with full-size narrow/dialog/native risk cases. No newly
   observed overlap, clipped dialog or unexpected canvas movement was found.
-  [Visual review](v2-8g-evidence/VISUAL-REVIEW.md) records the inherited limits.
+  Visual review records the inherited limits.
 - All 5,137 snapshotted evidence files, including 129 current native originals,
   and all five canonical browser-output originals were restored/hash-verified.
   The explicit owned harness adjustment preserves its earlier bytes; historical
@@ -168,8 +168,8 @@ job was relabeled passing. The standing locale failure remains separate.
 ## Independent acceptance and closeout
 
 Separate context `/root/v28g_source_review` issued **ACCEPT** for exact source
-f3e784a against baseline 0cab854 in [the committed decision](reviews/V2-8G-f3e784a.json)
-and [review report](reviews/V2-8G-f3e784a.md). Evidence commit 5abf393 and decision
+f3e784a against baseline 0cab854 in the committed decision
+and review report. Evidence commit 5abf393 and decision
 commit 59c1fcd contain no product/test/validator changes. Independent execution
 passed **668/668**, 0 fail/skip/cancel: 443 affected/domain, 166 PostgreSQL,
 28 shell, 5 import, 11 SQLite handoff, 11 additional PostgreSQL handoff and
@@ -192,7 +192,7 @@ parser/backend-label corrections are retained separately from product checks.
 All 5,422 review snapshot files, including 142 PPTXs, and all five canonical
 originals were restored/hash-verified before release. Root then saved/fsynced a
 fresh actual zero-project-database observation and removed only the exact owned
-PostgreSQL ID. [Cleanup](v2-8g-evidence/owned-postgres-cleanup.json) verifies absence
+PostgreSQL ID. Cleanup verifies absence
 and port 5544 closure. No validation job or owned service remains. Original three
 untracked paths remain untouched. Implementation source is unchanged after review.
 

@@ -1,0 +1,29 @@
+# The other version of art-deco: everything not said here is taken from it.
+name: art-deco-dark
+extends: art-deco
+label: Art Deco Dark
+summary: "Gold leaf on black lacquer — geometric luxury after dark."
+tokens:
+  palette:
+    bg: "#14120E"
+    surface: "#211D16"
+    ink: "#F3EAD3"
+    ink_muted: "#B3A88C"
+    accent: "#D9B64A"
+    accent_alt: "#A8893B"
+    rule: "#4A3F26"
+    on_accent: "#1A1608"
+  surfaces:
+    title:
+      bg: "#0C0B08"
+      ink: "#F3EAD3"
+      muted: "#B3A88C"
+      accent: "#D9B64A"
+    section:
+      bg: "#D9B64A"
+      ink: "#17140D"
+      muted: "#453915"
+  shadow:
+    card:
+      color: "000000"
+      opacity: 0.35
