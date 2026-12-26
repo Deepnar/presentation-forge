@@ -2219,6 +2219,10 @@ function escapeScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
 const ROOMY_BODY = [24, 22, 20, 18, 16.5, 15, 14, 13];
 // One statement is all its slide says, and is set to be read from the back row.
 const ALONE_BODY = [28, 25, 22.5];
+// A short one is the slide, and leads its heading rather than leaving half the
+// page empty under it.
+const SHORT_BODY = [38, 34, 31], SHORT_CHARS = 150, OVER_HEADING = 1.3;
+const shortAlone = (slide: SlideIntent): boolean => standsAlone(slide) && slide.blocks.filter((b) => !isContext(b)).every((b) => ("text" in b ? String(b.text ?? "") : "").length <= SHORT_CHARS);
 const standsAlone = (slide: SlideIntent): boolean => {
   const own = slide.blocks.filter((b) => !isContext(b));
   return own.length === 1 && ["text", "callout"].includes(own[0].kind);
@@ -2323,8 +2327,9 @@ function setInLargest(slide: SlideIntent, comp: SlideCompositionPlan, design: De
   const base = roleSize(design, "body", 13);
   const headline = roleSize(design, "heading", 30);
   const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
+  const alone = standsAlone(slide), short = shortAlone(slide);
   const steps = [
-    ...[...(standsAlone(slide) ? ALONE_BODY : []), ...ROOMY_BODY].filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= (standsAlone(slide) ? 0.95 : UNDER_HEADING) * headline))).map((size) => ({ size, title: 1 })),
+    ...[...(short ? SHORT_BODY : []), ...(alone ? ALONE_BODY : []), ...ROOMY_BODY].filter((size) => size > base + 0.25 && (size <= SPACIOUS || (GROWS.has(comp.family) && size <= (short ? OVER_HEADING : alone ? 0.95 : UNDER_HEADING) * headline))).map((size) => ({ size, title: 1 })),
     { size: base, title: 1 },
     { size: base, title: 0.8 },
     ...(compact < base ? [{ size: compact, title: 0.8 }] : []),

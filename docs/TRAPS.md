@@ -2419,3 +2419,13 @@ watch. Wait only what a person would wait, then leave the site alone until its
 time has passed. In the same place `signal ?? AbortSignal.timeout(ms)` meant
 that a run which can be stopped had no time limit at all: join the two with
 `AbortSignal.any`.
+
+## A search engine that takes you for a robot does not say so
+
+Bing answered every query with ten confident results about something else:
+women's boots for the crash of 1929, adult sites for "Paxos Made Simple". No
+error, no empty list, so the fallback for an empty search never ran and decks
+quietly stood on papers alone. A result has to share words with the question
+(`isDecoy`), safe search is always asked for and adult pages are dropped as well
+(`isAdult`), and when little is left other engines are asked. Look at what a
+search returns, not at how much.

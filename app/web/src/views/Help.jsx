@@ -49,8 +49,11 @@ export function Accessibility() {
 
 const NEWS = [
   ["26 December 2026", "Pitched at the people in the room", [
-    "Pick a level: young and curious, new to it, knows the basics, knows it well, or here to decide. The words change; the slides stay just as full.",
-    "Slides that say little are set larger and fill their page.",
+    "Pick a level: young and curious, new to it, knows the basics, knows it well, or here to decide. The facts, the sources, the words and the order all follow it; the slides stay just as full.",
+    "Name what should be read: links, DOIs or the titles of papers. They are read first, and you are told about any that could not be.",
+    "Write one line or a page. The chat asks only what is missing, never more than three things.",
+    "Slides that say little are set larger and fill their page, and filler lines are gone.",
+    "The web search always runs in its strict safe mode.",
     "Choose how many pictures a deck gets. They stand beside, above, below or between the words, whatever the slide needs.",
     "Where no free picture fits, the slide keeps a space for one, with a link to a page that has it.",
     "Layout puts a picture on a slide or takes it off, and the words rearrange themselves.",

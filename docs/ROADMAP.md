@@ -556,12 +556,25 @@ designed twice, and the old deck page is deleted, not restyled.
   8. **[x] the README, a demo film and new pictures** (2026-12-24): one film of
      the whole app made with a free model, cut from real runs, in
      `docs/media/`. The README is a third of its old length;
-  9. a new version on GitHub: the only release is `v0.1.0`, the old product.
+  9. a new version on GitHub: the only release is `v0.1.0`, the old product;
+  10. **a search that holds on a shared site.** SearXNG asks the engines as a
+      browser would, so an address that asks for many people is taken for a
+      robot (2026-12-26: Google and Brave refused, Bing answered with decoys).
+      Four engines that mind it less stand in for now. A hosted site needs a
+      search service with a key (Brave, Tavily or alike), the operator's or the
+      person's own, tried before SearXNG.
 - *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
   *Image supply*):
   - **[x] who the talk is for**: five levels, each explained and shown by a
-    sample sentence where it is picked. All are equally full; only the words
-    and what is worth saying differ;
+    sample sentence where it is picked. All are equally full. Since the same
+    day the level also sets what is searched for, which pages are used and the
+    order of the talk;
+  - **[x] their own links and papers** are read first (ARCHITECTURE, *What
+    somebody asks to have read*);
+  - **[x] the chat asks who will listen** when nobody said, and one question
+    about a broad subject itself;
+  - **[x] which model it is tested on** stands under the model list and on the
+    Questions page;
   - **[x] pictures on any slide**, placed by the slide's own arrangement, with
     an empty frame and a link where no free one fits, and a choice of how many.
     Layout in the editor puts one on or takes it off;
@@ -572,6 +585,12 @@ designed twice, and the old deck page is deleted, not restyled.
     a report section that fails is not tried again by itself; the old command
     line file has no cover picture.
 
+  > **Learned.** Easy subjects hide faults. Cooling cities and coral reefs came
+  > out well for weeks; Raft, transformers and diatremes for geologists showed in
+  > one evening that a talk could miss its subject, stand on one paper, take a
+  > line of code for a fact and stop in the middle of a sentence. Test on
+  > subjects of many fields and at the far ends of the levels.
+  >
   > **Learned.** A finished layout looks poor when there is little in it, and
   > the fault is on both sides: ask for more facts first, then set what there
   > is larger. Judged from decks written by a real model, never from samples
