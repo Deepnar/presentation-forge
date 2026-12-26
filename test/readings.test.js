@@ -39,6 +39,7 @@ test("a number becomes its address, and a title stays a title", () => {
   assert.equal(addressOf("arXiv:1706.03762"), "https://arxiv.org/pdf/1706.03762");
   assert.equal(addressOf("https://arxiv.org/abs/1706.03762v7"), "https://arxiv.org/pdf/1706.03762v7");
   assert.equal(addressOf("10.1145/3341301.3359630"), "https://doi.org/10.1145/3341301.3359630");
+  assert.equal(addressOf("doi 10.1145/3341301.3359630"), "https://doi.org/10.1145/3341301.3359630", "one said with doi in front is no title");
   assert.equal(addressOf("www.noaa.gov/tides"), "https://www.noaa.gov/tides");
   assert.equal(addressOf("Attention Is All You Need"), null);
   assert.deepEqual(titleAndAuthors("Deep Learning by LeCun, Bengio and Hinton"), { title: "Deep Learning", authors: ["lecun", "bengio", "hinton"] });
