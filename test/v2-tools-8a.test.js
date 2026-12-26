@@ -150,3 +150,12 @@ test('a line sent back whole in one of its runs is said once',async()=>{
  assert.deepEqual(await words('Water',1),['Section 03 · ','Water']);
  assert.deepEqual(await words('Now Measured result holds',0,[{text:'Measured ',size:24},{text:'result',size:24,bold:true}]),['Now Measured result holds']);
 });
+test('a reworded statement keeps the numbers of its sources',async()=>{
+ const said=async(was,text)=>{const scenes=seed();scenes[0].elements[0].paragraphs=[{runs:[{text:was,size:20}]}];const {tools,document}=await rig({},scenes);
+  assert.equal((await tools.execute(edit([textEdit(text)]),'refs')).ok,true);return document.snapshot().scenes[0].elements[0].paragraphs[0].runs[0].text;};
+ assert.equal(await said('Roofs cool a lot by day [4].','Roofs cool.'),'Roofs cool [4].');
+ assert.equal(await said('Roofs cool [2] and save [4, 5]','Roofs help'),'Roofs help [2] [4, 5]');
+ assert.equal(await said('Roofs cool [4].','Roofs cool.'),'Roofs cool.');
+ assert.equal(await said('Roofs cool [4].','Roofs help [3].'),'Roofs help [3].');
+ assert.equal(await said('Roofs cool.','Roofs help.'),'Roofs help.');
+});
