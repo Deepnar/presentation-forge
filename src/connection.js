@@ -55,7 +55,8 @@ function readModel(raw) {
   const id = String(typeof raw === "string" ? raw : raw?.id ?? raw?.name ?? "").replace(/^models\//, "");
   if (!id) return null;
   const outputs = raw?.architecture?.output_modalities, inputs = raw?.architecture?.input_modalities;
-  if (Array.isArray(outputs) ? !outputs.includes("text") : NOT_CHAT.test(id)) return null;
+  // Some that make music say they answer in text as well.
+  if (Array.isArray(outputs) ? !outputs.includes("text") || outputs.includes("audio") : NOT_CHAT.test(id)) return null;
   const price = raw?.pricing;
   return {
     id, name: String(raw?.display_name ?? raw?.name ?? id).replace(/^models\//, ""),
@@ -208,9 +209,10 @@ export async function connectionStatus(userId, { models = false } = {}) {
   const c = await connectionFor(userId).catch(() => null);
   if (!c) return null;
   const list = models ? (await connectionModels(c)).models : [];
-  const tested = new Set(c.tested);
+  // In the order the list gives them: the first is the one decks are judged on.
+  const tested = new Set(c.tested), rank = (m) => (m.tested ? c.tested.indexOf(m.id) : c.tested.length);
   return {
     provider: c.id, label: c.label, address: c.custom ? c.baseURL : null, model: c.model ?? firstModel(c, list), keyEnds: c.apiKey.slice(-4),
-    ...(models ? { models: list.map((m) => ({ id: m.id, name: m.name, free: m.free, tested: tested.has(m.id) })).sort((a, b) => b.tested - a.tested || b.free - a.free || a.name.localeCompare(b.name)) } : {}),
+    ...(models ? { models: list.map((m) => ({ id: m.id, name: m.name, free: m.free, tested: tested.has(m.id) })).sort((a, b) => rank(a) - rank(b) || b.free - a.free || a.name.localeCompare(b.name)) } : {}),
   };
 }

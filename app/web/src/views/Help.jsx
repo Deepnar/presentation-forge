@@ -3,6 +3,7 @@ import { FullShell, Part, REPO, link } from "./Legal.jsx";
 const QUESTIONS = [
   ["Is it free?", <p>Forge itself is. It sells no AI model: you connect one with your own key, or run one on your own computer, and pay only what its provider asks. <a href="#/terms" className={link}>More on costs</a>.</p>],
   ["Which model writes my deck?", <p>The one you choose under the chat box. Forge works with the common providers, and with a local model through Ollama when you run it yourself.</p>],
+  ["How good does the model have to be?", <p>Forge is built and tested on Nemotron 3.5 Lightning, a 30-billion-parameter open model that is free to use. Anything as strong or stronger should do as well or better, above all on facts and wording. Much smaller models may write thinner slides, miss parts of what you asked for or need more tries. The layout never suffers: Forge draws the slides, the model only writes them.</p>],
   ["What does the free daily limit count?", <p>What the model read and wrote, in the last 24 hours. <a href="#/usage" className={link}>Usage and limits</a> shows yours. When a deck runs into it, the slides already written are kept and you carry on later.</p>],
   ["Can I hand the result in?", <p>The slides are yours. Whether AI may help with submitted work is your institution's rule, so ask. Check every figure against the source named on its slide: a model can be wrong and sound sure.</p>],
   ["Will it open in PowerPoint?", <p>Yes. The download is a real .pptx: text, tables and charts can be changed there, and speaker notes come along.</p>],
