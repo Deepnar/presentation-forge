@@ -568,6 +568,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   };
 }
 
+const FIGURE_SAID = /\d|[½¼¾]|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|half|third|quarter|double|twice|million|billion)\b/i;
 const COVER_CHARS = 140;
 
 /**
@@ -575,7 +576,7 @@ const COVER_CHARS = 140;
  * title twice; the question the talk answers says more, where it fits.
  */
 export function coverLine(talk, title) {
-  const own = (line) => { const l = String(line ?? "").trim(); return l && l.length <= COVER_CHARS && jaccard(headWords(l), headWords(title)) < 0.8 ? l : null; };
+  const own = (line) => { const l = String(line ?? "").trim(); return l && l.length <= COVER_CHARS && !/\b(?:talk|presentation|lecture|seminar|slides?|deck)\b/i.test(l) && jaccard(headWords(l), headWords(title)) < 0.8 ? l : null; };
   return own(talk.subtitle) ?? own(talk.question) ?? own(talk.answer);
 }
 
@@ -1072,7 +1073,8 @@ export async function generateDeck({
         const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
         const open = unfinishedLines(written);
         const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level), sure = DIVIDER_TYPES.has(as.type) ? null : lostDoubt(written, pointOf(talk, as));
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, open, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const noFigure = as.type === "big-number" && !FIGURE_SAID.test(written.value ?? "") ? "big-number.value must be the one figure this slide is about, taken from the notes" : null;
+        return { a, ok: v.ok && !invented && !noFigure && !stray.some(isOrder), hard, cut, open, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : []), ...(noFigure ? [noFigure] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is

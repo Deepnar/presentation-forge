@@ -5,7 +5,9 @@ import { LEVELS, LEVEL_KEYS, WRITTEN_FOR, amountNote, factsWanted, isLevel, leve
 import { pipelineArgs, setField, withDefaults } from "../packages/brief/brief.js";
 import { leansOn, thinkTalk, unsaid } from "../src/ai/talk.js";
 import { readPages } from "../src/ai/standing.js";
-import { endsWithin } from "../src/ai/generate.js";
+import { coverLine, endsWithin } from "../src/ai/generate.js";
+import { straighten } from "../src/ai/slideshape.js";
+import { validateDeck } from "../src/validate.js";
 import { writeSlideScript } from "../src/ai/script.js";
 import { diversityFollowups, expandQueries, pagesOnTopic } from "../src/ai/research.js";
 
@@ -183,4 +185,11 @@ test("a plan taken from one source of many is sent back, and told which", async 
   const plan = { title: "Volcanoes", question: "Why do volcanoes erupt?", answer: "Pressure in volcanoes", parts: [{ title: "Volcanoes", answers: "x", leads: "", points: [about[0], `${about[0]} again`, `${about[0]} once more`, about[0]] }] };
   await thinkTalk({ brief: "Volcanoes", pages, total: 4, chat: async ({ messages }) => { asked.push(messages.at(-1).content); return { data: plan }; } });
   assert.match(asked[1], /come out of one source, S1 \(Study 0\)/);
+});
+
+test("a figure left empty is not a figure, and a cover line is not about the talk", async () => {
+  const slide = await straighten({ type: "big-number", headline: "Fragmentation is shallow", value: "", label: "Depth", image: "" }, "big-number");
+  assert.equal("value" in slide, false);
+  assert.equal((await validateDeck({ title: "T", slides: [slide] })).ok, false);
+  assert.equal(coverLine({ subtitle: "A live technical talk for researchers", question: "How do logs stay the same?" }, "Raft"), "How do logs stay the same?");
 });

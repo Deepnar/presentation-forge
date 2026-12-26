@@ -1149,7 +1149,7 @@
               "value": {
                 "type": "string",
                 "maxLength": 24,
-                "description": "A number for this stage (e.g. \"30%\"). The funnel's taper is drawn from these only when EVERY stage carries one; a stage without a value makes the whole funnel render as equal-width steps, because a partial taper would fake the stages it cannot measure.",
+                "description": "The one figure the slide is about, with its unit, exactly as the notes give it (e.g. \"46%\", \"$1.4B\", \"3 in 10\"). Never empty: with no figure, this is another kind of slide.",
                 "aim": 15
               },
               "label": {

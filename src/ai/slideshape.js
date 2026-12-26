@@ -38,7 +38,8 @@ export async function straighten(slide, type) {
     return value;
   };
   slide = lifted(slide, properties, deref);
-  return Object.fromEntries(Object.entries(slide).filter(([k, v]) => v !== null && !(ECHOED.has(k) && !properties[k])).map(([k, v]) => [k, fix(v, properties[k])]));
+  // An empty line is one not written, and is asked for again where the slide needs it.
+  return Object.fromEntries(Object.entries(slide).filter(([k, v]) => v !== null && !(v === "" && !/image/.test(k)) && !(ECHOED.has(k) && !properties[k])).map(([k, v]) => [k, fix(v, properties[k])]));
 }
 
 // `left_body` written inside `left`, or `body` there, where the slide keeps
