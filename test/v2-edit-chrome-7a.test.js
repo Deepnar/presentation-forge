@@ -202,6 +202,16 @@ async function openHarnessProject(id) {
     if (Date.now() > end) throw new Error('standalone project recovery did not load');
     await new Promise(resolve => setTimeout(resolve, 100));
   }
+  // The slides are still arriving when the banner appears, and they push it
+  // along: a click on where it was a moment ago lands on nothing.
+  const where = `(() => { const r = document.querySelector('[data-recover-banner] button')?.getBoundingClientRect(); return r ? r.left + ',' + r.top + ',' + r.width : null; })()`;
+  for (let last = null, same = 0; same < 3;) {
+    const now = await page.evaluate(where);
+    same = now !== null && now === last ? same + 1 : 0;
+    last = now;
+    if (Date.now() > end) throw new Error('the recovery banner never came to rest');
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
   await clickSelector(page, '[data-recover-banner] button');
   await waitFor(page, `${SAVE} === 'saved' && ${PROJ}?.id === '${id}'`);
   return page;
