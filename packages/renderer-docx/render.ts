@@ -48,10 +48,11 @@ export async function renderDocx(
     cover,
     tocPages = {},
     includeToc = true,
+    tocTitle,
     imageCredits = [],
   } = options;
   const present = renderedReportSections(report, imageCredits);
   if (!present.length) throw new Error("report has no section content — nothing to render");
-  const body = buildBody(report, cover, present, tocPages, { includeToc, imageCredits });
+  const body = buildBody(report, cover, present, tocPages, { includeToc, tocTitle, imageCredits });
   return assembleDonorBytes(donorBytes, body);
 }

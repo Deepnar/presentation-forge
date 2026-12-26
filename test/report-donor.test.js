@@ -38,6 +38,14 @@ test("a fresh install draws reports on the plain template", async () => {
   assert.doesNotMatch(await (await JSZip.loadAsync(await readFile(donorPath))).file("word/document.xml").async("string"), /Institute/);
 });
 
+test("only the plain template corrects the contents heading; a college's wording is its own", async () => {
+  const xmlOf = async (donorPath) => (await JSZip.loadAsync((await renderReportBytes({ report: { title: "Rain", content: { Introduction: { paragraphs: ["It rains."] } } }, donorPath })).bytes)).file("word/document.xml").async("string");
+  const plain = await resolveDonor(null, await donorDirFor(null)), theirs = path.join(scratch, "college.docx");
+  await writeFile(theirs, await readFile(plain));
+  assert.match(await xmlOf(plain), /TABLE OF CONTENTS</);
+  assert.match(await xmlOf(theirs), /TABLE OF CONTENT</);
+});
+
 test("a report refuses before it spends anything when it cannot tell which template to use", async () => {
   for (const name of ["one.docx", "two.docx"]) await writeFile(path.join(process.env.FORGE_REFERENCE_DIR, name), "PK");
   await assert.rejects(createReport({ brief: "anything at all" }), /2 report templates/);

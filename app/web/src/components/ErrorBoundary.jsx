@@ -25,7 +25,7 @@ export default class ErrorBoundary extends Component {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div role="alert" className="grid h-full place-items-center p-8">
+      <div role="alert" className="grid h-full min-h-[60vh] place-items-center p-8">
         <Empty title="This page could not be shown" hint="Your work is saved. Loading the page again usually fixes it."
           action={(
             <div className="space-y-5">
