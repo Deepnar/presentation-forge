@@ -109,6 +109,14 @@ function sayOnce(paragraph: NonNullable<SceneElement['paragraphs']>[number], bef
     runs.forEach((run, i) => { run.text = i < runs.length - 1 ? before[i] : said.slice(lead.length); });
   } else paragraph.runs = [{ ...runs[at], text: said }];
 }
+// The numbers that say where a statement comes from go with it when it is
+// reworded. Taking only the numbers out is a change somebody asked for.
+const REFERENCE = /\s*\[\d{1,3}(?:,\s?\d{1,3})*\]/g;
+function keepReferences(before: string, after: string): string {
+  const marks = [...new Set((before.match(REFERENCE) ?? []).map(m => m.trim()))], bare = (t: string) => t.replace(REFERENCE, '').replace(/\s+/g, ' ').trim();
+  if (!marks.length || !after.trim() || after.match(REFERENCE) || bare(before) === bare(after)) return after;
+  return after.replace(/([.!?]?)(\s*)$/, ` ${marks.join(' ')}$1$2`);
+}
 function projectElement(element: SceneElement, protectedTarget: boolean, editable: boolean): ElementProjection {
   const base = { elementId: element.id, locked: protectedTarget, editable, hidden: element.hidden === true };
   if (element.kind === 'text') return { ...base, kind: 'text',
@@ -237,7 +245,7 @@ export function createToolSession(binding: ToolBinding): ToolSession {
               const patch = edits.get(key) ?? { element: found.element, paragraphs: structuredClone(found.element.paragraphs), cells: new Set<string>() };
               const cell = `${edit.paragraphIndex}:${edit.runIndex}`, run = patch.paragraphs?.[edit.paragraphIndex]?.runs[edit.runIndex];
               if (!run || patch.cells.has(cell)) return failure('invalid-edit');
-              run.text = edit.text; patch.cells.add(cell); edits.set(key, patch);
+              run.text = keepReferences(run.text, edit.text); patch.cells.add(cell); edits.set(key, patch);
             } else {
               if (touched.has(key)) return failure('invalid-edit');
               ops.push({ slideId: edit.slideId, op: edit.kind === 'chart' ? { type: 'element.setChartData', id: edit.elementId, chart: { categories: edit.categories, series: edit.series } } : { type: 'element.setTableData', id: edit.elementId, table: { rows: edit.rows } } });
