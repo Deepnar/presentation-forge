@@ -1,7 +1,11 @@
-# The local, self-hosted install.
+# The local, self-hosted install. This one file is all it needs:
 #
-#   docker compose up -d --build --wait
+#   curl -fsSLO https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+#   docker compose up -d --wait
 #   open http://localhost:8090
+#
+# It downloads the image GitHub built from main (.github/workflows/image.yml).
+# From a clone, `docker compose up -d --build --wait` builds your own instead.
 #
 # This is deliberately NOT docker/docker-compose.app.yml. That file is the
 # hardened production deployment: hosted mode, TLS, mail, operator secrets,
@@ -17,6 +21,7 @@ name: presentation-forge
 
 services:
   forge:
+    image: ghcr.io/deepnar/presentation-forge:${FORGE_VERSION:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -82,8 +87,9 @@ services:
     restart: unless-stopped
     # Not exposed to the host. It is Forge's local research dependency, not a
     # public metasearch instance.
-    volumes:
-      - ./docker/searxng:/etc/searxng:rw
+    configs:
+      - source: searxng
+        target: /etc/searxng/settings.yml
     environment:
       SEARXNG_BASE_URL: http://localhost:8090/
       # It is only reachable on the Compose network. Production's secret stays
@@ -107,3 +113,86 @@ services:
 
 volumes:
   forge_local_data:
+
+# docker/searxng/settings.yml, written out here so that this file stands alone
+# (test/local-compose.test.js keeps the two the same). Needs Compose 2.23.1.
+configs:
+  searxng:
+    content: |
+      # SearXNG instance for local research. Not exposed beyond localhost.
+      #
+      # The JSON format is the whole reason this file exists — SearXNG ships with only
+      # `html` enabled, and the API returns 403 until `json` is added here.
+
+      use_default_settings: true
+
+      general:
+        instance_name: "forge-search"
+        # No usage stats, no public instance behaviour.
+        enable_metrics: false
+
+      server:
+        # Overridden by SEARXNG_SECRET in docker-compose; this is the fallback.
+        secret_key: "change-me-set-SEARXNG_SECRET"
+        limiter: false           # single local client, no need to rate-limit ourselves
+        public_instance: false
+        image_proxy: false
+
+      search:
+        safe_search: 2   # strict: decks are made for children, too
+        autocomplete: ""
+        default_lang: "en"
+        formats:
+          - html
+          - json
+
+      ui:
+        default_locale: "en"
+
+      outgoing:
+        request_timeout: 6.0
+        max_request_timeout: 12.0
+        pool_connections: 100
+        pool_maxsize: 20
+        # Some engines block the default; a plain desktop UA gets far fewer refusals.
+        useragent_suffix: ""
+
+      engines:
+        # Engines that rate-limit aggressively or need keys are disabled so a query
+        # never stalls on them. Re-enable individually if results look thin.
+        - name: google
+          disabled: false
+        - name: duckduckgo
+          disabled: true
+        # Startpage bot-detects a local instance the same way DuckDuckGo did
+        # (CAPTCHA redirects in the logs); disabled explicitly — it is enabled
+        # through use_default_settings.
+        - name: startpage
+          disabled: true
+        - name: bing
+          disabled: false
+        - name: brave
+          disabled: false
+        # These answer when the large ones take a busy installation for a robot.
+        - name: yandex
+          disabled: false
+        - name: seznam
+          disabled: false
+        - name: mwmbl
+          disabled: false
+        - name: wikibooks
+          disabled: false
+        - name: wikipedia
+          disabled: false
+        - name: wikidata
+          disabled: false
+        - name: arxiv
+          disabled: false
+        - name: crossref
+          disabled: false
+        - name: semantic scholar
+          disabled: false
+        - name: github
+          disabled: false
+        - name: stackoverflow
+          disabled: false
