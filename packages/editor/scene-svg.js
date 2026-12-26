@@ -13,7 +13,7 @@ import { CORNER_RADIUS } from "../model/scene-constants.ts";
 import { listMark } from "../model/commands.ts";
 import { SHAPE_FORMS } from "../core/shapes.ts";
 import { iconPath, iconSquare, iconWeight } from "../core/icons.ts";
-import { cropWindow } from "../model/picture.ts";
+import { cropWindow, seenAt } from "../model/picture.ts";
 import { maxColumns, padTableRows } from "../core/table.ts";
 import { chartInner } from "./scene-chart.js";
 
@@ -326,9 +326,12 @@ function elementBodySvg(el, opts = {}) {
       }
       const size = FRAME_PT * PT, step = size * 1.3;
       const lines = wrapCell(el.image?.alt || "Put a picture here", w - 48, { family: "Inter", size: FRAME_PT, weight: 400 }).slice(0, Math.max(1, Math.floor((h - 16) / step)));
-      const top = y + h / 2 - (lines.length * step) / 2 + size;
+      // Where such a picture can be seen, when there is one and room to say so.
+      const where = el.image?.find ? wrapCell(seenAt(el.image.find), w - 48, { family: "Inter", size: FRAME_PT, weight: 400 }) : [];
+      const see = where.length === 1 && (lines.length + 2) * step < h ? where[0] : null;
+      const top = y + h / 2 - ((lines.length + (see ? 1.4 : 0)) * step) / 2 + size;
       const label = lines.map((line, i) => `<tspan x="${(x + w / 2).toFixed(1)}" y="${(top + i * step).toFixed(1)}">${esc(line)}</tspan>`).join("");
-      return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} data-empty-frame=""><rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(h - 2).toFixed(1)}" fill="#E9E9E4" stroke="#8A8A84" stroke-width="2" stroke-dasharray="8 6"/><text text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="${size.toFixed(2)}" fill="#4A4A47">${label}</text></g>`;
+      return `<g data-el="${esc(el.id)}"${lockedAttr(el)}${refAttr(el)} data-empty-frame=""><rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(h - 2).toFixed(1)}" fill="#E9E9E4" stroke="#8A8A84" stroke-width="2" stroke-dasharray="8 6"/><text text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="${size.toFixed(2)}" fill="#4A4A47">${label}${see ? `<tspan x="${(x + w / 2).toFixed(1)}" y="${(top + (lines.length + 0.4) * step).toFixed(1)}" text-decoration="underline">${esc(see)}</tspan>` : ""}</text></g>`;
     }
     case "line":
     {

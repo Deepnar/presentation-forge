@@ -324,7 +324,8 @@ export function dataAffinityNote(research) {
     );
   }
   return (
-    `The research carries ${count} numeric facts — figures, percentages, comparisons, trends. ` +
+    // Said without the count: told one, a writer puts it on a slide.
+    "The research holds figures that can be drawn: percentages, comparisons, trends. " +
     "Data beats should be CHART slides (type `chart`, kinds: " +
     `${CHART_KINDS.join("|")}) rather than stats/big-number/cards, so the numbers are actually ` +
     "visualised: scatter for correlations, radar for multi-attribute profiles, stacked-bar for " +

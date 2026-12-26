@@ -118,9 +118,9 @@ export type ProviderRunHost = {
   // Trusted server compile for add_slide: the semantic slide laid out in
   // the project's theme and chrome, or null when it cannot be. Optional —
   // without it add_slide is refused.
-  // With `layout` and no slide (change_layout) it is the slide's own
+  // With `layout` or `picture` and no slide (change_layout) it is the slide's own
   // content laid out another way.
-  compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
+  compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; picture?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
 };
 
 // Only the trusted host factory supplies this bridge; model/request JSON cannot
@@ -158,7 +158,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
         if (signal?.aborted) return fail('cancelled');
         // The project's files, read for this owner through the trusted store
         // when it offers them.
-        const store = backend as unknown as { listProjectFiles?: Function; readProjectFile?: Function };
+        const store = backend as unknown as { listProjectFiles?: Function; readProjectFile?: Function; getProjectIntent?: Function };
         const files = typeof store.listProjectFiles === 'function' && typeof store.readProjectFile === 'function' ? {
           list: async () => (await store.listProjectFiles!({ owner: trusted.owner ?? null, id: trusted.id })).files ?? [],
           read: async (fileId: string, offset: number, limit: number) => (await store.readProjectFile!({ owner: trusted.owner ?? null, id: trusted.id, fileId, offset, limit })).file,
@@ -302,7 +302,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
                   const at = order.indexOf(args.slideId);
                   if (at < 0) return fail('tool-refused');
                   let scene: Json | null;
-                  try { scene = await host.compileSlide(trusted, { layout: args.layout, index: at, total: order.length, replaces: args.slideId }); }
+                  try { scene = await host.compileSlide(trusted, { ...(args.layout ? { layout: args.layout } : {}), ...(args.picture ? { picture: args.picture } : {}), index: at, total: order.length, replaces: args.slideId }); }
                   catch { return fail('tool-refused'); }
                   if (signal?.aborted) return fail('cancelled');
                   if (!scene || (scene as { id?: unknown }).id !== args.slideId) return fail('tool-refused');

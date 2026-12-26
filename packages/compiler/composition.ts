@@ -7,6 +7,7 @@
 // the six-recipe scene compiler is untouched by it.
 
 import type { DeckIntent, SlideIntent, ContentBlock } from "../model/intent.generated.ts";
+import { isBeside } from "./layout-choice.js";
 import type { DesignSystem } from "../model/design.generated.ts";
 import type { QualityFinding } from "../core/scene-quality.ts";
 
@@ -343,7 +344,9 @@ function applyRhythm(plans: SlideCompositionPlan[], intents: SlideIntent[]): voi
 export function planDeckComposition(intent: DeckIntent, design: DesignSystem): PlanResult {
   void design;
   const findings: QualityFinding[] = [];
-  const slides: SlideCompositionPlan[] = intent.slides.map((slide) => {
+  // A picture standing beside a slide has no say in how the slide is laid out.
+  const intents = intent.slides.map((s) => (s.blocks.some(isBeside) ? { ...s, blocks: s.blocks.filter((b) => !isBeside(b)) as SlideIntent["blocks"] } : s));
+  const slides: SlideCompositionPlan[] = intents.map((slide) => {
     const pick = pickFamily(slide);
     if (pick.finding) findings.push(pick.finding);
     const media = mediaTreatmentFor(slide);
@@ -367,7 +370,7 @@ export function planDeckComposition(intent: DeckIntent, design: DesignSystem): P
       selectionBasis: pick.basis,
     };
   });
-  applyRhythm(slides, intent.slides);
+  applyRhythm(slides, intents);
   for (let i = 0; i < slides.length; i++) {
     // Ambiguous multi-block hierarchy carries no branching topology in
     // Layer A: render tiers, but record the capability boundary. Radial and

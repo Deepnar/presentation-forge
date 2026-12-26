@@ -40,7 +40,7 @@ const USAGE = `Usage:
                         [--images [few|auto|all]]
   node src/ai/pipeline.js generate <slug> [--theme <name>] [--model <id>]
                         [--plan <plan.yaml>] [--no-render] [--critic] [--resume]
-  node src/ai/pipeline.js finalize <slug> [--theme <name>] [--model <id>] [--images]
+  node src/ai/pipeline.js finalize <slug> [--theme <name>] [--model <id>] [--images [few|auto|all]]
   node src/ai/pipeline.js report <slug> [--generate [--depth full|brief]]
                         [--donor <path>] [--no-toc] [--no-render]
   node src/ai/pipeline.js report-new "<brief>" [--depth full|brief]
@@ -118,7 +118,7 @@ function parseArgs(argv) {
     }
     else if (a === "--upload") opts.uploads.push(argv[++i]);
     else if (a === "--research") opts.research = true;
-    else if (a === "--images") opts.imageSupply = "auto";
+    else if (a === "--images") opts.imageSupply = ["none", "few", "auto", "all"].includes(argv[i + 1]) ? argv[++i] : "auto";
     else if (a === "--papers") opts.papers = true;
     else if (a === "--generate") opts.generate = true;
     else if (a === "--slide") opts.slide = argv[++i];

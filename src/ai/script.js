@@ -228,7 +228,7 @@ export async function generateScript({
   } catch { /* a deck may have no research pass */ }
   research = excerptResearch(research, await researchExcerptCap({ model }));
 
-  const argument = talkDigest(await readTalk(deckDir), { points: false });
+  const talk = await readTalk(deckDir), argument = talkDigest(talk, { points: false });
 
   const slides = deck.slides ?? [];
   const file = path.join(deckDir, "script.md");

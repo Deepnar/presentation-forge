@@ -266,7 +266,7 @@ export function ConfirmModal({ title, body, children = null, confirmLabel = "Con
     const onKey = event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!latest.current.busy) latest.current.onCancel(); return; }
       if (event.key !== 'Tab') return;
-      const buttons = [...root.querySelectorAll('button:not(:disabled), input:not(:disabled)')], first = buttons[0], last = buttons.at(-1);
+      const buttons = [...root.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')], first = buttons[0], last = buttons.at(-1);
       if (!first) { event.preventDefault(); root.focus(); return; }
       if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && (document.activeElement === last || document.activeElement === root)) { event.preventDefault(); first.focus(); }

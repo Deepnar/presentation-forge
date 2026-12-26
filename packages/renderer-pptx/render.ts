@@ -24,7 +24,7 @@ import { finishDrawing, finishMovement, pictureName, iconName } from "./finish.t
 import { moves, type Drawn } from "./movement.ts";
 import { SHAPE_FORMS } from "../core/shapes.ts";
 import { iconSquare, iconSteps, iconWeight } from "../core/icons.ts";
-import { cropWindow } from "../model/picture.ts";
+import { cropWindow, seenAt } from "../model/picture.ts";
 import { scatterX } from "../core/chartpalette.ts";
 import { SourceNotesTrace, sourceNotesSnapshot, type QualifiedSourceNotes } from "./source-notes.ts";
 
@@ -291,7 +291,9 @@ function addImageElement(slide: PptxSlide, el: SceneElement): void {
   // An `asset:` reference the caller did not inline has no bytes here;
   // drawing the placeholder keeps the gap visible instead of failing the deck.
   if (!el.image?.src || /^asset:/.test(el.image.src)) {
-    slide.addText([{ text: el.image?.alt || "Put a picture here", options: { align: "center", color: "4A4A47", fontSize: 14 } }], {
+    const find = el.image?.find;
+    slide.addText([{ text: el.image?.alt || "Put a picture here", options: { align: "center", color: "4A4A47", fontSize: 14, breakLine: Boolean(find) } },
+      ...(find ? [{ text: seenAt(find), options: { align: "center" as const, color: "4A4A47", fontSize: 12, hyperlink: { url: find.url, ...(find.title ? { tooltip: find.title } : {}) } } }] : [])], {
       shape: "rect", x: el.x, y: el.y, w: el.w, h: el.h, valign: "middle", margin: 18,
       fill: { color: "E9E9E4" }, line: { color: "8A8A84", width: 1.5, dashType: "dash" },
     });

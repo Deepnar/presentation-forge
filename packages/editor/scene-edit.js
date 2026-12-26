@@ -2780,6 +2780,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     beginTextEdit: (id = null) => beginTextEdit(id),
     emptyFrame: (id = null) => emptyFrame(id)?.id ?? null,
     frameLabel: (id = null) => emptyFrame(id)?.image?.alt ?? null,
+    frameFind: (id = null) => emptyFrame(id)?.image?.find ?? null,
     setPicture: (id, picture) => track(setPicture(id, picture)),
     commitTextEdit: (opts = {}) => track(commitTextEdit(opts)),
     cancelTextEdit: () => cancelTextEdit(),

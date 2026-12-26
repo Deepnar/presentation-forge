@@ -753,7 +753,7 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
   const buildOps = buildOpsSchema(schema, {
     slideCount: deck.slides.length,
     onlyTypes: [spec.type],
-    excludeProps: ["presenter", "cites"],
+    excludeProps: ["presenter", "cites", "picture"],
   });
 
   const voice = theme?.voice ?? {};
@@ -816,11 +816,7 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
           "`[image]` (e.g. \"[image] a diagram of the electrolysis cell\"). The picture",
           "is then supplied into the space this layout already keeps for it.",
         ]
-      : [
-          "This slide's type CANNOT carry a picture, so do not ask for one: an",
-          "`[image]` note here can never be filled and the slide ships with a request",
-          "nobody can honour. Write the point in words instead.",
-        ]),
+      : ["Do not ask for a picture and write no `[image]` note: the plan has settled which slides have one."]),
     "No filler, no invented statistics, no rhetorical hedging.",
     "Do not repeat wording already used on an earlier slide.",
     "This slide makes ONE point, the one in `purpose`. What earlier slides said is known: build on",
@@ -897,7 +893,11 @@ function withPoint(slide, spec, talk, previous) {
   const link = point.link && point.after === previous && spec.purpose === point.says ? point.link : "";
   // Said twice, the same line would be read aloud twice.
   const lines = [link && !notes.includes(link) ? link : "", notes].filter(Boolean);
-  if (point.picture && slide.type === "illustrated-points") {
+  if (point.picture && slide.type !== "illustrated-points") {
+    // Beside a slide that shows its point another way. Kept as a request until
+    // the image step has looked and the slide's own words are known to fit.
+    if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
+  } else if (point.picture) {
     // What only the person has is asked of them; anything else is looked for first.
     if (point.picture.file) out.image = point.picture.file;
     else if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
@@ -1183,7 +1183,7 @@ export async function sweepDeck({
 
     onProgress?.({ status: "sweeping", index: i, total: deck.slides.length, type: slide.type });
     const budget = densityBudget(density, slide.type, familyFor(slide.type));
-    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type], excludeProps: ["cites"] });
+    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type], excludeProps: ["cites", "picture"] });
     const typeCatalog = await catalogForType(slide.type);
     const fullStrength = (await authorTransport({ model })) === "cloud";
 

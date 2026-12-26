@@ -209,10 +209,10 @@ test("a reference too long to print names the site", () => {
 test("a picture nobody found becomes a frame that says what goes in it", async () => {
   const deck = await frameUnfilled({ slides: [
     { type: "illustrated-points", headline: "H", points: ["a", "b"], notes: "Say this.\n\n[image] a street lined with old trees" },
-    { type: "bullets", headline: "H", notes: "[image] a street" }] });
+    { type: "table", headline: "H", columns: ["A", "B"], rows: [["1", "2"], ["3", "4"]], notes: "[image] a street" }] });
   assert.equal(frameAsks(deck.slides[0]), "Put a picture here: a street lined with old trees");
   assert.equal(deck.slides[0].notes, "Say this.");
-  assert.equal(deck.slides[1].notes, "[image] a street", "a slide with no room keeps the request in its notes");
+  assert.equal(deck.slides[1].notes, "To add: a picture of a street (look for one: https://www.google.com/search?udm=2&q=a%20street).", "a slide with no room keeps the request in its notes");
 });
 
 test("pages the model calls useless go, and the person's own never do", async () => {

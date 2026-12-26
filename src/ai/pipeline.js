@@ -39,7 +39,7 @@ import { preview } from "../preview.js";
 import { renderReport, donorStatus, donorDirFor } from "../report.js";
 import { presentReportSections } from "../../packages/model/report.ts";
 import { analyzeQuality, qualityProblems } from "./quality.js";
-import { frameUnfilled, supplyDeckImages } from "./images.js";
+import { frameUnfilled, supplyDeckImages, withoutPictureWishes } from "./images.js";
 import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
 import { writeDeckLook } from "../projects/look.js";
@@ -201,7 +201,7 @@ function looksFurther({ topic, pages, web, model, signal, onProgress }) {
  * The outline, from the whole talk thought through first. The plain planner
  * stands in only when no plan came of it.
  */
-async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], level = null, identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
+async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], level = null, amount = "auto", identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
   const presenters = presentingNames(identity);
   const { total, exact } = talkLength({ maxSlides, slidesPerMember, people: presenters.length });
   // Parts somebody presents, or a number of them that was asked for, are
@@ -214,7 +214,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [],
     // Unasked, a talk is as long as its argument and no longer than people sit through.
     total: exact ? total : Math.min(total, Math.max(AUTO_POINTS, presenters.length)), exact,
     partsMost: fixed?.length ?? Math.max(3, Math.min(5, Math.round(total / 4))),
-    cap: await researchExcerptCap({ model }), level, model, signal, onProgress,
+    cap: await researchExcerptCap({ model }), level, amount, model, signal, onProgress,
   }).catch((err) => {
     if (signal?.aborted || endsRun(err)) throw err;
     return null;
@@ -498,7 +498,7 @@ export async function createDeck({
   if (src.mode === "web" && !found.text) throw new Error(NOTHING_FOUND);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic, briefing, ...found, given, level, research: found.text, identity: identityObj, subtopics, owners,
+    dir, topic, briefing, ...found, given, level, amount: imageSupply ?? "none", research: found.text, identity: identityObj, subtopics, owners,
     partCount: Number(subtopicCount) > 0 ? Number(subtopicCount) : null,
     theme: theme ? await loadTheme(theme) : undefined,
     maxSlides, slidesPerMember: splitMode === "solo" ? null : slidesPerMember, model, signal, onProgress,
@@ -614,7 +614,7 @@ export async function createDeckFromReport({
   const brief = reportBrief(report);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic: brief, briefing: meta.briefing ?? "", level: meta.level ?? null, identity: identityObj, theme: themeObj,
+    dir, topic: brief, briefing: meta.briefing ?? "", level: meta.level ?? null, amount: meta.imageSupply ?? "none", identity: identityObj, theme: themeObj,
     pages: await readResearchPages(dir) ?? (researchText ? [{ title: "Notes", text: researchText }] : []), document: null, research: researchText,
     maxSlides: meta.maxSlides ?? 24, slidesPerMember: meta.slidesPerMember ?? null, model, signal, onProgress,
   });
@@ -899,9 +899,11 @@ export async function finalizeDeck({
   }
 
   let imageResult = null;
-  if ((imageSupply ?? meta.imageSupply) === "auto") {
+  const amount = imageSupply ?? meta.imageSupply ?? "none", wantsPictures = amount !== "none";
+  if (wantsPictures) {
     try {
       const r = await supplyDeckImages(tr.grounded.deck, dir, {
+        amount,
         signal,
         onProgress: (e) => onProgress?.({ status: "images", ...e }),
         describeSeat: async (slide) => {
@@ -951,7 +953,9 @@ export async function finalizeDeck({
 
   // A picture nobody found, or that only the person has, is asked for on the
   // slide: a labelled frame where it goes.
-  const framed = await frameUnfilled(tr.grounded.deck);
+  const framed = wantsPictures
+    ? await frameUnfilled(imageResult?.asked ?? tr.grounded.deck, { links: new Map((imageResult?.skipped ?? []).filter((s) => s.link).map((s) => [s.index, s.link])) })
+    : withoutPictureWishes(tr.grounded.deck);
   if (framed !== tr.grounded.deck) {
     tr = { ...tr, grounded: { ...tr.grounded, deck: framed } };
     await writeFile(deckFile, YAML.stringify(framed), "utf8");

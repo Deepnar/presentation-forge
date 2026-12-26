@@ -151,7 +151,7 @@ export async function runTurn({
     onlyTypes: onlyTypes?.length ? [...new Set(onlyTypes)] : null,
     patchTypes: selected?.length ? selected : null,
     // Citations come from the pages the research read (provenance.js).
-    excludeProps: ["cites"],
+    excludeProps: ["cites", "picture"],
     inPlace,
   });
   const synthesis = (await authorTransport({ model })) === "cloud" ? "full" : "local";

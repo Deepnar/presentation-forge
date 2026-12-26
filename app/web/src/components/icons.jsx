@@ -176,6 +176,7 @@ export const SlideIcon = icon(<rect x="3" y="5.500" width="18" height="13" rx="2
 export const StripIcon = icon(<><rect x="4" y="3.500" width="16" height="10.500" rx="1.800" /><rect x="2.500" y="17" width="5" height="3.500" rx="1" /><rect x="9.500" y="17" width="5" height="3.500" rx="1" fill="currentColor" /><rect x="16.500" y="17" width="5" height="3.500" rx="1" /></>);
 export const FilmIcon = icon(<><rect x="6" y="3" width="12" height="4.700" rx="1.200" /><rect x="6" y="9.650" width="12" height="4.700" rx="1.200" fill="currentColor" /><rect x="6" y="16.300" width="12" height="4.700" rx="1.200" /></>);
 export const PencilNewIcon = icon(<><path d="M11 5H7a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-4" /><path d="M18.200 3.800a1.800 1.800 0 0 1 2.500 2.500L13 14l-3.300.8.8-3.300 7.700-7.700Z" /></>);
+export const OpenOutIcon = icon(<path d="M7 17 17 7M9 7h8v8" />);
 export const ArrowDownIcon = icon(<path d="M12 5v14m-6-6 6 6 6-6" />);
 export const FolderIcon = icon(<path d="M3.500 7.500a2 2 0 0 1 2-2h3.700a2 2 0 0 1 1.500.700l1 1.100h6.800a2 2 0 0 1 2 2v7.200a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />);
 export const HomeIcon = icon(<path d="m4 11 8-7 8 7M6 9.500V20h4.500v-5.500h3V20H18V9.500" />);

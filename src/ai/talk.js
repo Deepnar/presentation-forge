@@ -299,9 +299,17 @@ const PROOF = [
   "  Choose by the facts and not for variety.",
 ];
 
-const PICTURES = (figures) => [
+// How many of the points may ask for a picture, by what the person chose.
+const HOW_MANY = {
+  none: "Give no point one that would have to be found: they want no pictures looked for.",
+  few: "Most points have none (`none`). At most one point in six, the ones that need it most.",
+  auto: "The rest have none (`none`). At most one point in three.",
+  all: "They want one on every slide: give every point one, the most concrete thing it speaks of.",
+};
+
+const PICTURES = (figures, amount) => [
   "- `picture` only where seeing the thing explains it better than words: a machine, a place, a",
-  "  layout. Most points have none (`none`). At most one point in four.",
+  `  layout, an animal, a material. ${HOW_MANY[amount] ?? HOW_MANY.auto}`,
   "    web: a photograph anyone could have taken; `shows` names the object and its setting.",
   "    person: something only they can have: their prototype, their screen, their results.",
   ...(figures.length
@@ -499,7 +507,7 @@ function trimmed(parts, shares, total) {
  */
 export async function thinkTalk({
   brief, briefing = "", pages = [], document = null, given: attached = [], identity, asks = [], parts: fixed = null, searched = [], owners = null,
-  total, exact = false, partsMost = 5, cap, level = null, model, signal, chat = chatJSON, onProgress, seek = null,
+  total, exact = false, partsMost = 5, cap, level = null, amount = "auto", model, signal, chat = chatJSON, onProgress, seek = null,
 }) {
   let read = pages.length ? readPages(pages) : null;
   const told = mustTell(document).map((t) => ({ ...t, read: readPages([{ text: t.text }]) }));
@@ -560,7 +568,7 @@ export async function thinkTalk({
     "",
     "Rules:",
     ...PROOF,
-    ...PICTURES(figures),
+    ...PICTURES(figures, amount),
     pages.length ? "" : unread,
     pitched,
   ].filter(Boolean).join("\n");

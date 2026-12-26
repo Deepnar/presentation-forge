@@ -19,6 +19,7 @@ import { measure, wordFragments } from "../core/fit.ts";
 import { maxColumns, splitWidths } from "../core/table.ts";
 import { chartSeries, contrast } from "../core/chartpalette.ts";
 import { iconFor } from "../core/icons.ts";
+import { isBeside } from "./layout-choice.js";
 import { resolveRunStyle } from "./typography.ts";
 import { emitChromeElements, type SlideChromePlan } from "./chrome.ts";
 import { cardFillOf, sceneBackground, designForSurface, type SlideBackgrounds } from "./background.ts";
@@ -358,7 +359,7 @@ function renderBlockPrimary(
       return {
         id, kind: "image", x: region.x, y: region.y, w: region.w, h: region.h, z,
         provenance: "compiler", semanticRef: block.id,
-        image: { src: block.src ?? "", alt: block.alt ?? "", ...(block.fit ? { fit: block.fit } : {}) },
+        image: { src: block.src ?? "", alt: block.alt ?? "", ...(block.fit ? { fit: block.fit } : {}), ...(block.find && !block.src ? { find: { ...block.find } } : {}) },
       };
     case "chart": {
       const kind = chartKindFor(block);
@@ -544,6 +545,11 @@ interface MechanismCtx {
   // title box, applied BEFORE fitting. Zero when no primary crest
   // earns reservation. Divider/full-bleed titles are untouched.
   topRightReserve: number;
+  // Where the title stands when the rest of the slide is narrower than it,
+  // because a picture stands beside it. Absent: over the box.
+  frame?: Box;
+  // A picture that takes one place of a card grid, and which one.
+  tile?: { block: ContentBlock; first: boolean };
   // Height reserved under the title for the slide's context lines (a
   // section name, a standfirst), drawn once by compilePlannedSlide.
   contextH?: number;
@@ -643,7 +649,7 @@ const TITLE_MIN_H = 0.55;
 const TITLE_MAX_H = 1.6;
 
 function titleBox(ctx: MechanismCtx, rs: { role: string; size: number }, z: number): { el: SceneElement; below: number } {
-  const { slide, design, box } = ctx;
+  const { slide, design } = ctx, box = ctx.frame ?? ctx.box;
   // The heading narrows for the crest reservation with a positive
   // minimum; the fitter measures this narrower box, never the full
   // width. Crest-side geometry, not a redesign.
@@ -696,11 +702,12 @@ export function contextHeights(design: DesignSystem, blocks: ContentBlock[], wid
 }
 
 function contextLines(ctx: MechanismCtx, blocks: ContentBlock[], top: number, takeZ: () => number): SceneElement[] {
-  const heights = contextHeights(ctx.design, blocks, ctx.box.w);
+  const { x, w } = ctx.frame ?? ctx.box;
+  const heights = contextHeights(ctx.design, blocks, w);
   let y = top;
   return blocks.map((block, i) => {
     const el = textEl(`${ctx.slide.id}:${block.id}:context`, block.id,
-      { x: ctx.box.x, y, w: ctx.box.w, h: heights[i] },
+      { x, y, w, h: heights[i] },
       contextParas(ctx.design, block) as never,
       takeZ(), fitOf(ctx));
     y += heights[i];
@@ -999,6 +1006,8 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   }
   const primaries = slide.blocks.filter((b) => comp.emphasisTargets.includes(b.id));
   const rest = slide.blocks.filter((b) => !comp.emphasisTargets.includes(b.id));
+  // In the corner of the grid, so the cards are still read in their order.
+  if (ctx.tile) rest.splice(ctx.tile.first ? 0 : rest.length === 3 ? 1 : 2, 0, ctx.tile.block);
   const gap = 0.3;
   // An authored icon heads its card; the block's own content starts below it.
   const iconH = 0.5;
@@ -1031,7 +1040,7 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     const n = rest.length;
     const candidates = n <= 2 ? [n] : n === 4 ? [2] : dense ? [3, 2] : [2, 3];
     const room = Math.max(0.4, bottom - y);
-    const cardText = (block: ContentBlock, w: number) => textDemand(design, { ...block, icon: undefined }, w - 0.5) + statusBand(block) + 0.3 + (block.icon ? iconH : 0);
+    const cardText = (block: ContentBlock, w: number) => block === ctx.tile?.block ? TILE_H : textDemand(design, { ...block, icon: undefined }, w - 0.5) + statusBand(block) + 0.3 + (block.icon ? iconH : 0);
     const shapeFor = (c: number) => {
       const r = Math.ceil(n / c), w = (box.w - gap * (c - 1)) / c;
       const rowNeed = Array.from({ length: r }, (_, ri) => Math.max(...rest.slice(ri * c, ri * c + c).map((b) => cardText(b, w))));
@@ -1052,6 +1061,7 @@ function cardGridScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
       }
       const ch = heights[Math.min(ri, heights.length - 1)];
       const cx = box.x + (i % cols) * (cw + gap);
+      if (block === ctx.tile?.block) { placePrimary(ctx, els, block, { x: cx, y, w: cw, h: ch }, takeZ); return; }
       els.push(cardEl(`${slide.id}:${block.id}:frame`, block.id,
         { x: cx, y, w: cw, h: ch }, "roundRect", design, takeZ()));
       const inset = cardInset(ch, shape.rowNeed[ri] - 0.3, 0.15);
@@ -2024,6 +2034,21 @@ function hierarchyScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] 
   return els;
 }
 
+const CAPTION_H = 0.35;
+
+function placePicture(ctx: MechanismCtx, els: SceneElement[], block: ContentBlock, region: Box, caption: string | undefined, takeZ: () => number): void {
+  const { design, slide } = ctx;
+  const paras = (caption ?? "").split("\n").map((line) => ({ runs: [{ text: line, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const }));
+  // A caption takes the lines it needs, up to a quarter of its picture.
+  const textH = caption ? Math.max(CAPTION_H * paras.length, Math.min(region.h * 0.25, nominalContentHeight(design, paras as RoleParagraph[], region.w) + 0.06)) : 0;
+  const imageH = caption ? Math.max(0.3, region.h - textH - 0.05) : region.h;
+  placePrimary(ctx, els, block, { x: region.x, y: region.y, w: region.w, h: imageH }, takeZ);
+  if (caption) {
+    els.push(textEl(`${slide.id}:${block.id}:caption`, block.id,
+      { x: region.x, y: region.y + imageH + 0.05, w: region.w, h: textH }, paras, takeZ(), fitOf(ctx)));
+  }
+}
+
 function mediaLedScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const { slide, design, box, comp } = ctx;
   const els: SceneElement[] = [];
@@ -2036,25 +2061,11 @@ function mediaLedScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const images = slide.blocks.filter((b) => b.kind === "image");
   const rest = slide.blocks.filter((b) => b.kind !== "image");
   const gap = 0.5;
-  const captionH = 0.35;
   // An authored caption is content, so it is always drawn; the alt text
   // stands in only on evidence slides, where the image is the argument.
   const captionOf = (block: ContentBlock): string | undefined =>
     block.caption ?? (comp.variantKey === "media-led/evidence" ? block.alt : undefined);
-  const placeImage = (block: ContentBlock, region: { x: number; y: number; w: number; h: number }) => {
-    const caption = captionOf(block);
-    const captionParas = (caption ?? "").split("\n").map((line) => ({ runs: [{ text: line, role: "caption", color: design.palette.inkMuted.hex }], align: "left" as const }));
-    // A caption takes the lines it needs, up to a quarter of its picture.
-    const textH = caption ? Math.max(captionH * captionParas.length, Math.min(region.h * 0.25, nominalContentHeight(design, captionParas as RoleParagraph[], region.w) + 0.06)) : 0;
-    const imageH = caption ? Math.max(0.3, region.h - textH - 0.05) : region.h;
-    placePrimary(ctx, els, block, { x: region.x, y: region.y, w: region.w, h: imageH }, takeZ);
-    if (caption) {
-      els.push(textEl(`${slide.id}:${block.id}:caption`, block.id,
-        { x: region.x, y: region.y + imageH + 0.05, w: region.w, h: textH },
-        captionParas,
-        takeZ(), fitOf(ctx)));
-    }
-  };
+  const placeImage = (block: ContentBlock, region: Box) => placePicture(ctx, els, block, region, captionOf(block), takeZ);
   // Images with nothing to sit beside take the whole box as a grid.
   if (!rest.length && images.length) {
     const h = Math.max(0.5, bottom - y);
@@ -2075,7 +2086,7 @@ function mediaLedScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
     : 0.45;
   const mediaW = images.length ? (box.w - gap) * share : 0;
   const textW = images.length ? box.w - mediaW - gap : box.w;
-  const mediaRight = slide.layoutHint?.mediaSide === "right";
+  const mediaRight = (slide.layoutHint?.mediaSide ?? slide.layoutHint?.mediaLean) === "right";
   const mediaX = mediaRight ? box.x + textW + gap : box.x;
   const textX = mediaRight ? box.x : box.x + mediaW + gap;
   const h = Math.max(0.5, bottom - y);
@@ -2197,6 +2208,47 @@ function scaledDesign(design: DesignSystem, body: number, title = 1): DesignSyst
   return { ...design, roles };
 }
 
+type PicturePlace = { at: "left" | "right" | "top" | "tile" | "edge"; side: "left" | "right" };
+// A grid's picture is worth its place from this height on.
+const TILE_H = 1.9;
+// Cut to a strip across the slide, an upright picture shows its middle and
+// nothing else.
+const WIDE_ENOUGH = 1.3;
+
+// Where a picture beside this slide goes, the best place first. It follows
+// what the slide is: a cover opens on one that runs off the edge, cards have
+// a place among them, steps and sides of a comparison read across under a
+// strip, and words alone share the slide with it.
+function picturePlaces(slide: SlideIntent, comp: SlideCompositionPlan): PicturePlace[] {
+  const beside = slide.blocks.find(isBeside), own = slide.blocks.filter((b) => b !== beside && !isContext(b)), n = own.length;
+  const said = slide.layoutHint?.mediaSide, lean = slide.layoutHint?.mediaLean ?? "right";
+  if (comp.family === "divider") return [{ at: "edge", side: said === "left" || said === "right" ? said : comp.variantKey === "divider/transition" ? "left" : "right" }];
+  if (said) return [{ at: said, side: lean }];
+  const side: PicturePlace = { at: lean, side: lean }, wide = (beside?.ratio ?? WIDE_ENOUGH) >= WIDE_ENOUGH;
+  if (own.some((b) => b.kind === "quote")) return [{ at: "edge", side: lean }, side];
+  if (comp.family === "card-grid" && (n === 3 || n === 5) && !comp.emphasisTargets.length) return [{ at: "tile", side: lean }, side];
+  const across = comp.family === "comparison" || (comp.family === "sequence" && n <= 4 && comp.variantKey !== "sequence/cycle")
+    || (comp.family === "metric" && own.filter((b) => b.kind === "stat").length > 1) || (comp.family === "card-grid" && n === 2);
+  return across && wide ? [{ at: "top", side: lean }, side] : [side];
+}
+
+// The larger the picture, the less the slide has to say.
+const PICTURE_SHARE: Record<string, number> = { sparse: 0.46, standard: 0.39, dense: 0.34 };
+const PICTURE_GAP = 0.45, EDGE_SHARE = 0.42;
+
+// A picture that runs off the side of the slide, clear of whatever the
+// institution has standing there.
+function edgeRegion(side: "left" | "right", chrome: SlideChromePlan | null): Box {
+  const w = SCENE_W * EDGE_SHARE, x = side === "left" ? 0 : SCENE_W - w;
+  let top = 0, bottom = SCENE_H;
+  for (const mark of [chrome?.banner, chrome?.mark, chrome?.presenter, chrome?.slideNumber]) {
+    if (!mark || mark.box.x >= x + w || mark.box.x + mark.box.w <= x) continue;
+    if (mark.box.y + mark.box.h / 2 < SCENE_H / 2) top = Math.max(top, mark.box.y + mark.box.h + 0.2);
+    else bottom = Math.min(bottom, mark.box.y - 0.12);
+  }
+  return { x, y: top, w, h: bottom - top };
+}
+
 /**
  * One slide, set in the largest body size at which all of it fits: every
  * text at its full size and nothing moved to the notes. One size serves the
@@ -2211,6 +2263,26 @@ export function compilePlannedSlide(
   chrome: SlideChromePlan | null = null,
   backgrounds: SlideBackgrounds | null = null,
 ): SlideScene {
+  if (!slide.blocks.some(isBeside)) {
+    const { scene, diagnostics } = setInLargest(slide, comp, design, chrome, backgrounds, null);
+    sink.push(...diagnostics);
+    return scene;
+  }
+  // The first place that leaves the words whole and no smaller than the theme
+  // sets them; failing that, the one that costs them least.
+  let best: Setting | null = null;
+  for (const place of picturePlaces(slide, comp)) {
+    const set = setInLargest(slide, comp, design, chrome, backgrounds, place);
+    if (!best || set.lost < best.lost || (set.lost === best.lost && set.size > best.size + 0.05)) best = set;
+    if (!best.lost && best.size >= roleSize(design, "body", 13)) break;
+  }
+  sink.push(...best!.diagnostics);
+  return best!.scene;
+}
+
+type Setting = { scene: SlideScene; diagnostics: FitDiagnostic[]; lost: number; size: number };
+
+function setInLargest(slide: SlideIntent, comp: SlideCompositionPlan, design: DesignSystem, chrome: SlideChromePlan | null, backgrounds: SlideBackgrounds | null, place: PicturePlace | null): Setting {
   const base = roleSize(design, "body", 13);
   const headline = roleSize(design, "heading", 30);
   const compact = Math.max(COMPACT_MIN, Math.round(base * COMPACT * 10) / 10);
@@ -2220,24 +2292,22 @@ export function compilePlannedSlide(
     { size: base, title: 0.8 },
     ...(compact < base ? [{ size: compact, title: 0.8 }] : []),
   ];
-  let fallback: { scene: SlideScene; diagnostics: FitDiagnostic[]; lost: number } | null = null;
+  let fallback: Setting | null = null;
   // A smaller size never pays for the space under the subtitle.
   const framed = comp.family !== "divider" && slide.blocks.some(isContext);
   for (const step of steps.flatMap((s) => (framed && s.size > base ? [{ ...s, gap: true }, { ...s, gap: false }] : [{ ...s, gap: false }]))) {
     const diagnostics: FitDiagnostic[] = [], folded: string[] = [];
-    const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded, step.gap);
+    const scene = drawPlannedSlide(slide, comp, scaledDesign(design, step.size, step.title), diagnostics, chrome, backgrounds, folded, step.gap, place);
     // A fallback to a table is a choice of form, not a misfit of size.
     const misfits = diagnostics.filter((d) => d.kind !== "chart-fallback-table");
     if (!misfits.length && !folded.length && (step.size <= base || setAt(scene, step.size)) && (step.size <= SPACIOUS || linesRead(scene, step.size))) {
-      sink.push(...diagnostics);
-      return scene;
+      return { scene, diagnostics, lost: 0, size: step.size };
     }
     // Losing text to the notes is worse than a line past its box.
     const lost = folded.length * 100 + misfits.length;
-    if (step.size <= base && (!fallback || lost < fallback.lost)) fallback = { scene, diagnostics, lost };
+    if (step.size <= base && (!fallback || lost < fallback.lost)) fallback = { scene, diagnostics, lost, size: step.size };
   }
-  sink.push(...fallback!.diagnostics);
-  return fallback!.scene;
+  return fallback!;
 }
 
 // Whether every body text is drawn at `size`: a larger setting that only
@@ -2260,17 +2330,33 @@ function drawPlannedSlide(
   backgrounds: SlideBackgrounds | null,
   folded: string[],
   roomy: boolean,
+  place: PicturePlace | null,
 ): SlideScene {
   slide = { ...slide, blocks: slide.blocks.map(unlabelled) as SlideIntent["blocks"] };
+  const beside = slide.blocks.find(isBeside);
+  if (beside) {
+    const blocks = slide.blocks.filter((b) => b !== beside) as SlideIntent["blocks"];
+    // Four or more steps in the narrower room read better down than squeezed across.
+    slide = { ...slide, blocks, ...(place!.at !== "top" && blocks.length > 3 ? { layoutHint: { flowDirection: "down", ...slide.layoutHint } } : {}) };
+  }
   const grounded = designForSurface(design, comp);
-  const box = contentBox(grounded);
+  const frame = contentBox(grounded), divider = comp.family === "divider", at = beside ? place!.at : null;
+  const edge = at === "edge" ? edgeRegion(place!.side, chrome) : null;
+  const pictureW = edge ? edge.w : at === "left" || at === "right" ? (frame.w - PICTURE_GAP) * PICTURE_SHARE[comp.densityClass] : 0;
+  const pictureLeft = edge ? place!.side === "left" : at === "left";
+  const box = edge ? (pictureLeft ? { ...frame, x: edge.w + PICTURE_GAP, w: frame.x + frame.w - edge.w - PICTURE_GAP } : { ...frame, w: edge.x - PICTURE_GAP - frame.x })
+    : pictureW ? { ...frame, x: pictureLeft ? frame.x + pictureW + PICTURE_GAP : frame.x, w: frame.w - pictureW - PICTURE_GAP } : frame;
+  const strip = at === "top" ? Math.min(2.3, (frame.bottom - frame.y) * 0.34) : 0;
   const context = comp.family === "divider" ? [] : slide.blocks.filter(isContext);
   const carriers = slide.blocks.filter((b) => !context.includes(b));
   const framed = context.length > 0 && carriers.length > 0;
+  const contextH = framed ? contextHeights(grounded, context, edge ? box.w : frame.w).reduce((n, h) => n + h, 0) + (roomy ? CONTEXT_GAP : 0) : 0;
   const ctx: MechanismCtx = {
     slide: framed ? { ...slide, blocks: carriers as SlideIntent["blocks"] } : slide,
     comp, design: grounded, box, sink, topRightReserve: chrome?.topRightReserve ?? 0,
-    ...(framed ? { contextH: contextHeights(grounded, context, box.w).reduce((n, h) => n + h, 0) + (roomy ? CONTEXT_GAP : 0) } : {}),
+    ...(pictureW && !edge ? { frame } : {}),
+    ...(at === "tile" ? { tile: { block: beside!, first: place!.side === "left" } } : {}),
+    ...(framed || strip ? { contextH: contextH + (strip ? strip + 0.2 : 0) } : {}),
     folded,
   };
   let z = 0;
@@ -2294,6 +2380,12 @@ function drawPlannedSlide(
   if (framed) {
     const title = elements.find((e) => e.id === `${slide.id}:title:heading`);
     elements.push(...contextLines(ctx, context, title ? title.y + title.h + 0.06 : box.y, takeZ));
+  }
+  if (edge) placePrimary(ctx, elements, beside!, edge, takeZ);
+  else if (beside && at !== "tile") {
+    const title = elements.find((e) => e.id === `${slide.id}:title:heading`);
+    const y = title ? title.y + title.h + 0.15 + contextH : frame.y;
+    placePicture(ctx, elements, beside, strip ? { x: frame.x, y, w: frame.w, h: strip } : { x: pictureLeft ? frame.x : frame.x + frame.w - pictureW, y, w: pictureW, h: Math.max(0.5, frame.bottom - y) }, beside.caption, takeZ);
   }
   void takeZ;
   if (chrome) {

@@ -296,7 +296,7 @@ export type ToolRequest =
   | {
       tool: "change_layout";
       /**
-       * Propose laying an existing slide out another way, keeping its content: auto is the compiler's own choice; cards, compare (side by side), steps, steps-down, cycle, tiers, hub, bands, funnel, pyramid, quadrants (four parts), venn (two to four overlapping parts). The compiler draws it in the project's theme and refuses a layout the content does not fit. It changes only after the person approves.
+       * Propose laying an existing slide out another way, keeping its content: auto is the compiler's own choice; cards, compare (side by side), steps, steps-down, cycle, tiers, hub, bands, funnel, pyramid, quadrants (four parts), venn (two to four overlapping parts). The compiler draws it in the project's theme and refuses a layout the content does not fit. Give layout, picture or both; what is left out stays as it is. It changes only after the person approves.
        */
       args: {
         baseRevision: number;
@@ -304,7 +304,7 @@ export type ToolRequest =
          * The slide to lay out again.
          */
         slideId: string;
-        layout:
+        layout?:
           | "auto"
           | "cards"
           | "compare"
@@ -318,6 +318,10 @@ export type ToolRequest =
           | "pyramid"
           | "quadrants"
           | "venn";
+        /**
+         * Where the slide's picture stands; none takes it off. On a slide without one, any place but none leaves a marked space the person puts a picture into. auto is the compiler's own choice of place.
+         */
+        picture?: "auto" | "left" | "right" | "top" | "none";
       };
     }
   | {
