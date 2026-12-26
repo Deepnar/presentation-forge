@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { factsWanted, isLevel, levelNote, shapeNote } from "../../packages/brief/levels.js";
 import YAML from "yaml";
 import { chatJSON } from "./ollama.js";
 import { passagesFor, shareOfNotes } from "./retrieve.js";
@@ -10,7 +11,7 @@ import { readPages, sourceOf, standsOn } from "./standing.js";
 import { publisherNames, namesOneOf } from "./publishers.js";
 import { headWords, jaccard } from "./coherence.js";
 import { measured, unsourcedInText } from "./chartfacts.js";
-import { subjectTerms } from "./research.js";
+import { subjectTerms, topicTerms, topicalHits } from "./research.js";
 import { partShares } from "./share.js";
 import { documentHeadings } from "./subtopics.js";
 import { captionIn, namesFigure } from "../../packages/brief/captions.js";
@@ -57,19 +58,19 @@ export function tellsChange(facts) {
  */
 export const KINDS = {
   reasons: ["separate reasons, findings or examples that each support the claim", (f, says) => proof(f, says) ?? oneOr(f, "cards")],
-  explain: ["how something works or why it happens, told in sentences", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
+  explain: ["how something works or why it happens, when none of the others below fits", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
   define: ["one term the audience must have before going on", () => "definition"],
   figures: ["two to four measured figures that prove it", (f) => (figured(f) >= 2 ? "stats" : figured(f) ? "big-number" : "cards")],
   trend: ["one measure over years, or across the same kind of thing, with a figure for each", (f) => (figured(f) >= 2 ? "chart" : figured(f) ? "big-number" : "bullets")],
-  compare: ["two things set against each other", (f) => (f.length > 1 ? "compare" : "bullets")],
+  compare: ["two things, or two cases of one thing, set against each other", (f) => (f.length > 1 ? "compare" : "bullets")],
   table: ["three or more things against the same few criteria", () => "table"],
   tradeoff: ["what speaks for one choice and what against it", () => "pros-cons"],
   change: ["how things were and how they are after", (f) => (tellsChange(f) ? "before-after" : f.length > 1 ? "cards" : "bullets")],
-  steps: ["stages that follow one another", () => "flow"],
+  steps: ["what happens first, then next, then last: a protocol, a procedure, a chain of causes", () => "flow"],
   dates: ["events in time", () => "timeline"],
-  system: ["components and how they connect", () => "diagram"],
+  system: ["components and what passes between them", () => "diagram"],
   layers: ["a structure built in levels", () => "layered-architecture"],
-  parts: ["one idea made of several parts", () => "framework"],
+  parts: ["one idea made of several parts, or one rule with its few conditions", () => "framework"],
   warning: ["a risk and what it costs", () => "warning"],
   conclusion: ["what follows from the points before it", () => "takeaway"],
 };
@@ -83,6 +84,19 @@ export function slideTypeFor(point) {
   // found somewhere sits beside words, never in place of a drawing.
   if (point.picture && (point.picture.from !== "web" || TELLS.has(kind))) return PICTURE_TYPE;
   return KINDS[kind][1](point.facts ?? [], point.says ?? "");
+}
+
+// Sentences side by side say what sentences one under another do.
+const OTHERWISE = { bullets: ["cards", 2], cards: ["bullets", 2], takeaway: ["bullets", 1] };
+
+/** The slide types of a talk's points in order. Two lists may follow each other; a third looks like the deck has stopped. What it all comes to is said once at a time. */
+export function slideTypesFor(points) {
+  const types = [];
+  for (const p of points) {
+    const type = slideTypeFor(p), [other, most] = OTHERWISE[type] ?? [];
+    types.push(other && (p.facts?.length ?? 0) > 1 && types.length >= most && types.slice(-most).every((t) => t === type) ? other : type);
+  }
+  return types;
 }
 
 /** The figures a person's document captions, by number. A list of figures and the caption itself name one twice. */
@@ -284,7 +298,7 @@ const STORY = [
 ];
 
 const PROOF = [
-  "- `facts`: two to four things the NOTES give that prove the claim: named cases, mechanisms,",
+  "- `facts`: two to five things the NOTES give that prove the claim: named cases, mechanisms,",
   "  results, in full sentences, figures exactly as given, each with the label of the source it",
   "  stands in. A true fact that does not prove the claim is left out.",
   "- `says`: the claim, as it was if the facts bear it out. If they show something else or",
@@ -295,12 +309,22 @@ const PROOF = [
   "  where there is room for trees.\"",
   "- `kind` is what the facts are:",
   ...Object.entries(KINDS).map(([name, [means]]) => `    ${name}: ${means}`),
-  "  Choose by the facts and not for variety.",
+  "  Choose by what the facts are. Most facts about how a thing works have a shape of their own:",
+  "  an order (steps), parts that act on each other (system), two cases (compare). `explain` is",
+  "  for what is left, never for more than a third of the points.",
 ];
 
-const PICTURES = (figures) => [
+// How many of the points may ask for a picture, by what the person chose.
+const HOW_MANY = {
+  none: "Give no point one that would have to be found: they want no pictures looked for.",
+  few: "Most points have none (`none`). At most one point in six, the ones that need it most.",
+  auto: "The rest have none (`none`). At most one point in three.",
+  all: "They want one on every slide: give every point one, the most concrete thing it speaks of.",
+};
+
+const PICTURES = (figures, amount) => [
   "- `picture` only where seeing the thing explains it better than words: a machine, a place, a",
-  "  layout. Most points have none (`none`). At most one point in four.",
+  `  layout, an animal, a material. ${HOW_MANY[amount] ?? HOW_MANY.auto}`,
   "    web: a photograph anyone could have taken; `shows` names the object and its setting.",
   "    person: something only they can have: their prototype, their screen, their results.",
   ...(figures.length
@@ -338,11 +362,11 @@ export function mustTell(document) {
   ].filter(Boolean);
 }
 const MORE_FACTS = [
-  "You find facts for a talk. Each claim below has one fact told already. From the NOTES only, give",
+  "You find facts for a talk. Each claim below has a fact or more told already. From the NOTES only, give",
   "two or three MORE facts that prove or explain that same claim: another case, the mechanism, a",
   "measured result, a condition. Each is one plain sentence of at most 30 words, with the label of",
   "the source it stands in, figures exactly as given. Say it as a fact about the subject, never as",
-  "\"we found\". Do not say the told fact again in other words. If the NOTES hold no more for a",
+  "\"we found\". Do not say a told fact again in other words. If the NOTES hold no more for a",
   "claim, give it an empty list.",
 ].join("\n");
 
@@ -383,6 +407,9 @@ const ABOUT_ITSELF = /\b(?:claims?|(?:previous|next|last|first|this|these|that) 
 
 const pictured = (f) => ({ from: "document", figure: f.name, shows: f.caption, ...(f.file ? { file: f.file } : {}) });
 
+// A line of a program proves nothing said aloud: "args.Term < rf.Term return false".
+const CODE = /\b\w+\.\w+\s*(?:[<>]=?|[!=]==?|:=|=)\s*\S|\breturn (?:true|false|null|nil)\b|[{};]\s*$/;
+
 function readPoint(raw, { labels, figures, read }) {
   const says = clean(withoutCopiedMarks(raw?.says)).replace(/[\s,;:]+$/, "");
   if (says.split(" ").length < 3) return null;
@@ -390,7 +417,7 @@ function readPoint(raw, { labels, figures, read }) {
   for (const f of Array.isArray(raw.facts) ? raw.facts : []) {
     // The report's own numbers count its list, not this talk's.
     const text = clean(withoutCopiedMarks(typeof f === "string" ? f : f?.fact));
-    if (text.split(" ").length < 3 || facts.some((x) => x.text === text)) continue;
+    if (text.split(" ").length < 3 || CODE.test(text) || /:$/.test(text) || facts.some((x) => x.text === text)) continue;
     const named = labels.indexOf(f?.source);
     const source = read ? sourceOf(text, read, { prefer: named >= 0 ? [named] : [] }) : null;
     facts.push({ text, ...(source != null ? { source } : {}) });
@@ -463,6 +490,33 @@ export function soundPoints(points, { read = null, companies = [], given = "", s
   return { kept, spare };
 }
 
+const LEANS = 0.6;
+
+/** The one source most of a plan was taken from, where there were several to take from. */
+export function leansOn(claims, read) {
+  const from = claims.map((c) => sourceOf(c, read)).filter((s) => s != null), count = new Map();
+  for (const s of from) count.set(s, (count.get(s) ?? 0) + 1);
+  const [most, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+  return read.pages.length >= 4 && from.length >= 4 && n / claims.length >= LEANS ? most : null;
+}
+
+/**
+ * What the brief speaks of and nothing said does, as it words it. Two of its
+ * words side by side make a subject: a talk on how "replicated logs" stay
+ * "consistent" was planned, twice, as one on elections. A single word missing
+ * is only another way to say it.
+ */
+export function unsaid(brief, said, least = 2) {
+  const text = said.join(" "), runs = [[]];
+  for (const word of String(brief ?? "").split("\n")[0].replace(/\s+for\s+[^:;,]*$/i, "").split(/\s+/)) { // "for" whom is not what of
+    const [term] = topicTerms(word);
+    if (!term || topicalHits(text, [term]).hits || headed(text, term)) { runs.push([]); continue; }
+    runs.at(-1).push(term);
+    if (/[,;:.?!]$/.test(word)) runs.push([]);
+  }
+  return runs.filter((r) => r.length >= least).map((r) => r.join(" "));
+}
+
 const headed = (text, term) => [...headWords(term)].some((w) => headWords(text).has(w));
 
 /** The room each part has, against the points it holds. */
@@ -498,7 +552,7 @@ function trimmed(parts, shares, total) {
  */
 export async function thinkTalk({
   brief, briefing = "", pages = [], document = null, given: attached = [], identity, asks = [], parts: fixed = null, searched = [], owners = null,
-  total, exact = false, partsMost = 5, cap, model, signal, chat = chatJSON, onProgress, seek = null,
+  total, exact = false, partsMost = 5, cap, level = null, amount = "auto", model, signal, chat = chatJSON, onProgress, seek = null,
 }) {
   let read = pages.length ? readPages(pages) : null;
   const told = mustTell(document).map((t) => ({ ...t, read: readPages([{ text: t.text }]) }));
@@ -530,6 +584,8 @@ export async function thinkTalk({
     "The talk is about the BRIEF. The NOTES are what a search brought back: some may be about",
     "something else, and those are passed over however much of them there is.",
   ];
+  // What a talk is about is settled here, so who hears it has to be known here.
+  const pitched = levelNote(level, { about: "The question, the points chosen and the facts that prove them" });
   const unread = "- There are no notes: state only what is well established, without figures, and use `none` as the source.";
   const storySystem = [
     ...opening,
@@ -547,6 +603,8 @@ export async function thinkTalk({
     fixed?.length ? `- There are exactly ${fixed.length} parts${owners?.length ? ", one for each presenter" : ""}. Their names under THE PARTS were a first guess, made before anything was read: keep one the BRIEF itself names, and rename or replace any other, so that together the parts carry the whole argument from the problem to what came of it.` : `- Between ${least} and ${most} parts. A part's title is two to four words.`,
     `- ${count}`,
     pages.length ? "" : unread,
+    pitched,
+    shapeNote(level),
   ].filter(Boolean).join("\n");
   const proofSystem = [
     ...opening,
@@ -556,13 +614,15 @@ export async function thinkTalk({
     "",
     "Rules:",
     ...PROOF,
-    ...PICTURES(figures),
+    ...PICTURES(figures, amount),
     pages.length ? "" : unread,
+    pitched,
   ].filter(Boolean).join("\n");
 
   const about = [
     `BRIEF\n${brief}`,
     asks.length ? `\nTHE BRIEF ASKS\n${asks.map((a, i) => `${letters[i]}. ${a}`).join("\n")}` : "",
+    pages.some((p) => p.chosen) ? `\nTHEY ASKED FOR THESE TO BE READ, and the talk is built on them first; the other notes fill in what they leave out: ${pages.flatMap((p, i) => (p.chosen ? [`${labels[i]} (${clean(p.title).slice(0, 90)})`] : [])).join(", ")}` : "",
     briefing ? `\n${briefing}` : "",
     identity?.academic?.subject ? `\nSubject: ${identity.academic.subject}` : "",
     fixed?.length ? `\nTHE PARTS\n${fixed.map((p, i) => `${i}. ${p.title}${owners?.[i] ? `, presented by ${owners[i]}` : ""}${p.focus ? `: ${p.focus}` : ""}`).join("\n")}` : "",
@@ -601,8 +661,12 @@ export async function thinkTalk({
   }
   if (!first) return null;
   onProgress?.({ status: "thinking", again: true });
+  const claimed = (data) => (data.parts ?? []).flatMap((p) => p?.points ?? []).map((x) => (typeof x === "string" ? x : x?.says ?? ""));
+  const silent = unsaid(brief, claimed(first)), leans = read && !document ? leansOn(claimed(first), read) : null, leaned = leans != null && !pages[leans].chosen ? leans : null;
   const better = await ask([...FAULTS, "", "Rules for the plan:", ...storySystem.split("\n").slice(storySystem.split("\n").indexOf("Rules:") + 1)].join("\n"), secondLook(storySchema({ least, most, perPart, asks: asks.length })), [
     notes ? `NOTES\n${notes}\n` : "", theirs, about, `\nTHE PLAN\n${JSON.stringify(first)}`,
+    silent.length ? `\nThe BRIEF speaks of ${silent.map((s) => `"${s}"`).join(" and ")} and no point of this plan does. That is a fault: give it its share of the points.` : "",
+    leaned != null ? `\nMost points of this plan come out of one source, ${labels[leaned]} (${clean(pages[leaned].title).slice(0, 90)}). That is a fault: the talk is about the BRIEF's whole subject, and what one source studied is at most the proof of a point or two. Build on at least three sources.` : "",
   ].filter(Boolean).join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
   const pointsIn = (data) => (data.parts ?? []).reduce((n, p) => n + (p?.points?.length ?? 0), 0);
   if (better.faults?.length && onSubject(better) && pointsIn(better) >= pointsIn(first) * 0.75 && (!fixed || better.parts.length === first.parts.length)) first = better;
@@ -657,16 +721,17 @@ export async function thinkTalk({
     }
   }
 
-  // Asked for two facts a small model often gives one, and one is a slide with
-  // a sentence on it. The notes usually hold more: they are asked again, for
+  // Asked for several facts a small model often gives one, and one is a slide
+  // with a sentence on it. How many are enough depends on who will hear it. The notes usually hold more: they are asked again, for
   // that and nothing else.
-  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < 2) : [];
+  const wanted = factsWanted(level);
+  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < wanted) : [];
   const batchesOfLean = [];
   for (let at = 0; at < lean.length; at += PROVE_AT_ONCE) batchesOfLean.push(lean.slice(at, at + PROVE_AT_ONCE));
   await Promise.all(batchesOfLean.map(async (batch) => {
     const data = await ask(MORE_FACTS, factsSchema({ labels, ids: batch.map((_, i) => `c${i + 1}`) }), [
       passages(batch.map((p) => p.point.says).join(" ")),
-      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts[0].text}`).join("\n")}`,
+      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts.map((f) => f.text).join(" ")}`).join("\n")}`,
     ].join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
     batch.forEach((p, i) => {
       const more = readPoint({ says: p.point.says, facts: (data.claims ?? []).find((c) => c?.id === `c${i + 1}`)?.facts }, { labels, figures, read })?.facts ?? [];
@@ -702,10 +767,11 @@ export async function thinkTalk({
     const from = (x, t) => [x.says, ...x.facts.map((f) => f.text)].some((line) => standsOn(line, t.read, 0) >= 0.55);
     const tells = (t) => parts.some((p) => p.points.some((x) => from(x, t)));
     const unanswered = asks.map((_, i) => i).filter((i) => (i >= asks.length - told.length ? !tells(told[i - (asks.length - told.length)]) : !parts.some((p) => p.covers.includes(i) && p.points.length)));
-    if (!short.length && !unanswered.length) break;
-    const count = Math.max(unanswered.length, short.reduce((n, s) => n + s.count, 0));
+    const missed = round ? [] : unsaid(brief, parts.flatMap((p) => p.points.flatMap((x) => [x.says, ...x.facts.map((f) => f.text)])), 3);
+    if (!short.length && !unanswered.length && !missed.length) break;
+    const count = Math.max(unanswered.length + missed.length * 2, short.reduce((n, s) => n + s.count, 0));
     const have = parts.map((p, i) => `${i}. ${p.title}: ${p.answers}\n${listed(p.points)}`).join("\n");
-    const wantedOn = [...short.filter((s) => s.part != null).map((s) => `${parts[s.part].title} ${parts[s.part].answers}`), ...unanswered.map((i) => asks[i])].join(" ") || `${brief} ${first.question}`;
+    const wantedOn = [...short.filter((s) => s.part != null).map((s) => `${parts[s.part].title} ${parts[s.part].answers}`), ...unanswered.map((i) => asks[i]), ...missed.map((m) => `${m} ${brief}`)].join(" ") || `${brief} ${first.question}`;
     const data = await ask(proofSystem, moreSchema({ labels, figures, parts: parts.length, count: count + 1 }), [
       passages(wantedOn),
       theirs,
@@ -713,6 +779,7 @@ export async function thinkTalk({
       `\nTHE TALK SO FAR\nQuestion: ${first.question}\nAnswer: ${first.answer}\n${have}`,
       `\nGive ${count} more point${count > 1 ? "s" : ""}, each a claim none of those makes, proved by facts none of them uses.`,
       ...short.filter((s) => s.part != null).map((s) => `- ${s.count} for part ${s.part}, ${parts[s.part].title}`),
+      ...missed.map((m) => `- two on what the brief calls "${m}", which the talk so far leaves out`),
       ...unanswered.map((i) => `- one that answers this part of the brief: ${asks[i]}`),
       "Give the points only, each with the number of the part it belongs to.",
     ].filter(Boolean).join("\n")).catch((err) => {
@@ -725,7 +792,7 @@ export async function thinkTalk({
       const raw = (data.points ?? []).find((r) => clean(r?.says).startsWith(point.says));
       return Math.min(Math.max(Number.isInteger(raw?.part) ? raw.part : parts.length - 1, 0), parts.length - 1);
     };
-    for (const point of kept) parts[partOf(point)].points.push({ ...point, ...(told.some((t) => from(point, t)) ? { needed: true } : {}) });
+    for (const point of kept) parts[partOf(point)].points.push({ ...point, ...(told.some((t) => from(point, t)) || missed.some((m) => unsaid(m, [point.says]).length === 0) ? { needed: true } : {}) });
     spare.push(...aside.map((p) => ({ ...p, part: partOf(p) })));
     for (const i of unanswered) {
       const wanted = headWords(asks[i]);
@@ -750,7 +817,7 @@ export async function thinkTalk({
 
   placeFigures(parts, figures);
 
-  return { talk: settled({ first, parts, asks: asks.slice(0, asks.length - told.length), claims: claims.flat() }), stats: { model: usedModel, outputTokens: tokens, calls } };
+  return { talk: { ...(isLevel(level) ? { level } : {}), ...settled({ first, parts, asks: asks.slice(0, asks.length - told.length), claims: claims.flat() }) }, stats: { model: usedModel, outputTokens: tokens, calls } };
 }
 
 /** The plan as it is kept: points numbered, each fact with the page it stands on. */
@@ -782,12 +849,12 @@ function settled({ first, parts, asks, claims = [] }) {
 export const talkPoints = (talk) => (talk?.parts ?? []).flatMap((p, part) => p.points.map((x) => ({ ...x, part })));
 
 /** The argument in a page, for whoever writes from it. */
-export function talkDigest(talk, { facts = false } = {}) {
+export function talkDigest(talk, { facts = false, points = true } = {}) {
   if (!talk) return "";
   return [
     `Question: ${talk.question}`,
     `Answer: ${talk.answer}`,
-    ...talk.parts.flatMap((p, i) => [
+    ...(points ? talk.parts : []).flatMap((p, i) => [
       `${i + 1}. ${p.title}${p.answers ? `: ${p.answers}` : ""}`,
       ...p.points.flatMap((x) => [`   - ${x.says}`, ...(facts ? x.facts.map((f) => `       · ${f.text}`) : [])]),
       ...(p.leads && i < talk.parts.length - 1 ? [`   (${p.leads})`] : []),

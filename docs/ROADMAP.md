@@ -556,7 +556,50 @@ designed twice, and the old deck page is deleted, not restyled.
   8. **[x] the README, a demo film and new pictures** (2026-12-24): one film of
      the whole app made with a free model, cut from real runs, in
      `docs/media/`. The README is a third of its old length;
-  9. a new version on GitHub: the only release is `v0.1.0`, the old product.
+  9. a new version on GitHub: the only release is `v0.1.0`, the old product;
+  10. **a search that holds on a shared site.** SearXNG asks the engines as a
+      browser would, so an address that asks for many people is taken for a
+      robot (2026-12-26: Google and Brave refused, Bing answered with decoys).
+      Four engines that mind it less stand in for now. A hosted site needs a
+      search service with a key (Brave, Tavily or alike), the operator's or the
+      person's own, tried before SearXNG.
+- *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
+  *Image supply*):
+  - **[x] who the talk is for**: five levels, each explained and shown by a
+    sample sentence where it is picked. All are equally full. Since the same
+    day the level also sets what is searched for, which pages are used and the
+    order of the talk;
+  - **[x] their own links and papers** are read first (ARCHITECTURE, *What
+    somebody asks to have read*);
+  - **[x] the chat asks who will listen** when nobody said, and one question
+    about a broad subject itself;
+  - **[x] which model it is tested on** stands under the model list and on the
+    Questions page;
+  - **[x] pictures on any slide**, placed by the slide's own arrangement, with
+    an empty frame and a link where no free one fits, and a choice of how many.
+    Layout in the editor puts one on or takes it off;
+  - **[x] short slides fill their page**; a number keeps its % or degree;
+  - **[x] one tick for "everyone speaks"**, for a team of any size;
+  - *seen on the way, not done:* a rounded figure that is not in the notes got
+    past the grounding check once; the *Bands* layout is odd for a plain list;
+    a report section that fails is not tried again by itself; the old command
+    line file has no cover picture.
+
+  > **Learned.** Easy subjects hide faults. Cooling cities and coral reefs came
+  > out well for weeks; Raft, transformers and diatremes for geologists showed in
+  > one evening that a talk could miss its subject, stand on one paper, take a
+  > line of code for a fact and stop in the middle of a sentence. Test on
+  > subjects of many fields and at the far ends of the levels.
+  >
+  > **Learned.** A finished layout looks poor when there is little in it, and
+  > the fault is on both sides: ask for more facts first, then set what there
+  > is larger. Judged from decks written by a real model, never from samples
+  > typed by hand, which are always the right length.
+  >
+  > **Learned.** A server's `Retry-After` is a request, not an order. Openverse
+  > asked for 85,313 seconds and a deck slept on it; a run's own stop signal had
+  > also replaced the request's time limit instead of joining it (TRAPS).
+
 - *The very last addition, after everything above* (owner, 2026-12-23):
   **[x] every theme in a light and a dark version** (2026-12-24): 34 became
   68. Each is a theme of its own wherever one is chosen, with its own picture,
@@ -982,17 +1025,24 @@ designed twice, and the old deck page is deleted, not restyled.
       naming the rest (`solid-state-batteries-for-electric-vehicles`, slide 10);
     - a saved project keeps the drawing it was saved with, so none of these
       layout fixes reach it until it is made again.
-13. **[ ] F12 — Plugins: ChatGPT, Claude, Gemini, local clients** (§12
-    V2-11, widened 2026-11-14 by the owner). One remote MCP endpoint
-    (`/mcp`) over the same tools serves every host: ChatGPT apps are MCP
-    servers (Apps SDK), Claude takes it as a custom connector or from its
-    directory, Gemini CLI as an extension manifest, and Claude Desktop /
-    Claude Code / Cursor locally. Needs OAuth 2.1 on the account system,
-    tool safety annotations, signed export links, and each directory's
-    listing material and review. The host's model writes the content, so a
-    plugin user costs no model spend. Whether the consumer Gemini app takes
-    third-party MCP is unconfirmed — re-check at the start. See
-    [PRODUCTION.md §0.2](PRODUCTION.md).
+13. **[~] F12 — Plugins: other AI apps** (§12 V2-11, widened 2026-11-14 by
+    the owner). `/mcp` is one address for every app that speaks the Model
+    Context Protocol; the app's own model writes, so nobody pays for ours.
+    - **[x] the server** (2026-12-26): eleven tools over the same compiler,
+      stores and exports, in the protocol of 2026-07-28 and the three before
+      it. ARCHITECTURE, *Other apps*;
+    - **[x] apps on a computer**: Claude Code, Claude Desktop, Cursor, VS Code
+      and Gemini, with a key made under Settings, Connected apps;
+    - **[ ] apps in a browser**: claude.ai and ChatGPT take a sign-in and no
+      key, and only reach a public address. Needs OAuth 2.1 on the account
+      system (metadata, client registration, a page that asks) and the hosted
+      site first; then each directory's listing and review;
+    - **[ ] files from the other app** as pictures or sources for a deck.
+
+    > **Learned.** Another model is a new kind of tester. It called a cover's
+    > lines `title` and `subtitle`, which were dropped without a word, and wrote
+    > a closing with only a heading, which was then drawn twice. Let a tool look
+    > at what it made (`look_at_slide`), and look yourself.
 
 14. **[ ] R1 — The whole product, end to end, on a fast real model**
     (owner, 2026-11-29). The GPU on this machine will be free soon. When
@@ -1195,10 +1245,9 @@ designed twice, and the old deck page is deleted, not restyled.
       - **For the front end:** the slide is not fitted again when the side
         panel opens, so its right edge is cut off; the thumbnail strip does
         not follow the current slide; a hub's centre text touches its oval.
-      - **README, once the new look is in:** record two short clips again,
-        topic to outline and a deck in the editor, and retake the editor
-        picture. The September clips (`app-workflow`, `briefing-workflow`)
-        show the old app and were taken off the page; the files are kept.
+      - **[x] README, once the new look is in** (2026-12-24): one film and new
+        pictures in `docs/media/`. The September clips and the landing page's
+        old raster pictures are gone, with the tool that made them.
     - **Then, on Nemotron 3.5 Lightning, locally:** the same run. If it handles the
       structured outputs and tool calls, it could become the recommended
       model for people who download Forge, at 2.5 times the speed.

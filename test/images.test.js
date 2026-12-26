@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   licenceTier, queryTerms, queryLadder, rankCandidates, subjectMatches, rankBySubject,
-  imageSeat, seatImage, supplyDeckImages, makeBudget,
+  imageSeat, seatImage, supplyDeckImages, makeBudget, reopenPictureSites,
 } from "../src/ai/images.js";
 
 /* --------------------------------------------------------------- licences */
@@ -167,37 +167,18 @@ test("an optional seat is filled in place, changing nothing else", async () => {
   assert.equal(out.quote, "It worked.");
 });
 
-test("a short list is promoted to image-text without losing a point", async () => {
-  const slide = {
-    type: "bullets", headline: "Why it matters", section: 1, presenter: "Ann",
-    bullets: ["Cost falls", "Storage scales", "Grid stabilises", "Jobs follow"],
-  };
-  const out = await seatImage(slide, "assets/auto/abc.png");
-  assert.equal(out.type, "image-text");
-  assert.equal(out.image, "assets/auto/abc.png");
-  assert.deepEqual(out.body, slide.bullets, "every bullet survives the promotion");
-  assert.equal(out.bullets, undefined, "the old field is gone, not left beside the new one");
-  assert.equal(out.section, 1);
-  assert.equal(out.presenter, "Ann");
+test("a slide keeps its kind and every word, with the picture beside it", async () => {
+  const lists = [["Cost falls", "Storage scales"], ["One", "Two", "Three", "Four", "Five", "Six"]];
+  for (const bullets of lists) {
+    const slide = { type: "bullets", headline: "Why it matters", section: 1, presenter: "Ann", bullets };
+    assert.deepEqual(await seatImage(slide, "assets/auto/abc.png", "a street", 1.504),
+      { ...slide, picture: { src: "assets/auto/abc.png", ratio: 1.5, shows: "a street" } });
+  }
+  assert.equal((await seatImage({ type: "quote", quote: "Q", attribution: "A" }, "assets/auto/a.png")).picture.src, "assets/auto/a.png");
 });
 
-test("a list too long for image-text is NOT promoted — content beats decoration", async () => {
-  // `image-text.body` caps at 4. Six bullets cannot go in without dropping two,
-  // and dropping them unattended to make room for a photograph is the wrong trade.
-  const slide = {
-    type: "bullets", headline: "Six things",
-    bullets: ["One", "Two", "Three", "Four", "Five", "Six"],
-  };
-  assert.equal(await seatImage(slide, "assets/auto/abc.png"), null);
-});
-
-test("a slide with no headline cannot be promoted — image-text requires one", async () => {
-  const slide = { type: "bullets", bullets: ["One", "Two", "Three", "Four"] };
-  assert.equal(await seatImage(slide, "assets/auto/abc.png"), null);
-});
-
-test("a type with no image field and no list mapping is left alone", async () => {
-  assert.equal(await seatImage({ type: "quote", quote: "Q", attribution: "A" }, "assets/auto/a.png"), null);
+test("a slide that needs all its width is left alone", async () => {
+  assert.equal(await seatImage({ type: "table", headline: "V", columns: ["A", "B"], rows: [["1", "2"], ["3", "4"]] }, "assets/auto/a.png"), null);
 });
 
 /* ------------------------------------------------------- the whole path */
@@ -286,7 +267,7 @@ const deckWithNote = (slide) => ({
   ],
 });
 
-test("a note becomes a real local image, a promotion, and a credit", async () => {
+test("a note becomes a real local image, a place beside the words, and a credit", async () => {
   await inTmpDeck(async (dir) => {
     const deck = deckWithNote({
       type: "bullets", headline: "Rooftop solar", section: 0,
@@ -302,13 +283,13 @@ test("a note becomes a real local image, a promotion, and a credit", async () =>
     assert.equal(skipped.length, 0);
     assert.equal(supplied.length, 1);
     const slide = out.slides[1];
-    assert.equal(slide.type, "image-text", "a bullets slide is promoted to carry the picture");
-    assert.match(slide.image, /^assets\/auto\/[0-9a-f]{12}\.png$/, "a deck-relative local path, never a URL");
-    assert.deepEqual(slide.body, ["Cheaper", "Faster", "Cleaner", "Local"]);
+    assert.equal(slide.type, "bullets", "the slide keeps its kind");
+    assert.match(slide.picture.src, /^assets\/auto\/[0-9a-f]{12}\.png$/, "a deck-relative local path, never a URL");
+    assert.deepEqual(slide.bullets, ["Cheaper", "Faster", "Cleaner", "Local"]);
     assert.equal(slide.notes, "Say it plainly.", "the [image] line goes, the rest of the note stays");
 
     // The bytes are really on disk under the deck, which is what resolveAsset needs.
-    const bytes = await readFile(path.join(dir, slide.image));
+    const bytes = await readFile(path.join(dir, slide.picture.src));
     assert.ok(bytes.length > 8_000);
 
     assert.equal(credits.length, 1);
@@ -384,8 +365,7 @@ test("an NC-only result supplies nothing and keeps the note for the manual door"
 test("a slide that cannot seat an image costs no network request at all", async () => {
   await inTmpDeck(async (dir) => {
     const deck = deckWithNote({
-      type: "bullets", headline: "Six things",
-      bullets: ["One", "Two", "Three", "Four", "Five", "Six"],
+      type: "table", headline: "Values", columns: ["A", "B"], rows: [["1", "2"], ["3", "4"]],
       notes: "[image] a rooftop solar array",
     });
     const { supplied, skipped } = await withStubbedFetch(
@@ -467,7 +447,7 @@ test("the Openverse budget is a hard ceiling, not a hope", async () => {
         openverseCalls++;
         return jsonRes({ results: [] });
       },
-      () => supplyDeckImages(deck, dir, { budget: makeBudget({ openverse: 1 }) }),
+      () => supplyDeckImages(deck, dir, { budget: makeBudget({ openverse: 1 }), pages: async () => [] }),
     );
     assert.equal(openverseCalls, 1, "the ladder keeps walking but the spent budget refuses to pay");
   });
@@ -531,14 +511,14 @@ test("a picture beside four long points is kept: the editor's layout holds both"
   await inTmpDeck(async (dir) => {
     const { deck, supplied } = await supply(crowded(), dir);
     assert.equal(supplied.length, 1);
-    assert.equal(deck.slides[1].type, "image-text");
+    assert.match(deck.slides[1].picture.src, /^assets/);
   });
 });
 
 test("a picture that crowds out the slide's own words is given back", async () => {
   await inTmpDeck(async (dir) => {
     const deck = crowded(), words = deck.slides[1].bullets;
-    const audit = async (d) => ({ slides: d.slides.map((s, index) => ({ index, findings: s.image ? [{ kind: "floor-hit" }] : [], folded: [] })) });
+    const audit = async (d) => ({ slides: d.slides.map((s, index) => ({ index, findings: s.picture ? [{ kind: "floor-hit" }] : [], folded: [] })) });
     const { deck: out, supplied, skipped, credits } = await supply(deck, dir, { audit });
     assert.equal(supplied.length, 0);
     assert.equal(out.slides[1].type, "bullets", "the slide goes back to what the writer wrote");
@@ -591,4 +571,21 @@ test("a cached image keeps its licence — the credit is never lost to the cache
     assert.match(md, /REQUIRE attribution/);
     assert.match(md, /CC BY 4\.0/);
   });
+});
+
+test("a site that asks to be left alone for hours is not waited for, nor asked again", async () => {
+  reopenPictureSites();
+  await inTmpDeck(async (dir) => {
+    const deck = { title: "D", slides: ["rooftop solar array", "wind turbine blades"].map((what) => ({ type: "bullets", headline: what, bullets: ["Cheaper", "Faster", "Cleaner", "Local"], notes: `[image] ${what}` })) };
+    let asked = 0;
+    const started = Date.now();
+    await withStubbedFetch((url) => {
+      if (url.includes("commons.wikimedia.org")) return jsonRes({ query: { pages: {} } });
+      asked++;
+      return new Response("{}", { status: 429, headers: { "retry-after": "85313" } });
+    }, () => supplyDeckImages(deck, dir, { budget: makeBudget(), pages: async () => [] }));
+    assert.equal(asked, 1);
+    assert.ok(Date.now() - started < 5000);
+  });
+  reopenPictureSites();
 });

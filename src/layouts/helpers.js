@@ -67,7 +67,8 @@ export function eyebrow(slide, ctx) {
 }
 
 export function heading(slide, ctx) {
-  return drawHeading(slide, ctx);
+  // Where the words begin, for a picture that stands beside them.
+  return (ctx.underHeading = drawHeading(slide, ctx));
 }
 
 export function lineAtFloor(theme, role, fallbackRatio = 1.35) {

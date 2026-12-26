@@ -37,7 +37,10 @@ export function appendixContracts(check,setup){
    const e=await setup(t);await registerCited(e);const api=configured(createProjectSourceAppendix(e.store)),p=await api.preview(e.binding);let release,entered;const gate=new Promise(r=>release=r),ready=new Promise(r=>entered=r);
    const holder=e.store.withCitationReadTransaction(e.binding,async()=>{entered();await gate;});await ready;
    const mutation=operation==='save'?e.store.renameProject({...e.binding,baseRevision:1,title:'Changed first'}):operation==='clear'?e.registry.clear(e.binding,{generation:0,revision:1}):e.store.deleteProject(e.binding);
-   if(e.waitForLock)await e.waitForLock();else await checkpoint();const pending=api.apply(e.binding,p);t.after(async()=>{release();await Promise.allSettled([holder,mutation,pending]);});release();await mutation;await holder;
+   // PostgreSQL may let a reader past a writer that waits, and then the
+   // references go in first, which is right too. Here the change is first.
+   if(e.waitForLock){await e.waitForLock();release();await mutation;}else await checkpoint();
+   const pending=api.apply(e.binding,p);t.after(async()=>{release();await Promise.allSettled([holder,mutation,pending]);});release();await mutation;await holder;
    assert.equal((await pending).code,operation==='save'?'stale-project':operation==='clear'?'stale-catalog':'not-found');if(operation!=='delete')assert.equal((await current(e)).scenes.length,2);
   }
  });

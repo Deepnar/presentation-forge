@@ -4,6 +4,8 @@
 // what the pipeline takes. Nothing here asks a model or touches a disk, so the
 // screen and the server run the same code.
 
+import { LEVEL_KEYS, LEVELS } from "./levels.js";
+
 const text = (max) => (v) => (typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, max) || undefined : undefined);
 const count = (most) => (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= most ? n : undefined; };
 const oneOf = (...list) => Object.assign((v) => (list.includes(v) ? v : undefined), { options: list });
@@ -35,6 +37,7 @@ export const FIELDS = {
   title: { clean: text(90) },
   thesis: { clean: text(240) },
   audience: { clean: text(240) },
+  level: { clean: oneOf(...LEVEL_KEYS) },
   emphasis: { clean: text(300) },
   cover: { clean: lines(160, 12) },
   evidence: { clean: text(500) },
@@ -47,8 +50,9 @@ export const FIELDS = {
   subtopicCount: { clean: count(12) },
   density: { clean: oneOf("sparse", "balanced", "dense"), unsaid: "balanced" },
   theme: { clean: text(80) },
-  imageSupply: { clean: oneOf("auto", "none"), unsaid: "auto" },
+  imageSupply: { clean: oneOf("none", "few", "auto", "all"), unsaid: "auto" },
   researchSource: { clean: oneOf("web", "upload", "both", "none") },
+  readings: { clean: lines(400, 12) },
   papers: { clean: flag, unsaid: false },
   depth: { clean: oneOf("full", "brief"), unsaid: "full" },
   branding: { clean: oneOf("full", "minimal", "none"), unsaid: "full" },
@@ -71,6 +75,8 @@ export function setField(u, key, value) {
   else fields[key] = { value: clean, from: "said", set: true };
   // One person has no team, and a team is not one person.
   if (key === "mode" && clean === "solo") delete fields.team;
+  // Somebody who names what to read wants it read.
+  if (key === "readings" && clean && ["web", "none"].includes(fields.researchSource?.value)) delete fields.researchSource;
   if (key === "team" && clean) fields.mode = { value: "team", from: "said", set: true };
   return withDefaults({ ...u, fields });
 }
@@ -82,9 +88,9 @@ const ENOUGH = 40;
 export function withDefaults(u) {
   const fields = { ...u.fields };
   for (const [key, { unsaid }] of Object.entries(FIELDS)) if (unsaid !== undefined && !fields[key]) fields[key] = { value: unsaid, from: "assumed" };
-  const holds = contentOf(u).length > 0, enough = contentOf(u).some((d) => (d.words ?? ENOUGH) >= ENOUGH);
+  const reads = Boolean(fields.readings), holds = contentOf(u).length > 0 || reads, enough = contentOf(u).some((d) => (d.words ?? ENOUGH) >= ENOUGH);
   const source = fields.researchSource;
-  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: enough ? "upload" : holds ? "both" : "web", from: "assumed" };
+  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: enough && !reads ? "upload" : holds ? "both" : "web", from: "assumed" };
   return { ...u, fields };
 }
 
@@ -103,6 +109,11 @@ export function openQuestions(u) {
   const makes = valueOf(u, "makes") ?? [], deck = makes.includes("deck");
   if (!valueOf(u, "topic")) out.push({ id: "topic", kind: "text", field: "topic", ask: "What is it about?", required: true });
   if (u.asked) return out;
+  // Who hears it changes the facts, the words and the order, so a guess is asked about.
+  if (u.fields.level?.from === "assumed" && !(valueOf(u, "audience") && u.fields.audience.from !== "assumed")) {
+    out.push({ id: "level", kind: "choice", field: "level", ask: "Who will be listening?", choices: Object.entries(LEVELS).map(([value, l]) => ({ value, label: l.label })) });
+  }
+  const own = (u.own ?? []).slice(0, OWN_MOST);
   if (u.fields.makes?.from === "assumed") {
     out.push({ id: "makes", kind: "choice", field: "makes", ask: "What do you need?", many: true, best: 0,
       choices: [{ value: "deck", label: "Slides" }, { value: "report", label: "Written report" }, { value: "script", label: "Speaker script" }] });
@@ -114,12 +125,13 @@ export function openQuestions(u) {
         rows: Math.max(size, members.length, 1), members, solo: !size });
     }
   }
-  const own = (u.own ?? []).slice(0, OWN_MOST);
   out.push(...own);
   if (deck && !valueOf(u, "maxSlides") && !valueOf(u, "slidesPerMember")) {
     out.push({ id: "maxSlides", kind: "number", field: "maxSlides", ask: "How many slides?", least: 1, most: 60, choices: [8, 12, 16].map((n) => ({ value: n, label: String(n) })), note: "Left open, it is as long as the topic needs. Title, section and ending slides are extra." });
   }
-  return out.slice(0, Math.max(QUESTIONS_MOST, out.filter((q) => q.required).length));
+  // The card shows a usual value for these already, so they give way first.
+  for (const id of ["maxSlides", "makes", "team"]) if (out.length > QUESTIONS_MOST) out.splice(out.findIndex((q) => q.id === id) >>> 0, 1);
+  return out.slice(0, QUESTIONS_MOST);
 }
 
 /** Whether the work can start: everything but the topic can be left to the app. */
@@ -196,6 +208,7 @@ export function pipelineArgs(u, { model } = {}) {
   const solo = v("mode") === "solo";
   const source = v("researchSource");
   const upload = ["upload", "both"].includes(source) ? contentOf(u).filter((d) => d.token).map((d) => ({ token: d.token, name: d.name })) : [];
+  const readings = ["upload", "both"].includes(source) ? v("readings") ?? [] : [];
   const pictures = (u.documents ?? []).filter((d) => d.token && d.is === "picture").map((d) => ({ token: d.token, name: d.name, ...(d.shows ? { shows: d.shows } : {}) }));
   const identity = {
     team: solo ? { label: "", members: [] } : v("team") ?? { label: "", members: [] },
@@ -203,7 +216,7 @@ export function pipelineArgs(u, { model } = {}) {
   };
   const shared = {
     brief, briefing: briefingText(u), researchSource: source, research: ["web", "both"].includes(source), papers: v("papers") && ["web", "both"].includes(source),
-    ...(upload.length ? { upload } : {}), density: v("density"), identity, ...(model ? { model } : {}),
+    ...(upload.length ? { upload } : {}), ...(readings.length ? { readings } : {}), density: v("density"), identity, ...(v("level") ? { level: v("level") } : {}), ...(model ? { model } : {}),
   };
   const covers = (solo ? [] : named(u)).filter((m) => m.covers).map((m) => ({ name: m.name, covers: m.covers }));
   return {

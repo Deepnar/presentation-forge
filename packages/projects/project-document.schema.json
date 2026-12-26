@@ -54,7 +54,7 @@
       "description": "How the project came to be. Records the creation path so later slices can distinguish generated, human-authored, customized, and detached content at the project level; per-slide provenance stays on the scenes themselves.",
       "additionalProperties": false,
       "properties": {
-        "kind": { "enum": ["blank", "live-compile", "layout-gallery", "mixed", "import"] },
+        "kind": { "enum": ["blank", "live-compile", "layout-gallery", "mixed", "import", "connected-app"] },
         "intentId": { "type": "string", "maxLength": 200 },
         "sourceDeck": { "type": "string", "maxLength": 200 },
         "file": { "type": "string", "maxLength": 200, "description": "The uploaded file an import came from (a .pptx)." }

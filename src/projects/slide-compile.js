@@ -15,11 +15,11 @@ const MAX_REWRITES = 40;
 // what the person moved, locked or added carried across — but not their old
 // wording, which the rewrite they asked for replaces. Their own (detached)
 // slides are never regenerated.
-export async function compileSlide(binding, { slide, index, total, replaces = null, layout = null }) {
+export async function compileSlide(binding, { slide, index, total, replaces = null, layout = null, picture = null }) {
   // change_layout: the slide's own content, laid out another way.
-  if (layout !== null) {
+  if (layout !== null || picture !== null) {
     if (!replaces) return null;
-    const out = await slideInLayout({ owner: binding.owner ?? null, id: binding.id, slideId: replaces, layout, index, total });
+    const out = await slideInLayout({ owner: binding.owner ?? null, id: binding.id, slideId: replaces, layout, picture, index, total });
     return out.scene ?? null;
   }
   const store = await projectStore();

@@ -5,6 +5,9 @@ import { deckSchema } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { readCredits, writeCredits } from "../credits.js";
 import { auditDeckFit } from "../v2-fit.js";
+import { convertGeneratedDeck } from "../projects/legacy-conversion.js";
+import { imagePages } from "../search.js";
+import { pictureSearch } from "../../packages/model/picture.ts";
 
 const UA = process.env.FORGE_IMAGE_UA
   ?? "PresentationForge/1.0 (presentation deck generator; +https://codeberg.org/presentation-forge)";
@@ -90,9 +93,19 @@ export function queryLadder(description) {
   return out;
 }
 
+/** Forgets that a site asked to be left alone. For tests. */
+export const reopenPictureSites = () => { openverseShutUntil = 0; };
+
 export function makeBudget({ openverse = 24 } = {}) {
   return { openverse, commons: 60, notes: [] };
 }
+
+// A run's own signal says when it is stopped, not that a site has gone quiet.
+const within = (signal, ms) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
+const WAIT_MOST = 5_000;
+// Until when Openverse has said it will not answer: its free day is ten
+// searches, and it then asks for a wait of hours.
+let openverseShutUntil = 0;
 
 async function getJSON(url, { headers = {}, signal, retries = 2 } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -100,16 +113,17 @@ async function getJSON(url, { headers = {}, signal, retries = 2 } = {}) {
     try {
       res = await fetch(url, {
         headers: { "User-Agent": UA, Accept: "application/json", ...headers },
-        signal: signal ?? AbortSignal.timeout(20_000),
+        signal: within(signal, 20_000),
       });
     } catch (err) {
-      if (attempt >= retries) return { error: String(err?.message ?? err) };
+      if (attempt >= retries || signal?.aborted) return { error: String(err?.message ?? err) };
       await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
       continue;
     }
     if ((res.status >= 500 || res.status === 429) && attempt < retries) {
-      const after = Number(res.headers.get("retry-after"));
-      await new Promise((r) => setTimeout(r, Number.isFinite(after) && after > 0 ? after * 1000 : 600 * (attempt + 1)));
+      const after = Number(res.headers.get("retry-after")) * 1000;
+      if (after > WAIT_MOST) return { error: `HTTP ${res.status}`, headers: res.headers, shutFor: after };
+      await new Promise((r) => setTimeout(r, after > 0 ? after : 600 * (attempt + 1)));
       continue;
     }
     if (!res.ok) return { error: `HTTP ${res.status}`, headers: res.headers };
@@ -163,18 +177,19 @@ async function commonsSearch(query, { signal, budget }) {
   return out;
 }
 
-async function openverseSearch(query, { signal, budget }) {
-  if (budget.openverse <= 0) return [];
+async function openverseSearch(query, { signal, budget, any = false }) {
+  if (budget.openverse <= 0 || Date.now() < openverseShutUntil) return [];
   budget.openverse--;
   const params = new URLSearchParams({
     q: query, page_size: "20",
-    license_type: "commercial,modification",
+    ...(any ? {} : { license_type: "commercial,modification" }),
   });
   const token = process.env.OPENVERSE_API_TOKEN;
-  const { body, error, headers } = await getJSON(`${OPENVERSE}?${params}`, {
+  const { body, error, headers, shutFor } = await getJSON(`${OPENVERSE}?${params}`, {
     signal,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
+  if (shutFor) openverseShutUntil = Date.now() + shutFor;
   const left = Number(headers?.get?.("x-ratelimit-available-anon_sustained"));
   if (Number.isFinite(left) && left < 20 && !token) budget.openverse = 0;
   if (error || !body) {
@@ -184,7 +199,7 @@ async function openverseSearch(query, { signal, budget }) {
   const out = [];
   for (const r of body.results ?? []) {
     const tier = licenceTier(r.license);
-    if (tier === null) continue;
+    if (tier === null && !any) continue;
     if (!r.url) continue;
     out.push({
       src: r.url,
@@ -229,7 +244,7 @@ async function download(src, absNoExt, { signal }) {
     res = await fetch(src, {
       headers: { "User-Agent": UA, Accept: "image/*" },
       redirect: "follow",
-      signal: signal ?? AbortSignal.timeout(30_000),
+      signal: within(signal, 30_000),
     });
   } catch {
     return null;
@@ -346,30 +361,20 @@ export async function imageSeat(type) {
   return seat;
 }
 
-const LIST_FIELD = {
-  bullets: "bullets",
-  "numbered-list": "items",
-  "takeaway": "points",
-};
+/** Whether a picture can stand beside this slide, asked of the layout itself. */
+export async function holdsPicture(slide) {
+  try {
+    const { dropped } = await convertGeneratedDeck({ title: "Picture", slides: [{ ...slide, section: undefined, picture: { shows: "Picture" } }] });
+    return !dropped.some((d) => d.path.endsWith(".picture"));
+  } catch { return false; }
+}
 
-const BODY_MAX_ITEMS = 4;
-const BODY_MAX_CHARS = 180;
-
-export async function seatImage(slide, rel) {
+/** The slide with a picture in it: in the layout's own place for one, or beside whatever it shows. */
+export async function seatImage(slide, rel, shows = "", ratio = null) {
   const seat = await imageSeat(slide.type);
   if (seat) return { ...slide, [seat]: rel };
-
-  if (!slide.headline?.trim()) return null;
-  const field = LIST_FIELD[slide.type];
-  if (!field) return null;
-  const list = slide[field];
-  if (!Array.isArray(list) || !list.length) return null;
-  if (list.length > BODY_MAX_ITEMS) return null;
-  const body = list.map((x) => (typeof x === "string" ? x : x?.text ?? x?.title ?? ""));
-  if (body.some((x) => !x.trim() || x.length > BODY_MAX_CHARS)) return null;
-
-  const { [field]: _dropped, ...rest } = slide;
-  return { ...rest, type: "image-text", image: rel, body };
+  if (!await holdsPicture(slide)) return null;
+  return { ...slide, picture: { ...(slide.picture?.side ? { side: slide.picture.side } : {}), src: rel, ...(ratio ? { ratio: Math.round(ratio * 100) / 100 } : {}), ...(shows ? { shows: shows.slice(0, 300) } : {}) } };
 }
 
 const NOTE = /^[ \t]*\[image\][ \t]*([^\n]*)\r?\n?/gim;
@@ -388,27 +393,63 @@ function withoutNote(notes) {
 const FRAME = /^\[image\]\s*/i;
 
 /** What an unfilled frame asks for, or null for a slide with none. */
-export const frameAsks = (slide) => (FRAME.test(slide?.image ?? "") ? slide.image.replace(FRAME, "") : null);
+export const frameAsks = (slide) => (FRAME.test(slide?.image ?? "") ? slide.image.replace(FRAME, "") : slide?.picture && !slide.picture.src ? slide.picture.shows ?? "" : null);
+
+const linkOf = ({ url, title, by, licence, site }) => Object.fromEntries(Object.entries({ url, title: title?.slice(0, 200), by: by?.slice(0, 120), licence: licence?.slice(0, 80), site: site?.slice(0, 80) }).filter(([, v]) => v));
+const webAddress = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) && u.href.length <= 1000 ? u : null; } catch { return null; } };
+
+/**
+ * A picture that shows what was asked for and may not be put on the slide as
+ * it is: where it can be seen, for the person to judge, ask for or take
+ * themselves. Any site will do, free to use or not, for it is only named and
+ * nothing of it is fetched; with none about the subject it is a search.
+ */
+export async function findPictureLink(description, { signal, budget = makeBudget(), pages = imagePages } = {}) {
+  const subject = queryTerms(description).filter((w) => !PICTURE_KIND.has(w));
+  if (!subject.length) return null;
+  for (const query of queryLadder(description)) {
+    const licensed = await openverseSearch(query, { signal, budget, any: true });
+    const found = await pages(query, { signal }).catch(() => []);
+    const best = rankBySubject([...licensed.filter(usable), ...found].filter((c) => webAddress(c.landing)), subject)[0];
+    if (best) return linkOf({ url: best.landing, title: best.title, by: best.creator, licence: best.licence, site: webAddress(best.landing).hostname.replace(/^www\./, "") });
+  }
+  return null;
+}
 
 /**
  * A picture asked for and not found becomes an empty frame where it would
- * stand, saying what belongs in it, so the person can put it there. A slide
- * with no room for one keeps the request in its notes.
+ * stand, saying what belongs in it and where one can be seen, so the person
+ * can put it there. A slide its words fill keeps the request with its notes.
  */
-export async function frameUnfilled(deck) {
-  let changed = false;
-  const slides = [];
-  for (const slide of deck.slides) {
-    const asked = imageNote(slide);
-    const seat = asked && await imageSeat(slide.type);
-    if (!seat || slide[seat]) { slides.push(slide); continue; }
-    const { notes, ...rest } = slide;
-    const left = withoutNote(notes);
-    slides.push({ ...rest, ...(left ? { notes: left } : {}), [seat]: `[image] ${/^put /i.test(asked) ? asked : `Put a picture here: ${asked}`}` });
-    changed = true;
+export async function frameUnfilled(deck, { links = new Map(), audit = auditDeckFit } = {}) {
+  const slides = [...deck.slides], framed = new Set(), keep = (index, notes, asked) => {
+    const link = links.get(index) ?? pictureSearch(asked);
+    return [withoutNote(notes), `To add: a picture of ${asked}${links.has(index) ? ` (one is at ${link.url})` : ` (look for one: ${link.url})`}.`].filter(Boolean).join("\n\n");
+  };
+  for (const [index, slide] of slides.entries()) {
+    const asked = imageNote(slide), link = links.get(index) ?? (asked && !/^put /i.test(asked) ? pictureSearch(asked) : undefined);
+    if (!asked) continue;
+    const seat = await imageSeat(slide.type), shows = /^put /i.test(asked) ? asked : `Put a picture here: ${asked}`;
+    const { notes, ...rest } = slide, left = withoutNote(notes);
+    const clean = { ...rest, ...(left ? { notes: left } : {}) };
+    if (seat ? slide[seat] : slide.picture?.src) { slides[index] = clean; continue; }
+    if (seat) slides[index] = { ...clean, [seat]: `[image] ${shows}`, ...(link ? { picture: { link } } : {}) };
+    else if (await holdsPicture(slide)) { slides[index] = { ...clean, picture: { shows: shows.slice(0, 300), ...(link ? { link } : {}) } }; framed.add(index); }
+    else slides[index] = { ...slide, notes: keep(index, notes, asked) };
   }
-  return changed ? { ...deck, slides } : deck;
+  if (framed.size) {
+    const [before, after] = [await crowding(deck, audit), await crowding({ ...deck, slides }, audit)];
+    for (const index of framed) if (after[index] > before[index]) slides[index] = { ...deck.slides[index], notes: keep(index, deck.slides[index].notes, imageNote(deck.slides[index])) };
+  }
+  return slides.some((s, i) => s !== deck.slides[i]) ? { ...deck, slides } : deck;
 }
+
+/** The deck of somebody who wants no pictures looked for: only what is theirs to put in is asked for. */
+export const withoutPictureWishes = (deck) => ({ ...deck, slides: deck.slides.map((slide) => {
+  if (!imageNote(slide)) return slide;
+  const { notes, ...rest } = slide, left = withoutNote(notes);
+  return left ? { ...rest, notes: left } : rest;
+}) });
 
 // Per slide, how much of its text the editor's layouts cannot seat, or move
 // to the notes to make room, over the covering themes. A slide the editor
@@ -426,18 +467,49 @@ async function slideErrors(deck, index) {
   return (errors ?? []).filter((e) => at.test(String(e)));
 }
 
-export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, audit = auditDeckFit, describeSeat = null } = {}) {
+// What an "Every slide" leaves alone: a list of sources is not looked at.
+const PLAIN_TYPES = new Set(["references", "bibliography", "data-source", "agenda"]);
+
+/**
+ * The requests for pictures a deck of this many has. A few: the cover's and
+ * one more for every six slides, taken evenly over the talk. Every slide:
+ * one more for each that has room and did not ask, described by `describe`.
+ */
+export async function pictureWishes(deck, amount, describe = null) {
+  const asks = deck.slides.map((s, i) => (imageNote(s) ? i : -1)).filter((i) => i >= 0);
+  if (amount === "few") {
+    const most = Math.max(1, Math.round(deck.slides.length / 6));
+    if (asks.length <= most) return deck;
+    const keep = new Set(Array.from({ length: most }, (_, k) => asks[Math.floor((k + 0.5) * asks.length / most)]));
+    const { slides } = withoutPictureWishes(deck);
+    return { ...deck, slides: deck.slides.map((s, i) => (keep.has(i) ? s : slides[i])) };
+  }
+  if (amount !== "all" || !describe) return deck;
+  const slides = [...deck.slides];
+  for (const [i, slide] of slides.entries()) {
+    const seat = await imageSeat(slide.type);
+    if (imageNote(slide) || PLAIN_TYPES.has(slide.type) || slide.picture || (seat ? slide[seat] : !await holdsPicture(slide))) continue;
+    const shows = (await describe(slide, i))?.trim();
+    if (shows) slides[i] = { ...slide, notes: [slide.notes, `[image] ${shows}`].filter(Boolean).join("\n\n") };
+  }
+  return { ...deck, slides };
+}
+
+export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, audit = auditDeckFit, describeSeat = null, pages = null, amount = "auto" } = {}) {
+  deck = await pictureWishes(deck, amount, describeSeat);
   const wanted = [];
   for (const [index, slide] of deck.slides.entries()) {
     const description = imageNote(slide);
     if (description) { wanted.push({ index, description }); continue; }
     const seat = await imageSeat(slide.type);
-    if (seat && !slide[seat] && describeSeat) {
+    // A cover says what the talk is about at a glance; any other slide has a
+    // picture where its point asks for one.
+    if ((seat ? !slide[seat] && amount !== "few" : slide.type === "title" && !slide.picture) && describeSeat) {
       const description = (await describeSeat(slide, index))?.trim();
       if (description) wanted.push({ index, description, fromSeat: true });
     }
   }
-  if (!wanted.length) return { deck, supplied: [], skipped: [], credits: [], notes: [] };
+  if (!wanted.length) return { deck, asked: deck, supplied: [], skipped: [], credits: [], notes: [] };
 
   let out = deck;
   const supplied = [];
@@ -447,7 +519,7 @@ export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBud
   for (const [n, { index, description, fromSeat }] of wanted.entries()) {
     onProgress?.({ index, description, done: n, total: wanted.length });
     const slide = out.slides[index];
-    const probe = await seatImage(slide, "assets/auto/probe.png");
+    const probe = await seatImage(slide, "assets/auto/probe.png", description);
     if (!probe) {
       skipped.push({ index, description, optional: fromSeat, reason: `type "${slide.type}" cannot carry an image without losing content` });
       continue;
@@ -455,11 +527,11 @@ export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBud
 
     const found = await supplyImage(description, deckDir, { signal, budget });
     if (!found) {
-      skipped.push({ index, description, optional: fromSeat, reason: "no freely-licenced image found" });
+      skipped.push({ index, description, optional: fromSeat, reason: "no freely-licenced image found", ...(fromSeat ? {} : { link: await findPictureLink(description, { signal, budget, ...(pages ? { pages } : {}) }) }) });
       continue;
     }
 
-    const seated = await seatImage(slide, found.rel);
+    const seated = await seatImage(slide, found.rel, description, found.credit?.width && found.credit?.height ? found.credit.width / found.credit.height : null);
     if (!seated) {
       skipped.push({ index, description, optional: fromSeat, reason: "could not be seated" });
       continue;
@@ -505,7 +577,7 @@ export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBud
   }
   await writeCredits(deckDir, credits);
   return {
-    deck: out,
+    deck: out, asked: out,
     supplied: supplied.map(({ was: _was, credit: _credit, ...rest }) => rest),
     skipped, credits, notes: budget.notes,
   };

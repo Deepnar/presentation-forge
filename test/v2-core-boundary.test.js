@@ -16,7 +16,7 @@ const PACKAGES = ["model", "core", "compiler", "renderer-pptx", "renderer-docx",
 // Relative-import scope per package: where a file may point.
 const RELATIVE_SCOPE = {
   tools: ["packages/model", "packages/tools"],
-  agent: ["packages/tools", "packages/skill", "packages/agent"],
+  agent: ["packages/tools", "packages/skill", "packages/agent", "packages/brief/levels.js"],
   skill: ["packages/skill"],
   model: ["packages/model"],
   core: ["packages/model", "packages/core"],

@@ -562,7 +562,7 @@ describe("v2-3e1 preservation under fit", () => {
       blocks: [{ id: "b1", kind: "list", items: ["alpha", "beta", "gamma", "delta"] }],
     };
     let scene = compileDeckDetailed({ id: "d", title: "D", slides: [slide] }, design).scenes[0];
-    const target = scene.elements.find((e) => e.semanticRef === "b1");
+    const target = scene.elements.find((e) => e.kind === "text" && e.semanticRef === "b1");
     applyCommand(scene, { type: "element.resize", id: target.id, w: 3, h: 0.8 });
     assert.equal(scene.layoutState, "customized");
 

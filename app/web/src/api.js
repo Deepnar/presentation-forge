@@ -236,6 +236,9 @@ export const api = {
   importProject: (slug, body) => call(`/api/decks/${encodeURIComponent(slug)}/v2-project`, {
     method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(60000),
   }),
+  accessKeys: () => call("/api/access-keys"),
+  createAccessKey: (name) => call("/api/access-keys", { method: "POST", body: JSON.stringify({ name }) }),
+  deleteAccessKey: (id) => call(`/api/access-keys/${encodeURIComponent(id)}`, { method: "DELETE" }),
   presets: () => call("/api/presets"),
   savePreset: (preset) => call("/api/presets", { method: "POST", body: JSON.stringify(preset) }),
   updatePreset: (id, preset) => call(`/api/presets/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(preset) }),

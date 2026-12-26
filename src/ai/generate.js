@@ -6,7 +6,9 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
-import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines } from "./coherence.js";
+import { amountNote, factsWanted, isLevel, levelNote, tooHard } from "../../packages/brief/levels.js";
+import { flattenSlide } from "./grounding.js";
+import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, lostDoubt, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, unfinishedLines, wholeSentences, withSigns } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -15,7 +17,7 @@ import { figureRefusal, unsourcedInText, withoutUnsourced } from "./chartfacts.j
 import { straighten, titled, withoutEcho } from "./slideshape.js";
 import { DIVIDER_TYPES, FRONT_MATTER_TYPES, REFERENCE_TYPES, presentingNames, targetSections, assignPresenters } from "./team.js";
 import { placeholderSlides } from "../placeholders.js";
-import { slideTypeFor, talkPoints } from "./talk.js";
+import { slideTypesFor, talkPoints } from "./talk.js";
 
 export function synthesisNote(mode) {
   if (mode !== "full") return "";
@@ -30,7 +32,7 @@ export function synthesisNote(mode) {
     "- Standfirsts and subtexts carry a real hook or a framing fact, not a",
     "  restatement of the headline.",
     "- Vary sentence structure. No filler openers ('This slide covers…', 'In",
-    "  today's world'), no hedging, no template-y phrasing.",
+    "  today's world'), no empty hedging, no template-y phrasing.",
     "- Where the notes carry a figure, date or name, say it. Grounding runs after",
     "  you: every number you write must appear in the RESEARCH NOTES.",
     "- Every field has a length it reads best at, given with its name. Write to",
@@ -234,6 +236,15 @@ export function spareLists(slides) {
 }
 
 const PLAIN_TYPES = new Set(["bullets", "cards", "stacked-list", "feature-grid", "illustrated-points"]);
+
+// Whether a list says fewer things than it was handed to say, for people who
+// came for all of them: what to tell its writer, or null.
+function leavesOut(slide, point, level) {
+  if (!isLevel(level) || !point || !PLAIN_TYPES.has(slide.type)) return null;
+  const items = Math.max(0, ...Object.values(slide).filter((v) => Array.isArray(v)).map((v) => (v === slide.cites ? 0 : v.length)));
+  const due = Math.min(point.facts.length, factsWanted(level));
+  return due > 2 && items < Math.ceil(due * 0.75) ? `it says ${items} thing${items === 1 ? "" : "s"} and was given ${point.facts.length} facts: give each fact its own point, as a whole sentence` : null;
+}
 const MEASURES = /\b(?:measured|reduc\w+|lower\w*|cuts?|raises?|increas\w+|cost\w*|sav\w+|rates?|share|percent|temperatures?|efficien\w+|results?|most|risk)\b/i;
 
 /**
@@ -557,6 +568,7 @@ export async function planDeck({ brief, briefing = "", theme, identity, research
   };
 }
 
+const FIGURE_SAID = /\d|[½¼¾]|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|half|third|quarter|double|twice|million|billion)\b/i;
 const COVER_CHARS = 140;
 
 /**
@@ -564,7 +576,7 @@ const COVER_CHARS = 140;
  * title twice; the question the talk answers says more, where it fits.
  */
 export function coverLine(talk, title) {
-  const own = (line) => { const l = String(line ?? "").trim(); return l && l.length <= COVER_CHARS && jaccard(headWords(l), headWords(title)) < 0.8 ? l : null; };
+  const own = (line) => { const l = String(line ?? "").trim(); return l && l.length <= COVER_CHARS && !/\b(?:talk|presentation|lecture|seminar|slides?|deck)\b/i.test(l) && jaccard(headWords(l), headWords(title)) < 0.8 ? l : null; };
   return own(talk.subtitle) ?? own(talk.question) ?? own(talk.answer);
 }
 
@@ -576,7 +588,8 @@ export async function outlineFromTalk(talk, { total, exact = false, owners = nul
   const schema = await deckSchema();
   const sections = talk.parts.map((p) => p.title);
   const subject = tidyTitle(talk.title);
-  let slides = talkPoints(talk).map((p) => ({ type: slideTypeFor(p), section: p.part, purpose: p.says, point: p.id }));
+  const points = talkPoints(talk), types = slideTypesFor(points);
+  let slides = points.map((p, i) => ({ type: types[i], section: p.part, purpose: p.says, point: p.id }));
   const planned = () => slides.filter((s) => !DIVIDER_TYPES.has(s.type)).length;
   // A length the person chose, or a part somebody has to present, is met even
   // where the research proved fewer points.
@@ -744,14 +757,14 @@ function mintedSpec(sections, sec) {
   };
 }
 
-async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = null, theme, research, model, signal, chat = chatJSON, refused = [] }) {
+async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = null, level = null, theme, research, model, signal, chat = chatJSON, refused = [] }) {
   // Its own type alone. The guide to all of them was half of every request.
   const catalog = await catalogForType(spec.type);
   const schema = await deckSchema();
   const buildOps = buildOpsSchema(schema, {
     slideCount: deck.slides.length,
     onlyTypes: [spec.type],
-    excludeProps: ["presenter", "cites"],
+    excludeProps: ["presenter", "cites", "picture"],
   });
 
   const voice = theme?.voice ?? {};
@@ -814,12 +827,8 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
           "`[image]` (e.g. \"[image] a diagram of the electrolysis cell\"). The picture",
           "is then supplied into the space this layout already keeps for it.",
         ]
-      : [
-          "This slide's type CANNOT carry a picture, so do not ask for one: an",
-          "`[image]` note here can never be filled and the slide ships with a request",
-          "nobody can honour. Write the point in words instead.",
-        ]),
-    "No filler, no invented statistics, no rhetorical hedging.",
+      : ["Do not ask for a picture and write no `[image]` note: the plan has settled which slides have one."]),
+    "No filler, no invented statistics, no rhetorical hedging. What the notes give as possible, modelled or expected stays so: \"could have saved 240 lives\" is never \"saved 240 lives\".",
     "Do not repeat wording already used on an earlier slide.",
     "This slide makes ONE point, the one in `purpose`. What earlier slides said is known: build on",
     "it, never explain it again. What the next slide will say is left for it to say. Every item",
@@ -831,6 +840,8 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
     "from the slide alone. If a researched fact does not serve THIS deck's argument,",
     "do not use it — even if it is grounded in the notes.",
     synthesisNote(fullStrength ? "full" : "local"),
+    levelNote(level, { about: "Every line of this slide" }),
+    DIVIDER_TYPES.has(spec.type) || !point ? "" : amountNote(level),
   ].filter(Boolean).join("\n");
 
   const res = await chat({
@@ -890,11 +901,15 @@ function withPoint(slide, spec, talk, previous) {
   const point = pointOf(talk, spec);
   if (!point) return slide;
   const out = { ...slide };
-  const notes = String(slide.notes ?? "").replace(/^[ \t]*\[image\].*$/gim, "").trim();
+  const notes = String(slide.notes ?? "").replace(/^[ \t]*\[image\].*$/gim, "").replace(/^[ \t]*speaker(?: notes for slide \d+\.?[ \t]*$|:[ \t]*)/gim, "").trim();
   const link = point.link && point.after === previous && spec.purpose === point.says ? point.link : "";
   // Said twice, the same line would be read aloud twice.
   const lines = [link && !notes.includes(link) ? link : "", notes].filter(Boolean);
-  if (point.picture && slide.type === "illustrated-points") {
+  if (point.picture && slide.type !== "illustrated-points") {
+    // Beside a slide that shows its point another way. Kept as a request until
+    // the image step has looked and the slide's own words are known to fit.
+    if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
+  } else if (point.picture) {
     // What only the person has is asked of them; anything else is looked for first.
     if (point.picture.file) out.image = point.picture.file;
     else if (point.picture.from === "web") lines.push(`[image] ${point.picture.shows}`);
@@ -920,7 +935,9 @@ export function endsWithin(text, cap) {
   const line = String(text ?? "").replace(/\s+/g, " ").trim();
   if (line.length <= cap) return line;
   const head = line.slice(0, cap + 1);
-  const clause = Math.max(...[". ", ", ", "; ", ": ", " \u2014 ", " \u2013 "].map((stop) => head.lastIndexOf(stop)));
+  const stop = (marks) => Math.max(...marks.map((m) => head.lastIndexOf(m)));
+  // What stands before a colon is whole; stopped at a comma, a list loses its end.
+  const whole = stop([". ", "; ", ": ", " \u2014 ", " \u2013 "]), clause = whole >= cap * 0.4 ? whole : stop([", "]);
   return tidyTitle(clause >= cap * 0.4 ? head.slice(0, clause) : head.slice(0, head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : cap));
 }
 
@@ -974,7 +991,7 @@ export function nameSections(deck) {
 export async function generateDeck({
   brief, briefing = "", theme, identity, research = "", maxSlides = 24, model, signal, onProgress,
   plan: givenPlan, slidesPerMember = null,
-  baseDeck = null, fromIndex = 0, onSlide = null, chat = chatJSON, talk = null,
+  baseDeck = null, fromIndex = 0, onSlide = null, chat = chatJSON, talk = null, level = talk?.level ?? null,
 }) {
   const schema = await deckSchema();
   const types = schema.definitions.slide.properties.type.enum;
@@ -1040,7 +1057,7 @@ export async function generateDeck({
     try {
       const before = deck.slides.length;
       const attempt = async (refused, as = spec) => {
-        const ops = await writeSlide({ spec: as, plan, deck, talk, theme, research, model, signal, chat, refused });
+        const ops = await writeSlide({ spec: as, plan, deck, talk, level, theme, research, model, signal, chat, refused });
         const a = applyOps(deck, ops.filter((o) => o.op === "append_slide"));
         a.cuts = ops.flatMap((o) => o.cuts ?? []);
         const grew = a.ok && a.deck.slides.length > before;
@@ -1054,7 +1071,11 @@ export async function generateDeck({
         const long = !DIVIDER_TYPES.has(as.type) && String(written.headline ?? "").split(/\s+/).length > HEADLINE_WORDS;
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
         const stray = strayLines(written);
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
+        const open = unfinishedLines(written);
+        const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level), sure = DIVIDER_TYPES.has(as.type) ? null : lostDoubt(written, pointOf(talk, as));
+        const noFigure = as.type === "big-number" && !FIGURE_SAID.test(written.value ?? "") ? "big-number.value must be the one figure this slide is about, taken from the notes" : null;
+        return { a, ok: v.ok && !invented && !noFigure && !stray.some(isOrder), hard, cut, open, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : []), ...(noFigure ? [noFigure] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1065,9 +1086,14 @@ export async function generateDeck({
         ...(r.again?.length ? [`"${r.again[0]}" only says the headline again: put a reason, a cause, an example or a consequence from the notes in its place`] : []),
         ...(r.stray?.length ? [`"${r.stray[0]}" is not something to show an audience, or is there twice: put another point from the notes in its place, or leave it out`] : []),
         ...(r.shared?.length ? [`"${r.shared[0].text}" is already on slide ${r.shared[0].earlier + 1}: say something only this slide says`] : []),
+        ...(r.hard ? [r.hard] : []),
+        ...(r.cut?.length ? [`the card title "${r.cut[0]}" is the first half of the sentence under it: give the card a short name as its title and a whole sentence as its body`] : []),
+        ...(r.open?.length ? [`"${r.open[0]}" stops before it has said anything: say it as a whole sentence, in fewer words`] : []),
+        ...(r.thin ? [r.thin] : []),
+        ...(r.sure ? [`"${r.sure}" is stated as a fact, and the notes give it only as something that could be: say "could", "may" or "is expected to", as they do`] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + r.open.length + (r.thin ? 1 : 0) + (r.sure ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {
@@ -1113,6 +1139,10 @@ export async function generateDeck({
       const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources, subject)] };
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
     }
+    const proof = pointOf(talk, spec)?.facts?.map((f) => f.text);
+    const whole = withSigns(wholeSentences(deck.slides.at(-1)), proof?.length ? proof : research, research);
+    const mended = { ...deck, slides: [...deck.slides.slice(0, -1), whole] };
+    if ((await validateDeck(mended)).ok) deck = mended;
     const written = deck.slides[deck.slides.length - 1];
     if (written && spec.section != null) written.section = spec.section;
     if (written) deck.slides[deck.slides.length - 1] = withPoint(written, spec, talk, planSlides.slice(0, i).findLast((s) => s.point)?.point ?? null);
@@ -1127,7 +1157,7 @@ export async function generateDeck({
     const spec = plan.slides[ph.index];
     if (!spec) continue;
     try {
-      const ops = await writeSlide({ spec, plan, deck, at: ph.index, talk, theme, research, model, signal, chat });
+      const ops = await writeSlide({ spec, plan, deck, at: ph.index, talk, level, theme, research, model, signal, chat });
       const op = ops.find((o) => o.op === "append_slide"), said = op?.slide;
       if (!said) continue;
       const rep = withPoint(said, spec, talk, plan.slides.slice(0, ph.index).findLast((s) => s.point)?.point ?? null);
@@ -1178,7 +1208,7 @@ export async function sweepDeck({
 
     onProgress?.({ status: "sweeping", index: i, total: deck.slides.length, type: slide.type });
     const budget = densityBudget(density, slide.type, familyFor(slide.type));
-    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type], excludeProps: ["cites"] });
+    const buildOps = buildOpsSchema(schema, { slideCount: deck.slides.length, onlyTypes: [slide.type], excludeProps: ["cites", "picture"] });
     const typeCatalog = await catalogForType(slide.type);
     const fullStrength = (await authorTransport({ model })) === "cloud";
 

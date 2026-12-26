@@ -8,16 +8,16 @@
    "width": 13.333,
    "height": 7.5,
    "background": {
-    "fill": "EBEBE6"
+    "fill": "2D2D2A"
    },
    "elements": [
     {
      "id": "m-divider:title:heading",
      "kind": "text",
      "x": 0.7,
-     "y": 2.02,
+     "y": 2.26375,
      "w": 11.933000000000002,
-     "h": 1.4,
+     "h": 1.1266666666666667,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -25,8 +25,8 @@
        "runs": [
         {
          "text": "Opening",
-         "size": 40,
-         "color": "2D2D2A",
+         "size": 66,
+         "color": "FFFFFF",
          "role": "display",
          "family": "Merriweather",
          "weight": 900,
@@ -43,10 +43,10 @@
     {
      "id": "m-divider:d1:content",
      "kind": "text",
-     "x": 0.7,
-     "y": 4.60625,
-     "w": 11.933000000000002,
-     "h": 0.6375,
+     "x": 1.8933000000000002,
+     "y": 3.5404166666666663,
+     "w": 9.546400000000002,
+     "h": 0.7805555555555556,
      "z": 20,
      "provenance": "compiler",
      "paragraphs": [
@@ -54,8 +54,8 @@
        "runs": [
         {
          "text": "A talk about cells",
-         "size": 18,
-         "color": "2D2D2A",
+         "size": 20,
+         "color": "FFFFFF",
          "role": "body",
          "family": "Inter",
          "weight": 400,
@@ -126,20 +126,50 @@
      "fitPolicy": "wrap"
     },
     {
-     "id": "m-prose:p1:content",
-     "kind": "text",
+     "id": "m-prose:p1:frame",
+     "kind": "shape",
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 11.933000000000002,
-     "h": 4.858333333333333,
+     "h": 4.5075,
      "z": 20,
+     "provenance": "compiler",
+     "semanticRef": "p1",
+     "shape": {
+      "form": "roundRect",
+      "fill": "FFFFFF"
+     }
+    },
+    {
+     "id": "m-prose:p1:rule",
+     "kind": "shape",
+     "x": 0.7,
+     "y": 1.3216666666666665,
+     "w": 0.08,
+     "h": 4.5075,
+     "z": 30,
+     "provenance": "compiler",
+     "semanticRef": "p1",
+     "shape": {
+      "form": "rect",
+      "fill": "C05D4E"
+     }
+    },
+    {
+     "id": "m-prose:p1:content",
+     "kind": "text",
+     "x": 1.1,
+     "y": 1.4716666666666665,
+     "w": 11.133000000000001,
+     "h": 4.2075000000000005,
+     "z": 40,
      "provenance": "compiler",
      "paragraphs": [
       {
        "runs": [
         {
          "text": "Alpha point",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -150,13 +180,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 27.2
       },
       {
        "runs": [
         {
          "text": "Beta point",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -167,13 +197,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 27.2
       },
       {
        "runs": [
         {
          "text": "Gamma point",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -184,13 +214,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 27.2
       },
       {
        "runs": [
         {
          "text": "Delta point",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -201,11 +231,12 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 27.2
       }
      ],
      "fitPolicy": "wrap",
-     "semanticRef": "p1"
+     "semanticRef": "p1",
+     "valign": "middle"
     },
     {
      "id": "m-prose:chrome:content-mark",
@@ -214,7 +245,7 @@
      "y": 0.26,
      "w": 0.656,
      "h": 0.82,
-     "z": 30,
+     "z": 50,
      "provenance": "compiler",
      "locked": true,
      "image": {
@@ -229,7 +260,7 @@
      "y": 6.92,
      "w": 6.5,
      "h": 0.3,
-     "z": 40,
+     "z": 60,
      "provenance": "compiler",
      "locked": true,
      "opacity": 1,
@@ -255,7 +286,7 @@
      "y": 6.92,
      "w": 1.2,
      "h": 0.3,
-     "z": 50,
+     "z": 70,
      "provenance": "compiler",
      "locked": true,
      "opacity": 1,
@@ -320,8 +351,8 @@
      "kind": "shape",
      "x": 0.7,
      "y": 1.3216666666666665,
-     "w": 5.8165000000000004,
-     "h": 1.6651111111111112,
+     "w": 3.777666666666667,
+     "h": 4.402334166666666,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "c1",
@@ -334,9 +365,9 @@
      "id": "m-cards:c1:content",
      "kind": "text",
      "x": 0.95,
-     "y": 1.7216666666666667,
-     "w": 5.3165000000000004,
-     "h": 1.1151111111111112,
+     "y": 2.9867920833333326,
+     "w": 3.277666666666667,
+     "h": 2.68720875,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -344,7 +375,7 @@
        "runs": [
         {
          "text": "One",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -360,7 +391,7 @@
        "runs": [
         {
          "text": "First",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -378,10 +409,10 @@
     {
      "id": "m-cards:c2:frame",
      "kind": "shape",
-     "x": 6.8165000000000004,
+     "x": 4.777666666666668,
      "y": 1.3216666666666665,
-     "w": 5.8165000000000004,
-     "h": 1.6651111111111112,
+     "w": 3.777666666666667,
+     "h": 4.402334166666666,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "c2",
@@ -393,10 +424,10 @@
     {
      "id": "m-cards:c2:content",
      "kind": "text",
-     "x": 7.0665000000000004,
-     "y": 1.7216666666666667,
-     "w": 5.3165000000000004,
-     "h": 1.1151111111111112,
+     "x": 5.027666666666668,
+     "y": 2.9867920833333326,
+     "w": 3.277666666666667,
+     "h": 2.68720875,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -404,7 +435,7 @@
        "runs": [
         {
          "text": "Two",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -420,7 +451,7 @@
        "runs": [
         {
          "text": "Second",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -438,10 +469,10 @@
     {
      "id": "m-cards:c3:frame",
      "kind": "shape",
-     "x": 0.7,
-     "y": 3.286777777777778,
-     "w": 5.8165000000000004,
-     "h": 1.6651111111111112,
+     "x": 8.855333333333334,
+     "y": 1.3216666666666665,
+     "w": 3.777666666666667,
+     "h": 4.402334166666666,
      "z": 60,
      "provenance": "compiler",
      "semanticRef": "c3",
@@ -453,10 +484,10 @@
     {
      "id": "m-cards:c3:content",
      "kind": "text",
-     "x": 0.95,
-     "y": 3.686777777777778,
-     "w": 5.3165000000000004,
-     "h": 1.1151111111111112,
+     "x": 9.105333333333334,
+     "y": 2.9867920833333326,
+     "w": 3.277666666666667,
+     "h": 2.68720875,
      "z": 70,
      "provenance": "compiler",
      "paragraphs": [
@@ -464,7 +495,7 @@
        "runs": [
         {
          "text": "Three",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -480,7 +511,7 @@
        "runs": [
         {
          "text": "Third",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -609,7 +640,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 5.766500000000001,
-     "h": 1.511111111111111,
+     "h": 3.223500000000001,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "l",
@@ -622,9 +653,9 @@
      "id": "m-compare:l:content",
      "kind": "text",
      "x": 1,
-     "y": 1.6466666666666665,
+     "y": 2.3973750000000003,
      "w": 5.166500000000001,
-     "h": 1.0361111111111112,
+     "h": 2.0977916666666676,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -632,7 +663,7 @@
        "runs": [
         {
          "text": "Left",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -648,7 +679,7 @@
        "runs": [
         {
          "text": "Mature",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -669,7 +700,7 @@
      "x": 6.866500000000001,
      "y": 1.3216666666666665,
      "w": 5.766500000000001,
-     "h": 1.511111111111111,
+     "h": 3.223500000000001,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "r",
@@ -682,9 +713,9 @@
      "id": "m-compare:r:content",
      "kind": "text",
      "x": 7.166500000000001,
-     "y": 1.6466666666666665,
+     "y": 2.3973750000000003,
      "w": 5.166500000000001,
-     "h": 1.0361111111111112,
+     "h": 2.0977916666666676,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -692,7 +723,7 @@
        "runs": [
         {
          "text": "Right",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -708,7 +739,7 @@
        "runs": [
         {
          "text": "Novel",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -727,9 +758,9 @@
      "id": "m-compare:v:content",
      "kind": "text",
      "x": 0.7,
-     "y": 3.392777777777778,
+     "y": 5.105166666666667,
      "w": 11.933000000000002,
-     "h": 0.6805555555555556,
+     "h": 0.7666666666666666,
      "z": 60,
      "provenance": "compiler",
      "paragraphs": [
@@ -737,7 +768,7 @@
        "runs": [
         {
          "text": "Novel wins",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -756,7 +787,7 @@
      "id": "m-compare:v:rule",
      "kind": "shape",
      "x": 0.7,
-     "y": 3.2327777777777778,
+     "y": 4.945166666666667,
      "w": 11.933000000000002,
      "h": 0.06,
      "z": 70,
@@ -1045,9 +1076,9 @@
      "id": "m-metric:s1:content",
      "kind": "text",
      "x": 1,
-     "y": 2.985555555555556,
+     "y": 2.9425,
      "w": 7.155333333333334,
-     "h": 1.6805555555555556,
+     "h": 1.7666666666666666,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -1071,7 +1102,7 @@
        "runs": [
         {
          "text": "mS/cm",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1105,9 +1136,9 @@
      "id": "m-metric:s2:content",
      "kind": "text",
      "x": 9.055333333333333,
-     "y": 2.985555555555556,
+     "y": 2.9425,
      "w": 3.2776666666666667,
-     "h": 1.6805555555555556,
+     "h": 1.7666666666666666,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -1131,7 +1162,7 @@
        "runs": [
         {
          "text": "oxide",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1430,9 +1461,9 @@
      "id": "m-seq:q1:frame",
      "kind": "shape",
      "x": 0.7,
-     "y": 2.770277777777778,
+     "y": 2.37453125,
      "w": 3.777666666666667,
-     "h": 2.111111111111111,
+     "h": 2.902604166666667,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "q1",
@@ -1445,7 +1476,7 @@
      "id": "m-seq:q1:badge",
      "kind": "text",
      "x": 0.8999999999999999,
-     "y": 2.9202777777777778,
+     "y": 2.52453125,
      "w": 0.4,
      "h": 0.4,
      "z": 30,
@@ -1475,9 +1506,9 @@
      "id": "m-seq:q1:content",
      "kind": "text",
      "x": 0.8999999999999999,
-     "y": 3.370277777777778,
+     "y": 2.97453125,
      "w": 3.3776666666666673,
-     "h": 1.3111111111111111,
+     "h": 2.1026041666666666,
      "z": 40,
      "provenance": "compiler",
      "paragraphs": [
@@ -1485,7 +1516,7 @@
        "runs": [
         {
          "text": "One",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1501,7 +1532,7 @@
        "runs": [
         {
          "text": "First",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1520,9 +1551,9 @@
      "id": "m-seq:q2:frame",
      "kind": "shape",
      "x": 4.777666666666668,
-     "y": 2.770277777777778,
+     "y": 2.37453125,
      "w": 3.777666666666667,
-     "h": 2.111111111111111,
+     "h": 2.902604166666667,
      "z": 50,
      "provenance": "compiler",
      "semanticRef": "q2",
@@ -1535,7 +1566,7 @@
      "id": "m-seq:q2:badge",
      "kind": "text",
      "x": 4.977666666666668,
-     "y": 2.9202777777777778,
+     "y": 2.52453125,
      "w": 0.4,
      "h": 0.4,
      "z": 60,
@@ -1565,9 +1596,9 @@
      "id": "m-seq:q2:content",
      "kind": "text",
      "x": 4.977666666666668,
-     "y": 3.370277777777778,
+     "y": 2.97453125,
      "w": 3.3776666666666673,
-     "h": 1.3111111111111111,
+     "h": 2.1026041666666666,
      "z": 70,
      "provenance": "compiler",
      "paragraphs": [
@@ -1575,7 +1606,7 @@
        "runs": [
         {
          "text": "Two",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1591,7 +1622,7 @@
        "runs": [
         {
          "text": "Second",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1610,9 +1641,9 @@
      "id": "m-seq:q3:frame",
      "kind": "shape",
      "x": 8.855333333333334,
-     "y": 2.770277777777778,
+     "y": 2.37453125,
      "w": 3.777666666666667,
-     "h": 2.111111111111111,
+     "h": 2.902604166666667,
      "z": 80,
      "provenance": "compiler",
      "semanticRef": "q3",
@@ -1625,7 +1656,7 @@
      "id": "m-seq:q3:badge",
      "kind": "text",
      "x": 9.055333333333333,
-     "y": 2.9202777777777778,
+     "y": 2.52453125,
      "w": 0.4,
      "h": 0.4,
      "z": 90,
@@ -1655,9 +1686,9 @@
      "id": "m-seq:q3:content",
      "kind": "text",
      "x": 9.055333333333333,
-     "y": 3.370277777777778,
+     "y": 2.97453125,
      "w": 3.3776666666666673,
-     "h": 1.3111111111111111,
+     "h": 2.1026041666666666,
      "z": 100,
      "provenance": "compiler",
      "paragraphs": [
@@ -1665,7 +1696,7 @@
        "runs": [
         {
          "text": "Three",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1681,7 +1712,7 @@
        "runs": [
         {
          "text": "Third",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1833,7 +1864,7 @@
        "runs": [
         {
          "text": "A",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1849,7 +1880,7 @@
        "runs": [
         {
          "text": "First",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1910,7 +1941,7 @@
        "runs": [
         {
          "text": "B",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1926,7 +1957,7 @@
        "runs": [
         {
          "text": "Second",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -1987,7 +2018,7 @@
        "runs": [
         {
          "text": "C",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2003,7 +2034,7 @@
        "runs": [
         {
          "text": "Third",
-         "size": 18,
+         "size": 16.5,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2149,7 +2180,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 11.933000000000002,
-     "h": 1.325,
+     "h": 1.4111111111111112,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "h1",
@@ -2164,7 +2195,7 @@
      "x": 1,
      "y": 1.4716666666666665,
      "w": 11.333000000000002,
-     "h": 1.025,
+     "h": 1.1111111111111112,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -2172,7 +2203,7 @@
        "runs": [
         {
          "text": "Top",
-         "size": 18,
+         "size": 22,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2207,9 +2238,9 @@
      "id": "m-hier:h2:frame",
      "kind": "shape",
      "x": 0.7,
-     "y": 3.046666666666667,
+     "y": 3.132777777777778,
      "w": 5.766500000000001,
-     "h": 3.2833333333333328,
+     "h": 3.197222222222222,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "h2",
@@ -2222,9 +2253,9 @@
      "id": "m-hier:h2:content",
      "kind": "text",
      "x": 0.95,
-     "y": 3.1966666666666668,
+     "y": 3.282777777777778,
      "w": 5.266500000000001,
-     "h": 2.983333333333333,
+     "h": 2.897222222222222,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -2232,7 +2263,7 @@
        "runs": [
         {
          "text": "Left",
-         "size": 18,
+         "size": 22,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2267,9 +2298,9 @@
      "id": "m-hier:h3:frame",
      "kind": "shape",
      "x": 6.866500000000001,
-     "y": 3.046666666666667,
+     "y": 3.132777777777778,
      "w": 5.766500000000001,
-     "h": 3.2833333333333328,
+     "h": 3.197222222222222,
      "z": 60,
      "provenance": "compiler",
      "semanticRef": "h3",
@@ -2282,9 +2313,9 @@
      "id": "m-hier:h3:content",
      "kind": "text",
      "x": 7.116500000000001,
-     "y": 3.1966666666666668,
+     "y": 3.282777777777778,
      "w": 5.266500000000001,
-     "h": 2.983333333333333,
+     "h": 2.897222222222222,
      "z": 70,
      "provenance": "compiler",
      "paragraphs": [
@@ -2292,7 +2323,7 @@
        "runs": [
         {
          "text": "Right",
-         "size": 18,
+         "size": 22,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2489,7 +2520,7 @@
        "runs": [
         {
          "text": "Point one",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2500,13 +2531,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 30
       },
       {
        "runs": [
         {
          "text": "Point two",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2517,13 +2548,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 30
       },
       {
        "runs": [
         {
          "text": "Point three",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2534,13 +2565,13 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 30
       },
       {
        "runs": [
         {
          "text": "Point four",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2551,7 +2582,7 @@
        ],
        "align": "left",
        "bullet": true,
-       "spaceBefore": 12
+       "spaceBefore": 30
       }
      ],
      "fitPolicy": "wrap",
@@ -2671,7 +2702,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 11.933000000000002,
-     "h": 1.901111111111111,
+     "h": 4.327500000000001,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "f1",
@@ -2684,9 +2715,9 @@
      "id": "m-frame:f1:content",
      "kind": "text",
      "x": 1.1,
-     "y": 1.7216666666666667,
+     "y": 2.627361111111111,
      "w": 11.133000000000001,
-     "h": 1.3011111111111109,
+     "h": 2.971805555555556,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -2694,7 +2725,7 @@
        "runs": [
         {
          "text": "Risk",
-         "size": 20,
+         "size": 38,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -2710,7 +2741,7 @@
        "runs": [
         {
          "text": "Handle with care",
-         "size": 20,
+         "size": 38,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",

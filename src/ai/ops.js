@@ -163,6 +163,14 @@ function requireSlide(slide, op) {
   if (!slide.type) throw new OpError(`${op}: slide is missing "type"`);
 }
 
+// Where a picture or a fact comes from is found by code or given by a person.
+// Left out of what a model may answer, it is still written now and then: an
+// address, an author and a licence that do not exist. The slide keeps its own.
+function written(slide, was = null) {
+  const { picture, cites, ...own } = clone(slide);
+  return { ...own, ...(was?.picture ? { picture: was.picture } : {}), ...(was?.cites ? { cites: was.cites } : {}) };
+}
+
 export function applyOp(deck, op) {
   switch (op.op) {
     case "set_meta": {
@@ -176,13 +184,13 @@ export function applyOp(deck, op) {
 
     case "append_slide":
       requireSlide(op.slide, "append_slide");
-      deck.slides.push(clone(op.slide));
+      deck.slides.push(written(op.slide));
       return `+ slide ${deck.slides.length} (${op.slide.type})`;
 
     case "insert_slide": {
       requireSlide(op.slide, "insert_slide");
       requireIndex(deck, op.index, "insert_slide", { allowEnd: true });
-      deck.slides.splice(op.index, 0, clone(op.slide));
+      deck.slides.splice(op.index, 0, written(op.slide));
       return `+ slide at ${op.index + 1} (${op.slide.type})`;
     }
 
@@ -190,7 +198,7 @@ export function applyOp(deck, op) {
       requireSlide(op.slide, "replace_slide");
       requireIndex(deck, op.index, "replace_slide");
       const was = deck.slides[op.index].type;
-      deck.slides[op.index] = clone(op.slide);
+      deck.slides[op.index] = written(op.slide, deck.slides[op.index]);
       return `~ slide ${op.index + 1} (${was} → ${op.slide.type})`;
     }
 
@@ -199,7 +207,7 @@ export function applyOp(deck, op) {
       if (!op.patch || typeof op.patch !== "object") {
         throw new OpError("update_slide: missing \"patch\" object");
       }
-      deck.slides[op.index] = { ...deck.slides[op.index], ...clone(op.patch) };
+      deck.slides[op.index] = { ...deck.slides[op.index], ...written(op.patch, deck.slides[op.index]) };
       return `~ slide ${op.index + 1} (${Object.keys(op.patch).join(", ")})`;
     }
 

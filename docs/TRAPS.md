@@ -2403,3 +2403,29 @@ about, take the answer for that slide (`opsInPlace`).
 
 Clearing the inline value left a turned object standing straight until the next
 redraw. Keep what was there and put it back.
+
+## A number without its unit passes every check
+
+"90" over "Fresh snow reflects sunlight", with "90%" in the fact beneath it: the
+number is in the notes, so grounding was content, and the slide said nothing.
+`withUnits` (`src/ai/units.js`) puts back the unit its own facts give that very
+number, and only when they agree on one.
+
+## A server may ask you to wait for a day
+
+Openverse answered 429 with `Retry-After: 85313` and the picture step slept on
+it, so a finished deck stood at "finding pictures" for as long as anyone would
+watch. Wait only what a person would wait, then leave the site alone until its
+time has passed. In the same place `signal ?? AbortSignal.timeout(ms)` meant
+that a run which can be stopped had no time limit at all: join the two with
+`AbortSignal.any`.
+
+## A search engine that takes you for a robot does not say so
+
+Bing answered every query with ten confident results about something else:
+women's boots for the crash of 1929, adult sites for "Paxos Made Simple". No
+error, no empty list, so the fallback for an empty search never ran and decks
+quietly stood on papers alone. A result has to share words with the question
+(`isDecoy`), safe search is always asked for and adult pages are dropped as well
+(`isAdult`), and when little is left other engines are asked. Look at what a
+search returns, not at how much.

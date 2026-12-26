@@ -1246,11 +1246,18 @@ touches no disk, so the browser and the server run the same code.
   not a presenter. A setting (slides, text amount, sources) needs the exact
   words that asked for it, and a number must be the one in those words. What is
   not found is left out, never shown as known.
-- **At most three questions**, the most telling first: what to make, who
-  presents, the model's own (two at most, two to four choices, always room for
-  another answer), how many slides. Only a missing topic must be answered.
+- **At most three questions**, the most telling first: who will listen (when
+  neither the audience nor a level was said), what to make, who presents, the
+  model's own (two at most, two to four choices, always room for another
+  answer; a broad subject always gets one about itself), how many slides. When
+  there are more than three, those the card already shows a usual value for
+  give way. Only a missing topic must be answered.
   They are asked once; a line set by the person (`set`) survives a second
   reading.
+- **What a small model misses is heard by rule**: the audience, how many
+  pictures, "only these links", a paper's title and authors, who takes which
+  part. A quote is proof only of the setting it speaks of (`SPEAKS_OF`): "no
+  pictures" does not ask for little text.
 - **Without the model** (its answer unusable, the service silent) the message is
   read by rule and the brief is marked `unread`. A refused key or a reached
   limit is raised instead: the deck would meet it too.
@@ -1262,6 +1269,24 @@ touches no disk, so the browser and the server run the same code.
 
 `POST /api/briefing/understand` streams it and creates nothing;
 `forge read "<anything>" --upload <file>` prints it.
+
+## What somebody asks to have read
+
+`readings` in the brief: links, DOIs, arXiv numbers and titles of papers, found
+in the message or typed on its line. `src/ai/readings.js` opens each one:
+
+- a link is read whatever it is, a web page, a PDF or a document. On a shared
+  server only addresses on the public web are opened, and the address is checked
+  as it is connected to, so a redirect or a name that changes its answer gains
+  nothing;
+- a title is looked for at arXiv and Crossref, then at OpenAlex for a copy that
+  stands open, then on the web. Every word of the title counts, and the authors
+  when they are named: a paper called almost the same is another paper;
+- these pages are `chosen`: first in the notes, never set aside as off the
+  topic, and a talk may lean on one of them alone. The web fills in
+  (`researchSource: "both"`) unless the person says otherwise;
+- what could not be read, or only in its summary, is kept in
+  `research/unread.json` and told above the outline, with the reason.
 
 ## Pictures from the person's document
 
@@ -1399,6 +1424,38 @@ impossible to miss:
   slide with a per-slide Regenerate button (a scoped chat turn that rewrites
   the slide from research), plus a badge on each affected slide card.
 
+## Level — who the talk is pitched at
+
+`packages/brief/levels.js` holds the five levels: `curious`, `new`, `basics`,
+`deep`, `decide`. They are named by what the listeners know, never by a school
+year. The app guesses one from the request (`levelSaid`) and the person changes
+it in the brief, where each stands with its meaning and one sample sentence;
+`--level` on the CLI, `meta.level` in the deck.
+
+Each writing step is told the level in the same words (`levelNote`): the talk,
+the slides, the report and the script. A level sets the words, the facts and
+the order of the talk, **not how full a slide is**: every level proves a point with three or
+four facts (`factsWanted`, `amountNote`), and a slide that leaves some out is
+asked for once more. `tooHard` measures the text of the two easiest levels, the
+slide as a whole and each longer line by itself.
+
+The research follows the level too. `seek` says what is searched for and in
+which words; each page read is asked who it is written for, and pages for other
+people are set aside where enough are left (`pagesForLevel`). Papers are read
+for `deep` whether or not they were asked for. `shape` is the order such a talk
+goes in: a child starts from something seen, a specialist from the open
+question, somebody who decides from the choice.
+
+A plan is checked against what was asked: a subject of the request that no part
+speaks of (`unsaid`) and a talk that stands on one source where four or more
+were read (`leansOn`) are both sent back once. `unfinishedLines` finds
+sentences that stop before they have said anything.
+
+A slide that still says little is set to fill its room by the compiler: text up
+to 24 pt (`ROOMY_BODY`, `linesRead`), cards that grow with their text
+(`filled`), a short list on a panel. That is geometry, so it is never asked of
+the model.
+
 ## Image supply — the model describes, the app fetches
 
 The three-layer rule says the model never writes layout. It also never writes a
@@ -1409,9 +1466,22 @@ a **description, not an address**. When a slide wants a picture the writer emits
 rewrite any URL it invents into that same shape. Everything downstream works
 from the description.
 
-`src/ai/images.js` closes the loop, opt-in per deck via `meta.imageSupply`
-(asked in the briefing beside research, `--images` on the CLI). It runs in
-`finalizeDeck` after the coherence pass.
+`src/ai/images.js` closes the loop. How many is the person's choice,
+`meta.imageSupply`: `none`, `few`, `auto` (where one says more than words) or
+`all` (`--images` on the CLI). It runs in `finalizeDeck` after the coherence
+pass.
+
+Any slide can carry one, not only the picture types. A slide's `picture` becomes
+an image block with `mediaRole: "beside"`, and `picturePlaces()` in
+`packages/compiler/mechanisms.ts` decides where it stands (left, right, a band
+above or below, one place in a grid) by the slide's own arrangement and what
+stood beside its neighbours. Layout in the editor adds or takes away the
+picture and moves it (`layoutHint.mediaSide`), which is a change of intent.
+
+Where nothing free fits, the slide keeps an empty frame (`frameUnfilled`)
+saying what belongs there, with a link to a page that has it, found by image
+search. The picture itself is never fetched from such a page: the person opens
+it and decides.
 
 **Sources are chosen by one property: they state the licence themselves.** An
 image whose rights cannot be established is unusable in an academic submission,
@@ -1423,9 +1493,10 @@ API is retired. So:
   per file, has no punitive rate limit, and is deep in technical figures where
   photo aggregators are empty. `iiurlwidth` rasterises SVG server-side, so a
   vector diagram arrives as a PNG the renderer can place.
-- **Openverse**, secondary, for photographic breadth. Anonymous budget is
-  20/min and 200/day, enforced by `makeBudget` and re-read from the response's
-  `x-ratelimit-available-anon_sustained`. `OPENVERSE_API_TOKEN` raises it.
+- **Openverse**, secondary, for photographic breadth. Its anonymous search
+  allowance is small (ten a day when measured on 2026-12-26) and it then asks
+  for a wait of hours, so a site that asks for more than five seconds is left
+  alone until that time has passed. `OPENVERSE_API_TOKEN` raises the allowance.
 
 **Licences rank, they do not filter.** `licenceTier` maps both upstreams'
 vocabularies onto: 0 public domain and CC0 (nothing owed), 1 CC BY, 2 CC BY-SA.
@@ -2291,6 +2362,31 @@ deck, report and script derive from one another inside one project. Routes:
 `app/server/v2-documents-routes.js`; generation runs under the same Auto
 reservation and BYOK accounting as a deck's report.
 
+## Other apps — one address, `/mcp`
+
+Any client of the Model Context Protocol works on a person's presentations
+through `POST /mcp`. Its own model writes the words; ours is never called, and
+the three layers hold: a slide arrives as a type and its fields, is checked
+against the deck schema, and the compiler places it. There is no tool that takes
+a position, a colour, a font or HTML.
+
+| File | Holds |
+|---|---|
+| `src/mcp/protocol.js` | one message in, one answer out: revision 2026-07-28 (stateless, `server/discover`), and `initialize` for older clients |
+| `src/mcp/tools.js` | the eleven tools: kinds of slide, themes, list, read, look, make, add, rewrite, remove, change the look, download |
+| `src/mcp/slides.js` | slides checked, compiled in the presentation's theme and saved as a revision, so History takes any of it back |
+| `src/mcp/stdio.js` | for apps that start a program: passes messages on to a running Forge. Needs only Node |
+| `src/access-keys.js` | keys (`forge_…`), kept as a hash, ten to an account, with when each was last used |
+| `app/server/mcp-routes.js` | the address, the keys' routes, download links |
+
+- **A key opens `/mcp` and nothing else.** No cookie or session is taken there,
+  so another page open in the browser has nothing to send. Sixty requests a
+  minute for each key.
+- **A picture is described, never named**: an address or a path in a request
+  would have this server fetch or read it.
+- A download is a link that works for ten minutes, held in memory.
+- An app can take a slide out but not delete a presentation.
+
 ## The web shell
 
 The browser UI is a shell around the shared pipeline; `app/server` stays a thin
@@ -2941,8 +3037,8 @@ editor's renderer (`sceneToSvg`), never screenshots. `npm run landing:scenes`
 
 The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 
-The older `tools/landing.mjs` raster frames (webp, gif, mp4) are no longer
-read by the page. The README still embeds its gifs.
+The README's film and pictures are in `docs/media/`, not here: `app/` goes into
+the Docker image.
 
 The same tool compiles **the neutral specimen**
 (`decks/_public/specimen/deck.yaml`, words about no topic) in every theme.

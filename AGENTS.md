@@ -117,6 +117,7 @@ src/projects/       stores (SQLite + Postgres), import, pptx-import, files, reth
                     slide-compile, slide-layouts, report, script, report-slides
 src/ai/             legacy pipeline: research, generate, report, script, model client
 src/                render, layouts, fit, chrome, theme, plate, preview, checks
+src/mcp/            other AI apps over MCP: protocol, tools, a stdio relay (keys: src/access-keys.js)
 app/server/         Express — a thin transport; anything it does the CLI can do
 app/web/            the React workspace and editor (SceneViewer.jsx is the editor shell)
 ```

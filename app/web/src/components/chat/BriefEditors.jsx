@@ -6,6 +6,7 @@ import { CHOICES } from "../../lib/chatBrief.js";
 import { setField } from "../../../../../packages/brief/brief.js";
 import { CheckIcon, CloseIcon, PlusIcon } from "../icons.jsx";
 import ThemeMiniCard, { moveBetweenRadios } from "../ThemeMiniCard.jsx";
+import EveryoneSpeaks from "../EveryoneSpeaks.jsx";
 import { Button, Dialog, IconButton, SearchField, Segmented, Skeleton, inputCls } from "../ui.jsx";
 
 /** Choices in view, one or several of them pressed. */
@@ -17,6 +18,22 @@ export function Chips({ label, options, value, many = false, onChange, className
         <button key={String(v)} type="button" aria-pressed={on(v)} title={hint} data-chip={String(v)} className="press chip"
           onClick={() => onChange(many ? (on(v) ? value.filter((x) => x !== v) : [...(value ?? []), v]) : v)}>
           {many && on(v) && <CheckIcon className="h-3.5 w-3.5" />}{name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One choice of several that need a line of explaining: in view, since a
+ *  phone has nothing to rest on a button to read a hint. */
+function ExplainedChoice({ label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+      {options.map(([v, name, hint, sample]) => (
+        <button key={String(v)} type="button" aria-pressed={value === v} data-chip={String(v)} className="press choice-card flex flex-col justify-start sm:last:odd:col-span-2" onClick={() => onChange(v)}>
+          <span className="font-semibold text-fg">{name}</span>
+          {hint && <span className="mt-0.5 text-fg-muted">{hint}</span>}
+          {sample && <span className="mt-1.5 text-xs text-fg-muted">“{sample}”</span>}
         </button>
       ))}
     </div>
@@ -56,6 +73,7 @@ export function TeamEditor({ members, size = 0, solo = false, onChange, autoFocu
       <Segmented size="sm" label="How many present" value={alone ? "solo" : "team"} onChange={(v) => { setAlone(v === "solo"); tell(people, v === "solo"); }} options={[{ value: "team", label: "A team" }, { value: "solo", label: "Just me" }]} />
       {!alone && (
         <>
+          <EveryoneSpeaks people={people} onChange={(next) => tell(next)} />
           <ul ref={rows} className="space-y-2">
             {people.map((p, i) => (
               <li key={i} className="team-row">
@@ -63,7 +81,7 @@ export function TeamEditor({ members, size = 0, solo = false, onChange, autoFocu
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} className={inputCls} />
                 <input aria-label={`Roll number ${i + 1}`} placeholder="Roll no." value={p.roll} onChange={(e) => edit(i, { roll: e.target.value })} className={inputCls} />
                 <input aria-label={`Part ${i + 1} covers`} placeholder="Their part, if decided" value={p.covers ?? ""} onChange={(e) => edit(i, { covers: e.target.value })} className={inputCls} />
-                <label className="flex items-center gap-1.5 text-ui text-fg-muted" title="Off for someone who is named but does not speak"><input type="checkbox" className="h-4 w-4 accent-ember" checked={p.presenting} onChange={(e) => edit(i, { presenting: e.target.checked })} />Speaks</label>
+                {people.length > 1 && <label className="flex items-center gap-1.5 text-ui text-fg-muted" title="Off for someone who is named but does not speak"><input type="checkbox" aria-label={`${p.name || `Person ${i + 1}`} speaks`} className="h-4 w-4 accent-ember" checked={p.presenting} onChange={(e) => edit(i, { presenting: e.target.checked })} />Speaks</label>}
                 <IconButton size="sm" label={`Remove ${p.name || `person ${i + 1}`}`} icon={CloseIcon} disabled={people.length === 1} onClick={() => tell(people.filter((_, j) => j !== i))} />
               </li>
             ))}
@@ -79,7 +97,7 @@ export function SlideCount({ value, onChange, choices = [8, 12, 16, 20], open = 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Chips label="Number of slides" options={[...(open ? [[null, open]] : []), ...choices.map((n) => [n, String(n)])]} value={value ?? null} onChange={onChange} />
-      <input type="number" min="1" max="60" aria-label="Another number of slides" placeholder="Other" value={value && !choices.includes(value) ? value : ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${inputCls} h-9 w-24 rounded-full text-center`} />
+      <input type="number" min="1" max="60" aria-label="Another number of slides" placeholder="Other" value={value && !choices.includes(value) ? value : ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${inputCls} h-9! w-24! rounded-full! text-center`} />
     </div>
   );
 }
@@ -119,12 +137,14 @@ export default function LineEditor({ line, label, u, onChange, onClose }) {
   if (line === "slidesPerMember") return <Chips label={label} value={value ?? null} options={[[null, "Shared out evenly"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]]} onChange={pick} />;
   if (line === "subtopicCount") return <Chips label={label} value={value ?? null} options={[[null, "As the topic needs"], ...[3, 4, 5, 6, 8].map((n) => [n, String(n)])]} onChange={pick} />;
   if (line === "makes") return <Chips many label={label} value={value} options={CHOICES.makes} onChange={(v) => v.length && set(v)} />;
-  if (CHOICES[line]) return <Chips label={label} value={value} options={CHOICES[line].filter(([v]) => line !== "researchSource" || !["upload", "both"].includes(v) || u.documents?.length)} onChange={pick} />;
+  if (CHOICES[line]?.some(([, , hint]) => hint)) return <ExplainedChoice label={label} value={value} options={CHOICES[line]} onChange={pick} />;
+  if (CHOICES[line]) return <Chips label={label} value={value} options={CHOICES[line].filter(([v]) => line !== "researchSource" || !["upload", "both"].includes(v) || u.documents?.length || u.fields.readings)} onChange={pick} />;
   if (PARTS[line]) return (
     <div className="grid gap-2 sm:grid-cols-2">
       {PARTS[line].map(([k, name], i) => <input key={k} autoFocus={i === 0} aria-label={name} placeholder={name} defaultValue={value?.[k] ?? ""} onBlur={(e) => { if (e.target.value !== (value?.[k] ?? "")) set({ ...(value ?? {}), [k]: e.target.value }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={inputCls} />)}
     </div>
   );
+  if (line === "readings") return <Words label={label} rows={3} value={(value ?? []).join("\n")} placeholder={"One on each line: a link, a DOI, or the name of a paper"} onSave={(t) => set(t.split("\n"))} onClose={onClose} />;
   if (line === "cover") return <Words label={label} rows={3} value={(value ?? []).join("\n")} placeholder="One on each line" onSave={(t) => set(t.split("\n"))} onClose={onClose} />;
   return <Words label={label} value={value ?? ""} onSave={(t) => set(t)} onClose={onClose} />;
 }

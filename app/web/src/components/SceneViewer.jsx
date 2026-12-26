@@ -33,6 +33,7 @@ import FigureOffer from "./FigureOffer.jsx";
 import { pictureFor } from "../../../../packages/brief/captions.js";
 import IconPicker from "./IconPicker.jsx";
 import LayoutPicker from "./LayoutPicker.jsx";
+import FrameOffer from "./FrameOffer.jsx";
 import { SHAPE_FORMS } from "../../../../packages/core/shapes.ts";
 import EditorElements, { DRAG_TYPE } from "./EditorElements.jsx";
 import { CropDialog, PicturePanel } from "./PictureTools.jsx";
@@ -201,6 +202,8 @@ const PANELS = [
   { id: "speakers", name: "Speakers", icon: I.SpeakIcon, edit: true, saved: true },
   { id: "report", name: "Report", icon: I.DocIcon, edit: true, saved: true },
 ];
+
+const headingOf = (scene) => (scene?.elements.find((e) => e.id.endsWith(":title:heading"))?.paragraphs ?? []).flatMap((p) => p.runs.map((r) => r.text)).join("").trim();
 
 export default function SceneViewer({ decks = NOTHING_YET, initial = {}, projectId = null, autoOpenHistory = false, registerNavigationGuard = null, onBack = null, onChat = null, onOpenProject = null, onProjectDeleted = null, onAdoptProjectCopy = null, copyHandoff = null, onCopyConsumed = null, navigationStamp = null }) {
   // Embedded (workspace) mode binds a persisted project by id and
@@ -605,14 +608,16 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
   const gliding = useRef(null);
   // { figure, frame, busy, error } while a frame's own figure is offered.
   const [figureOffer, setFigureOffer] = useState(null);
+  // { label, find } while an empty frame says what belongs in it.
+  const [frameOffer, setFrameOffer] = useState(null);
   // A frame that asks for a figure of the person's document is offered it;
-  // any other, or one whose picture could not be found, opens the file picker.
+  // any other says what belongs in it and where one can be seen.
   async function wantPicture(frame) {
     const slug = projectRef.current?.sourceDeck;
     const label = adapterRef.current?.frameLabel(frame);
     const figure = slug && /^put figure/i.test(label ?? "") ? pictureFor(label, await server.figures(slug).catch(() => [])) : null;
     if (figure) setFigureOffer({ figure, frame, busy: false, error: "" });
-    else imageInputRef.current?.click();
+    else setFrameOffer({ label, find: adapterRef.current?.frameFind(frame) ?? null, about: headingOf(docRef.current?.snapshot().scenes.find((s) => s.elements.some((e) => e.id === frame))) });
   }
   async function useFigure() {
     const { figure, frame } = figureOffer;
@@ -2671,6 +2676,7 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
           {(measured || edges) && <EditorGuides width={13.333} height={7.5} scale={scale} rulers={measured} margins={edges} guides={measured ? guides : { x: [], y: [] }} onGuides={changeGuides} span={reached} />}
           </div>))}
         </div>
+        {frameOffer && <FrameOffer {...frameOffer} onClose={() => setFrameOffer(null)} onChoose={() => { setFrameOffer(null); imageInputRef.current?.click(); }} />}
         {figureOffer && <FigureOffer {...figureOffer} onUse={useFigure} onClose={() => setFigureOffer(null)} onOther={() => { setFigureOffer(null); imageInputRef.current?.click(); }} />}
         {stageMenu && (
           <StageMenu at={stageMenu} locked={stageMenu.locked} count={stageMenu.count} overflowing={stageMenu.overflowing} grouped={stageMenu.grouped} kind={stageMenu.kind} hidden={stageMenu.hidden} held={stageMenu.held} canDownload={Boolean(onDisk)} lastSlide={shownScenes.length <= 1} canPaste={!!adapterRef.current?.canPaste?.()} canPasteStyle={Boolean(stageMenu.kind) && adapterRef.current?.copiedStyle?.() === stageMenu.kind} onAction={stageAction} onClose={closeStageMenu} />
@@ -2760,7 +2766,7 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
                 />
               )}
               {pictureTarget && project?.id && <PicturePanel key={`${snap.slideId}:${pictureTarget.id}`} element={pictureTarget} onChange={(patch) => adapterRef.current?.changePicture(pictureTarget.id, patch)}
-                busy={imageBusy} onTurn={() => turnPicture(pictureTarget)} onCrop={() => setCropping(pictureTarget)} onReplace={() => { replacing.current = pictureTarget.id; imageInputRef.current?.click(); }} onDescribe={() => setDescribing({ id: pictureTarget.id, alt: pictureTarget.image?.alt ?? "" })} />}
+                busy={imageBusy} onTurn={() => turnPicture(pictureTarget)} onCrop={() => setCropping(pictureTarget)} onReplace={() => { if (!pictureTarget.image?.src) { wantPicture(pictureTarget.id); return; } replacing.current = pictureTarget.id; imageInputRef.current?.click(); }} onDescribe={() => setDescribing({ id: pictureTarget.id, alt: pictureTarget.image?.alt ?? "" })} />}
               {formattedText && (
                 <TextFormatPanel
                   key={`${snap.slideId}:${formattedText.id}`}

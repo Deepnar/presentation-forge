@@ -44,6 +44,10 @@ export interface SlideScene {
     relationship?: "comparison" | "sequence" | "cause-effect" | "cycle" | "hierarchy" | "part-whole";
     arrangement?: "tiers" | "radial" | "layers" | "funnel" | "pyramid" | "graph" | "quadrants" | "lanes" | "venn";
     flowDirection?: "across" | "down";
+    /**
+     * Where a picture stands, or that the slide has none.
+     */
+    picture?: "auto" | "left" | "right" | "top" | "none";
   };
   /**
    * Speaker notes for the presenter. Never drawn on the slide; exported as native PowerPoint notes.
@@ -240,6 +244,16 @@ export interface SceneElement {
   image?: {
     src: string;
     alt?: string;
+    /**
+     * On an empty frame: where a picture that suits it can be seen. Goes when a picture is put in.
+     */
+    find?: {
+      url: string;
+      title?: string;
+      by?: string;
+      licence?: string;
+      site?: string;
+    };
     /**
      * cover fills the box and crops; contain shows the whole image inside it. Absent means cover.
      */

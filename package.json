@@ -32,7 +32,6 @@
     "coverage": "node --env-file-if-exists=.env tools/coverage.mjs",
     "v2capfit": "node --env-file-if-exists=.env tools/v2capfit.mjs",
     "v2fit": "node --env-file-if-exists=.env tools/v2fit.mjs",
-    "landing": "node --env-file-if-exists=.env tools/landing.mjs",
     "landing:scenes": "node --env-file-if-exists=.env tools/landing-scenes.mjs",
     "deckscore": "node --env-file-if-exists=.env tools/deckscore.mjs",
     "local:check": "node tools/local-check.mjs",

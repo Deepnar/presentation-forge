@@ -4,6 +4,8 @@ export function progressLabel(p) {
       return p.query
         ? `Researching: ${String(p.query).replace(/^[↳⤷]+ ?/, "").replace(/^gap ?/, "")}…`
         : "Researching sources…";
+    case "reading_named": return p.total > 1 ? `Reading what you named, ${p.done} of ${p.total}…` : "Reading what you named…";
+    case "unread": return `Not read: ${p.unread.map((u) => u.asked).join(", ")}`;
     case "files_only": return "The web search brought nothing back, so only your files are used.";
     case "understanding": return p.documents ? "Reading your message and files…" : "Reading your message…";
     case "judging": return "Checking which sources are about your topic…";

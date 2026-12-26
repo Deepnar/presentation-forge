@@ -71,7 +71,7 @@ app.post("/api/decks", (req, res) => {
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures, allowOverrun } = req.body ?? {};
+  const { brief, briefing, sources, readings, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures, level, allowOverrun } = req.body ?? {};
   let reservation = null;
   (async () => {
     if (await isAutoRoute(model, req.user.email)) {
@@ -89,13 +89,13 @@ app.post("/api/decks", (req, res) => {
         allowOverrun: allowOverrun === true,
       },
       () => createDeck({
-        brief, briefing, sources, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures,
+        brief, briefing, sources, readings, research, papers, researchSource, upload, theme, maxSlides, model, identity, slidesPerMember, density, imageSupply, mode, subtopicCount, covers, pictures, level,
         owner: req.user.email,
         signal: ctrl.signal,
         onProgress: (p) => sse.send("status", p),
       }),
     );
-    sse.send("plan", { slug: r.slug, plan: r.plan, stats: r.stats });
+    sse.send("plan", { slug: r.slug, plan: r.plan, stats: r.stats, ...(r.unread ? { unread: r.unread } : {}) });
     sse.close();
   })().finally(() => settleRequest(req, reservation)).catch((err) => {
     if (ctrl.signal.aborted) return;
@@ -113,7 +113,7 @@ app.post("/api/reports", (req, res) => {
   const ctrl = new AbortController();
   sse.done.catch(() => ctrl.abort());
 
-  const { brief, briefing, sources, research, papers, researchSource, upload, depth, density, model, identity, allowOverrun } = req.body ?? {};
+  const { brief, briefing, sources, readings, research, papers, researchSource, upload, depth, density, level, model, identity, allowOverrun } = req.body ?? {};
   if (!brief?.trim()) {
     sse.send("error", { error: "body must include a `brief`" });
     return sse.close();
@@ -136,7 +136,7 @@ app.post("/api/reports", (req, res) => {
         allowOverrun: allowOverrun === true,
       },
       () => createReport({
-        brief, briefing, sources, research, papers, researchSource, upload, depth, density, model, identity,
+        brief, briefing, sources, readings, research, papers, researchSource, upload, depth, density, level, model, identity,
         owner: req.user.email,
         signal: ctrl.signal,
         onProgress: (p) => sse.send("status", p),

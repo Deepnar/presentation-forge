@@ -86,7 +86,7 @@ test("a message and two files become a brief, and the brief starts a deck", asyn
   const { status, result } = await post("/api/briefing/understand", { words, documents, model: "stand-in" });
   assert.deepEqual(status, { status: "understanding", documents: 2 });
   assert.equal(asked.length, 1, "one call reads it all");
-  assert.deepEqual(result.questions.map((q) => q.id), ["own-1", "maxSlides"]);
+  assert.deepEqual(result.questions.map((q) => q.id), ["level", "own-1", "maxSlides"]);
   assert.deepEqual(await readdir(process.env.FORGE_DECKS_DIR), [], "nothing is made yet");
 
   const settled = withAnswers(result.brief, [{ id: "own-1", picked: ["Engineers"] }, { id: "maxSlides", value: 8 }]);

@@ -150,7 +150,7 @@ export function headlineEchoes(slide) {
 }
 
 // What a model was told to do with the slide, written on the slide.
-const ORDERS = /\bspeaker[ _]notes?\s+field|\bspeaker_note\b|\bstandfirst\b|\bfields?\s+(?:for|in|of|on)\s+(?:each|every|the|this)\s+(?:bullet|card|item|slide|point)s?\b|\bplaceholder text\b/i;
+const ORDERS = /\b(?:from|in|per|see|according to) (?:the |our )?(?:research |source )?notes\b|\bspeaker[ _]notes?\s+field|\bspeaker_note\b|\bstandfirst\b|\bfields?\s+(?:for|in|of|on)\s+(?:each|every|the|this)\s+(?:bullet|card|item|slide|point)s?\b|\bplaceholder text\b/i;
 export const isOrder = (text) => ORDERS.test(text);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -207,6 +207,7 @@ export async function withoutEchoes(deck) {
     const settle = async (next) => { if ((await validateDeck({ ...deck, slides: [next] })).ok) kept = next; };
     const body = typeof slide.body === "string" ? slide.body : "";
     const texts = (list) => Array.isArray(list) && list.every((x) => typeof x === "string");
+    const flat = (t) => (typeof t === "string" ? t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() : "");
     for (const key of LISTS.filter((k) => texts(slide[k]) && strayLines(slide).length)) {
       const lines = slide[key].filter((l, i, all) => !ORDERS.test(l) && all.findIndex((x) => same(x, l)) === i);
       if (lines.length && lines.length < slide[key].length) await settle({ ...kept, [key]: lines });
@@ -215,6 +216,13 @@ export async function withoutEchoes(deck) {
       const lines = [];
       for (const item of kept[key]) if (![slide.headline, body, ...lines].some((line) => line && echoes(line, item))) lines.push(item);
       if (lines.length < kept[key].length && lines.length >= 2) await settle({ ...kept, [key]: lines });
+      // The sentences above the list are the list, read out: one of them is enough.
+      const aloud = flat(kept.body), was = kept;
+      if (aloud && kept[key].length > 1 && kept[key].every((item) => aloud.includes(flat(item)))) {
+        const only = (left) => Object.fromEntries(Object.entries(was).filter(([k]) => k !== left));
+        const order = kept[key].length > 2 ? ["body", key] : [key, "body"];
+        for (const left of order) if (kept === was) await settle(only(left));
+      }
     }
     const told = deck.slides.filter((s) => s !== slide && !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type)).map((s) => s.headline);
     const before = slides.filter((s) => !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type));
@@ -366,6 +374,84 @@ export async function coherenceFindings({ deck, sections = [], argument = "", mo
   const seen = new Set(reviewed.map((f) => f.index));
   return [...reviewed, ...repetitionFindings(deck).filter((f) => !seen.has(f.index))]
     .filter((f) => !SOURCE_MAP_TYPES.has(deck?.slides?.[f.index]?.type));
+}
+
+const SIGN = /^\s?(%|per ?cent\b|°\s?[CF]\b)/i, BARE = /^[-+]?\d[\d,]*(?:\.\d+)?$/;
+const signOf = (text, num) => {
+  const found = new Set();
+  for (let at = text.indexOf(num); at >= 0; at = text.indexOf(num, at + 1)) {
+    if (/[\d.,]/.test(text[at - 1] ?? " ") || /^[.,]?\d/.test(text.slice(at + num.length))) continue;
+    const sign = SIGN.exec(text.slice(at + num.length))?.[1] ?? "";
+    found.add(/^%|^per/i.test(sign) ? "%" : sign.replace(/\s/g, ""));
+  }
+  return found.size === 1 ? [...found][0] : "";
+};
+
+const sentencesOf = (text) => String(text ?? "").split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
+
+/**
+ * A figure standing alone, with the sign its sources always give it: "68" of
+ * reefs is 68%. Where the slide's own facts do not hold the figure, the
+ * sentences of the research about the same thing do.
+ */
+export function withSigns(slide, texts, research = "") {
+  const text = [texts].flat().filter(Boolean).join("\n");
+  const about = (num, label) => {
+    const names = [...headWords(label)];
+    return names.length < 2 ? "" : sentencesOf(research).filter((s) => { const has = headWords(s); return s.includes(num) && names.filter((n) => has.has(n)).length >= 2; }).join("\n");
+  };
+  const mend = (v) => {
+    if (Array.isArray(v)) return v.map(mend);
+    if (!v || typeof v !== "object") return v;
+    const next = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "cites" ? x : mend(x)]));
+    if (typeof v.value !== "string" || !BARE.test(v.value.trim())) return next;
+    const num = v.value.trim().replace(/^[-+]/, ""), beside = `${v.label ?? ""} ${v.unit ?? ""}`;
+    const sign = signOf(text.includes(num) ? text : about(num, `${v.label ?? ""} ${v.sub ?? ""}`), num);
+    return sign && !/%|per ?cent|°|degree/i.test(beside) ? { ...next, value: `${v.value.trim()}${sign}` } : next;
+  };
+  return mend(slide);
+}
+
+const DOUBT = /\b(?:could|may|might|would|potential(?:ly)?|possibl[ey]|likely|estimat\w+|project(?:ed|ions?)|predict\w*|expected|simulat\w+|modell?(?:ed|ing|s)?|suggests?|if)\b/i;
+
+/**
+ * What a slide states as a fact and its sources only as something that could
+ * be: "Reflective roofs prevented 240 deaths" from "could have saved".
+ */
+export function lostDoubt(slide, point) {
+  const said = [point?.says, ...(point?.facts ?? []).map((f) => f.text)].filter(Boolean).flatMap(sentencesOf);
+  if (!said.length) return null;
+  const lines = Object.entries(slide ?? {}).filter(([k]) => !["notes", "cites", "type", "presenter"].includes(k)).flatMap(([, v]) => flattenSlide({ value: v })).flatMap(sentencesOf);
+  return lines.find((line) => {
+    if (DOUBT.test(line) || /\bcan\b/i.test(line)) return false;
+    const names = headWords(line), figures = line.match(/\d[\d,.]*\d|\d/g) ?? [];
+    const match = said.filter((s) => { const has = headWords(s), shared = [...names].filter((n) => has.has(n)).length; return figures.length ? figures.some((n) => s.includes(n)) && shared >= 2 : names.size >= 3 && shared >= Math.ceil(names.size * 0.7); });
+    return match.length > 0 && match.every((s) => /\b(?:could|may|might|would)\b(?! not\b|n't)/i.test(s));
+  }) ?? null;
+}
+
+// A card's title and body that are one sentence cut in two: "Mafic magma
+// creates gentler" over "effusive eruptions."
+const cutInTwo = (item) => item && typeof item === "object" && /^[a-z]/.test(String(item.body ?? "")) && String(item.title ?? "").trim().split(/\s+/).length > 2 && !/[.:!?]$/.test(String(item.title).trim());
+
+/** The titles of cards whose sentence runs on into the text under them. */
+export const cutSentences = (slide) => (slide?.cards ?? []).filter(cutInTwo).map((c) => c.title);
+
+const LEFT_OPEN = /\b(?:must|should|cannot|could|would|is|are|was|were|be|been|has|have|had|not|their|its|that|which|who|whose|when|where|if|because|than|as|by|from|into|of|to|in|on|with|and|or|the|an?|for|such|including|like|between|through|during|both|each|every)$/i;
+const ONLY_A_CONDITION = /^(?:if|when|while|because|although|though|since|unless|whereas)\b(?:[^,;:.?!]|\.(?=\S))*$/i;
+
+/** Sentences that stop before they have said anything: "scores must", or an "if" with nothing after it. */
+export function unfinishedLines(slide) {
+  if (!slide || DECK_LEVEL.has(slide.type) || STRUCTURAL_TYPES.has(slide.type) || SOURCE_MAP_TYPES.has(slide.type) || slide.type === "code") return [];
+  const { headline, notes, speaker_note, cites, ...shown } = slide;
+  return flattenSlide(shown).map((t) => t.trim()).filter((t) => t.split(/\s+/).length >= 5 && (LEFT_OPEN.test(t) || (ONLY_A_CONDITION.test(t) && t.split(/\s+/).length <= 14)));
+}
+
+/** The same slide with such sentences whole again, as a list. */
+export function wholeSentences(slide) {
+  if (slide?.type !== "cards" || !cutSentences(slide).length) return slide;
+  const { cards, ...rest } = slide;
+  return { ...rest, type: "bullets", bullets: cards.map((c) => (cutInTwo(c) ? `${c.title} ${c.body}` : [c.title, c.body].filter(Boolean).join(": "))) };
 }
 
 const words = (value) => headWords(flattenSlide({ value }).join(" "));
