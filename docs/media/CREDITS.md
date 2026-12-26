@@ -7,4 +7,5 @@ by Trevor Rickard, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0
 from [Geograph](https://www.geograph.org.uk/photo/1494603) by way of Wikimedia
 Commons. It is cropped to fit the slide.
 
-The voice is Kokoro, a speech model that runs on a computer.
+The voice is Kokoro, a speech model that runs on a computer. The music was made
+for this film from plain sine waves.
