@@ -103,6 +103,8 @@ async function serveBuiltUi(app) {
   });
   const built = await builtUi(directory);
   app.use((req, res, next) => (req.path.startsWith("/api/") ? next() : built(req, res, next)));
+  // A script that is gone is gone: the page in its place reads as a broken script.
+  app.use("/assets", (_req, res) => res.status(404).type("text").send("not found"));
   app.get(/^\/(?!api\/).*/, (_req, res) => { res.setHeader("Cache-Control", "no-cache"); res.sendFile(indexFile, { cacheControl: false }); });
 }
 
