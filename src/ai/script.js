@@ -4,6 +4,7 @@ import YAML from "yaml";
 import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { excerptResearch } from "./research.js";
+import { selectResearch } from "./retrieve.js";
 import { DIVIDER_TYPES } from "./team.js";
 import { healCutField } from "./fieldlength.js";
 import { readTalk, talkDigest } from "./talk.js";
@@ -63,16 +64,27 @@ function writerSystem() {
     "- Never read the slide verbatim and never say 'this slide shows...' or a slide's",
     "  number. Return only what is said to the room: no word count, no note to whoever",
     "  asked for the script.",
-    "- Bridge the bullets to the deck's argument: why it matters, which the slide implies",
-    "  but does not state, and how this slide connects to the one before and after.",
+    "- Say why it matters, which the slide implies but does not state. One sentence at most",
+    "  leads in from the slide before or on to the next.",
+    "- Stay on this slide. What another slide says is said there: never tell it here, never",
+    "  sum up the talk, and stop when this slide's point is made. Short is fine.",
     "- Use the RESEARCH NOTES to fill the gaps the slide leaves — where the slide",
     "  says a result, the script says what made it, and the figures come from the",
     "  notes verbatim. Never invent a statistic, name or number.",
     "- Open strongly (a hook, not 'hello everyone, today we will...').",
-    "- The whole segment must be speakable in about 60-90 seconds at a natural",
-    "  pace — roughly 180-250 words. No stage directions, no bullet lists, no",
-    "  headers; one flowing spoken passage.",
+    "- No stage directions, no bullet lists, no headers; one flowing spoken passage.",
   ].join("\n");
+}
+
+// What a presenter needs beside one slide's own words. Handed everything, a
+// model retold the whole talk on every slide.
+const SLIDE_RESEARCH_CHARS = 3000;
+
+// As long as the slide has something to say: a fixed length was filled up with
+// what the other slides are for.
+function lengthFor(text) {
+  const least = Math.round(Math.min(130, Math.max(60, text.split(/\s+/).length * 1.3)) / 10) * 10;
+  return `${least}-${least + 50}`;
 }
 
 export async function writeSlideScript({
@@ -88,9 +100,13 @@ export async function writeSlideScript({
   const before = nameOf(deck.slides?.[index - 1]);
   const after = nameOf(deck.slides?.[index + 1]);
 
+  const shown = digestSlide(slide);
+  const others = (deck.slides ?? []).filter((s, i) => i !== index && !DIVIDER_TYPES.has(s.type)).map(nameOf).filter(Boolean);
+  const notes = isDivider ? "" : selectResearch(research, shown, { budget: SLIDE_RESEARCH_CHARS });
+
   const timing = isDivider
     ? "This is a DIVIDER slide — it announces structure. Keep the script to a short spoken transition, about 15-30 seconds (roughly 40-80 words): what the section ahead covers and why it matters."
-    : "Target 60-90 seconds of speech — roughly 180-250 words.";
+    : `Say it in ${lengthFor(shown)} words.`;
 
   const res = await chat({
     role: "author",
@@ -114,11 +130,12 @@ export async function writeSlideScript({
           after ? `The slide AFTER it: ${after}` : "It is the last slide.",
           "",
           "THE SLIDE'S CONTENT (what is on the slide, not what you write):",
-          digestSlide(slide),
+          shown,
           slide.notes?.trim() ? `\nTHE NOTE KEPT WITH IT (where it opens with what leads here from the slide before, start from that thought)\n${withoutMarks(slide.notes).slice(0, 700)}` : "",
           "",
           timing,
-          research ? `\nRESEARCH NOTES (ground every figure in these)\n${research}` : "",
+          notes ? `\nRESEARCH NOTES (ground every figure in these; use only what belongs to this slide)\n${notes}` : "",
+          others.length ? `\nSAID ON OTHER SLIDES (leave it to them)\n${others.map((o) => `- ${o}`).join("\n")}` : "",
           "",
           "Write the presenter's spoken words now.",
         ].filter(Boolean).join("\n"),
@@ -209,7 +226,7 @@ export async function generateScript({
   } catch { /* a deck may have no research pass */ }
   research = excerptResearch(research, await researchExcerptCap({ model }));
 
-  const argument = talkDigest(await readTalk(deckDir));
+  const argument = talkDigest(await readTalk(deckDir), { points: false });
 
   const slides = deck.slides ?? [];
   const file = path.join(deckDir, "script.md");
