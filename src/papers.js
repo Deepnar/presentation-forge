@@ -77,8 +77,15 @@ function rankByBrief(scoreText, brief) {
   return hits / ts.length;
 }
 
-export async function searchPapers(brief, { limit = 6 } = {}) {
-  const term = String(brief ?? "").slice(0, 200);
+// How near one title is to another, every word counted.
+function nearness(a, b) {
+  const [x, y] = [a, b].map((t) => new Set(String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []));
+  return [...x].filter((w) => y.has(w)).length / Math.max(1, new Set([...x, ...y]).size);
+}
+
+/** Papers about a brief, or with `title`, the paper of that name. */
+export async function searchPapers(brief, { limit = 6, title = false, authors = [] } = {}) {
+  const term = String(brief ?? "").replace(title ? /["():]+/g : /$^/, " ").slice(0, 200);
   const upstream = Math.max(12, limit * 2);
   const out = [];
   const seen = new Set();
@@ -91,7 +98,7 @@ export async function searchPapers(brief, { limit = 6 } = {}) {
   };
 
   try {
-    const xml = await getAtom(ARXIV, { search_query: `all:${term}`, start: 0, max_results: upstream });
+    const xml = await getAtom(ARXIV, { search_query: title ? [`ti:"${term.replace(/\s+/g, " ").trim()}"`, ...authors.slice(0, 1).map((a) => `au:${a}`)].join(" AND ") : `all:${term}`, start: 0, max_results: upstream });
     for (const p of parseArxiv(xml)) {
       absorb({
         kind: "paper",
@@ -112,7 +119,7 @@ export async function searchPapers(brief, { limit = 6 } = {}) {
 
   try {
     const json = await getJSON(CROSSREF, {
-      query: term, rows: upstream, select: "DOI,title,author,published,abstract,container-title,URL",
+      [title ? "query.title" : "query"]: term, ...(authors.length ? { "query.author": authors.join(" ") } : {}), rows: upstream, select: "DOI,title,author,published,abstract,container-title,URL",
     });
     for (const item of json.message?.items ?? []) {
       const doi = item.DOI ?? "";
@@ -136,7 +143,7 @@ export async function searchPapers(brief, { limit = 6 } = {}) {
 
   const ranked = out
     .filter((p) => p.kind === "paper")
-    .map((p) => ({ ...p, score: rankByBrief(`${p.title} ${p.abstract}`, brief) }))
+    .map((p) => ({ ...p, score: title ? nearness(p.title, term) : rankByBrief(`${p.title} ${p.abstract}`, brief) }))
     .sort((a, b) => b.score - a.score || (b.words - a.words))
     .slice(0, limit);
 

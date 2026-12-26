@@ -31,6 +31,7 @@ import { generateReport } from "./report.js";
 import { scoreDeck } from "../deckscore.js";
 import { recordScore } from "../scorelog.js";
 import { loadIdentity, deepMerge } from "./identity.js";
+import { readNamed } from "./readings.js";
 import { isLevel, levelNote, shapeNote, wantsPapers } from "../../packages/brief/levels.js";
 import { chatJSON, researchProfile, researchExcerptCap, authorTransport } from "./ollama.js";
 import { loadTheme } from "../theme.js";
@@ -123,6 +124,15 @@ async function gather({ dir, topic, briefing = "", src, subtopics = null, source
     onProgress?.({ status: "researching", source: "upload" });
     const own = src.files.map((f) => ({ url: null, title: f.name, words: f.words, kind: "user-provided", text: f.text }));
     const theirs = own.map(({ title, words }) => ({ kind: "user-provided", name: title, title, words }));
+    const named = src.readings?.length ? await readNamed(src.readings, { signal, onProgress: (p) => onProgress?.({ status: "reading_named", ...p }) }) : { pages: [], unread: [] };
+    if (named.unread.length) {
+      await mkdir(path.join(dir, "research"), { recursive: true });
+      await writeFile(path.join(dir, "research", "unread.json"), JSON.stringify(named.unread, null, 2), "utf8");
+      onProgress?.({ status: "unread", unread: named.unread });
+    }
+    if (!src.web && !own.length && !named.pages.length) throw new Error(`Nothing you named could be read. ${named.unread.map((u) => `${u.asked}: ${u.why}.`).join(" ")} Attach the files themselves, or let it search the web too.`);
+    own.push(...named.pages);
+    theirs.push(...named.pages.map(({ url, title, words }) => ({ url, title, words, chosen: true })));
     // Their files are what the work is made of; the web only adds to them, so
     // a search that finds nothing takes nothing away.
     const web = src.web ? await gather({ dir, topic, briefing, src: { mode: "web" }, subtopics, sources, papers, level, model, signal, onProgress }).catch((err) => {
@@ -130,11 +140,12 @@ async function gather({ dir, topic, briefing = "", src, subtopics = null, source
       return null;
     }) : null;
     if (src.web && !web?.pages.length) onProgress?.({ status: "files_only" });
-    const pages = [...own, ...(web?.pages ?? [])];
-    const text = [src.text, web?.text].filter(Boolean).join("\n\n");
-    await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? [])], pages });
+    const held = new Set(named.pages.map((p) => p.url));
+    const pages = [...own, ...(web?.pages ?? []).filter((p) => !held.has(p.url))];
+    const text = [src.text, ...named.pages.map((p) => `## ${p.title}\n\n${p.text}`), web?.text].filter(Boolean).join("\n\n");
+    await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? []).filter((s) => !held.has(s.url))], pages });
     await writePictures(path.join(dir, "research"), src.files.flatMap((f) => f.pictures.map((p) => ({ ...p, from: f.name }))));
-    return { text, pages, document: src.text };
+    return { text, pages, document: src.text || null, unread: named.unread };
   }
   if (src.mode !== "web") return { text: "", pages: [], document: null };
   onProgress?.({ status: "researching" });
@@ -364,11 +375,11 @@ async function uploadedFiles(upload) {
 }
 
 /** Where the content comes from: the person's own files, the web, both, or neither. */
-export async function resolveResearchSource({ researchSource, research, papers, sources, upload }) {
+export async function resolveResearchSource({ researchSource, research, papers, sources, upload, readings }) {
   if (researchSource === "upload" || researchSource === "both") {
-    const files = await uploadedFiles(upload);
+    const files = readings?.length && ![upload].flat().some(Boolean) ? [] : await uploadedFiles(upload);
     const text = files.map((f) => f.text).join("\n\n");
-    return { mode: "upload", text, name: files.map((f) => f.name).join(", "), words: countWords(text), files, ...(researchSource === "both" ? { web: true } : {}) };
+    return { mode: "upload", text, name: files.map((f) => f.name).join(", "), words: countWords(text), files, ...(readings?.length ? { readings } : {}), ...(researchSource === "both" ? { web: true } : {}) };
   }
   if (researchSource === "none") return { mode: "none" };
   if (researchSource === "web") return { mode: "web" };
@@ -411,7 +422,7 @@ async function groundNotesLabel(dir) {
 }
 
 export async function createDeck({
-  brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
+  brief, briefing = "", sources = [], readings = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
   slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [], level = null,
   model, identity, owner, onProgress, signal, look = null,
@@ -466,7 +477,7 @@ export async function createDeck({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   const identityObj = deepMerge(await loadIdentity(), { ...(identity ?? {}), ...(mode === "team" || mode === "solo" ? { mode } : {}) });
-  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
+  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload, readings });
   const splitMode = mode === "team" || mode === "solo" ? mode : null;
   let subtopics = null;
   let owners = null;
@@ -515,7 +526,7 @@ export async function createDeck({
   meta.status = "planned";
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
-  return { slug, plan, stats };
+  return { slug, plan, stats, ...(found.unread?.length ? { unread: found.unread } : {}) };
 }
 
 export function reportUnavailable(donor) {
@@ -525,7 +536,7 @@ export function reportUnavailable(donor) {
 }
 
 export async function createReport({
-  brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
+  brief, briefing = "", sources = [], readings = [], research = false, papers = false, researchSource = null,
   upload = null, depth = "full", density = "balanced", level = null,
   model, identity, owner, onProgress, signal,
 }) {
@@ -553,7 +564,7 @@ export async function createReport({
   };
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
-  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
+  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload, readings });
   const topic = withoutShape(brief).trim() || brief;
   const found = await gather({ dir, topic, briefing, src: src.mode === "none" ? { mode: "web" } : src, sources, papers, level, model, signal, onProgress });
   if (!found.text) throw new Error("Research produced nothing to write the report from.");

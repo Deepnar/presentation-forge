@@ -9,6 +9,7 @@ import { listFullThemes, themePairs } from "../theme-loader.js";
 import { luminance } from "../../packages/core/chartpalette.ts";
 import { listMyThemes, myThemeRef } from "../my-themes.js";
 import { FIELDS, MAKES, withDefaults } from "../../packages/brief/brief.js";
+import { addressOf, readingsIn, READINGS_MOST } from "./readings.js";
 import { LEVELS, LEVEL_KEYS, levelSaid } from "../../packages/brief/levels.js";
 
 // A person says what they need in their own way and attaches what they have.
@@ -38,7 +39,7 @@ const SETTINGS = {
   mode: "`solo` or `team`",
   density: "how much text a slide holds: `sparse`, `balanced` or `dense`",
   imageSupply: "`none` when they want no pictures, `few` for only a few, `auto` for pictures without saying how many, `all` for lots of them or one on every slide",
-  researchSource: "`web` search the web, `upload` use only their documents, `both`, or `none` for no research",
+  researchSource: "`web` search the web, `upload` use only the documents or links they gave, `both`, or `none` for no research",
   papers: "`true` when academic papers are wanted as sources",
   depth: "how long the written report is: `full` or `brief`",
   branding: "their institution's name and logo on the slides: `full`, `minimal` or `none`",
@@ -59,6 +60,7 @@ const schemaFor = ({ documents, themes }) => ({
     emphasis: str(300, "Only what they said matters most."),
     cover: { type: "array", maxItems: 12, items: str(160), description: "The separate things they said it has to cover, in their wording." },
     evidence: str(500, "Rules and limits they gave about content or sources."),
+    readings: { type: "array", maxItems: READINGS_MOST, items: str(300), description: "Each paper, book, article or page they said to read or use, by its title as they wrote it. Not a subject, and not an attached file." },
     people: { type: "array", maxItems: 60, items: { type: "object", required: ["name"], properties: { name: str(80), roll: str(60), covers: str(160, "What this person speaks about, if said.") } } },
     guide: { type: "object", properties: { name: str(80), designation: str(80) } },
     academic: { type: "object", properties: { subject: str(120), year: str(40), semester: str(40), exam_type: str(80) } },
@@ -357,6 +359,9 @@ export async function understand({ words = "", documents = [], themes = [], kept
   const heard = fields.audience?.from !== "assumed" ? levelSaid(fields.audience?.value) : null;
   if (heard) put("level", heard, fields.audience.from);
   else put("level", LEVELS[raw.level] ? raw.level : levelSaid(words) ?? "basics", "assumed");
+  // A link stands in their words; a title has to, whoever read them.
+  const links = readingsIn(words), titles = (Array.isArray(raw.readings) ? raw.readings : []).map(tidy).filter((t) => flat(t).split(" ").length >= 2 && !addressOf(t) && holds(read.words.flat, t) && !documents.some((d) => flat(d.name).includes(flat(t))));
+  if (links.length || titles.length) put("readings", [...links, ...titles], "said");
   const cover = (Array.isArray(raw.cover) ? raw.cover : []).map(tidy).map((c) => ({ c, from: c && origin(c, read) })).filter((x) => x.from && flat(x.c) !== flat(topic));
   if (cover.length) put("cover", cover.map((x) => x.c), surest(cover.map((x) => x.from)));
   // The parts of a format are its headings, whoever read it.

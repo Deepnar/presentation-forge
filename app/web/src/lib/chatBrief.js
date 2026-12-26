@@ -5,17 +5,17 @@ import { LEVELS } from "../../../../packages/brief/levels.js";
 import { FIELDS, setField, withDefaults } from "../../../../packages/brief/brief.js";
 
 export const LABELS = {
-  makes: "Making", topic: "About", title: "Title", audience: "For", level: "Level", team: "Presenting", maxSlides: "Length", theme: "Look", researchSource: "Facts from",
+  makes: "Making", topic: "About", title: "Title", audience: "For", level: "Level", team: "Presenting", maxSlides: "Length", theme: "Look", researchSource: "Facts from", readings: "Read these",
   thesis: "Main point", emphasis: "Most weight on", cover: "Has to cover", evidence: "Keep to", density: "Text on a slide", imageSupply: "Pictures",
   slidesPerMember: "Slides each", subtopicCount: "Parts", papers: "Research papers", guide: "Guide", academic: "Course", branding: "College branding", depth: "Report length",
 };
 // Always on the card, in this order; the rest stand on it once something is said.
-export const ALWAYS = ["topic", "audience", "level", "team", "maxSlides", "theme", "imageSupply", "researchSource"];
+export const ALWAYS = ["topic", "audience", "level", "team", "maxSlides", "theme", "imageSupply", "researchSource", "readings"];
 export const SOMETIMES = ["title", "thesis", "emphasis", "cover", "evidence", "subtopicCount", "slidesPerMember", "density", "papers", "guide", "academic", "branding", "depth"];
 
 export const CHOICES = {
   makes: [["deck", "Slides"], ["report", "Report"], ["script", "Speaker script"]],
-  researchSource: [["web", "The web"], ["upload", "My files"], ["both", "My files and the web"], ["none", "Nothing, only the topic"]],
+  researchSource: [["web", "The web"], ["upload", "Only what I give"], ["both", "What I give, then the web"], ["none", "Nothing, only the topic"]],
   level: Object.entries(LEVELS).map(([key, l]) => [key, l.label, l.hint, l.sample]),
   density: [["sparse", "Little"], ["balanced", "Balanced"], ["dense", "A lot"]],
   imageSupply: [["none", "None", "Words, charts and diagrams only"], ["few", "A few", "The cover and the points that need one most"], ["auto", "Where they help", "Where seeing it says more than words"], ["all", "Every slide", "Wherever the words leave room"]],
@@ -48,10 +48,11 @@ export function sayField(u, key, { themeLabel = (t) => t } = {}) {
   if (key === "guide") return [value.name, value.designation].filter(Boolean).join(", ");
   if (key === "academic") return [value.subject, value.year, value.semester && `semester ${value.semester}`, value.exam_type].filter(Boolean).join(", ");
   if (key === "cover") return value.join(" · ");
+  if (key === "readings") return value.map((r) => r.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/$/, "")).join(" · ");
   return inWords(key, value) ?? String(value);
 }
 /** What stands on a line nobody has filled. */
-export const UNSAID = { audience: "Anyone", level: "Whoever hears it", team: "Add who presents", maxSlides: "As long as it needs", theme: "Picked for the topic", topic: "Say what it is about" };
+export const UNSAID = { audience: "Anyone", level: "Whoever hears it", team: "Add who presents", maxSlides: "As long as it needs", theme: "Picked for the topic", readings: "Add links or paper names", topic: "Say what it is about" };
 
 const ORIGIN = { kept: ["last time", "From your last presentation"], assumed: ["my guess", "Nobody said this. Press to change it"] };
 /** Where a line came from, when it was not the person's own message: [word, sentence]. */

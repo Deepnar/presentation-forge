@@ -138,12 +138,13 @@ export default function LineEditor({ line, label, u, onChange, onClose }) {
   if (line === "subtopicCount") return <Chips label={label} value={value ?? null} options={[[null, "As the topic needs"], ...[3, 4, 5, 6, 8].map((n) => [n, String(n)])]} onChange={pick} />;
   if (line === "makes") return <Chips many label={label} value={value} options={CHOICES.makes} onChange={(v) => v.length && set(v)} />;
   if (CHOICES[line]?.some(([, , hint]) => hint)) return <ExplainedChoice label={label} value={value} options={CHOICES[line]} onChange={pick} />;
-  if (CHOICES[line]) return <Chips label={label} value={value} options={CHOICES[line].filter(([v]) => line !== "researchSource" || !["upload", "both"].includes(v) || u.documents?.length)} onChange={pick} />;
+  if (CHOICES[line]) return <Chips label={label} value={value} options={CHOICES[line].filter(([v]) => line !== "researchSource" || !["upload", "both"].includes(v) || u.documents?.length || u.fields.readings)} onChange={pick} />;
   if (PARTS[line]) return (
     <div className="grid gap-2 sm:grid-cols-2">
       {PARTS[line].map(([k, name], i) => <input key={k} autoFocus={i === 0} aria-label={name} placeholder={name} defaultValue={value?.[k] ?? ""} onBlur={(e) => { if (e.target.value !== (value?.[k] ?? "")) set({ ...(value ?? {}), [k]: e.target.value }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={inputCls} />)}
     </div>
   );
+  if (line === "readings") return <Words label={label} rows={3} value={(value ?? []).join("\n")} placeholder={"One on each line: a link, a DOI, or the name of a paper"} onSave={(t) => set(t.split("\n"))} onClose={onClose} />;
   if (line === "cover") return <Words label={label} rows={3} value={(value ?? []).join("\n")} placeholder="One on each line" onSave={(t) => set(t.split("\n"))} onClose={onClose} />;
   return <Words label={label} value={value ?? ""} onSave={(t) => set(t)} onClose={onClose} />;
 }
