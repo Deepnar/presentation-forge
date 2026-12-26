@@ -6,7 +6,7 @@ import Footer from "../components/Footer.jsx";
 import { CTA } from "../components/landing/parts.jsx";
 import { Preview, Swatches, TONES, ThemeSheet, toneOf, useGallery } from "../components/ThemeShow.jsx";
 
-export default function TourThemes({ onAuth, authed = false }) {
+export default function TourThemes({ onAuth, authed = false, startLabel = "Start free" }) {
   const [themes, setThemes] = useState(null);
   const [query, setQuery] = useState("");
   const [tone, setTone] = useState("all");
@@ -101,13 +101,13 @@ export default function TourThemes({ onAuth, authed = false }) {
           </ul>
         </div>
       </div>
-      {current && <ThemeDetail theme={current} scenes={gallery?.get(current.name)} authed={authed} onChoose={choose} onPair={setOpen} onClose={() => setOpen(null)} />}
+      {current && <ThemeDetail theme={current} scenes={gallery?.get(current.name)} authed={authed} startLabel={startLabel} onChoose={choose} onPair={setOpen} onClose={() => setOpen(null)} />}
       <Footer />
     </div>
   );
 }
 
-function ThemeDetail({ theme, scenes, authed, onChoose, onPair, onClose }) {
+function ThemeDetail({ theme, scenes, authed, startLabel, onChoose, onPair, onClose }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -132,7 +132,7 @@ function ThemeDetail({ theme, scenes, authed, onChoose, onPair, onClose }) {
         </div>
         <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 py-4 sm:px-8">
           <button onClick={onClose} className="press rounded-pill px-5 py-2.5 text-[15px] font-medium text-fg-muted transition hover:text-fg">Back to themes</button>
-          <CTA onClick={onChoose}>{authed ? "Set your default theme" : "Start free"}</CTA>
+          <CTA onClick={onChoose}>{authed ? "Set your default theme" : startLabel}</CTA>
         </footer>
       </div>
     </div>,

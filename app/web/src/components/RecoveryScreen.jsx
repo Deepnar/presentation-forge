@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { singleFlight } from "../lib/singleflight.js";
 import { Button, Spinner, inputCls } from "./ui.jsx";
+import { LOGO } from "../lib/logo.js";
 
 export default function RecoveryScreen({ kind, token, onDone, onSignIn }) {
   const reset = kind === "reset";
@@ -9,7 +10,7 @@ export default function RecoveryScreen({ kind, token, onDone, onSignIn }) {
     <div className="relative grid min-h-screen place-items-center bg-base px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="h-8 w-8 rounded-md" />
+          <img src={LOGO} alt="" className="h-8 w-8 rounded-md" />
           <span className="text-ui font-semibold tracking-tight">Presentation Forge</span>
         </div>
         <div className="panel-surface rounded-card border border-line bg-panel p-6 shadow-[var(--shadow-float)] sm:p-7">

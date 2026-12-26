@@ -3,7 +3,7 @@ import { GithubIcon } from "./icons.jsx";
 import { READING } from "../lib/router.js";
 export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, authConfig }) {
   const isTour = view === "home" || view === "tour-themes" || READING.includes(view);
-  const logoHref = isTour && !user ? "#/home" : "#/chat";
+  const logoHref = isTour && !user ? "#/home" : "#/chat", trial = Boolean(authConfig?.trial);
   return (
     <header className="site-head">
 
@@ -26,7 +26,10 @@ export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, auth
           <GithubIcon className="h-4 w-4" />
         </a>
 
-        {user ? (
+        {trial && <a href="#/install" className="inline-flex items-center whitespace-nowrap rounded-full border border-line bg-panel px-3 py-1.5 text-[13px] font-medium text-fg-muted transition hover:border-line-strong hover:text-fg">Get Forge</a>}
+        {trial ? (
+          <a href="#/chat" className="inline-flex items-center whitespace-nowrap rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-medium text-on-accent transition hover:bg-accent-hi">{user ? "Back to the trial" : "Try it"}</a>
+        ) : user ? (
           isTour ? (
             <button
               onClick={() => onOpenProfile?.()}

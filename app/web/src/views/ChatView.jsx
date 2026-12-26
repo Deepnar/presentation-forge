@@ -43,8 +43,8 @@ export function phaseOf(chat) {
   return chat.topic || chat.said?.length ? "brief" : "new";
 }
 
-export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteChat, onOpenDeck, onOpenReport, onDeckChanged, onOpenAccount, unverified = false, accountKey, name = "", onOpenProject, onAllProjects }) {
-  const [input, setInput] = useState(""), [attached, setAttached] = useState([]);
+export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteChat, onOpenDeck, onOpenReport, onDeckChanged, onOpenAccount, unverified = false, accountKey, name = "", example = "", onOpenProject, onAllProjects }) {
+  const [input, setInput] = useState(chat.topic ? "" : example), [attached, setAttached] = useState([]);
   const [run, setRun] = useState(() => { const r = runs.get(chat.id); return r && !r.finished ? { label: r.status, step: r.step } : null; });
   const [error, setError] = useState(chat.error ?? "");
   const [answers, setAnswers] = useState(chat.answers ?? {});
@@ -183,6 +183,8 @@ export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteCha
       },
     }));
   }
+  /** In the trial there is one thing it can answer, so any other leads there. */
+  const seeExample = () => read(keep({ said: [{ text: example, documents: [] }], topic: example, title: nameOf(example), brief: undefined, error: undefined }));
   /** Without a model's reading, the words are the topic and the rest is on the card to fill. */
   const byHand = () => {
     const u = withDefaults({ words: wordsOf(chat.said), fields: {}, own: [], documents: documentsOf(chat.said).map(({ token, name, words, is = "material", shows }) => ({ token, name, words, is, shows })) });
@@ -360,7 +362,13 @@ export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteCha
           )}
           {phase === "report" && <Finished title={chat.title} picture={<NotesIcon className="m-auto h-10 w-10 text-ember" />}><Button variant="primary" onClick={() => onOpenReport(chat.deckSlug)}>Open the report</Button></Finished>}
           {busy && <RunCard label={run.label} step={run.step} plan={making ? chat.plan : null} onStop={stop} />}
-          {error && !busy && (
+          {error && !busy && example && (
+            <div role="status" className="arrive rounded-card border border-line bg-panel px-5 py-4 text-sm leading-relaxed text-fg">
+              <p>{error}</p>
+              {phase === "brief" && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="ink" onClick={seeExample}>See the example</Button><Button size="sm" variant="outline" onClick={() => { window.location.hash = "#/install"; }}>Get Forge</Button></div>}
+            </div>
+          )}
+          {error && !busy && !example && (
             <div role="alert" className="arrive rounded-card bg-danger/10 px-5 py-4 text-sm leading-relaxed text-fg">
               <p>{error}</p>
               {!brief && <div className="mt-3 flex gap-2"><Button size="sm" variant="ink" onClick={() => read(chat)}>Try again</Button><Button size="sm" variant="outline" data-by-hand onClick={byHand}>Fill it in myself</Button></div>}

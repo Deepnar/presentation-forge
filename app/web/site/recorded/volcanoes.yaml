@@ -1,0 +1,132 @@
+title: How volcanoes erupt
+subtitle: Pressure, heat and bubbles make the ground explode
+theme: warm-humanist
+sections:
+  - Why magma moves
+  - How gas builds pressure
+  - What makes an eruption explode
+slides:
+  - type: title
+    section: 0
+    headline: Why do volcanoes erupt?
+    standfirst: Magma rises because it is less dense than the rock around it, and
+      gas bubbles trapped inside build pressure until the volcano erupts.
+    notes: Opening cover for a live talk on volcanic eruptions. The audience just
+      heard the previous slide and will remember only the claim and one number
+      from this one.
+    speaker_note: Magma rises because it is less dense than the rock around it, and
+      gas bubbles trapped inside build pressure until the volcano erupts.
+  - type: definition
+    section: 0
+    headline: Magma is less dense than the rock around it
+    term: magma density
+    definition: Magma from the earth is actually lighter, or less dense, than the
+      rock around it [1].
+    example: Basalt rises to form volcanoes and mid-ocean ridges [1]
+    speaker_note: Magma is lighter than the rock around it.
+    notes: Magma produced from partial melting of the upper mantle is lighter than
+      the surrounding rock, causing it to rise buoyantly.
+    cites:
+      - url: https://cas.wsu.edu/2019/02/20/dr-universe-how-do-volcanoes-erupt/
+        title: "Dr. Universe: How do volcanoes erupt?"
+  - type: emphasis
+    section: 0
+    headline: Magma rises like air bubbles in syrup
+    body: Magma from the earth is actually lighter, or less dense, than the rock
+      around it. As the magma starts to rise, bubbles of gas start to form
+      inside the magma and they can't escape. That also makes the pressure build
+      up in the volcano, makes the magma rise even more, and eventually erupt
+      [1].
+    label: Key point
+    speaker_note: Density drives the rise.
+    notes: Magma moves through the Earth because it is less dense than the rock
+      above it.
+    cites:
+      - url: https://cas.wsu.edu/2019/02/20/dr-universe-how-do-volcanoes-erupt/
+        title: "Dr. Universe: How do volcanoes erupt?"
+      - url: https://volcano.oregonstate.edu/faq/why-are-there-volcanoes-why-do-they-erupt
+        title: Why are there volcanoes? Why do they erupt? | Volcano World
+  - type: bullets
+    section: 1
+    headline: Gas bubbles form inside rising magma
+    bullets:
+      - As magma starts to rise, bubbles of gas start to form inside the magma
+        and they can't escape [1].
+      - As magma rises and pressure decreases, dissolved gases expand and form
+        bubbles through a process called vesiculation [3].
+    speaker_note: Bubbles cannot escape, building pressure
+    notes: Gas bubbles form inside rising magma
+    cites:
+      - url: https://cas.wsu.edu/2019/02/20/dr-universe-how-do-volcanoes-erupt/
+        title: "Dr. Universe: How do volcanoes erupt?"
+      - url: https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm
+        title: Volcanic Eruptions - Volcanoes, Craters & Lava Flows (U.S. National Park
+          Service)
+  - type: emphasis
+    section: 1
+    headline: Gas bubbles cannot escape
+    standfirst: As magma rises, gas bubbles are trapped and pressure builds until
+      the volcano erupts
+    body: As magma rises, gas bubbles cannot escape, building pressure that drives
+      an eruption [1]
+    label: Pressure build-up
+    speaker_note: Gas bubbles trapped inside rising magma
+    cites:
+      - url: https://cas.wsu.edu/2019/02/20/dr-universe-how-do-volcanoes-erupt/
+        title: "Dr. Universe: How do volcanoes erupt?"
+  - type: bullets
+    section: 2
+    headline: Thick magma traps gas bubbles
+    standfirst: High viscosity holds gas inside until the volcano erupts.
+    bullets:
+      - Viscosity is how thick and sticky lava is [3].
+      - Thick lava cannot spread wide and instead forms a steep dome, like the
+        dome at Novarupta in Katmai National Park [3].
+      - Silica chains tangle like spaghetti, making the lava thick and sticky
+        [3].
+    speaker_note: Thick lava traps gas bubbles, building pressure that drives the eruption.
+    notes: Viscosity traps gas to build eruption pressure.
+    cites:
+      - url: https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm
+        title: Volcanic Eruptions - Volcanoes, Craters & Lava Flows (U.S. National Park
+          Service)
+  - type: cards
+    section: 2
+    headline: High gas content forces an eruption
+    cards:
+      - title: Gas builds pressure
+        kicker: Like shaking a soda can
+        body: Gas bubbles trapped in thick magma build pressure until eruption [3].
+      - title: Explosive eruptions
+        kicker: Column rises 62,000 feet
+        body: Explosive silicic eruptions shatter material into volcanic ash columns
+          [3].
+    speaker_note: Explain how trapped gas pressure forces an eruption, comparing it
+      to shaking a soda can.
+    notes: Gas exsolution drives eruptions.
+    cites:
+      - url: https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm
+        title: Volcanic Eruptions - Volcanoes, Craters & Lava Flows (U.S. National Park
+          Service)
+  - type: references
+    headline: References
+    items:
+      - "[1] Dr. Universe: How do volcanoes erupt?.
+        https://cas.wsu.edu/2019/02/20/dr-universe-how-do-volcanoes-erupt/"
+      - "[2] Why are there volcanoes? Why do they erupt? | Volcano World.
+        https://volcano.oregonstate.edu/faq/why-are-there-volcanoes-why-do-they\
+        -erupt"
+      - "[3] Volcanic Eruptions - Volcanoes, Craters & Lava Flows (U.S. National
+        Park Service).
+        https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm"
+    section: 2
+  - type: closing
+    section: 2
+    headline: Magma rises because it is less dense than the rock around it
+    notes: "Wrap‑up: density drives rise, gas builds the final push."
+    speaker_note: "Remember: less dense than rock, gas bubbles build pressure."
+    body: Magma is less dense than the rock around it, so it rises like air bubbles
+      in syrup. As it rises, gas bubbles form and cannot escape, building
+      pressure that forces an eruption. High viscosity and high gas content trap
+      gas, building pressure until the volcano explodes.
+    cta: Keep exploring

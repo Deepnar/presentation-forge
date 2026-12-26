@@ -1,0 +1,208 @@
+{
+ "ok": true,
+ "exists": true,
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+   "title": "Urban heat island",
+   "words": 12859,
+   "chosen": true
+  },
+  {
+   "url": "https://www.treesforcities.org/resources/how-urban-trees-turn-down-the-heat",
+   "title": "How Urban Trees Cool Cities and Reduce Urban Heat",
+   "words": 790,
+   "subtopic": 0
+  },
+  {
+   "url": "https://www.linkedin.com/pulse/heatwaves-cities-which-adaptation-solutions-really-work-public-40she",
+   "title": "Heatwaves in cities: which adaptation solutions really work, in the public space?",
+   "words": 1507,
+   "subtopic": 0
+  },
+  {
+   "url": "https://scroll.in/article/1026379/hit-by-dangerous-heatwaves-cities-around-the-world-are-exploring-new-ways-to-keep-people-safe",
+   "title": "Hit by dangerous heatwaves, cities around the world are exploring new ways to keep people safe",
+   "words": 1140,
+   "subtopic": 0
+  },
+  {
+   "url": "https://scroll.in/article/952007/why-are-indian-cities-taking-longer-to-cool-down-than-their-surrounding-areas",
+   "title": "Why are Indian cities taking longer to cool down than their surrounding areas?",
+   "words": 1351,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+   "title": "Urban Heat Islands: Why Cities Are Getting Hotter",
+   "words": 2355,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.wired.com/story/deadly-heat-is-baking-cities-heres-how-to-cool-them-down/",
+   "title": "Deadly Heat Is Baking Cities. Here’s How to Cool Them Down",
+   "words": 1613,
+   "subtopic": 1
+  },
+  {
+   "url": "https://scroll.in/article/952007/why-are-indian-cities-taking-longer-to-cool-down-than-their-surrounding-area",
+   "title": "Why are Indian cities taking longer to cool down than their surrounding areas?",
+   "words": 1351,
+   "subtopic": 1
+  },
+  {
+   "url": "https://grist.org/cities/island-in-the-sun-why-are-our-cities-heating-up-faster-than-everywhere-else/",
+   "title": "Island in the sun: Why are our cities heating up faster than everywhere else?",
+   "words": 1153,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.weforum.org/stories/built-environment-and-infrastructure/ways-to-cool-cities-and-avoid-urban-heat-islands",
+   "title": "Discover how sweltering urban heat islands are being cooled down",
+   "words": 1560,
+   "subtopic": 1
+  },
+  {
+   "url": "https://joint-research-centre.ec.europa.eu/jrc-news-and-updates/urban-heat-islands-managing-extreme-heat-keep-cities-cool-2024-07-22_en",
+   "title": "Urban heat islands: managing extreme heat to keep cities cool",
+   "words": 850,
+   "subtopic": 1
+  },
+  {
+   "url": "https://friendsoftheearth.uk/climate/cooling-effect-trees-and-green-spaces-cities",
+   "title": "The cooling effect of trees and green spaces in cities | Friends of the Earth",
+   "words": 1044,
+   "subtopic": 2
+  },
+  {
+   "url": "https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+   "title": "Can trees really cool our cities down?",
+   "words": 969,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.lboro.ac.uk/news-events/news/2026/september/trees-cool-down-cities/",
+   "title": "More trees are needed to cool down European cities in heatwaves – but they must be planted nearer to homes",
+   "words": 420,
+   "subtopic": 2
+  },
+  {
+   "url": "https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+   "title": "How trees cool Pakistani cities during heatwaves",
+   "words": 480,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.dutchnews.co/omgeving/trees-lower-city-heat-by-up-to-30-degrees.html",
+   "title": "Urban Trees Can Cool Cities by 30 Degrees",
+   "words": 206,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.scientificamerican.com/article/hotter-heat-waves-deadly-but-cities-can-use-tricks-for-cooling-off/",
+   "title": "Hotter Heat Waves Deadly, but Cities Can Use Tricks for Cooling Off",
+   "words": 927,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.weforum.org/stories/climate-action-and-waste-reduction/fight-rising-temperatures-heatwaves-in-cities",
+   "title": "Heatwaves: How can cities adapt to rising temperatures?",
+   "words": 1104,
+   "subtopic": 3
+  }
+ ],
+ "summary": {
+  "total": 18,
+  "domains": [
+   "en.wikipedia.org",
+   "treesforcities.org",
+   "linkedin.com",
+   "scroll.in",
+   "eu-circle.eu",
+   "wired.com",
+   "grist.org",
+   "weforum.org",
+   "joint-research-centre.ec.europa.eu",
+   "friendsoftheearth.uk",
+   "theconversation.com",
+   "lboro.ac.uk",
+   "treeproject.net",
+   "dutchnews.co",
+   "scientificamerican.com"
+  ],
+  "distinctDomains": 15,
+  "academicCount": 2,
+  "listicleCount": 0,
+  "paperCount": 0,
+  "academic": [
+   {
+    "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+    "title": "Urban heat island",
+    "words": 12859,
+    "chosen": true
+   },
+   {
+    "url": "https://www.lboro.ac.uk/news-events/news/2026/september/trees-cool-down-cities/",
+    "title": "More trees are needed to cool down European cities in heatwaves – but they must be planted nearer to homes",
+    "words": 420,
+    "subtopic": 2
+   }
+  ],
+  "listicle": [],
+  "singleSourceDomains": [
+   "en.wikipedia.org",
+   "treesforcities.org",
+   "linkedin.com",
+   "eu-circle.eu",
+   "wired.com",
+   "grist.org",
+   "joint-research-centre.ec.europa.eu",
+   "friendsoftheearth.uk",
+   "theconversation.com",
+   "lboro.ac.uk",
+   "treeproject.net",
+   "dutchnews.co",
+   "scientificamerican.com"
+  ],
+  "userProvided": 0,
+  "notesWords": 31925
+ },
+ "figures": [
+  "15",
+  "6",
+  "30",
+  "3.6",
+  "2.5",
+  "2024",
+  "110",
+  "5",
+  "32.2",
+  "1",
+  "2",
+  "12",
+  "20"
+ ],
+ "imageCredits": [
+  {
+   "file": "assets/auto/9293888d8499.jpg",
+   "query": "electric buses charging depot",
+   "description": "electric buses charging at a depot",
+   "title": "Silvertown electric bus charging depot 2025-04-08",
+   "creator": "Sludge G",
+   "licence": "CC BY-SA 2.0",
+   "licence_code": "cc-by-sa-2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "attribution": null,
+   "attribution_required": true,
+   "source": "wikimedia-commons",
+   "landing": "https://commons.wikimedia.org/wiki/File:Silvertown_electric_bus_charging_depot_2025-04-08.jpg",
+   "width": 1600,
+   "height": 1200,
+   "bytes": 463531,
+   "fetched": "2026-12-26T11:59:19.271Z",
+   "slide": 1,
+   "citable": true
+  }
+ ],
+ "notes": "## Left out of this trial\n\nForge keeps what it read next to the slides, so every fact can be checked. The pages belong to other people, so this public trial names and links them above and leaves their words out.\n\nHere Forge read 31,925 words from 18 sources."
+}
