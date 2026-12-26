@@ -1033,10 +1033,10 @@ designed twice, and the old deck page is deleted, not restyled.
       it. ARCHITECTURE, *Other apps*;
     - **[x] apps on a computer**: Claude Code, Claude Desktop, Cursor, VS Code
       and Gemini, with a key made under Settings, Connected apps;
-    - **[ ] apps in a browser**: claude.ai and ChatGPT take a sign-in and no
-      key, and only reach a public address. Needs OAuth 2.1 on the account
-      system (metadata, client registration, a page that asks) and the hosted
-      site first; then each directory's listing and review;
+    - **[~] apps in a browser**: claude.ai and ChatGPT take a sign-in and no
+      key. The sign-in is built (2026-12-26; ARCHITECTURE, *Other apps*). Left:
+      try each on the hosted site, since both only reach a public address, then
+      their directories' listing and review;
     - **[ ] files from the other app** as pictures or sources for a deck.
 
     > **Learned.** Another model is a new kind of tester. It called a cover's

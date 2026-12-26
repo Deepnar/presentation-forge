@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { answer, statusOf } from "../../src/mcp/protocol.js";
 import { callTool, INSTRUCTIONS, TOOLS } from "../../src/mcp/tools.js";
 import { accountForAccessKey, createAccessKey, deleteAccessKey, listAccessKeys } from "../../src/access-keys.js";
+import { accountForPass, challenge } from "../../src/oauth.js";
 import { bearerToken, getUserId, verificationRequired } from "../../src/auth.js";
 import { isHosted } from "../../src/cloud.js";
 import { runAsAccount } from "../../src/account.js";
@@ -66,11 +67,12 @@ export function registerMcpRoutes(app, { withRenderSlot }) {
   // Every request stands alone, so there is no stream to open or session to end.
   app.all("/mcp", wrap(async (req, res) => {
     if (req.method !== "POST") return res.status(405).set("Allow", "POST").end();
-    // Only a key a person made is taken, never a cookie or a session: another
-    // site open in their browser has nothing to send here.
-    const account = accountForAccessKey(bearerToken(req.headers.authorization));
+    // Only a key a person made or a pass they agreed to is taken, never a
+    // cookie or a session: another site open in their browser has nothing to
+    // send here.
+    const token = bearerToken(req.headers.authorization), account = accountForAccessKey(token) ?? accountForPass(token);
     if (!account || (verificationRequired() && !account.verified)) {
-      return res.status(401).set("WWW-Authenticate", 'Bearer realm="presentation-forge"').json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "This needs an access key. Make one in Presentation Forge under Settings, Connected apps." } });
+      return res.status(401).set("WWW-Authenticate", challenge()).json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Sign in to Presentation Forge, or use an access key. Make one in Presentation Forge under Settings, Connected apps." } });
     }
     if (tooMany(account.keyId)) return res.status(429).set("Retry-After", "60").json({ jsonrpc: "2.0", id: req.body?.id ?? null, error: { code: -32000, message: "Too many requests. Wait a minute." } });
     const base = linkBase(), who = {
