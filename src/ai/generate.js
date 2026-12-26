@@ -8,7 +8,7 @@ import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPa
 import { subjectTerms } from "./research.js";
 import { amountNote, factsWanted, isLevel, levelNote, tooHard } from "../../packages/brief/levels.js";
 import { flattenSlide } from "./grounding.js";
-import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, lostDoubt, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, wholeSentences, withSigns } from "./coherence.js";
+import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, lostDoubt, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, unfinishedLines, wholeSentences, withSigns } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -933,7 +933,9 @@ export function endsWithin(text, cap) {
   const line = String(text ?? "").replace(/\s+/g, " ").trim();
   if (line.length <= cap) return line;
   const head = line.slice(0, cap + 1);
-  const clause = Math.max(...[". ", ", ", "; ", ": ", " \u2014 ", " \u2013 "].map((stop) => head.lastIndexOf(stop)));
+  const stop = (marks) => Math.max(...marks.map((m) => head.lastIndexOf(m)));
+  // What stands before a colon is whole; stopped at a comma, a list loses its end.
+  const whole = stop([". ", "; ", ": ", " \u2014 ", " \u2013 "]), clause = whole >= cap * 0.4 ? whole : stop([", "]);
   return tidyTitle(clause >= cap * 0.4 ? head.slice(0, clause) : head.slice(0, head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : cap));
 }
 
@@ -1068,8 +1070,9 @@ export async function generateDeck({
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
         const stray = strayLines(written);
         const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
+        const open = unfinishedLines(written);
         const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level), sure = DIVIDER_TYPES.has(as.type) ? null : lostDoubt(written, pointOf(talk, as));
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, open, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1082,11 +1085,12 @@ export async function generateDeck({
         ...(r.shared?.length ? [`"${r.shared[0].text}" is already on slide ${r.shared[0].earlier + 1}: say something only this slide says`] : []),
         ...(r.hard ? [r.hard] : []),
         ...(r.cut?.length ? [`the card title "${r.cut[0]}" is the first half of the sentence under it: give the card a short name as its title and a whole sentence as its body`] : []),
+        ...(r.open?.length ? [`"${r.open[0]}" stops before it has said anything: say it as a whole sentence, in fewer words`] : []),
         ...(r.thin ? [r.thin] : []),
         ...(r.sure ? [`"${r.sure}" is stated as a fact, and the notes give it only as something that could be: say "could", "may" or "is expected to", as they do`] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + (r.thin ? 1 : 0) + (r.sure ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + r.open.length + (r.thin ? 1 : 0) + (r.sure ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {
