@@ -12,7 +12,7 @@ who can clear each one.
 
 **Two launches, now explicitly separated.** The self-hosted repository is
 public and released as
-[`v0.1.0`](https://github.com/Deepnar/presentation-forge/releases/tag/v0.1.0).
+[`v1.0.0`](https://github.com/Deepnar/presentation-forge/releases/tag/v1.0.0).
 It needs neither a domain nor operator-funded model access: a user runs the
 private Docker bundle and chooses BYOK or host Ollama. The blockers in this
 document apply to an operator-run, internet-facing multi-user service and its
