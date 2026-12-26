@@ -570,7 +570,9 @@ designed twice, and the old deck page is deleted, not restyled.
      which are fine, so this reaches decks saved before those existed.
      A quote slide prints the word "Attribution" over the speaker's name
      (`legacy-conversion.js`), which nobody would write;
-  9. a new version on GitHub: the only release is `v0.1.0`, the old product;
+  9. **[x] a new version on GitHub**: `v1.0.0`, 2026-12-26. The image of a
+     released commit gets its number (`release.yml`), so `FORGE_VERSION=v1.0.0`
+     keeps an install there;
   10. **[x] a search that holds on a shared site** (2026-12-26). SearXNG asks
       the engines as a browser would, so an address that asks for many people
       is taken for a robot (Google and Brave refused, Bing answered with
@@ -580,6 +582,16 @@ designed twice, and the old deck page is deleted, not restyled.
   11. **[x] an install without a clone or a build** (2026-12-26): GitHub builds
       and tries the image, `compose.yaml` alone starts it, in 80 seconds on a
       fast line. The README opens on a 33-second film of the product.
+  12. **[x] a public page and trial for nothing** (2026-12-26):
+      <https://deepnar.github.io/presentation-forge/>. The landing page and the
+      whole app with no server; the AI's part is a recorded run (ARCHITECTURE,
+      *The public site*). Real AI on that page is not possible: it has no server
+      to search, read pages or keep a key.
+  13. **[x] the install, tried as a stranger would** (2026-12-26):
+      `.github/workflows/install.yml` pastes the install page's own lines on
+      Linux (Intel and ARM), a Mac and Windows, and starts the public setup
+      with HTTPS, after every new image. Docker Desktop itself cannot run
+      there: on Windows it stops before the start.
 - *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
   *Image supply*):
   - **[x] who the talk is for**: five levels, each explained and shown by a

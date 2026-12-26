@@ -1,6 +1,6 @@
 {
   "name": "presentation-forge",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Local-first generator for academic presentations and reports. Node + pptxgenjs + Ollama.",
   "main": "index.js",
   "scripts": {

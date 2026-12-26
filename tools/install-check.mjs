@@ -14,7 +14,8 @@ async function call(path, { token, body, method = body ? "POST" : "GET" } = {}) 
 const json = async (...args) => (await call(...args)).json();
 
 if (step === "make") {
-  const { token } = await json("/api/auth/register", { body: who });
+  // A hosted site makes the account and leaves the signing in to the person.
+  const token = (await json("/api/auth/register", { body: who })).token ?? (await json("/api/auth/login", { body: who })).token;
   const made = await json("/api/v2/projects/from-slide-type", { token, body: { title: "Install check", type: "chart", theme: "warm-humanist" } });
   const id = made.project?.id ?? made.id;
   for (const [format, start] of [["pptx", "PK"], ["pdf", "%PDF"]]) {
