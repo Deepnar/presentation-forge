@@ -1,4 +1,4 @@
-// A project's report back into its deck (F7, deck-from-report): each
+// A project's report back into its deck (deck-from-report): each
 // chosen section becomes a slide the host compiles in the project's theme.
 // No model — a section's paragraphs are reduced to their lead sentences,
 // its references to entries and its table kept as a table — so the slide

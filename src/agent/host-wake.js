@@ -8,7 +8,7 @@ import { targetWakeResult } from '../../packages/agent/turn-target.ts';
 import { withoutAccount } from '../account.js';
 import { withoutMeter } from '../usage.js';
 
-// The Assistant runs for every account on its own provider (F2), unless the
+// The Assistant runs for every account on its own provider, unless the
 // operator turns it off (FORGE_AGENT_WAKE_ENABLED=0) or turns on the
 // dedicated Auto host — an explicitly configured gateway, agent-host.json —
 // which then serves every turn as before.

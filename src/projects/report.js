@@ -1,4 +1,4 @@
-// A project's report (F7): the same planner, section writer and donor
+// A project's report: the same planner, section writer and donor
 // renderer as a deck's report, fed from the project instead of a deck
 // directory — its slides and speaker notes are the argument, its files the
 // evidence (a source-of-truth file first), the account's identity the cover.

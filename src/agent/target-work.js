@@ -19,8 +19,8 @@ export function operatorHostIdentity(owner) {
   return parseWakeIdentity({ owner, userId: row.id });
 }
 const emptyContext = fn => withoutAccount(() => withoutMeter(fn));
-// Admission inspects one target inside its caller's slot and deadline. Each work
-// call re-enters H/I2; neither an earlier read nor a wake receipt grants authority.
+// Looks at one turn inside the caller's place and deadline. Every step claims
+// the turn again: having looked gives no right to it.
 export async function openAutoTargetWork(identityInput, targetInput, { signal,
   enabled = autoHostEnabled, policy = createAutoHostPolicy(), backend = projectStore,
   accountCheck = assertHostAccount } = {}) {

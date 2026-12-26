@@ -1,19 +1,5 @@
-// @forge/editor — scene-chart. Deterministic Layer-C chart to SVG.
-//
-// Pure input-to-SVG transformation: (chart contract, pixel box,
-// label style) -> inner SVG fragment. No DOM, no network, no AI,
-// no scene mutation, no randomness. The shared string projection
-// (scene-svg.js) wraps the output in the element's identity group
-// (`data-el`, locked, semantic ref, opacity), so a chart stays one
-// selectable scene element; bars and points are never independent
-// editor elements. PowerPoint charts stay native — this module is
-// the browser projector only, and never feeds back into Layer C.
-//
-// Scale honesty: cartesian domains always include the zero
-// baseline; ticks are deterministic "nice" annotations of the
-// real data range, never fabricated values. Geometry is
-// containment-by-construction (every coordinate maps inside the
-// plot box), so no clip paths are needed and none are emitted.
+// A chart as SVG, for the browser. PowerPoint gets a real chart. The axis always
+// includes zero, and one chart is one element: bars cannot be selected.
 import { cssFamily } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
 import { inkOver, PIE_SHARE_MIN, scatterX } from "../core/chartpalette.ts";
@@ -323,7 +309,7 @@ function lineAreaSvg(box, cats, series, style, area) {
       } else if (run.length > 1) {
         const d = run.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
         if (area) {
-          const [fx, fy] = run[0];
+          const [fx] = run[0];
           const [lx] = run[run.length - 1];
           out += `<path d="${d}L${lx.toFixed(1)},${yZero.toFixed(1)}L${fx.toFixed(1)},${yZero.toFixed(1)}Z" fill="#${color}" fill-opacity="0.35" stroke="none"/>`;
         }
@@ -354,16 +340,9 @@ function lineAreaSvg(box, cats, series, style, area) {
 function pieSvg(box, cats, series, style, hole) {
   const catsSafe = cats ?? [];
   const vals = ((series ?? [])[0]?.values ?? []).map(fin);
-  // Slice i belongs to category i of series[0] — the native
-  // renderer plots exactly that series and carries the rest
-  // silently in the file (verified by raster: a two-series pie
-  // draws series[0] with a category legend). The browser matches
-  // the geometry but refuses the silence: unplotted series stay
-  // legend-listed with an explicit hollow "(not shown)" mark, so
-  // no series ever reads as a slice it does not have.
-  // Non-positive values take zero sweep but stay legend-listed —
-  // pie cannot honestly show negatives, and inventing
-  // absolute-value normalization would mislead.
+  // A pie shows its first series only, as PowerPoint does. The others stay in
+  // the legend, marked as not shown. A value of zero or less has no slice but
+  // keeps its place in the legend.
   const shares = vals.map((v, i) => ({ i, v: has(v) && v > 0 ? v : 0 }));
   const total = shares.reduce((n, s) => n + s.v, 0);
   const names = (series ?? []).map((s) => s.name ?? "");

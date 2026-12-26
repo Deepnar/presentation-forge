@@ -1,8 +1,8 @@
 import type { Binding, RuntimeBackend, RuntimeTransaction } from './runtime.ts';
-import { checkBinding, queueRun, inspectRun, cancelRun } from './run-transaction.ts';
+import { checkBinding, queueRun, cancelRun } from './run-transaction.ts';
 import { parsePlan, planDigest, invalidRun, type RunPlan } from './run-state.ts';
 import { createProviderRunner, type ProviderRunHost } from './provider-run.ts';
-import { providerProfile, type ModelProvider, type ProviderExchange } from './provider.ts';
+import { providerProfile, type ModelProvider } from './provider.ts';
 import { cloneJson } from '../tools/json.ts';
 import { TURN_LIMITS as L, bytes, characters, parseTurnSubmission, identityDigest, type TurnRecord, type TurnAttempt } from './turn-state.ts';
 import { loadState, saveState, reconcile, touch, updateTurn, endTurn, addCounter, settle, admitted, usage,

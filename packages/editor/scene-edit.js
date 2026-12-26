@@ -1,52 +1,30 @@
-// @forge/editor — scene-edit. Browser interaction adapter binding
-// a scene-dom viewer to a command-engine document. The browser owns
-// input mechanics and temporary drag state; every authoritative
-// change crosses the engine as an envelope, and the viewer
-// re-renders from engine snapshots via replaceScenes. No React,
-// no server: the shell creates the document, attaches this, and
-// forwards undo/redo buttons into it. Read-only viewers never load
-// this module.
-//
-// Selection ownership stays with the viewer at all times; the
-// adapter reads it, never stores its own copy.
+// Mouse and keyboard over a slide, turned into commands. While dragging only a
+// preview moves; the engine makes the change and the viewer draws the result.
+// The selection belongs to the viewer and is only read here.
 import { cssFamily, runBold } from "../core/text-run.ts";
-import { ICON_NAMES } from "../core/icons.ts";
-import { replaceOps } from "./scene-find.js";
-import { restoreOps, settleOp } from "../model/held.ts";
 import { SCENE_W, SCENE_H, isSystemChrome } from "../model/scene-constants.ts";
-import { CHART_KINDS, styleParagraphs, textStyleError } from "../model/commands.ts";
-import { SNAP_PX, PASTE_STEP, unionBox, snapTargets, snapMove, snapResize, constrainAxis, keepAspect, copyElements, alignMoves, distributeMoves, groupElements, ungroupElement, visualBox, toLocal, toWorld, rotatedResize, slideFromLayout } from "./scene-arrange.js";
+import { SNAP_PX, PASTE_STEP, unionBox, snapTargets, snapMove, snapResize, constrainAxis, keepAspect, copyElements, alignMoves, distributeMoves, groupElements, ungroupElement, visualBox, toLocal, toWorld, rotatedResize } from "./scene-arrange.js";
 import {
   isEditableText,
   paragraphsToDraft,
   buildUpdatedParagraphs,
   buildRichParagraphs,
-  defaultTextElement,
-  defaultShapeElement, defaultImageElement, defaultIconElement, frameGrid,
+  
   overflowEstimate,
   measureText,
-  tableOverflowEstimate,
-  blankSlide,
   mintHumanId,
   mintSlideId,
-  cascadeBox,
-  cascadeIndex,
-  CASCADE_STEP,
-  CASCADE_CYCLE,
 } from "./scene-text.js";
 import { needsStyledBox, styledTextBox } from "./scene-text-box.js";
-import {
-  buildLayoutScene,
-  getLayoutTemplate,
-  collectSceneIds,
-  buildInsertElement,
-} from "./layout-templates.js";
+import { findIn, r3 } from "./edit-parts.js";
+import { slideEdits } from "./edit-slides.js";
+import { contentEdits } from "./edit-content.js";
+import { addEdits } from "./edit-add.js";
+import { layerEdits } from "./edit-layers.js";
 
-// Documented keybinding contract (see the viewer toolbar hint and
-// docs/history/V2-5C-EVAL.md): arrows move selection, Shift+arrows move
-// further, Delete/Backspace removes, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
-// (or Ctrl+Y) undo and redo. Arrows navigate slides when nothing is
-// selected or the viewer is read-only.
+// Keys: arrows move what is selected, with Shift further; Delete removes; Ctrl+Z
+// undoes and Ctrl+Shift+Z or Ctrl+Y does it again. With nothing selected the
+// arrows change the slide.
 export const NUDGE_STEP = 0.05; // inches per arrow press
 export const NUDGE_LARGE_STEP = 0.25; // inches with Shift held
 export const DRAG_THRESHOLD_PX = 4; // client px before a press becomes a drag
@@ -71,36 +49,9 @@ export const RESIZABLE_KINDS = new Set(["text", "shape", "image", "chart"]);
 
 const IN = 96; // svg px per scene inch, matching scene-svg.js
 
-const r3 = (n) => Math.round(Number(n) * 1000) / 1000;
-
-function findIn(docScenes, slideId, id) {
-  const slide = docScenes.find((s) => s.id === slideId);
-  if (!slide) return null;
-  const walk = (els) => {
-    for (const el of els ?? []) {
-      if (el.id === id) return el;
-      const found = walk(el.group?.children);
-      if (found) return found;
-    }
-    return null;
-  };
-  return walk(slide.elements);
-}
-
-// Coordinate spaces: client (screen) px → rendered SVG bounding-box
-// px → SVG viewBox units → authoritative scene inches. For a slide
-// W×H inches rendered R×S client px, client px per inch is R/W
-// (and S/H). Equivalently with the SVG-unit model (96 px per inch):
-// client px per SVG px kx = R/(W·96), ky = S/(H·96), so device
-// deltas DIVIDE by k. Multiplying inflates movement by k² at zoom
-// k — the V2-5C-1 correction (100 client px at 200% is 50 SVG px,
-// not 200). Scales derive per axis so non-uniform rendering can
-// never silently shear a drag; today's stage is exactly 16:9, so
-// kx and ky agree in practice.
-//
-// Rendered SVG px per client px from live layout; null without
-// layout (linkedom) so drag commits degrade to an explicit error
-// there instead of guessing geometry.
+// Screen pixels to slide inches. At zoom k a movement is divided by k;
+// multiplying would move things k² too far. Null when the page has no layout
+// (tests), so a drag fails instead of guessing.
 export function svgScales(root) {
   const svg = root.querySelector("svg");
   const rect = svg?.getBoundingClientRect?.();
@@ -117,19 +68,12 @@ export function clientToSvgDelta(dxClient, dyClient, scales) {
   return { dx: dxClient / scales.kx, dy: dyClient / scales.ky };
 }
 
-// Pure resize math, shared by preview and commit so the two can
-// never drift: an origin box plus a handle plus a scene-inch delta
-// yields the new box. Corner handles move the origin and shrink the
-// extent; edge handles move one axis. Extents clamp at MIN_RESIZE_IN
-// holding the opposite edge, so a west drag past the east edge parks
-// at the floor instead of inverting or NaN-ing.
-// `floor(w)`, when given, is the least height the element's content
-// needs at width w: a text box stops at its text the way PowerPoint and
-// Canva boxes do, rather than accepting a box its text spills out of.
-// `slideH` caps that floor at the slide edge so a box never grows off
-// the slide to seat text that cannot fit anyway.
-// With `hug`, a sideways resize (e or w handle alone) sets the height to
-// what the text needs at the new width — down as well as up.
+// The new box for a handle and a distance, used by the preview and by the change
+// itself. The opposite edge stays where it is and the box never turns inside
+// out.
+// `floor(w)` is the least height its text needs at width w, so a box stops at
+// its text. `slideH` keeps it on the slide. With `hug`, a sideways resize sets
+// the height to what the text needs.
 export function resizeGeometry(origin, handle, dxIn, dyIn, { floor, slideH, aspect, hug } = {}) {
   for (const v of [origin.x, origin.y, origin.w, origin.h, dxIn, dyIn]) {
     if (!Number.isFinite(v)) throw new Error("scene-edit: non-finite resize geometry");
@@ -236,7 +180,7 @@ export function attachEditor(viewer, doc, opts = {}) {
   const newEditId = () =>
     `edit-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-  // V2-5D inline text session: one editing draft per adapter, owned
+  // Inline text session: one editing draft per adapter, owned
   // here (never in React, never as DOM mutations on the authoritative
   // SVG). Typing touches only session.draft; exactly one
   // element.updateText envelope commits on success, none on cancel
@@ -1003,22 +947,11 @@ export function attachEditor(viewer, doc, opts = {}) {
     return { ok: true, revision: doc.snapshot().revision, selected: api.snapshot().selectedIds.length };
   }
 
-  // ——— V2-5D inline text editing ———
+  // ——— Typing on the slide ———
   //
-  // Interaction model (PowerPoint-like): single click selects;
-  // double-click or Enter opens text-edit mode; a textarea overlay
-  // sits exactly over the text box (slide layout undisplaced, the
-  // authoritative SVG node hidden beneath it); Ctrl/Cmd+Enter or
-  // the shell's commit commits; Escape cancels; focus leaving the
-  // overlay commits (click-away = commit, PowerPoint behavior).
-  // While open, drags, nudges, deletes, and engine undo/redo are
-  // explicitly rejected — arrows and Backspace belong to the caret.
-
-  function textTarget(id) {
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    return { snap, el };
-  }
+  // A click selects; a double click or Enter opens a text field exactly over the
+  // text. Ctrl+Enter or a click elsewhere keeps the words, Escape does not.
+  // While it is open every key belongs to it.
 
   function openTextarea(session) {
     const docEl = root.ownerDocument;
@@ -1281,109 +1214,6 @@ export function attachEditor(viewer, doc, opts = {}) {
     return commitTextEdit(opts);
   }
 
-  // ——— V2-5D native insertion ———
-  //
-  // Deterministic center placement in scene inches (never CSS px):
-  // visible at fit/100%/200%, scrolled, and narrow viewports alike,
-  // clear of locked chrome by construction (chrome seats at the
-  // edges). Appends at top draw order, selects the new element, and
-  // reuses the engine's element.add — so move/nudge/delete/undo/redo
-  // and regeneration-carry all work unchanged.
-
-  async function addTextElement(opts = {}) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    const cur = doc.snapshot();
-    const slideId = opts.slideId ?? api.snapshot().slideId;
-    const slide = cur.scenes.find((x) => x.id === slideId);
-    if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-    const element = defaultTextElement(slide, opts);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (result.ok) {
-        sync();
-        api.select(element.id);
-        notifyText({ added: element.id });
-        return track({ ...result, id: element.id });
-      }
-      if (result.code !== "op-rejected" || attempt === 2) return track(report(result));
-      element.id = mintHumanId();
-    }
-    return track(report({ ok: false, code: "op-rejected", message: "could not mint a fresh element id" }));
-  }
-
-  async function addShapeElement(form = "rect", opts = {}) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    let element;
-    try {
-      const cur = doc.snapshot();
-      const slideId = opts.slideId ?? api.snapshot().slideId;
-      const slide = cur.scenes.find((x) => x.id === slideId);
-      if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      element = defaultShapeElement(slide, form, opts);
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (result.ok) {
-        sync();
-        api.select(element.id);
-        notifyText({ added: element.id });
-        return track({ ...result, id: element.id });
-      }
-      return track(report(result));
-    } catch (err) {
-      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
-    }
-  }
-
-  // Chart, table or rule, styled from the slide it lands on.
-  async function addPresetElement(kind, opts = {}) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    try {
-      const slideId = opts.slideId ?? api.snapshot().slideId;
-      const slide = doc.snapshot().scenes.find((x) => x.id === slideId);
-      if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      const { z: _templateZ, ...element } = buildInsertElement(kind, slide, { ...opts, newId: mintHumanId, index: cascadeIndex(slide) });
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (!result.ok) return track(report(result));
-      sync();
-      api.select(element.id);
-      return track({ ...result, id: element.id });
-    } catch (err) {
-      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
-    }
-  }
-
-  async function addIconElement(name, opts = {}) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    try {
-      const slideId = opts.slideId ?? api.snapshot().slideId;
-      const slide = doc.snapshot().scenes.find((x) => x.id === slideId);
-      if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      const element = defaultIconElement(slide, name, { center: opts.center });
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (!result.ok) return track(report(result));
-      sync();
-      api.select(element.id);
-      return track({ ...result, id: element.id });
-    } catch (err) {
-      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
-    }
-  }
-
   /** The empty frame meant: the one named, or the only thing selected. */
   function emptyFrame(id = null) {
     const snap = api.snapshot();
@@ -1394,91 +1224,6 @@ export function attachEditor(viewer, doc, opts = {}) {
 
   // What a frame keeps when another picture goes into it.
   const dress = (image) => Object.fromEntries(["radius", "stroke", "strokeWidth"].filter((k) => image?.[k] !== undefined).map((k) => [k, image[k]]));
-
-  /** Frames for pictures yet to come, added and undone together. */
-  async function addFrames(name, opts = {}) {
-    const blocked = busy();
-    if (blocked) return blocked;
-    const { slideId } = api.snapshot(), slide = doc.snapshot().scenes.find((x) => x.id === slideId), frames = frameGrid(slide, name, opts.center);
-    const result = await submitOps(frames.map((element) => ({ slideId, op: { type: "element.add", element } })), doc.snapshot().revision);
-    if (result.ok) { sync(); api.selectMany(frames.map((f) => f.id)); }
-    return report(result);
-  }
-
-  /** Changes how a picture is shown. null takes a setting away. A crop brings its box along, so the kept part is not cut again. */
-  async function changePicture(id, patch) {
-    const blocked = busy();
-    if (blocked) return blocked;
-    const { slideId } = api.snapshot(), el = findIn(doc.snapshot().scenes, slideId, id);
-    if (el?.kind !== "image") return report({ ok: false, code: "op-rejected", message: "choose a picture first" });
-    const image = { ...el.image };
-    for (const [k, v] of Object.entries(patch)) if (v === null) delete image[k]; else image[k] = v;
-    const ops = [{ slideId, op: { type: "element.setImage", id, image } }];
-    if (patch.crop) {
-      const c = patch.crop, shape = (c.w * c.ratio) / c.h, area = el.w * el.h;
-      let w = Math.min(Math.sqrt(area * shape), SCENE_W), h = w / shape;
-      if (h > SCENE_H) { h = SCENE_H; w = h * shape; }
-      const at = (v, hi) => r3(Math.min(Math.max(v, 0), Math.max(0, hi)));
-      ops.push({ slideId, op: { type: "element.setGeometry", id, x: at(el.x + el.w / 2 - w / 2, SCENE_W - w), y: at(el.y + el.h / 2 - h / 2, SCENE_H - h), w: r3(w), h: r3(h) } });
-    }
-    const result = await submitOps(ops, doc.snapshot().revision);
-    if (result.ok) sync();
-    return report(result);
-  }
-
-  /** See-through, shadow, and the colours of a chart or a table. */
-  async function setElementLook(id, look) {
-    const blocked = busy();
-    if (blocked) return blocked;
-    const { slideId } = api.snapshot();
-    const result = await doc.apply({ id: newEditId(), slideId, op: { type: "element.setLook", id, look }, baseRevision: doc.snapshot().revision, actor: "human" });
-    if (result.ok) sync();
-    return report(result);
-  }
-
-  /** Puts a picture into an image element where it stands, as one undoable edit. */
-  async function setPicture(id, { src, alt = "" }) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    try {
-      const { slideId } = api.snapshot();
-      const el = findIn(doc.snapshot().scenes, slideId, id);
-      if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
-      // What the frame asked for says what the picture shows better than a file name.
-      const asked = el.image?.src ? "" : String(el.image?.alt ?? "").replace(/^put\b.*?\bhere:\s*/i, "");
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.setImage", id, image: { ...dress(el.image), src, alt: asked || alt, fit: el.image?.fit ?? (el.image?.src ? "cover" : "contain") } }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (!result.ok) return track(report(result));
-      sync();
-      api.select(id);
-      return track({ ...result, id });
-    } catch (err) {
-      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
-    }
-  }
-
-  async function addImageElement(image, opts = {}) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    try {
-      const slideId = opts.slideId ?? api.snapshot().slideId;
-      const slide = doc.snapshot().scenes.find((x) => x.id === slideId);
-      if (!slide) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${slideId}` });
-      const element = defaultImageElement(slide, image);
-      const result = await doc.apply({
-        id: newEditId(), slideId, op: { type: "element.add", element }, baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (!result.ok) return track(report(result));
-      sync();
-      api.select(element.id);
-      return track({ ...result, id: element.id });
-    } catch (err) {
-      return track(report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }));
-    }
-  }
 
   async function undo() {
     if (textSession) {
@@ -1504,16 +1249,10 @@ export function attachEditor(viewer, doc, opts = {}) {
     return track(report(result));
   }
 
-  // ——— V2-5E resize handles ———
+  // ——— Resize handles ———
   //
-  // Handles live in their own pointer-transparent layer over the
-  // stage (never in the scene, never in the export): eight white
-  // squares with accent borders, one per anchor, with directional
-  // cursors. A press on a handle starts a resize session, never a
-  // drag; moves redraw a dashed preview box at the candidate
-  // geometry (the element itself is never transform-distorted);
-  // release commits exactly one element.setGeometry. Escape and
-  // pointer cancellation discard the preview with no history.
+  // Eight handles in a layer over the slide. Dragging one shows a dashed box and
+  // changes nothing until it is let go; Escape cancels.
   let resize = null;
   let handleLayer = null;
 
@@ -1864,290 +1603,7 @@ export function attachEditor(viewer, doc, opts = {}) {
     return { ok: true, revision: doc.snapshot().revision, noop: true };
   }
 
-  // ——— V2-5E shape styling ———
-  //
-  // Small explicit appearance edits through element.setStyle: fill,
-  // stroke, and stroke width with hex validation up front. Partial
-  // patches touch only mentioned keys; null clears a key. Genuine
-  // no-ops return without contacting the engine.
-
-  function setElementStyle(id, patch) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
-    if (el.locked) return report({ ok: false, code: "locked", message: `element ${id} is locked` });
-    if (el.kind !== "shape") return report({ ok: false, code: "op-rejected", message: `element ${id} is not a shape` });
-    if (!patch || typeof patch !== "object") {
-      return report({ ok: false, code: "bad-envelope", message: "element.setStyle needs a style patch" });
-    }
-    const style = {};
-    const hex = /^[0-9A-Fa-f]{6}$/;
-    for (const k of ["fill", "stroke", "strokeWidth"]) {
-      let v = patch[k];
-      if (v === undefined) continue;
-      if (v === null) {
-        style[k] = null;
-        continue;
-      }
-      if (k === "strokeWidth") {
-        const n = typeof v === "string" ? Number(v) : v;
-        if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 24) {
-          return report({ ok: false, code: "bad-envelope", message: "strokeWidth must be a number from 0 to 24" });
-        }
-        style[k] = n;
-        continue;
-      }
-      const s = String(v).replace(/^#/, "");
-      if (!hex.test(s)) {
-        return report({ ok: false, code: "bad-envelope", message: `${k} must be a 6-digit hex color` });
-      }
-      style[k] = s.toUpperCase();
-    }
-    if (patch.icon !== undefined) {
-      if (!el.shape?.icon || !ICON_NAMES.includes(patch.icon)) return report({ ok: false, code: "bad-envelope", message: `no icon is called ${patch.icon}` });
-      style.icon = patch.icon;
-    }
-    if (Object.keys(style).length === 0) {
-      return report({ ok: false, code: "bad-envelope", message: "element.setStyle needs at least one changed key" });
-    }
-    const cur = el.shape ?? {};
-    const norm = (k) => (style[k] === null ? null : (style[k] ?? null));
-    const same = Object.keys(style).every((k) => {
-      const have = cur[k] === undefined ? null : cur[k];
-      const want = norm(k);
-      return k === "strokeWidth" ? have === want : String(have ?? "").toUpperCase() === String(want ?? "").toUpperCase();
-    });
-    if (same) return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    return track((async () => {
-      const result = await doc.apply({
-        id: newEditId(),
-        slideId: snap.slideId,
-        op: { type: "element.setStyle", id, style },
-        baseRevision: doc.snapshot().revision,
-        actor: "human",
-      });
-      if (result.ok) sync();
-      return report(result);
-    })());
-  }
-
-  // ——— V2-5F text formatting ———
-  //
-  // Narrow appearance edits over whole addressable runs:
-  // paragraph-scoped (paragraphIndex) or whole-element. Partial
-  // patches touch only mentioned keys; null clears a key back to
-  // absence (bold:false differs from absent bold under weight >=
-  // 600). Multi-run paragraphs are refused — formatting never
-  // splits runs here. Genuine no-ops return without engine contact.
-  // The text toolbar's one write: the whole box, a paragraph, or a range
-  // of characters in one paragraph (`range` { start, end }); keys color,
-  // the keys of TextStylePatch, of which align and list take whole paragraphs.
-  function setTextStyle(id, paragraphIndex, patch, range = null) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
-    if (el.locked) return report({ ok: false, code: "locked", message: `element ${id} is locked` });
-    if (el.kind !== "text") return report({ ok: false, code: "op-rejected", message: `element ${id} is not text` });
-    if (!patch || typeof patch !== "object") {
-      return report({ ok: false, code: "bad-envelope", message: "element.setTextStyle needs a style patch" });
-    }
-    const paras = el.paragraphs ?? [];
-    const whole = paragraphIndex === undefined || paragraphIndex === null;
-    if (!whole && (!Number.isInteger(paragraphIndex) || paragraphIndex < 0 || paragraphIndex >= paras.length)) {
-      return report({ ok: false, code: "bad-envelope", message: `paragraph ${paragraphIndex} out of range for element ${id}` });
-    }
-    if (range && (whole || !Number.isInteger(range.start) || !Number.isInteger(range.end) || range.start < 0 || range.end <= range.start)) {
-      return report({ ok: false, code: "bad-envelope", message: "a range needs a paragraph and integer start < end" });
-    }
-    const style = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-    if (typeof style.color === "string") style.color = style.color.replace(/^#/, "").toUpperCase();
-    if (typeof style.size === "string") style.size = Number(style.size);
-    const wrong = style.size !== undefined && style.size !== null && !(style.size >= 6 && style.size <= 144) ? "size must be a number from 6 to 144" : textStyleError(style);
-    if (wrong) return report({ ok: false, code: "bad-envelope", message: wrong });
-    if (range && (style.align !== undefined || style.list !== undefined)) return report({ ok: false, code: "bad-envelope", message: "alignment and lists apply to whole paragraphs" });
-    const op = { type: "element.setTextStyle", id, style };
-    if (!whole) op.paragraphIndex = paragraphIndex;
-    if (range) op.range = { start: range.start, end: range.end };
-    let styled;
-    try { styled = styleParagraphs(paras, op); }
-    catch (err) { return report({ ok: false, code: "bad-envelope", message: String(err?.message ?? err) }); }
-    if (JSON.stringify(styled) === JSON.stringify(paras)) return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    // The size a restyle leaves the runs at decides whether the box must
-    // grow, so measure the paragraphs as they will be, not as they are.
-    const measured = styled.map((p) => ({ ...p, runs: p.runs.map((r) => (r.bold === undefined ? r : { ...r, weight: r.bold ? 700 : 400 })) }));
-    return track((async () => {
-      const result = await submitOps(withGrowToFit(snap.slideId, el, measured, op), doc.snapshot().revision);
-      if (result.ok) {
-        sync();
-        noticeOverflow(snap.slideId, id);
-      }
-      return report(result);
-    })());
-  }
-
-  // ——— Chart-data editing ———
-  //
-  // Bounded native edits over the compiler's own chart contract:
-  // categories, series names/values, and kind changes. The draft
-  // lives in the inspector panel (never in the scene); one Apply
-  // submits one element.setChartData envelope. Length agreement is
-  // enforced before commit — changing the category count without
-  // supplying matching values is rejected, never zero-filled.
-  // Conversions that native OOXML cannot keep (multi-series pie /
-  // doughnut) are rejected here with an explanation, ahead of the
-  // export preflight that remains the last line of defense.
-
-  function setChartData(id, payload) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
-    if (el.locked) return report({ ok: false, code: "locked", message: `element ${id} is locked` });
-    if (el.kind !== "chart") return report({ ok: false, code: "op-rejected", message: `element ${id} is not a chart` });
-    if (!payload || typeof payload !== "object") {
-      return report({ ok: false, code: "bad-envelope", message: "element.setChartData needs a chart payload" });
-    }
-    const cur = el.chart ?? {};
-    const nextKind = payload.chartKind ?? cur.chartKind ?? "bar";
-    const nextCats = payload.categories ?? [...(cur.categories ?? [])];
-    const nextSeries = (payload.series ?? cur.series ?? []).map((s) => ({ name: s.name, values: [...s.values] }));
-    if (payload.chartKind !== undefined && !CHART_KINDS.includes(payload.chartKind)) {
-      return report({ ok: false, code: "bad-envelope", message: "chartKind must be a supported kind" });
-    }
-    if (payload.chartKind === undefined && payload.categories === undefined && payload.series === undefined) {
-      return report({ ok: false, code: "bad-envelope", message: "element.setChartData needs at least one of chartKind, categories, series" });
-    }
-    if (nextCats.length === 0) {
-      return report({ ok: false, code: "op-rejected", message: "a chart needs at least one category — deletion of the last one is refused" });
-    }
-    if (nextSeries.length === 0) {
-      return report({ ok: false, code: "op-rejected", message: "a chart needs at least one series — deletion of the last one is refused" });
-    }
-    for (const c of nextCats) {
-      if (typeof c !== "string") {
-        return report({ ok: false, code: "bad-envelope", message: "every category must be a string" });
-      }
-    }
-    for (const s of nextSeries) {
-      if (!s || typeof s.name !== "string" || s.name.trim().length === 0) {
-        return report({ ok: false, code: "bad-envelope", message: "every series needs a non-empty name" });
-      }
-      if (!Array.isArray(s.values) || s.values.length !== nextCats.length) {
-        return report({ ok: false, code: "op-rejected", message: `series "${s.name}" holds ${s.values?.length ?? 0} values for ${nextCats.length} categories — supply the full matrix` });
-      }
-      for (const v of s.values) {
-        if (typeof v !== "number" || !Number.isFinite(v)) {
-          return report({ ok: false, code: "bad-envelope", message: `series "${s.name}" carries a non-numeric value — nothing was coerced` });
-        }
-      }
-    }
-    if ((nextKind === "pie" || nextKind === "doughnut") && nextSeries.length > 1) {
-      return report({ ok: false, code: "op-rejected", message: `${nextKind} cannot keep ${nextSeries.length} series in native PowerPoint output — remove series first or pick a bar, line, or area kind` });
-    }
-    const sameKind = (cur.chartKind ?? "bar") === nextKind;
-    const sameCats = JSON.stringify(cur.categories ?? []) === JSON.stringify(nextCats);
-    const sameSeries = JSON.stringify(cur.series ?? []) === JSON.stringify(nextSeries);
-    if (sameKind && sameCats && sameSeries) {
-      return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    }
-    return track((async () => {
-      const result = await doc.apply({
-        id: newEditId(),
-        slideId: snap.slideId,
-        op: { type: "element.setChartData", id, chart: { chartKind: nextKind, categories: nextCats, series: nextSeries } },
-        baseRevision: doc.snapshot().revision,
-        actor: "human",
-      });
-      if (result.ok) sync();
-      return report(result);
-    })());
-  }
-
-  // ——— Table-data editing ———
-  //
-  // Bounded native edits over the compiler's own table contract:
-  // the full cell matrix, verbatim strings. Structural edits
-  // travel as complete replacement matrices — a short row is
-  // rejected, never padded, so populated cells elsewhere cannot
-  // silently vanish. The header flag, layout, typography, and
-  // geometry ride along untouched. One Apply submits one
-  // element.setTableData envelope; density warnings reuse the
-  // compiler's line-count heuristic without resizing anything.
-  function setTableData(id, rows) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    if (!el) return report({ ok: false, code: "unknown-element", message: `unknown element ${id}` });
-    if (el.locked) return report({ ok: false, code: "locked", message: `element ${id} is locked` });
-    if (el.kind !== "table") return report({ ok: false, code: "op-rejected", message: `element ${id} is not a table` });
-    if (!Array.isArray(rows) || rows.length === 0) {
-      return report({ ok: false, code: "bad-envelope", message: "element.setTableData needs a non-empty rows array" });
-    }
-    const width = Array.isArray(rows[0]) ? rows[0].length : 0;
-    if (width === 0) {
-      return report({ ok: false, code: "bad-envelope", message: "a table needs at least one column" });
-    }
-    for (let ri = 0; ri < rows.length; ri++) {
-      const row = rows[ri];
-      if (!Array.isArray(row) || row.length !== width) {
-        return report({ ok: false, code: "op-rejected", message: `row ${ri + 1} holds ${Array.isArray(row) ? row.length : 0} cells for a ${width}-column table — supply the full matrix` });
-      }
-      for (let ci = 0; ci < row.length; ci++) {
-        if (typeof row[ci] !== "string") {
-          return report({ ok: false, code: "bad-envelope", message: `cell r${ri + 1}c${ci + 1} must be a string — nothing is coerced` });
-        }
-      }
-    }
-    const cur = el.table?.rows ?? null;
-    if (JSON.stringify(cur) === JSON.stringify(rows)) {
-      return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    }
-    const matrix = rows.map((r) => [...r]);
-    return track((async () => {
-      const result = await doc.apply({
-        id: newEditId(),
-        slideId: snap.slideId,
-        op: { type: "element.setTableData", id, table: { rows: matrix } },
-        baseRevision: doc.snapshot().revision,
-        actor: "human",
-      });
-      if (result.ok) {
-        sync();
-        const fresh = findIn(doc.snapshot().scenes, snap.slideId, id);
-        if (fresh?.kind === "table") {
-          const overflow = tableOverflowEstimate(fresh);
-          if (overflow && !overflow.fits && onError) {
-            onError({ ok: false, code: "op-rejected", message: `overflow: ${overflow.message}` });
-          }
-        }
-      }
-      return report(result);
-    })());
-  }
-
-  // ——— V2-5I slide management ———
+  // ——— Slide management ———
   //
   // The engine's ordered SlideScene collection stays the sole
   // source of truth: React owns active-slide identity, filmstrip
@@ -2175,286 +1631,6 @@ export function attachEditor(viewer, doc, opts = {}) {
     return commitPendingEdit();
   }
 
-  async function insertSlide(index = null) {
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    const cur = doc.snapshot();
-    const at = index ?? api.snapshot().slideIndex + 1;
-    const sibling = cur.scenes[api.snapshot().slideIndex] ?? cur.scenes[0];
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const scene = blankSlide(sibling);
-      const result = await doc.apply({
-        id: newEditId(), slideId: null,
-        op: { type: "slide.insert", scene, index: Math.max(0, at) },
-        baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (result.ok) {
-        sync();
-        return track({ ...result, id: scene.id, index: Math.min(Math.max(0, at), doc.snapshot().scenes.length - 1) });
-      }
-      if (!(result.code === "op-rejected" && /already exists/.test(result.message)) || attempt === 2) {
-        return track(report(result));
-      }
-    }
-    return track(report({ ok: false, code: "op-rejected", message: "could not mint a fresh slide id" }));
-  }
-
-  // V2-5K layout-gallery insertion: one template skeleton through
-  // the accepted slide.insert path — one envelope, one revision, one
-  // undo entry, navigation by the caller. Unknown template ids refuse
-  // before touching state; the text gate commits pending drafts
-  // exactly like blank insertion. Element ids are minted per build,
-  // and slide.insert guards slide ids only, so each attempt rebuilds
-  // and checks the new scene against the live deck domain before
-  // submitting — repeated uses of one template can never collide.
-  // A layout the person saved, inserted after the current slide.
-  async function insertSavedLayout(layout, index = null) {
-    if (resize) return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    const at = index ?? api.snapshot().slideIndex + 1;
-    const scene = slideFromLayout(layout, { slideId: mintSlideId(), newId: () => mintHumanId() });
-    const result = await doc.apply({ id: newEditId(), slideId: null, op: { type: "slide.insert", scene, index: Math.max(0, at) }, baseRevision: doc.snapshot().revision, actor: "human" });
-    if (!result.ok) return track(report(result));
-    sync();
-    api.goTo?.(Math.min(Math.max(0, at), doc.snapshot().scenes.length - 1));
-    return track({ ...result, id: scene.id });
-  }
-
-  // A compiled slide laid out another way (the server's layout options):
-  // one envelope, so a single undo restores the slide exactly. `basis` is
-  // the slide the options were computed from; if it changed since, the
-  // options are stale and nothing is applied.
-  async function replaceSlideLayout(scene, basis) {
-    if (resize) return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    const cur = doc.snapshot();
-    const at = cur.scenes.findIndex((s) => s.id === scene?.id);
-    if (at < 0) return track(report({ ok: false, code: "op-rejected", message: "that slide is gone" }));
-    if (basis !== undefined && JSON.stringify(cur.scenes[at]) !== basis) {
-      return track(report({ ok: false, code: "stale", message: "the slide changed — open the layouts again" }));
-    }
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: cur.revision, actor: "human", ops: [
-      { slideId: null, op: { type: "slide.delete", id: scene.id } },
-      { slideId: null, op: { type: "slide.insert", scene: structuredClone(scene), index: at } },
-    ] });
-    if (!result.ok) return track(report(result));
-    sync();
-    api.goTo?.(at);
-    return track(result);
-  }
-
-  async function insertLayoutSlide(templateId, index = null) {
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    if (!getLayoutTemplate(templateId)) {
-      return track(report({ ok: false, code: "op-rejected", message: `unknown layout template ${templateId}` }));
-    }
-    const cur = doc.snapshot();
-    const at = index ?? api.snapshot().slideIndex + 1;
-    const sibling = cur.scenes[api.snapshot().slideIndex] ?? cur.scenes[0];
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const scene = buildLayoutScene(templateId, sibling, { slideId: mintSlideId(), newId: () => mintHumanId() });
-      const domain = new Set();
-      for (const s of doc.snapshot().scenes) {
-        for (const id of collectSceneIds(s)) domain.add(id);
-      }
-      if (collectSceneIds(scene).some((id) => domain.has(id))) continue;
-      const result = await doc.apply({
-        id: newEditId(), slideId: null,
-        op: { type: "slide.insert", scene, index: Math.max(0, at) },
-        baseRevision: doc.snapshot().revision, actor: "human",
-      });
-      if (result.ok) {
-        sync();
-        return track({ ...result, id: scene.id, templateId, index: Math.min(Math.max(0, at), doc.snapshot().scenes.length - 1) });
-      }
-      if (!(result.code === "op-rejected" && /already exists/.test(result.message)) || attempt === 2) {
-        return track(report(result));
-      }
-    }
-    return track(report({ ok: false, code: "op-rejected", message: "could not mint fresh layout ids" }));
-  }
-
-  async function duplicateSlides(ids) {    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    // Duplication copies committed content only — drafts live
-    // outside the scene and never leak into the copy.
-    const before = new Set(doc.snapshot().scenes.map((s) => s.id));
-    let result;
-    if (ids.length === 1) {
-      result = await doc.apply({
-        id: newEditId(), slideId: null,
-        op: { type: "slide.duplicate", id: ids[0] },
-        baseRevision: doc.snapshot().revision, actor: "human",
-      });
-    } else if (ids.length === 0) {
-      return track({ ok: true, revision: doc.snapshot().revision, noop: true });
-    } else {
-      result = await doc.applyBatch({
-        id: newEditId(),
-        baseRevision: doc.snapshot().revision, actor: "human",
-        ops: ids.map((id) => ({ slideId: null, op: { type: "slide.duplicate", id } })),
-      });
-    }
-    if (!result.ok) return track(report(result));
-    sync();
-    const added = doc.snapshot().scenes.map((s) => s.id).filter((id) => !before.has(id));
-    return track({ ...result, ids: added });
-  }
-
-  async function duplicateSlide(id = null) {
-    const target = id ?? activeSlideId();
-    if (!target) return report({ ok: false, code: "op-rejected", message: "no active slide to duplicate" });
-    const result = await duplicateSlides([target]);
-    if (!result.ok) return result;
-    return { ...result, id: result.ids[0] ?? null };
-  }
-
-  async function deleteSlides(ids) {
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides(ids);
-    if (!gated.ok) return track(gated);
-    if (ids.length === 0) return track({ ok: true, revision: doc.snapshot().revision, noop: true });
-    let result;
-    if (ids.length === 1) {
-      result = await doc.apply({
-        id: newEditId(), slideId: null,
-        op: { type: "slide.delete", id: ids[0] },
-        baseRevision: doc.snapshot().revision, actor: "human",
-      });
-    } else {
-      result = await doc.applyBatch({
-        id: newEditId(),
-        baseRevision: doc.snapshot().revision, actor: "human",
-        ops: ids.map((id) => ({ slideId: null, op: { type: "slide.delete", id } })),
-      });
-    }
-    if (!result.ok) return track(report(result));
-    sync();
-    return track({ ...result, deletedIds: [...ids] });
-  }
-
-  async function reorderSlide(id, toIndex) {
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    if (!Number.isInteger(toIndex) || toIndex < 0) {
-      return report({ ok: false, code: "bad-envelope", message: "reorder needs a non-negative index" });
-    }
-    const result = await doc.apply({
-      id: newEditId(), slideId: null,
-      op: { type: "slide.reorder", id, toIndex },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return track(report(result));
-    if (result.noop) return track(result);
-    sync();
-    return track(result);
-  }
-
-  async function detachSlide(id = null) {
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return track(gated);
-    const target = id ?? activeSlideId();
-    if (!target) return report({ ok: false, code: "op-rejected", message: "no active slide to detach" });
-    const result = await doc.apply({
-      id: newEditId(), slideId: null,
-      op: { type: "slide.setLayoutState", id: target, layoutState: "detached" },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return track(report(result));
-    if (result.noop) return track(result);
-    sync();
-    return track(result);
-  }
-
-  async function setNotes(id, notes) {
-    const target = id ?? activeSlideId();
-    if (!target) return report({ ok: false, code: "op-rejected", message: "no active slide" });
-    const scene = doc.snapshot().scenes.find((s) => s.id === target);
-    if (!scene) return report({ ok: false, code: "unknown-slide", message: `unknown slide ${target}` });
-    if ((scene.notes ?? "") === notes) return { ok: true, noop: true };
-    const result = await doc.apply({
-      id: newEditId(), slideId: null,
-      op: { type: "slide.setNotes", id: target, notes },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return report(result);
-    if (result.noop) return result;
-    sync();
-    return result;
-  }
-
-  // One colour behind some slides, or (`fill: null`) the theme's own again,
-  // which only a slide that still wears it can say.
-  async function setSlideBackground(ids, fill) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const { scenes, revision } = doc.snapshot();
-    const own = scenes.filter((s) => !s.backgroundEdited);
-    const themed = (scene) => (own.find((s) => s.recipeId === scene.recipeId) ?? own[0])?.background;
-    const ops = scenes.filter((s) => ids.includes(s.id)).flatMap((s) => {
-      if (fill !== null) return !s.background.image && !s.background.decor?.length && s.background.fill === fill ? [] : [{ type: "slide.setBackground", id: s.id, background: { fill } }];
-      const background = s.backgroundEdited && themed(s);
-      return background ? [{ type: "slide.setBackground", id: s.id, background: structuredClone(background), edited: false }] : [];
-    }).map((op) => ({ slideId: null, op }));
-    if (!ops.length) return { ok: true, noop: true };
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: revision, actor: "human", ops });
-    if (!result.ok) return report(result);
-    sync();
-    return result;
-  }
-
-  async function setSlideHidden(ids, hidden) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const ops = [ids].flat().map((id) => ({ slideId: null, op: { type: "slide.setHidden", id, hidden } }));
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
-    if (!result.ok) return report(result);
-    sync();
-    return result;
-  }
-
-  /** How these slides take over from the one before; null is at once. */
-  async function setTransition(ids, transition) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const ops = [ids].flat().map((id) => ({ slideId: null, op: { type: "slide.setTransition", id, transition } }));
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
-    if (!result.ok) return report(result);
-    sync();
-    return result;
-  }
-
-  /** Several looks on this slide as one edit, `[[id, look], …]`: a new order of entrances touches each. */
-  async function setElementLooks(pairs) {
-    const blocked = busy();
-    if (blocked) return blocked;
-    const { slideId } = api.snapshot();
-    const ops = pairs.map(([id, look]) => ({ slideId, op: { type: "element.setLook", id, look } }));
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
-    if (result.ok) sync();
-    return report(result);
-  }
-
   // Slides compiled elsewhere (a report's sections) inserted together from
   // `at` on — one envelope, so one undo removes them all.
   async function insertScenes(scenes, at) {
@@ -2467,181 +1643,6 @@ export function attachEditor(viewer, doc, opts = {}) {
     sync();
     api.goTo?.(start);
     return result;
-  }
-
-  // A written script into many slides' notes at once — one envelope, so a
-  // single undo takes the whole script back. Written notes are not the
-  // person's own (edited: false): a later regeneration may replace them.
-  async function setScriptNotes(entries) {
-    const known = new Set(doc.snapshot().scenes.map((sc) => sc.id));
-    const ops = (entries ?? []).filter((e) => known.has(e.slideId) && typeof e.words === "string" && e.words.trim())
-      .map((e) => ({ slideId: null, op: { type: "slide.setNotes", id: e.slideId, notes: e.words.slice(0, 20000), edited: false } }));
-    if (!ops.length) return { ok: true, noop: true };
-    const result = await doc.applyBatch({ id: newEditId(), baseRevision: doc.snapshot().revision, actor: "human", ops });
-    if (!result.ok) return report(result);
-    sync();
-    return result;
-  }
-
-  // Other words in place of the ones found, across every slide: one envelope,
-  // so one undo brings them all back.
-  async function replaceText(matches, words) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const locked = matches.filter((m) => m.locked).length, scenes = doc.snapshot().scenes;
-    const ops = replaceOps(scenes, matches, String(words ?? "")).flatMap(({ slideId, op, el }) => (op.type === "element.updateText" ? withGrowToFit(slideId, el, op.paragraphs, op) : [{ slideId, op }]));
-    if (!ops.length) return { ok: true, noop: true, replaced: 0, locked, scenes };
-    const result = await submitOps(ops, doc.snapshot().revision);
-    if (!result.ok) return report(result);
-    sync();
-    return { ...result, replaced: matches.length - locked, locked, scenes: doc.snapshot().scenes };
-  }
-
-  // What the slide's words said before they were shortened to fit: put back
-  // where the shorter ones stand, or settled as it is. One undo either way.
-  async function restoreHeld(slideId, id) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const snap = doc.snapshot(), scene = snap.scenes.find((s) => s.id === slideId), ops = scene && restoreOps(scene, id);
-    if (!ops) return { ok: true, noop: true };
-    const target = scene.elements.find((e) => e.id === ops[0].op.id);
-    const result = await submitOps([...(ops[0].op.type === "element.updateText" ? withGrowToFit(slideId, target, ops[0].op.paragraphs, ops[0].op) : [ops[0]]), ops[1]], snap.revision);
-    if (!result.ok) return report(result);
-    sync();
-    noticeOverflow(slideId, target.id);
-    return result;
-  }
-  async function settleHeld(slideId, ids, extra = []) {
-    const gated = await gateTextForSlides();
-    if (!gated.ok) return gated;
-    const snap = doc.snapshot(), scene = snap.scenes.find((s) => s.id === slideId), op = scene && settleOp(scene, ids);
-    if (!op) return { ok: true, noop: true };
-    const result = await submitOps([op, ...extra], snap.revision);
-    if (!result.ok) return report(result);
-    sync();
-    return result;
-  }
-
-  // ——— V2-5J layer operations ———
-  //
-  // Draw order, user locks, and visibility over authoritative
-  // element ids. Reorder rewrites the top-level array and the z
-  // ranks together (z is the rank both projections sort by);
-  // nested children refuse with the group unit named. Lock and
-  // visibility toggles are explicit booleans, revisioned and
-  // undoable like every other command.
-
-  function layerTarget(id, kinds = null) {
-    const snap = api.snapshot();
-    const el = findIn(doc.snapshot().scenes, snap.slideId, id);
-    if (!el) return { ok: false, code: "unknown-element", message: `unknown element ${id}` };
-    if (kinds && !kinds.has(el.kind)) {
-      return { ok: false, code: "op-rejected", message: `element ${id} (${el.kind}) is out of scope here` };
-    }
-    return { ok: true, snap, el };
-  }
-
-  // Top-down ancestor chain for a nested id, outermost first.
-  // Locks inherit downward: an element under a locked group is
-  // treated as locked for every modifying panel action, even
-  // when the element itself carries no lock.
-  function lockedAncestor(id) {
-    const snap = api.snapshot();
-    const slide = doc.snapshot().scenes.find((s) => s.id === snap.slideId);
-    if (!slide) return null;
-    const walk = (els, chain) => {
-      for (const el of els ?? []) {
-        if (el.id === id) return chain;
-        const found = walk(el.group?.children, [...chain, el]);
-        if (found) return found;
-      }
-      return null;
-    };
-    const chain = walk(slide.elements, []);
-    if (!chain) return null;
-    return chain.find((a) => a.locked === true) ?? null;
-  }
-
-  async function reorderElement(id, toIndex) {
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    if (!Number.isInteger(toIndex) || toIndex < 0) {
-      return report({ ok: false, code: "bad-envelope", message: "reorder needs a non-negative index" });
-    }
-    const target = layerTarget(id);
-    if (!target.ok) return report(target);
-    const result = await doc.apply({
-      id: newEditId(), slideId: target.snap.slideId,
-      op: { type: "element.reorder", id, toIndex },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return track(report(result));
-    if (result.noop) return track(result);
-    sync();
-    return track(result);
-  }
-
-  async function setElementLocked(id, locked) {
-    if (typeof locked !== "boolean") {
-      return report({ ok: false, code: "bad-envelope", message: "locked must be a boolean" });
-    }
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const target = layerTarget(id);
-    if (!target.ok) return report(target);
-    if ((target.el.locked === true) === locked) {
-      return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    }
-    const result = await doc.apply({
-      id: newEditId(), slideId: target.snap.slideId,
-      op: { type: "element.setLocked", id, locked },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return track(report(result));
-    if (result.noop) return track(result);
-    sync();
-    return track(result);
-  }
-
-  async function setElementHidden(id, hidden) {
-    if (typeof hidden !== "boolean") {
-      return report({ ok: false, code: "bad-envelope", message: "hidden must be a boolean" });
-    }
-    if (textSession) {
-      return report({ ok: false, code: "op-rejected", message: "commit or cancel the open text edit first" });
-    }
-    if (resize) {
-      return report({ ok: false, code: "op-rejected", message: "finish resizing first" });
-    }
-    const target = layerTarget(id);
-    if (!target.ok) return report(target);
-    if (target.el.locked === true) {
-      return report({ ok: false, code: "locked", message: `element ${id} is locked` });
-    }
-    const ancestor = lockedAncestor(id);
-    if (ancestor) {
-      return report({ ok: false, code: "locked", message: `element ${id} sits in locked group ${ancestor.id}` });
-    }
-    if ((target.el.hidden === true) === hidden) {
-      return track(Promise.resolve({ ok: true, revision: doc.snapshot().revision, noop: true }));
-    }
-    const result = await doc.apply({
-      id: newEditId(), slideId: target.snap.slideId,
-      op: { type: "element.setVisibility", id, hidden },
-      baseRevision: doc.snapshot().revision, actor: "human",
-    });
-    if (!result.ok) return track(report(result));
-    if (result.noop) return track(result);
-    sync();
-    return track(result);
   }
 
   async function onEditAction(action) {
@@ -2762,6 +1763,27 @@ export function attachEditor(viewer, doc, opts = {}) {
   // filmstrip and engine already moved on. This is a silent seat,
   // not a commit: onSync stays per-commit, so attach fires none.
   api.replaceScenes(doc.snapshot().scenes);
+
+  // The rest of the edits live in files of their own and share this editor's state.
+  const shared = {
+    activeSlideId, api, busy, doc, dress, gateTextForSlides, newEditId, noticeOverflow, notifyText, onError, report,
+    submitOps, sync, track, withGrowToFit,
+  };
+  const now = {
+    get resize() { return resize; },
+    get textSession() { return textSession; },
+  };
+  const {
+    insertSlide, insertSavedLayout, replaceSlideLayout, insertLayoutSlide, duplicateSlides, duplicateSlide, deleteSlides,
+    reorderSlide, detachSlide, setNotes, setSlideBackground, setSlideHidden, setTransition, setElementLooks,
+    setScriptNotes, replaceText, restoreHeld, settleHeld,
+  } = slideEdits(shared, now);
+  const { setElementStyle, setTextStyle, setChartData, setTableData } = contentEdits(shared, now);
+  const {
+    addTextElement, addShapeElement, addPresetElement, addIconElement, addFrames, changePicture, setElementLook,
+    setPicture, addImageElement,
+  } = addEdits(shared, now);
+  const { reorderElement, setElementLocked, setElementHidden } = layerEdits(shared, now);
 
   return {
     nudgeSelected: (key, shift = false) => nudgeSelected(key, shift),

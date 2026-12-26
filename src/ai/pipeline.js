@@ -290,7 +290,7 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, le
 
   // One page can answer for several parts; it is read, and cited, once.
   const held = new Set();
-  for (const [i, st] of subtopics.entries()) {
+  for (const i of subtopics.keys()) {
     const tagged = read[i].pages.filter((p) => !held.has(p.url)).map((p) => ({ ...p, subtopic: i }));
     for (const p of tagged) held.add(p.url);
     allPages.push(...tagged);
@@ -1009,9 +1009,8 @@ export async function finalizeDeck({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   onProgress?.({ status: "rendering" });
-  let rendered;
   try {
-    rendered = await render({ deckFile, themeName });
+    await render({ deckFile, themeName });
   } catch (err) {
     if (/PLACEHOLDER|render refused/i.test(err.message)) {
       await updateRun(dir, () => ({ kept })).catch(() => {});

@@ -1,16 +1,5 @@
-// @forge/core-adjacent @forge/renderer-pptx — canonical SlideScene to
-// editable PPTX bytes. Consumes the SAME scene representation as the
-// browser editor (hard invariant): text/charts/tables survive as editable
-// OOXML, never raster. Chrome arrives as ordinary locked scene
-// elements; the renderer projects them like any other element and
-// never plans chrome itself. In-memory only: no output path, no
-// filesystem write. The Node-only file adapter lives in node.ts.
-//
-// Scene fields without a PPTX projection yet (locked/provenance as
-// metadata) are preserved in the scene for
-// editor/seed use; V2-5 extends fidelity when those gain real
-// compiler/editor consumers. Image src stays the current
-// path/URL-style asset seam (see node.ts and the V2-2D report).
+// A scene as a PowerPoint file, from the same scenes the editor shows. Text,
+// charts and tables stay editable. It works in memory; node.ts writes the file.
 
 import { dataUriPixelSize } from "./image-size.ts";
 import PptxGenJSModule from "pptxgenjs";
@@ -64,16 +53,9 @@ export interface ExportPreflightIssue {
   reason: string;
 }
 
-// Fail-closed export preflight: the renderer faithfully projects
-// valid scenes or refuses unsafe ones — it never silently drops
-// authored data and never rewrites scenes to pass. Every rule
-// below is a demonstrated loss, not a hypothesis: the native
-// chart library keeps only the first pie/doughnut series, and
-// empty chart/table payloads historically rendered nothing with
-// no error. Callers holding a multi-series pie route it through
-// the compiler's chart-to-table fallback (or the V2-5 command
-// system) before exporting; the filesystem adapter inherits this
-// boundary because rejection precedes any byte generation.
+// Refuse what the file would lose without a word: a pie with several series
+// keeps only the first, and an empty chart or table draws nothing. The compiler
+// turns such a pie into a table before it gets here.
 export class ExportUnsafeError extends Error {
   readonly code = "export-unsafe";
   readonly issues: ExportPreflightIssue[];

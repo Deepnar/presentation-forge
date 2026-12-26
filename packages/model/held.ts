@@ -4,7 +4,7 @@
 import type { SlideScene, SceneElement } from "./scene.generated.ts";
 
 type Held = NonNullable<SlideScene["held"]>[number];
-export interface HeldNow extends Held { elementId: string | null }
+export type HeldNow = Held & { elementId: string | null };
 
 const norm = (t: unknown): string => String(t ?? "").replace(/\s+/g, " ").trim();
 
@@ -25,7 +25,7 @@ export function whereSaid(scene: SlideScene, shown: string): SceneElement | null
 
 /** What still waits for a decision on this slide, and where. */
 export function heldNow(scene: SlideScene): HeldNow[] {
-  return (scene.held ?? []).flatMap((h) => {
+  return ((scene.held ?? []) as Held[]).flatMap((h): HeldNow[] => {
     if (h.shown === undefined) return [{ ...h, elementId: null }];
     const el = whereSaid(scene, h.shown);
     return el ? [{ ...h, elementId: el.id }] : [];

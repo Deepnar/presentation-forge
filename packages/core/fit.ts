@@ -161,14 +161,9 @@ function reportFloor(style: FitStyle, neededPt: number, floor: number, events: s
 
 const UPPER_FACTOR = 1.18;
 
-// Hyphen-aware word fragments for width checks. Renderers break
-// words after hyphens ("2000-cycle" renders as "2000-" + "cycle"),
-// so a hyphenated token measures as its fragments rather than one
-// unbreakable word. Mid-word breaks without a hyphen ("Head1" +
-// "0") are degraded rendering the finding must still catch, so
-// only hyphen boundaries split. Observed in rasterized output;
-// PowerPoint breaks identically. Other dashes unobserved: left
-// whole, documented in the V2-3F-G1 calibration record.
+// A word breaks after a hyphen, so "2000-cycle" is measured as two parts.
+// LibreOffice and PowerPoint both do this. Other dashes count as part of the
+// word.
 export function wordFragments(word: string): string[] {
   return String(word ?? "").split(/(?<=-)/).filter(Boolean);
 }
@@ -330,12 +325,8 @@ function stackFloorRule(
   return { ...best, bindStyle, bindNominal };
 }
 
-// Mixed-style stack fit: each paragraph is measured with the style
-// actually drawn for it (family, size, weight, tracking, transform,
-// line), while one uniform scale covers the element under the
-// strongest floor ratio across ALL participating runs. Hierarchy is
-// preserved because every run keeps its own nominal size — only the
-// scale is shared. Pure: same grid, same floors, same events.
+// Each paragraph is measured in its own style and all share one scale, so the
+// larger ones stay larger.
 export function fitStyledStack(
   items: StyledStackItem[],
   width: number,

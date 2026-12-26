@@ -1,4 +1,4 @@
-// A PowerPoint file read into editable scenes (F8). Supported OOXML becomes
+// A PowerPoint file read into editable scenes. Supported OOXML becomes
 // native scene elements — text boxes with their runs, shapes, pictures,
 // lines, tables, charts, groups, slide grounds and speaker notes — and
 // everything else is named in a warning, never silently dropped. Positions

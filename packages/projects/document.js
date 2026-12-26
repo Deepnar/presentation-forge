@@ -1,11 +1,5 @@
-// @forge/projects — durable V2 project document helpers (pure, framework-free).
-//
-// The project document is the persistence contract for V2-6A: a versioned
-// envelope around the authoritative SlideScene collection the command
-// engine owns. This module never touches disk, network, or the DOM; the
-// store adapter (src/projects/store.js) owns durability and the server
-// routes own HTTP. Scenes are validated through the Layer-C scene
-// contract; React-only state (selection, drafts, zoom) never enters here.
+// The saved form of a project: the scenes with an id, a title and a version
+// around them. It checks and builds documents; the store keeps them.
 import { readFile } from "node:fs/promises";
 import { Ajv } from "ajv";
 import { citationMetadataError } from "../model/citations.ts";

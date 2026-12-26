@@ -1,33 +1,16 @@
-// V2 project store — the one durable adapter for V2-6A.
-//
-// Interface (ProjectStore) so a future hosted database replaces this
-// module without touching the project model, the engine, or the routes:
+// Projects in SQLite. store-postgres.js has the same functions and answers:
 //
 //   create({ owner, title, scenes, theme, origin, provenance? }) -> { doc }
 //   get({ owner, id, admin }) -> { doc | null }
 //   list({ owner, admin }) -> [summary]
-//   save({ owner, id, admin, baseRevision, title?, scenes, theme?, origin?, provenance? })
+//   save(...) and rename({ owner, id, admin, baseRevision, title, provenance? })
 //     -> { status: "saved"|"noop", doc } | { status: "stale", expected, actual }
-//   rename({ owner, id, admin, baseRevision, title, provenance? })
-//     -> { status: "saved"|"noop", doc } | { status: "stale", expected, actual }
-//   remove({ owner, id, admin }) -> { removed: boolean }
-//   listRevisions({ owner, id, admin }) -> { currentRevision, retention, revisions }
-//   getRevision({ owner, id, admin, revision }) -> { found, pruned, meta, doc }
-//   restoreRevision({ owner, id, admin, targetRevision, baseRevision, provenance? })
-//     -> { status: "restored", doc, restoredFrom } | { status: "stale", expected, actual }
+//   remove({ owner, id, admin }) -> { removed }
+//   listRevisions, getRevision, restoreRevision
 //
-// Durability: node:sqlite file at CONFIG/forge.db (FORGE_DB_PATH
-// override), WAL journal, one row per project holding the full versioned
-// JSON. Saves run in BEGIN IMMEDIATE so two concurrent writers serialize;
-// the revision check and the write share the transaction, so a stale
-// writer cannot overwrite a newer commit. A failed save never touches the
-// stored row — validation runs before the transaction opens.
-//
-// Durability limits (documented, not hidden): this is local disk, not
-// cloud storage. It survives process restarts and OS reboots on the same
-// volume, but not volume loss, image rebuilds without the mount, or
-// multi-host deployments. Hosted mode still requires a session (see the
-// routes); the store itself enforces owner scoping but not HTTP auth.
+// A save checks the revision and writes in one transaction, so an older page
+// cannot overwrite a newer change. The document is checked before the
+// transaction opens.
 import { assetSchema } from "./asset-schema.js";
 import { intentSchema } from "./intent-schema.js";
 import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, MOVE_PROJECT_LAYOUTS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
@@ -129,12 +112,9 @@ function serializeWrite(job) {
   return run;
 }
 
-// Canonical authorization predicate for every operation. Ownership
-// must match EXACTLY: an authenticated caller (owner Alice) sees only
-// Alice's rows, an anonymous local caller (owner null) sees only
-// ownerless local rows, and nobody treats ownerless rows as public.
-// Admins keep the established full-access policy. Every read and every
-// write funnels through this one function — no ad hoc checks.
+// Who may reach a project: its exact owner, or an administrator. Somebody
+// without an account reaches only projects that have no owner, and those are not
+// public. Every read and write asks this.
 export function canAccessProject(row, { owner, admin }) {
   if (admin) return true;
   return (row.owner ?? null) === (owner ?? null);
@@ -165,7 +145,6 @@ async function createProjectInner({ owner = null, title, scenes, theme = null, o
     err.details = verdict.errors;
     throw err;
   }
-  const now = doc.updatedAt;
   // The project row and its first history entry commit together:
   // a created project always has a recoverable rev-0 baseline.
   db.exec("BEGIN IMMEDIATE");
@@ -296,7 +275,7 @@ export async function lookupImportedProject({ owner = null, importRequest }) {
 }
 
 
-// ——— Project files (F8): text and role, owner-checked like the project ———
+// ——— Project files: text and role, owner-checked like the project ———
 const FILE_COLUMNS = "id,name,kind,role,size,chars,created_at";
 const fileRow = (r) => ({ id: r.id, name: r.name, kind: r.kind, role: r.role, size: Number(r.size), chars: Number(r.chars), createdAt: r.created_at });
 

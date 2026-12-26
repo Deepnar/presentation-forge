@@ -24,7 +24,7 @@ function compare(a: DiscoveryCursor, b: DiscoveryCursor) {
   return compareText(a.projectId, b.projectId) || compareText(a.turnId, b.turnId);
 }
 
-// Discovery confers no claim or approval; every consumer must re-enter I2.
+// Finding a turn gives no right to work on it: whoever does must claim it.
 export function createTurnDiscovery(backend: TurnDiscoveryBackend) {
   if (!backend || typeof backend.readTurnMetadataPage !== 'function') invalidDiscovery();
   const read = backend.readTurnMetadataPage.bind(backend);

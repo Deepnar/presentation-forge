@@ -98,7 +98,7 @@ function historyMessages(profile: ProviderProfile, context: ContextSuccess, inpu
     if (profile.family === 'anthropic') {
       messages.push({ role: 'assistant', content: [
         ...(response.text ? [{ type: 'text', text: response.text }] : []),
-        ...response.calls.map(c => ({ type: 'tool_use', id: c.id, name: c.request.tool, input: c.request.args })),
+        ...response.calls.map(c => ({ type: 'tool_use', id: c.id, name: c.request.tool, input: c.request.args as Json })),
       ] });
       messages.push({ role: 'user', content: results.map((r, i) => ({ type: 'tool_result', tool_use_id: response.calls[i].id, content: JSON.stringify(r) })) });
     } else {

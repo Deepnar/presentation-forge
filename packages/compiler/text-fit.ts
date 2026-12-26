@@ -1,14 +1,6 @@
-// @forge/compiler — fit-aware Layer C text emission.
-//
-// Every compiler-created kind:text element passes through here (or the
-// legacy-compat wrapper in compile.js, which delegates here). The
-// fitter chooses font scale INSIDE mechanism-owned geometry; geometry
-// never derives from heightOf/lineCount estimates (TRAPS invariant).
-//
-// Shrink-only, no truncation: text that cannot fit at the readable
-// floor keeps its content clamped at the floor with a deterministic
-// FitDiagnostic. V2-3E-2 turns diagnostics into QA policy; this slice
-// only exposes them via compileDeckDetailed.
+// Fits text into the box a layout gave it. It only makes text smaller, never
+// cuts it, and never moves the box. What does not fit at the smallest readable
+// size is reported.
 
 import { fitOneLine, fitStyledStack, fitLineHeight, uniformFloorBound, heightOf, lineCount, measure, wordFragments, type FitStyle, type StyledStackItem } from "../core/fit.ts";
 import type { SceneElement, Paragraph } from "../model/scene.generated.ts";
@@ -68,14 +60,9 @@ export interface TableCellMeasure {
   wordW: number;
 }
 
-// Per-cell wrapped-line measurement for table layout planning.
-// PowerPoint breaks \n segments independently and wraps the rest,
-// so each segment is measured on its own and empty segments still
-// own their line. needH adds the caller-supplied cell padding to
-// the wrapped text height. A word wider than the column is reported
-// with its measured width, never silently broken mid-word.
-// Measurement only — row assembly and overflow diagnostics live in
-// the compiler, fitting verifies ordinary text as usual.
+// How tall a cell's text is. Each hard-broken line wraps on its own and an empty
+// one still takes a line. A word wider than the column is reported, never
+// broken.
 export function measureTableCells(
   design: DesignSystem,
   rows: string[][],
@@ -147,12 +134,8 @@ export function spacedPoints(design: DesignSystem, region: FitBox, paras: RolePa
   return gap < POINT_GAP_MIN ? paras : paras.map((p) => ({ ...p, spaceBefore: gap }));
 }
 
-// Nominal content height of already-built paragraphs, measured with
-// each paragraph's largest-nominal resolved style (conservative:
-// never smaller than what the fitter sees for single-role content).
-// Measurement only — fitting still owns scale. Exported for
-// capacity-aware layout planning: mechanisms size regions from this
-// demand, then fit inside the chosen geometry as usual.
+// How tall these paragraphs are at full size, each measured by its largest run,
+// so a layout can size its regions before the text is fitted.
 export function nominalContentHeight(design: DesignSystem, paras: RoleParagraph[], width: number): number {
   let total = spaceIn(paras);
   for (const p of paras) {
@@ -167,11 +150,8 @@ export function nominalContentHeight(design: DesignSystem, paras: RoleParagraph[
   return total;
 }
 
-// Center sparse frameless text vertically within its allocated
-// region BEFORE fitting, so measured typography reflects the drawn
-// box. The caller decides which content qualifies; caveat bands,
-// tone rails, and frames are laid out around the returned region by
-// the caller and never move.
+// Centres short text in its region before it is fitted, so what is measured is
+// what is drawn. The caller decides which text may be centred.
 export function centerSparseBox(design: DesignSystem, region: FitBox, paras: RoleParagraph[]): FitBox {
   const contentH = nominalContentHeight(design, paras, region.w);
   if (!(contentH > 0) || contentH + SPARSE_CENTER_SLACK >= SPARSE_CENTER_THRESHOLD * region.h) {
@@ -279,12 +259,8 @@ function drainEvents(
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-// Intra-paragraph measurement boundary: compiler paragraphs are
-// single-run in practice, so each paragraph is measured with its own
-// run's style. A multi-run paragraph is measured with its
-// largest-nominal run's style — a documented approximation, not a
-// shaper. Floor protection never approximates: the uniform bound
-// spans every run (see uniformFloorBound below).
+// A paragraph with several runs is measured by its largest one. The smallest
+// allowed size is still checked for every run (uniformFloorBound).
 function paraStyle(p: StyledPara): StyledRun | null {
   let best: StyledRun | null = null;
   for (const r of p.runs) {
@@ -580,13 +556,9 @@ export function fittedTextEl(
   return el;
 }
 
-// Refit path for preserved customized geometry: shrink-only from the
-// CURRENT (already fitted) sizes against the PRESERVED box. Never grows
-// back toward nominal — the shrink-only contract — and never touches
-// geometry. Refits with the element's stored compiler policy, so a
-// customized stat stays stat-aware and a one-line element stays
-// one-line-aware. Runs without a stored role (pre-3E-1 scenes, human
-// text) are left alone.
+// Fits text again in a box a person changed, starting from its present size, and
+// only smaller. The box is not touched. Text without a stored role is left
+// alone.
 export function refitTextEl(
   design: DesignSystem,
   el: SceneElement,

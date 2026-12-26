@@ -1,12 +1,6 @@
-// @forge/editor — sceneToSvg. The browser-consumable projection of a
-// SlideScene: the same object the PPTX exporter reads, rendered as SVG for
-// inspection, thumbnails, and tests. The interactive canvas (demo.html)
-// binds the same elements to DOM nodes for direct manipulation.
-//
-// Emphasis and uppercase handling share packages/core/text-run.ts with
-// the PPTX renderer, so the two projections cannot disagree on those
-// semantics. Point→pixel mapping is canonical (96px per inch,
-// pt * 96/72); V2-4B calibrated it against PPTX rasters.
+// A scene as SVG: the same object PowerPoint is written from. 96 pixels to the
+// inch, a point is 96/72. Bold and capitals are worked out in
+// packages/core/text-run.ts for both.
 import { cssFamily, runBold, visibleText } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
 import { CORNER_RADIUS } from "../model/scene-constants.ts";
@@ -23,21 +17,15 @@ function esc(s) {
 
 const IN = 96; // svg px per scene inch
 
-// Canonical unit contract: scene geometry is inches, scene type is
-// points, and the browser paints at 96 CSS px per inch — so points
-// convert at 96/72, the same factor tracking already uses below.
-// (The pre-4B 1.1 preview scale understated type ~17% against both
-// geometry and PPTX; V2-4B calibrates all three type paths here.)
+// Inches for places, points for type, 96 pixels to the inch: a point is 96/72
+// pixels.
 const PT = 96 / 72; // css px per scene point
 // The words in a frame still waiting for its picture.
 const FRAME_PT = 14;
 const pt2px = (pt) => (pt ?? 13) * PT;
 
-// PPTX text boxes carry a 0.05in inset (see renderer-pptx); the
-// first baseline sits margin + one ascent below the box top, so
-// display type stays inside its geometry instead of overshooting
-// it. Ascent 0.8em is the measured approximation for the theme
-// faces (validated by V2-4B before/after rasters).
+// PowerPoint's text starts 0.05 inches inside its box; the first line stands one
+// ascent lower, 0.8 em for the theme fonts.
 export const TEXT_INSET_PX = 0.05 * IN;
 export const ASCENT = 0.8;
 
@@ -179,15 +167,9 @@ function textSvg(el, opts = {}) {
     if (first.italic) attrs.push(' font-style="italic"');
     attrs.push(decoration(first));
     if (first.tracking) attrs.push(` letter-spacing="${((first.tracking * 96) / 72).toFixed(2)}"`);
-    // Interactive viewers need wrapped lines: split long chunks at
-    // the contract width with the same heuristic the compiler
-    // counted, so breaks match intent. The default string path is
-    // unchanged (one line per newline chunk). Bullet prefixes lead
-    // the first wrapped line only.
-    // Measured in the style the line is drawn in. Without the tracking a
-    // headline with negative tracking (drawn narrower than it measured)
-    // broke onto a third line the fitter never planned, and ran into the
-    // context line below its box.
+    // Lines are broken here the way the fitter counted them, in the style they
+    // are drawn in: leaving out the letter spacing broke a headline onto a line
+    // nobody had planned. A bullet leads its first line only.
     const wrapStyle = {
       family: first.family || undefined,
       size: first.size ?? 13,
@@ -210,10 +192,8 @@ function textSvg(el, opts = {}) {
     }
     open();
   }
-  // Top grounds the first baseline at margin + ascent below the
-  // box top, mirroring the PPTX text-box anchor. Middle/bottom
-  // center or ground the block in its box — enough for chrome
-  // inspection; V2-4 owns exact visual parity.
+  // Where the first line stands: at the top of the box as in PowerPoint, or
+  // centred, or at the bottom.
   let y;
   const total = chunks.reduce((n, c) => n + c.advance + (c.before ?? 0), 0);
   // A line's baseline sits about 0.35em below the middle of its own line

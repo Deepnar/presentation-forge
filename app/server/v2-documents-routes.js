@@ -1,4 +1,4 @@
-// A project's written documents (F7): generate its report, list what it
+// A project's written documents: generate its report, list what it
 // has, download one as .docx, remove one. The work is
 // src/projects/report.js; this only carries it. Generation spends model
 // budget, so it runs under the same reservation and BYOK accounting as a

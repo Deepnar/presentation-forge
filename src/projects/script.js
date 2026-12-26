@@ -1,4 +1,4 @@
-// A project's speaker script (F7): the words a presenter says for each
+// A project's speaker script: the words a presenter says for each
 // slide, written by the deck script's own writer from the project's
 // research (its source-of-truth files, its slides, its other files) and
 // returned per slide for the editor to put into the slides' notes — one

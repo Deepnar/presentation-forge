@@ -360,9 +360,9 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
             } catch { return fail('invalid-response'); }
             await snapshot(trusted, request, signal);
             if (signal?.aborted) return fail('cancelled');
-            const proposal: EditProposal = publish({ ok: true, outcome: 'edit-proposal', proposalId: crypto.randomUUID(),
+            const proposal = publish({ ok: true, outcome: 'edit-proposal', proposalId: crypto.randomUUID(),
               projectRevision: request.projectRevision, editCount: batch?.tool === 'edit_content' ? batch.args.edits.length : 0, expiresAt: request.deadlineAt,
-              edits: batch?.tool === 'edit_content' ? structuredClone(batch.args.edits) : [], slides, summary });
+              edits: (batch?.tool === 'edit_content' ? structuredClone(batch.args.edits) : []) as EditProposal['edits'], slides, summary }) as EditProposal;
             if (JSON.stringify(proposal).length > 65536) return fail('result-too-large');
             await host?.proposal(freeze(structuredClone(plan)));
             proposals.set(proposal, { binding: trusted, plan });

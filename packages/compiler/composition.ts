@@ -1,10 +1,6 @@
-// @forge/compiler — deterministic deck composition planning. Converts
-// structured semantic intent into an ephemeral composition plan: WHAT
-// strategy each slide uses, never geometry. Pure, no model calls, no
-// prose parsing — free-text fields (audience/objective/narrative/
-// designDirection/visualDirection/purpose/speakerNotes) cannot change
-// the plan; only structured consequences can. V2-3D consumes the plan;
-// the six-recipe scene compiler is untouched by it.
+// Chooses a layout for every slide from the structure of its content. It never
+// reads the free text (audience, purpose, notes) and calls no model.
+// mechanisms.ts draws what is chosen here.
 
 import type { DeckIntent, SlideIntent, ContentBlock } from "../model/intent.generated.ts";
 import { isBeside } from "./layout-choice.js";
@@ -164,9 +160,6 @@ function pickCarrierFamily(slide: SlideIntent): FamilyPick {
   const kinds = new Set(slide.blocks.map((b) => b.kind));
   const texts = slide.blocks.filter((b) => b.kind === "text");
   const chartBlock = slide.blocks.find((b) => b.kind === "chart");
-  const tableBlock = slide.blocks.find((b) => b.kind === "table");
-  const statBlock = slide.blocks.find((b) => b.kind === "stat");
-  const imageBlock = slide.blocks.find((b) => b.kind === "image");
 
   // A. Honesty/capability: measures with no honest V2 chart encoding fall
   // back to data-table with a finding. Never a fake chart.

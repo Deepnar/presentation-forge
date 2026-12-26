@@ -1,24 +1,10 @@
-// @forge/editor — scene-dom. Framework-free browser binding for a
-// SlideScene: mounts the shared SVG projection as live DOM,
-// tracks read-only viewer state (slide, zoom, selection), and
-// exposes stable element handles for V2-5. No AI, no persistence,
-// no PPTX, no planning, no scene mutation — selections are id sets,
-// geometry comes from scene inches or getBoundingClientRect, and
-// scenes are deep-frozen on mount in development so a read-only
-// violation throws instead of corrupting. React (SceneViewer) and
-// the smoke page are thin shells over this one implementation.
+// Puts a slide on the page and keeps what is shown and selected: slide, zoom,
+// ids. It changes no scene; scenes are frozen on mount in development so a slip
+// throws.
 //
-// Selection model (V2-4E): `selectedIds` is an ordered,
-// de-duplicated list of authoritative element ids, independent
-// of scene content. Clicks resolve through the DOM to the
-// outermost [data-el] unit (group children resolve to their
-// parent group); locked elements — including locked descendants
-// of unlocked groups — never resolve. Overlays are a separate
-// pointer-transparent layer positioned from measured DOM rects
-// with scene-geometry fallback, so the scene SVG is never
-// modified for selection. Keyboard (Tab cycles, Escape clears,
-// arrows/Home/End navigate, +/-/0 zoom) is bound here so every
-// shell shares one behavior.
+// A click selects the outermost element, a group for its parts, and never a
+// locked one. Frames are drawn in a layer of their own, measured from the page.
+// The keyboard is handled here so that every page using it behaves alike.
 import { sceneToSvg } from "./scene-svg.js";
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 
@@ -29,8 +15,7 @@ export const SELECT_ACCENT = "#e0705a";
 
 const IN_PX = 96; // svg px per scene inch, matching scene-svg.js
 
-// Flat scene-element walk including group children, in document
-// order. Exported for tests and V2-5 tooling; read-only.
+// Every element, the parts of groups too, in the order of the document.
 export function walkSceneEls(els, out = []) {
   for (const el of els ?? []) {
     out.push(el);
@@ -106,7 +91,7 @@ export function createViewer(rootEl, scenes, opts = {}) {
     fit: 1,
     selectedIds: [],
   };
-  // V2-5 editing seams: the frozen set is replaced wholesale by
+  // Editing seams: the frozen set is replaced wholesale by
   // replaceScenes (never mutated in place); selection, overlays,
   // and keyboard stay viewer-owned while commits cross the engine.
   let editable = false;
@@ -383,9 +368,8 @@ export function createViewer(rootEl, scenes, opts = {}) {
       return snapshot();
     },
     select(id, opts = {}) {
-      // Locked chrome is inspectable but never selectable: V2-5
-      // will skip locked elements the same way. Unknown ids are a
-      // no-op. Group children resolve to their parent group.
+      // Locked elements can be looked at, not selected. A part of a group
+      // selects the group.
       const resolved = resolveId(id);
       if (resolved === null) return snapshot();
       if (opts.additive) {
@@ -467,8 +451,7 @@ export function createViewer(rootEl, scenes, opts = {}) {
       const resolved = resolveId(id);
       return resolved === null ? null : measuredRect(resolved);
     },
-    // Grounded inspector record from the authoritative scene —
-    // the read-only debugging surface V2-5 builds on.
+    // What an element is, for the inspector.
     inspect(id) {
       const els = walkSceneEls(frozen[state.slideIndex]?.elements);
       const el = els.find((e) => e.id === id);
@@ -505,10 +488,8 @@ export function createViewer(rootEl, scenes, opts = {}) {
       }
       return authoritativeId(t);
     },
-    // Replace the frozen scene set wholesale after an engine
-    // commit (never mutated in place). Selection reconciles by
-    // dropping ids that no longer resolve; slide, zoom, and fit
-    // are preserved.
+    // New scenes after a change. The slide, zoom and selection stay; ids that
+    // are gone are dropped.
     replaceScenes(scenes) {
       if (!Array.isArray(scenes) || scenes.length === 0) return snapshot();
       frozen = freezeScenes(scenes);
@@ -519,8 +500,7 @@ export function createViewer(rootEl, scenes, opts = {}) {
       emit();
       return snapshot();
     },
-    // Editable mode for V2-5 interaction adapters. Read-only
-    // behavior is unchanged while off; edit keys ignore when off.
+    // Editing on or off. When it is off the editing keys do nothing.
     setEditable(on) {
       editable = !!on;
       return snapshot();
@@ -570,7 +550,7 @@ export function createViewer(rootEl, scenes, opts = {}) {
   rootEl.addEventListener("keydown", (ev) => {
     const k = ev.key;
     const inField = ev.target && ev.target.closest?.("input, textarea, select, [contenteditable='true'], [contenteditable='']");
-    // V2-5D: while a text editor is focused, every key belongs to
+    // While a text editor is focused, every key belongs to
     // the field — arrows move the caret, Backspace deletes text,
     // Escape cancels through the edit adapter. No canvas shortcut
     // (navigation, zoom, selection, nudge, delete, undo) may hijack

@@ -1386,7 +1386,7 @@ export const DEMO_SPECIMENS = {
     "headline": "The team",
     "members": [
       {
-        "name": "Deepesh Sonar",
+        "name": "Asha Pillai",
         "role": "Programme lead"
       },
       {

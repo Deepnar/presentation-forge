@@ -1,5 +1,5 @@
 // A PowerPoint file's look — its theme's colour scheme and fonts — as a token
-// overlay on the project's theme (F8, a PPTX as visual reference). The
+// overlay on the project's theme (a PPTX as visual reference). The
 // values come from a file a person chose, read deterministically; the model
 // never sees them, so the layer rule holds. What cannot carry over is kept
 // from the theme and said plainly: a font this server does not have, or a

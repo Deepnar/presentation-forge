@@ -7,13 +7,6 @@ import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 
 export type BrandingMode = "full" | "minimal" | "none";
 
-export interface ChromePolicy {
-  branding?: BrandingMode;
-  slideNumbers?: boolean;
-  presenterOnSlides?: boolean;
-  crestOnContentSlides?: boolean;
-}
-
 export interface ChromeBox {
   x: number;
   y: number;
@@ -56,7 +49,7 @@ const DARK_LUMINANCE_LINE = 0.45;
 
 // Legacy luminance rule, preserved exactly: simple channel weighting on
 // normalized 0-1 channels, NOT WCAG gamma-corrected relative luminance.
-// V2-2F is a parity migration; any future correction is explicit work.
+// Is a parity migration; any future correction is explicit work.
 export function backgroundDark(background: string): boolean {
   const s = String(background ?? "").replace(/^#/, "");
   if (s.length < 6) return false;

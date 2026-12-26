@@ -1,19 +1,7 @@
-// @forge/model — headless command engine. The single authoritative
-// path for every human and AI mutation of a presentation: browser
-// interactions, server turns, tests, and future persistence adapters
-// all execute envelopes here. No React, no Express, no AI SDK, no
-// DOM, no renderer: element operations reuse packages/model/commands.ts
-// primitives, slide operations reuse its pure deck functions, and
-// results validate through the scene schema before commit.
-//
-// Guarantees: serialized transactions (one turn at a time; revision
-// and duplicate checks run inside the turn, never beforehand),
-// copy-on-write atomicity (a command lands wholly or not at all),
-// snapshot undo/redo restoring exact document state including
-// ownership metadata (semantic inverses retained for audit and
-// replay), duplicate-envelope rejection, and input immutability
-// (caller payloads are cloned on entry). See
-// docs/history/V2-5A-EDITOR-ARCHITECTURE.md §§2–8 for the design record.
+// The one way a presentation changes, for a person, the Assistant, a server and
+// a test. A command lands whole or not at all, one at a time, and the result is
+// checked against the schema. Undo and redo restore the exact document. A
+// command sent twice is refused.
 import { TRANSITIONS, isEntrance, type Transition } from "./motion.ts";
 import { pictureError } from "./picture.ts";
 import {
@@ -122,7 +110,7 @@ interface HistoryEntry {
   // these images so ownership metadata returns exactly — inverse
   // primitives would re-mark elements as human-customized.
   // Memory is O(history × touched slides), capped by MAX_HISTORY;
-  // V2-6 persistence compacts to envelopes + inverses.
+  // Persistence compacts to envelopes + inverses.
   deckWide: boolean;
   before: SlideImage[];
   after: SlideImage[];

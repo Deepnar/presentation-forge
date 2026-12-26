@@ -1,15 +1,6 @@
-// @forge/compiler — locked chrome emission seam (V2-3E-3).
-//
-// Adapter-resolved ChromeInput in, locked compiler-provenance scene
-// elements out. The compiler never resolves presenters, probes
-// assets, reads remembered defaults, or touches the filesystem:
-// every brand, roster, and suppression decision arrives already made.
-// Geometry and policy come verbatim from packages/core/chrome.ts —
-// nothing here reimplements them.
-//
-// Chrome elements carry stable `:chrome:*` IDs, `provenance:
-// "compiler"`, `locked: true`, and NO authored-block semanticRef.
-// Chrome is not a ContentBlock and must never read as one.
+// The footer, logos and slide number, as locked elements. Which brand and which
+// presenter is decided before this; geometry comes from packages/core/chrome.ts.
+// They belong to no block of the content.
 
 import type { SlideIntent } from "../model/intent.generated.ts";
 import type { SceneElement } from "../model/scene.generated.ts";
@@ -141,11 +132,8 @@ export function planSlideChrome(input: SlideChromeInput): SlideChromePlan {
     slideNumber: content.slideNumber
       ? { text: content.slideNumber.text, box: content.slideNumber.box, style: { ...content.slideNumber.style } }
       : null,
-    // Reservation follows emission, never configuration alone: only
-    // an actually emitted content mark can earn heading width, so a
-    // disabled or asset-less crest leaves zero geometry penalty.
-    // Fallback-only crests draw while earning zero reservation —
-    // the preserved V2-2 asymmetry.
+    // Only a logo that is really drawn takes room from the heading. The stand-in
+    // crest takes none.
     topRightReserve: content.mark.place && input.selectedCrest
       ? reservationForTopRight(input.primaryCrestRatio ?? null)
       : 0,
@@ -215,14 +203,6 @@ export function planDeckChrome(
     planned.push(planSlideChrome(input));
   }
   return { slides: planned };
-}
-
-export function chromeForSlide(
-  chrome: DeckChromeInput | null | undefined,
-  slideId: string,
-): SlideChromeInput | null {
-  if (!chrome) return null;
-  return (chrome.slides ?? []).find((s) => s.slideId === slideId) ?? null;
 }
 
 export function chromePlanForSlide(

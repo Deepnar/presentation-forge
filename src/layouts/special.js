@@ -390,11 +390,6 @@ testimonial(slide, ctx) {
     const criteria = data.criteria;
     const options = data.options;
     const nCrit = criteria.length;
-    const totalH = 0.55;
-    const rowH = (box.bottom - y - totalH - 0.1) / (nCrit + 1);
-    const labelW = 3.0;
-    const gut = theme.grid.gutter;
-    const colW = (box.w - labelW - gut * (options.length - 1)) / options.length;
     const cellOpts = (text, { bold = false, color = theme.palette.ink, fill = null, align = "center" }) => ({
       text,
       options: {
@@ -1038,7 +1033,6 @@ testimonial(slide, ctx) {
     const rowH = (box.bottom - y - 0.1 - 0.1 * (n - 1)) / n;
     const citations = data.entries.map((e) => e.citation);
     const annotations = data.entries.map((e) => e.annotation).filter(Boolean);
-    const citeNeed = linesBox(theme, "body", citations, box.w - 0.3);
     const annNeed = annotations.length ? linesBox(theme, "caption", annotations, box.w - 0.3) : 0;
     const annH = annotations.length
       ? Math.min(Math.max(annNeed, lineAtFloor(theme, "caption")), rowH - lineAtFloor(theme, "body"))

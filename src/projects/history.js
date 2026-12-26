@@ -1,29 +1,13 @@
-// V2 durable revision history — audit + recoverable snapshots (V2-6B).
+// Saved revisions of a project.
 //
-// Three concepts, kept separate by construction:
+// A revision is the whole document, so going back never compiles anything.
+// Beside it stands a record of who changed what, which holds no commands and
+// cannot be run again. Undo in the editor is something else: it is lost on a
+// reload.
 //
-//   A. Durable saved revision: a complete, validated project document
-//      snapshot stored per durable revision number. Recovery reopens
-//      these bytes directly — the compiler is never asked to regenerate
-//      them, and exact-state undo images are never the durable record
-//      (V2-5B-1: inverses alone do not restore every customization
-//      flag, so only full snapshots are recoverable).
-//   B. Audit record: a description of the operation that produced a
-//      revision (kind, actor hint, envelope ids, summary). Audit rows
-//      carry NO executable op payloads — envelope ids and summaries
-//      only — so a stored audit entry can never be replayed as a
-//      command and can never escalate privilege. Audit records are
-//      data, not instructions.
-//   C. Interactive undo/redo: session-scoped engine snapshots. NOT
-//      persisted here; after reload or restore the stacks are empty
-//      and the client says so. Durable history is not persistent undo.
-//
-// Retention: at most MAX_RECOVERABLE full snapshots per project; older
-// rows are compacted to audit-only (payload NULL, metadata kept). At
-// most MAX_AUDIT_ROWS audit rows per project; older audit-only rows
-// are dropped. The current document is never pruned. Pruning runs
-// inside the same transaction as the write that triggers it, and a
-// restore transaction exempts its source revision.
+// The newest MAX_RECOVERABLE documents are kept; older ones keep their record,
+// up to MAX_AUDIT_ROWS. Clearing up happens in the transaction that made it
+// necessary and never touches the current document.
 export const MAX_RECOVERABLE_REVISIONS = 20;
 export const MAX_AUDIT_ROWS = 100;
 
@@ -207,7 +191,7 @@ export function pruneHistory(db, projectId, keepRevision = null) {
   }
 }
 
-// Baseline for a pre-history (V2-6A) project: capture the currently
+// Baseline for a pre-history project: capture the currently
 // stored document as a recoverable revision when history is first
 // needed. INSERT OR IGNORE makes concurrent first-touches safe.
 // Never fabricates earlier revisions; never rewrites the project.

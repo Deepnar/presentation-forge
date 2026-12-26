@@ -16,9 +16,8 @@ startAppearance();
 
 const DECKS = [mechPlain, mechChromed, sourceOfTruth, decision];
 
-// Deep-link initialization (?deck=&slide=&select=&zoom=): the smoke
-// test drives viewer states through URLs, and V2-5 will reuse slide
-// links. All values are validated inside the viewer contracts.
+// Where to open, from the address: ?deck=&slide=&select=&zoom=. The viewer
+// checks every value.
 function initialFromQuery() {
   const q = new URLSearchParams(window.location.search);
   return {
