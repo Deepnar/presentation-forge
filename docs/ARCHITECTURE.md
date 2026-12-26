@@ -2362,6 +2362,31 @@ deck, report and script derive from one another inside one project. Routes:
 `app/server/v2-documents-routes.js`; generation runs under the same Auto
 reservation and BYOK accounting as a deck's report.
 
+## Other apps — one address, `/mcp`
+
+Any client of the Model Context Protocol works on a person's presentations
+through `POST /mcp`. Its own model writes the words; ours is never called, and
+the three layers hold: a slide arrives as a type and its fields, is checked
+against the deck schema, and the compiler places it. There is no tool that takes
+a position, a colour, a font or HTML.
+
+| File | Holds |
+|---|---|
+| `src/mcp/protocol.js` | one message in, one answer out: revision 2026-07-28 (stateless, `server/discover`), and `initialize` for older clients |
+| `src/mcp/tools.js` | the eleven tools: kinds of slide, themes, list, read, look, make, add, rewrite, remove, change the look, download |
+| `src/mcp/slides.js` | slides checked, compiled in the presentation's theme and saved as a revision, so History takes any of it back |
+| `src/mcp/stdio.js` | for apps that start a program: passes messages on to a running Forge. Needs only Node |
+| `src/access-keys.js` | keys (`forge_…`), kept as a hash, ten to an account, with when each was last used |
+| `app/server/mcp-routes.js` | the address, the keys' routes, download links |
+
+- **A key opens `/mcp` and nothing else.** No cookie or session is taken there,
+  so another page open in the browser has nothing to send. Sixty requests a
+  minute for each key.
+- **A picture is described, never named**: an address or a path in a request
+  would have this server fetch or read it.
+- A download is a link that works for ten minutes, held in memory.
+- An app can take a slide out but not delete a presentation.
+
 ## The web shell
 
 The browser UI is a shell around the shared pipeline; `app/server` stays a thin

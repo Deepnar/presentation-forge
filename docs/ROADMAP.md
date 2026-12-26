@@ -1025,17 +1025,24 @@ designed twice, and the old deck page is deleted, not restyled.
       naming the rest (`solid-state-batteries-for-electric-vehicles`, slide 10);
     - a saved project keeps the drawing it was saved with, so none of these
       layout fixes reach it until it is made again.
-13. **[ ] F12 — Plugins: ChatGPT, Claude, Gemini, local clients** (§12
-    V2-11, widened 2026-11-14 by the owner). One remote MCP endpoint
-    (`/mcp`) over the same tools serves every host: ChatGPT apps are MCP
-    servers (Apps SDK), Claude takes it as a custom connector or from its
-    directory, Gemini CLI as an extension manifest, and Claude Desktop /
-    Claude Code / Cursor locally. Needs OAuth 2.1 on the account system,
-    tool safety annotations, signed export links, and each directory's
-    listing material and review. The host's model writes the content, so a
-    plugin user costs no model spend. Whether the consumer Gemini app takes
-    third-party MCP is unconfirmed — re-check at the start. See
-    [PRODUCTION.md §0.2](PRODUCTION.md).
+13. **[~] F12 — Plugins: other AI apps** (§12 V2-11, widened 2026-11-14 by
+    the owner). `/mcp` is one address for every app that speaks the Model
+    Context Protocol; the app's own model writes, so nobody pays for ours.
+    - **[x] the server** (2026-12-26): eleven tools over the same compiler,
+      stores and exports, in the protocol of 2026-07-28 and the three before
+      it. ARCHITECTURE, *Other apps*;
+    - **[x] apps on a computer**: Claude Code, Claude Desktop, Cursor, VS Code
+      and Gemini, with a key made under Settings, Connected apps;
+    - **[ ] apps in a browser**: claude.ai and ChatGPT take a sign-in and no
+      key, and only reach a public address. Needs OAuth 2.1 on the account
+      system (metadata, client registration, a page that asks) and the hosted
+      site first; then each directory's listing and review;
+    - **[ ] files from the other app** as pictures or sources for a deck.
+
+    > **Learned.** Another model is a new kind of tester. It called a cover's
+    > lines `title` and `subtitle`, which were dropped without a word, and wrote
+    > a closing with only a heading, which was then drawn twice. Let a tool look
+    > at what it made (`look_at_slide`), and look yourself.
 
 14. **[ ] R1 — The whole product, end to end, on a fast real model**
     (owner, 2026-11-29). The GPU on this machine will be free soon. When

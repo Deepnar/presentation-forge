@@ -11,6 +11,7 @@ import { listFullThemes, themePairs } from "../../src/theme-loader.js";
 import { validateDeck } from "../../src/validate.js";
 import { runAsAccount } from "../../src/account.js";
 import { registerMyThemeRoutes } from "./my-themes-routes.js";
+import { registerMcpRoutes } from "./mcp-routes.js";
 import { isAutoProviderId } from "../../src/autoid.js";
 import { newMeter, withMeter, meterTotal, estimateTokens } from "../../src/usage.js";
 import { generationStatus } from "../../src/ai/pipeline.js";
@@ -459,6 +460,7 @@ registerV2ScenesRoutes(app);
 
 registerV2ProjectRoutes(app);
 registerV2OutputRoutes(app, { withRenderSlot, startSSE });
+registerMcpRoutes(app, { withRenderSlot });
 registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAutoOrThrow, settleRequest });
 registerNativeExportRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });
 registerCitationViewRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });
