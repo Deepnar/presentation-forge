@@ -47,9 +47,9 @@ transport over shared logic in `src/`, so every pipeline feature remains usable
 headlessly.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the renderer,
-pipeline, schema, authentication, metering or storage. Record proposed and
-completed work in [docs/ROADMAP.md](docs/ROADMAP.md), the single project work
-list, and update the architecture document when built behavior changes.
+pipeline, schema, authentication, metering or storage, and update it when built
+behavior changes. Planned work and known faults are in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Verify a change
 
