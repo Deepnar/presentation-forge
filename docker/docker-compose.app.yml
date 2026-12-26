@@ -33,6 +33,9 @@ services:
       FORGE_PLATE_CACHE: /data/plate-cache
       FORGE_API_PORT: "5174"
       SEARXNG_URL: "http://searxng:8080"
+      # A search service with a key is asked before the bundled one.
+      BRAVE_SEARCH_API_KEY: "${BRAVE_SEARCH_API_KEY:-}"
+      TAVILY_API_KEY: "${TAVILY_API_KEY:-}"
       # Hosted: Auto is the shared gateway, Cloud is per-user BYOK, no Ollama.
       FORGE_HOSTED: "${FORGE_HOSTED:-1}"
       # The old name is still read by the app, so an existing .env keeps working.

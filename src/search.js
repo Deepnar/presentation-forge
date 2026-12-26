@@ -1,6 +1,7 @@
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import TurndownService from "turndown";
+import { keyedSearch } from "./search-keyed.js";
 
 const SEARX = process.env.SEARXNG_URL ?? "http://localhost:8888";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
@@ -124,7 +125,9 @@ export async function search(query, {
     }
   };
 
-  const body = await ask({ categories }, 20_000);
+  if (general) keep(await keyedSearch(query, { limit: limit * 2, language, timeRange }));
+  if (out.length >= Math.min(limit, ENOUGH_FOUND)) return { query, results: out, answers: [], suggestions: [] };
+  const body = await ask({ categories }, 20_000).catch((err) => { if (out.length) return {}; throw err; });
   keep(body.results);
   if (general && out.length < Math.min(limit, ENOUGH_FOUND)) keep((await ask({ engines: SPARE_ENGINES }, 12_000).catch(() => null))?.results);
 

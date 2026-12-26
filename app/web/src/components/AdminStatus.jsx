@@ -15,7 +15,7 @@ export function attentionOf({ stats, autoKey, people }) {
     hosted && !s.vault?.pepperSet && { id: "pepper", stops: true, title: "People cannot save their API keys", body: "Set FORGE_KEY_PEPPER on the server and restart it." },
     autoKey?.serves && s.auto?.ok === false && { id: "auto", stops: true, title: "The shared model does not answer", body: s.auto.detail },
     others && !s.mailOk && { id: "mail", stops: true, title: "Forgotten passwords cannot be reset", body: "The server has no email set up. Set FORGE_SMTP_HOST and the lines beside it, then restart." },
-    !s.searxngOk && { id: "search", stops: true, title: "Web research is off", body: "The search service does not answer. Start it with: npm run searxng" },
+    !s.searxngOk && !s.searchKeys?.length && { id: "search", stops: true, title: "Web research is off", body: "The search service does not answer. Start it with: npm run searxng" },
     !hosted && !s.ollamaOk && { id: "ollama", title: "No model runs on this computer", body: "Fine with an API key. Without one, start Ollama." },
     s.roles?.reachable && !s.roles.ok && { id: "roles", title: "A chosen model is not installed", body: "Another one is used in its place. See Technical details." , action: "settings" },
     s.identity && !s.identity.ok && { id: "identity", title: "Some slides would show a made-up institution", body: "People who have not set their own get the example's name." },
