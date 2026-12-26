@@ -782,12 +782,12 @@ function settled({ first, parts, asks, claims = [] }) {
 export const talkPoints = (talk) => (talk?.parts ?? []).flatMap((p, part) => p.points.map((x) => ({ ...x, part })));
 
 /** The argument in a page, for whoever writes from it. */
-export function talkDigest(talk, { facts = false } = {}) {
+export function talkDigest(talk, { facts = false, points = true } = {}) {
   if (!talk) return "";
   return [
     `Question: ${talk.question}`,
     `Answer: ${talk.answer}`,
-    ...talk.parts.flatMap((p, i) => [
+    ...(points ? talk.parts : []).flatMap((p, i) => [
       `${i + 1}. ${p.title}${p.answers ? `: ${p.answers}` : ""}`,
       ...p.points.flatMap((x) => [`   - ${x.says}`, ...(facts ? x.facts.map((f) => `       · ${f.text}`) : [])]),
       ...(p.leads && i < talk.parts.length - 1 ? [`   (${p.leads})`] : []),
