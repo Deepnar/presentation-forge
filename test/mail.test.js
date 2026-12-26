@@ -107,7 +107,7 @@ function withEnv(port) {
     FORGE_SMTP_SECURE: "0",
   };
   for (const [k, v] of Object.entries(set)) { prev[k] = process.env[k]; process.env[k] = v; }
-  return () => { for (const [k, v] of Object.entries(set)) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } };
+  return () => { for (const [k] of Object.entries(set)) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } };
 }
 
 test("sendMail negotiates STARTTLS and authenticates on port 587", async (t) => {
@@ -132,7 +132,7 @@ test("sendMail negotiates STARTTLS and authenticates on port 587", async (t) => 
   }
 });
 
-test("sendMail falls back to plain AUTH when STARTTLS is not offered", async (t) => {
+test("sendMail falls back to plain AUTH when STARTTLS is not offered", async () => {
   const { server, port, commands } = await startSmtp({ starttls: false });
   const restore = withEnv(port);
   try {

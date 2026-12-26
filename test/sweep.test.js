@@ -29,7 +29,6 @@ const DECK = {
 /** A fake model client that returns the given ops, mirroring chatJSON's shape. */
 function fakeChat(opsByType) {
   return async ({ schema, messages }) => {
-    const slide = messages[1]?.content;
     const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
     const ops = opsByType[type];
     return { data: { ops: ops ?? [] } };
@@ -47,7 +46,6 @@ test("sweepDeck gives each slide only its own content — no neighbour leak", as
   const seen = [];
   const chat = async ({ schema, messages }) => {
     seen.push({ user: messages[1]?.content ?? "", system: messages[0]?.content ?? "" });
-    const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
     return { data: { ops: [{ op: "update_slide", index: seen.length - 1, patch: { headline: "H", bullets: ["a", "b", "c", "d"] } }] } };
   };
   await sweepDeck({ deck: DECK, density: "balanced", model: "mock", chat });
@@ -113,7 +111,6 @@ test("sweepDeck re-asserts type and presenter even if the patch tries to change 
 
 test("sweepDeck accepts an update_slide that omits the index (the model's drift)", async () => {
   const chat = async ({ schema }) => {
-    const type = schema.properties.ops.items.properties.slide.properties.type.enum[0];
     return { data: { ops: [{ op: "update_slide", patch: { headline: "H", bullets: ["a", "b", "c", "d"] } }] } };
   };
   const r = await sweepDeck({ deck: DECK, density: "balanced", model: "mock", chat });
