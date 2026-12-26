@@ -6,6 +6,8 @@
    must key off the same attribute the tokens do or the two disagree the moment
    someone chooses light on a dark machine. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A laptop window with little height: what must be seen at once is set closer. */
+@custom-variant short (@media (max-height: 800px));
 
 /* Warm ink on paper, charcoal at night, and one
    hot colour that means work. The decks are still the colour — thirty-four

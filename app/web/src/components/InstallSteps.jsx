@@ -19,13 +19,15 @@ const SYSTEMS = {
     terminal: "In a terminal, paste these lines.", lines: LINES.linux,
   },
 };
-const thisSystem = () => { const on = `${navigator.userAgentData?.platform ?? ""} ${navigator.userAgent}`; return /Win/i.test(on) ? "windows" : /Mac|iPhone|iPad/i.test(on) ? "mac" : "linux"; };
+export const ORDER = Object.keys(SYSTEMS);
+export const thisSystem = () => { const on = `${navigator.userAgentData?.platform ?? ""} ${navigator.userAgent}`; return /Win/i.test(on) ? "windows" : /Mac|iPhone|iPad/i.test(on) ? "mac" : "linux"; };
 
-export default function InstallSteps() {
-  const [on, setOn] = useState(thisSystem), system = SYSTEMS[on], steps = [
+// The page holding it may choose the system; alone, it opens on the visitor's own.
+export default function InstallSteps({ on: chosen, onChange }) {
+  const [own, setOwn] = useState(thisSystem), on = chosen ?? own, system = SYSTEMS[on], steps = [
     ["Get Docker", <>Install {system.docker}</>],
     ["Start Forge", <>{system.terminal} The first start downloads about 700 MB; later ones take seconds.
-      <span className="mt-4 flex items-start gap-1 rounded-2xl border border-line bg-sunken p-2 pl-4">
+      <span className="mt-4 flex items-start short:lg:mt-2.5 gap-1 rounded-2xl border border-line bg-sunken p-2 pl-4">
         <code tabIndex={0} aria-label="Commands" className="min-w-0 flex-1 overflow-x-auto whitespace-pre py-2 font-mono text-[13px] leading-6 text-fg">{system.lines.join("\n")}</code>
         <CopyButton text={system.lines.join("\n")} what="the commands" />
       </span></>],
@@ -33,16 +35,16 @@ export default function InstallSteps() {
   ];
   return (
     <div data-install={on}>
-      <Segmented label="Your computer" value={on} onChange={setOn} options={Object.entries(SYSTEMS).map(([value, { label }]) => ({ value, label }))} />
-      <ol className="mt-8 space-y-8">
+      <Segmented label="Your computer" value={on} onChange={onChange ?? setOwn} options={Object.entries(SYSTEMS).map(([value, { label }]) => ({ value, label }))} />
+      <ol className="mt-8 space-y-8 short:lg:mt-5 short:lg:space-y-4">
         {steps.map(([title, body], i) => (
           <li key={title} className="flex gap-4 sm:gap-6">
             <span aria-hidden="true" className="w-8 flex-none font-display text-[2rem] leading-none text-ember-ink">{i + 1}</span>
-            <div className="min-w-0 flex-1 text-[16px] leading-relaxed text-fg-muted [&_strong]:font-medium [&_strong]:text-fg"><h3 className="text-[19px] font-medium text-fg">{title}</h3><div className="mt-1.5">{body}</div></div>
+            <div className="min-w-0 flex-1 text-[16px] leading-relaxed text-fg-muted short:lg:text-[15px] short:lg:leading-normal [&_strong]:font-medium [&_strong]:text-fg"><h3 className="text-[19px] font-medium text-fg">{title}</h3><div className="mt-1.5 short:lg:mt-0.5">{body}</div></div>
           </li>
         ))}
       </ol>
-      <p className="mt-8 text-[15px] text-fg-muted">Something not working? <a className={link} href={`${REPO}/blob/main/LOCAL_SETUP.md`} target="_blank" rel="noreferrer">The setup guide</a> has the answers.</p>
+      <p className="mt-8 text-[15px] text-fg-muted short:lg:mt-4">Something not working? <a className={link} href={`${REPO}/blob/main/LOCAL_SETUP.md`} target="_blank" rel="noreferrer">The setup guide</a> has the answers.</p>
     </div>
   );
 }
