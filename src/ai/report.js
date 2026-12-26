@@ -663,6 +663,8 @@ async function writeSection({ brief, spec, plan, report, research, argument = ""
   return res.data;
 }
 
+const COME_BACK = 3;
+
 export async function generateReport({
   slug,
   dir,
@@ -727,7 +729,10 @@ export async function generateReport({
   const given = [research, meta.brief, title].filter(Boolean).join("\n");
   const subject = `${subjectTerms(brief).join(" ")} ${title}`;
 
-  for (const [i, spec] of planned.sections.entries()) {
+  // A section that failed is come back to when the others are written: a
+  // provider that was busy for a minute cost a report its introduction.
+  const queue = planned.sections.map((spec, i) => ({ i, spec }));
+  for (const { i, spec, again } of queue) {
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
     const write = (refused) => writeSection({
       brief,
@@ -737,7 +742,7 @@ export async function generateReport({
       sectionsData[spec.name] = report.content[spec.name] = { entries: referenceEntries(sources) };
       continue;
     }
-    let data = null, reason = "", spare = null;
+    let data = null, reason = "", spare = null, unanswered = false;
     // Asked twice at most: the second time with what was wrong with the first.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -759,6 +764,7 @@ export async function generateReport({
       } catch (err) {
         if (signal?.aborted) throw err;
         data = null;
+        unanswered = true;
         reason = err.message.slice(0, 120);
         // Only an unreadable answer is worth asking again; the client has
         // already retried everything else.
@@ -773,7 +779,8 @@ export async function generateReport({
     }
     if (reason && spare) { data = spare; reason = ""; }
     if (reason) {
-      skipped.push({ section: spec.name, reason });
+      if (unanswered && !again && queue.length < planned.sections.length + COME_BACK) queue.push({ i, spec, again: true });
+      else skipped.push({ section: spec.name, reason });
       continue;
     }
     data = soundSection(spec.name, depth, data, given, report.content, { subject, companies });

@@ -505,6 +505,13 @@ test("the form sent back instead of an answer is asked for once more, with the r
   assert.equal(never.r.skipped[0].section, "Introduction");
 });
 
+test("a section the provider did not answer for is written after the others", async (t) => {
+  const { r, asked } = await reportWithIntroduction(t, (n) => { if (n === 1) throw new Error("503 the model is busy"); return { paragraphs: ["A.", "B.", "C."] }; });
+  assert.equal(asked.length, 2);
+  assert.deepEqual(r.skipped, []);
+  assert.deepEqual(r.sections, ["Abstract", "Introduction", "Conclusion", "References"]);
+});
+
 test("a broken table costs the table, not the section beside it", async (t) => {
   const { r, asked } = await reportWithIntroduction(t, () => ({ paragraphs: ["A.", "B.", "C."], table: { header: ["X"], rows: [["bad"]] } }));
   assert.equal(asked.length, 2);
