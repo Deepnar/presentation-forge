@@ -106,17 +106,17 @@ tokens:
   background:
     decor:
       - shape: ellipse
-        x: 10.2
-        y: -1.6
-        w: 3.6
-        h: 3.6
+        x: 11.9
+        y: -1.75
+        w: 2.2
+        h: 2.2
         fill: "#1F2A44"
         transparency: 14
       - shape: ellipse
-        x: 10.6
-        y: -1.2
-        w: 3.6
-        h: 3.6
+        x: 12.15
+        y: -1.55
+        w: 2.2
+        h: 2.2
         fill: "#D64541"
         transparency: 20
       - shape: rect
