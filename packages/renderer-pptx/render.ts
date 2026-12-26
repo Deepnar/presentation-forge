@@ -511,9 +511,9 @@ async function render(scenes: readonly SlideScene[], options: PptxRenderOptions,
   pres.defineLayout({ name: "V2", width: scenes[0].width, height: scenes[0].height });
   pres.layout = "V2";
   if (options.title !== undefined) pres.title = options.title;
-  if (options.author !== undefined) pres.author = options.author;
+  pres.author = options.author ?? "Presentation Forge";
   if (options.subject !== undefined) pres.subject = options.subject;
-  if (options.company !== undefined) pres.company = options.company;
+  pres.company = options.company ?? "";
   if (options.revision !== undefined) pres.revision = options.revision;
   const drawn: Drawn[] = [];
   for (const [index, scene] of scenes.entries()) {

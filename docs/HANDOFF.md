@@ -8,9 +8,9 @@ its AI answers are one recorded run, and it says so.
 
 Installing needs one file and no build. `.github/workflows/install.yml` tries the
 install page's own lines after every new image: Linux on Intel and ARM, a Mac
-(through Colima), PowerShell up to the start, and the public setup of
+(through Colima), Windows (Docker inside WSL2), and the public setup of
 `docs/DEPLOY.md` with HTTPS, PostgreSQL, a shared model, backup and restart.
-Docker Desktop itself was never tried; a build machine cannot run it.
+Docker Desktop's own installer was never tried.
 
 **Next, in order**
 
@@ -20,8 +20,9 @@ Docker Desktop itself was never tried; a build machine cannot run it.
 2. **A real site** may come from a friend's server: `out/launch/HOST-FORGE.md` is
    the page to give them. The owner has no credit card. Once it is up, sign in
    from claude.ai and ChatGPT (`/mcp`), which only reach a public address.
-3. **Two more sample decks** for `published/`, when there are AI calls. Read
-   ROADMAP step 8 of the release list first: seven decks were turned down there.
+3. **A pair of volcano decks nobody had to correct.** The two in `published/`
+   were edited by hand, and the page says so. Write them again when there are AI
+   calls. ROADMAP step 8 of the release list has the faults to look for.
 4. **Answer what people report.**
 
 When the app gains a request to the API, `test/public-site.test.js` fails until

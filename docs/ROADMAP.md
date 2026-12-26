@@ -590,8 +590,8 @@ designed twice, and the old deck page is deleted, not restyled.
   13. **[x] the install, tried as a stranger would** (2026-12-26):
       `.github/workflows/install.yml` pastes the install page's own lines on
       Linux (Intel and ARM), a Mac and Windows, and starts the public setup
-      with HTTPS, after every new image. Docker Desktop itself cannot run
-      there: on Windows it stops before the start.
+      with HTTPS, after every new image. Windows runs Docker inside WSL2 there,
+      as Docker Desktop does; Docker Desktop's own installer was not tried.
 - *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
   *Image supply*):
   - **[x] who the talk is for**: five levels, each explained and shown by a
