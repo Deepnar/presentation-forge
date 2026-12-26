@@ -1,17 +1,6 @@
-// @forge/compiler — background resolution (V2-3F-5).
-//
-// Pure and deterministic: DesignSystem + composition plan + optional
-// adapter-resolved plate assets in, Layer-C scene background out. The
-// compiler never rasterizes, reads files, probes assets, or interprets
-// theme documents: any plate PNG arrives already resolved through the
-// SlideBackgrounds seam, and surface selection follows the composition
-// family — never theme names, free text, or remembered state.
-//
-// Native decor rides the same path: DesignSystem already normalizes
-// theme decor shapes (with alpha), and they project here behind all
-// elements rather than as editable content. QA geometry and semantic
-// projections iterate elements only, so dressing can never read as a
-// content defect or alter authored semantics.
+// The ground of a slide: a flat colour with the theme's own shapes, or a painted
+// picture that arrives ready made. Nothing is drawn or read here, and the choice
+// follows the layout, never a theme's name.
 import { contrast, luminance } from "../core/chartpalette.ts";
 import type { DesignSystem } from "../model/design.generated.ts";
 import type { BackgroundDecor, SlideScene } from "../model/scene.generated.ts";
@@ -60,13 +49,9 @@ export function surfaceForPlan(
   return "content";
 }
 
-// Card surfaces resolve from the declared cardFill (with its alpha),
-// falling back to palette.surface exactly as the normalizer provides.
-// This mirrors the legacy card helper: card_fill wins when declared,
-// surface otherwise. Table header fills resolve through the same
-// helper but stay opaque by design: header rows are data-dense and a
-// translucent header over a busy plate costs readability, and opaque
-// headers keep the accepted V2-3F-4 table contract byte-identical.
+// A card takes the theme's cardFill, else the palette's surface. A table's
+// header uses the same colour but always opaque: words over a painted ground are
+// hard to read.
 export function cardFillOf(design: DesignSystem): { hex: string; alpha?: number } {
   const fill = design.shape.cardFill;
   return fill.alpha === undefined ? { hex: fill.hex } : { hex: fill.hex, alpha: roundAlpha(fill.alpha) };

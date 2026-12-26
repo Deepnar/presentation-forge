@@ -19,30 +19,20 @@ export type ElementResize = { type: "element.resize"; id: string; w: number; h: 
 // inverse, one history entry — never a move+resize pair that could
 // half-land. element.resize stays for extent-only callers.
 export type ElementSetGeometry = { type: "element.setGeometry"; id: string; x: number; y: number; w: number; h: number };
-// Narrow shape-appearance update: fill, stroke, and stroke width are
-// the owned keys. Only keys PRESENT in the command are touched, so a
-// partial update never wipes an unmentioned key; an explicit null
-// REMOVES the key (restoring absence). fillAlpha/strokeAlpha/form
-// ride along untouched. The inverse applyCommand returns uses the
-// same representation, so undo restores exact prior appearance —
-// including a previously absent stroke — rather than layering over it.
+// Fill, outline and its width. Only keys that are given change; null takes one
+// away. The inverse has the same form, so undo restores an outline that was not
+// there as well.
 export type StylePatchValue = string | null;
 export type ElementSetStyle = {
   type: "element.setStyle";
   id: string;
   style: { fill?: StylePatchValue; stroke?: StylePatchValue; strokeWidth?: number | null; icon?: string };
 };
-// Text-appearance update, the way a slide editor's text toolbar works:
-// the whole element, one paragraph (paragraphIndex), or a range of
-// characters within one paragraph (paragraphIndex + range) — runs are
-// split at the range's edges so only those words change, and adjacent
-// runs left identical are merged back. Run keys: color, size, bold,
-// italic, underline, family; paragraph key: align. Only keys PRESENT in
-// the patch are touched; explicit null REMOVES the key (restoring
-// absence, which matters: bold:false differs from an absent bold when
-// weight >= 600). Other run keys (weight, tracking, line, transform,
-// role) ride along. The inverse restores prior paragraphs wholesale,
-// so undo is exact regardless of which keys were mentioned.
+// How text looks: the whole element, one paragraph, or a range of characters in
+// it. Runs are split at the ends of the range and equal neighbours joined again.
+// Only keys that are given change; null takes one away, which is not the same as
+// false: heavy fonts are bold without the key. The inverse puts the paragraphs
+// back whole.
 export type TextStylePatch = {
   color?: string | null;
   size?: number | null;
@@ -162,17 +152,9 @@ export type ElementSetTextStyleInverse = {
   id: string;
   paragraphs: Paragraph[] | undefined;
 };
-// Narrow chart-data update: categories, series (names + numeric
-// values), and chart-kind changes over the SAME data contract the
-// compiler emits. Absent keys ride along untouched. Lengths must
-// agree exactly (every series holds one value per category) —
-// there are no missing cells, no silent zero-fills, and no string
-// coercion. Conversions to pie/doughnut with more than one series
-// are rejected (native OOXML keeps a single <c:ser>; the V2-5A
-// silent-loss bug), as is any payload that would leave the chart
-// empty. Label typography (chart.labels) always rides along —
-// data edits never restyle. The inverse restores the prior chart
-// wholesale, so undo is exact.
+// A chart's categories, series and kind. Every series needs one number for each
+// category; nothing is filled in. A pie with several series is refused, because
+// PowerPoint keeps only the first. Colours and labels stay.
 export const CHART_KINDS = ["bar", "hbar", "stacked", "line", "area", "pie", "doughnut", "scatter"] as const;
 export type ChartKind = typeof CHART_KINDS[number];
 export type ChartSeriesInput = { name: string; values: number[] };
@@ -210,26 +192,15 @@ export type ElementSetTableDataInverse = {
 export type ScenePicture = NonNullable<SceneElement["image"]>;
 export type ElementSetImage = { type: "element.setImage"; id: string; image: ScenePicture };
 export type ElementSetImageInverse = { type: "element.setImage"; id: string; priorImage: ScenePicture };
-// Draw-order move for a top-level element: remove from the array,
-// insert at the clamped index, then rewrite z as the rank
-// (z := array position for every top-level element). z IS the
-// order both projections sort by, so the rewrite is what makes
-// the move visible — array order mirrors it for readability.
-// Nested group children are refused (re-boxing a child would
-// silently cross its parent's coordinate frame); reorder the
-// group unit instead. Locked elements refuse; locked neighbors
-// are simply passed over.
+// Move an element forward or back. `z` is what both renderers sort by, so it is
+// written again for every element. A part of a group cannot move on its own;
+// locked elements cannot move at all.
 export type ElementReorder = { type: "element.reorder"; id: string; toIndex: number };
 export type ElementReorderInverse = { type: "element.reorder"; id: string; toIndex: number };
-// User lock toggle. Only the boolean travels; absence and false
-// are behaviorally identical everywhere the flag is read, so the
-// inverse normalizes to a boolean. System chrome (locked +
-// compiler provenance + no semantic ref) is rejected at the
-// adapter — the engine enforces kind/lock-unknown checks only.
-// How an element looks beyond its own payload: how far one sees through it,
-// its shadow, a chart's series colours, a table's four. Only keys present are
-// touched, null takes one away, and the inverse is the same command. How it
-// comes in while presenting is set the same way, though it is no style.
+// Lock or unlock. Absent and false mean the same.
+// How an element looks beyond its own content: opacity, shadow, a chart's and a
+// table's colours, and how it comes in while presenting. Only keys that are
+// given change; null takes one away.
 export const TABLE_COLOURS = ["headerFill", "headerColor", "bodyColor", "gridColor"] as const;
 export type ElementLook = { opacity?: number | null; shadow?: true | null; entrance?: Entrance | null; colors?: string[] | null } & { [K in typeof TABLE_COLOURS[number]]?: string | null };
 export type ElementSetLook = { type: "element.setLook"; id: string; look: ElementLook };
@@ -262,11 +233,8 @@ function markCustomized(scene: SlideScene, el: SceneElement, geometry = true): v
   if (scene.layoutState === "managed") scene.layoutState = "customized";
 }
 
-// Text ownership is recorded separately from geometry: a moved
-// element keeps compiler-refreshed text on regeneration, while a
-// rewritten element keeps its human paragraphs (see recompileSlide
-// and docs/history/V2-5A-EDITOR-ARCHITECTURE.md §10). One boolean, set only
-// here, is the whole extension — no field-level CRDT.
+// Moving an element and rewriting it are kept apart: a moved one still takes new
+// words from the compiler, a rewritten one keeps a person's (recompileSlide).
 function markContentCustomized(scene: SlideScene, el: SceneElement): void {
   if (el.provenance === "compiler") el.provenance = "human";
   el.contentCustomized = true;
@@ -327,9 +295,7 @@ function assertChartPayload(kind: string, cats: unknown, series: unknown, id: st
   for (const c of categories) {
     if (typeof c !== "string") throw new Error(`element ${id}: every category must be a string`);
   }
-  // Fail-closed conversion gate (the V2-5A lesson): native
-  // pie/doughnut keeps a single <c:ser>, so a multi-series
-  // payload under those kinds would silently drop data.
+  // PowerPoint keeps one series in a pie and would drop the rest.
   if ((kind === "pie" || kind === "doughnut") && list.length > 1) {
     throw new Error(`element ${id}: ${kind} cannot keep ${list.length} series in native output — split the data or pick a cartesian kind`);
   }

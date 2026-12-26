@@ -3,7 +3,6 @@ import { createDocument, type SlideScene } from "../tools/executor.ts";
 import { createToolSession, type ToolResult } from "../tools/session.ts";
 import {
   parsePlan,
-  parseRun,
   parseReceipt,
   planDigest,
   terminal,

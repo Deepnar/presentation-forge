@@ -1,15 +1,5 @@
-// @forge/editor — scene-text. Framework-free, DOM-free text-editing
-// and element-insertion helpers for V2-5D. Pure functions over the
-// Layer-C Paragraph/TextRun contract; the interaction adapter
-// (scene-edit.js) owns sessions and the engine owns commits.
-//
-// The critical correctness rule lives here: editing must never
-// silently discard authored structure. Only SIMPLE text — exactly
-// one paragraph holding exactly one run — is directly editable.
-// Anything richer (multiple paragraphs, multiple runs) is reported
-// as structured and blocked from plain-text editing until rich-run
-// editing exists. Plain-text flattening is never presented as a
-// fidelity-preserving transformation.
+// Changing and adding text, as plain functions. Text whose paragraphs mix styles
+// is not edited as plain text, because that would drop the styles.
 import { lineCount, measure } from "../core/fit.ts";
 import { SHAPE_FORMS } from "../core/shapes.ts";
 import { ICON_NAMES, iconLabel } from "../core/icons.ts";
@@ -42,15 +32,8 @@ export function mintSlideId() {
   return `s-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-// A genuinely blank editable slide: valid dimensions, the sibling
-// slide's background as the theme baseline (never a white guess),
-// zero elements, managed layout state. No placeholder title, no
-// copied chrome — locked institutional marks belong to compiler
-// emission, and freezing stale marks into a human slide would lie
-// about what regeneration owns. The renderer draws background-only
-// slides and the preflight accepts them; an empty elements array
-// is an intentional blank, not a malformed scene (which would be
-// missing required fields and fail validation).
+// An empty slide on the neighbour's background. It has no footer or logo: those
+// come from the compiler.
 export function blankSlide(sibling) {
   return {
     id: mintSlideId(),
@@ -74,13 +57,7 @@ export function isSimpleText(paragraphs) {
   );
 }
 
-// Editable iff every paragraph holds exactly one run (one or more
-// paragraphs). Single-paragraph elements keep working exactly as
-// before; multi-paragraph single-run bodies (lists, comparisons,
-// process steps — the measured 46/129 fixture case) become
-// editable with per-paragraph styling. Anything with a multi-run
-// (or zero-run) paragraph stays structured and refused: formatting
-// addresses whole runs only, never substrings.
+// Can be typed in: every paragraph has exactly one run.
 export function isEditableText(paragraphs) {
   return (
     Array.isArray(paragraphs) &&
@@ -102,27 +79,9 @@ export function paragraphsToDraft(paragraphs) {
   return (paragraphs ?? []).map((p) => (p.runs ?? []).map((r) => r.text ?? "").join("")).join("\n");
 }
 
-// Build the committed paragraphs from an edited draft WITHOUT
-// touching per-paragraph styling: each draft line takes the style,
-// alignment, and bullet of its template SLOT (same index), and only
-// the text changes. Styles stick to slots, never to words:
-//
-// - Same line count: wording-only edit, each line keeps its style.
-// - Appended lines: clone the LAST slot's style (adding a bullet
-//   copies the bullet style — the common list case, always right
-//   for uniformly styled bodies).
-// - Inserted lines: the new line takes the pushed-down slot's
-//   style; following lines keep their slots by index.
-// - Removed lines: their slots vanish with their style; the rest
-//   keep theirs by index.
-// - Empty lines: empty-text runs (schema-valid); trailing newlines
-//   round-trip back to trailing empty paragraphs.
-//
-// The rule is deterministic, order-preserving, and undo-exact —
-// but it IS positional: for mixed-style bodies a mid-list insert
-// reassigns which words sit in which styled slot. Uniform bodies
-// (the measured majority) cannot observe any difference. Callers
-// gate on isEditableText first; multi-run input stays refused.
+// The paragraphs after typing. A line keeps the style of its place, not of its
+// words: a line added at the end takes the last one's style, and one put in
+// between takes the style of the line it pushed down.
 export function buildUpdatedParagraphs(template, draftText) {
   const lines = String(draftText ?? "").split("\n");
   return lines.map((line, i) => {
@@ -303,13 +262,8 @@ export function flattenLayers(elements, depth = 0, parentId = null, out = [], fr
   }
   return out;
 }
-// Draft colors for inserted text sampled from the slide when a
-// sibling text run exists, else contrasted against the slide ground.
-// Gap (documented in V2-5D-EVAL): scenes carry resolved runs but no
-// design system, so there is no exact theme default to reuse — this
-// narrow deterministic fallback (sibling style, else ink by
-// luminance) is the whole policy, and no second theme resolver or
-// text-fitting compiler lives in the UI.
+// The colour of new text: that of the text beside it, else dark or light by the
+// ground. A slide here knows no theme.
 export function contrastInk(bgFill) {
   const hex = String(bgFill ?? "FFFFFF").replace(/^#/, "");
   const r = parseInt(hex.slice(0, 2), 16) || 0;
@@ -360,7 +314,7 @@ export function defaultShapeBox() {
   return centerBox(NEW_SHAPE_W, NEW_SHAPE_H);
 }
 
-// Deterministic bounded cascade for repeated inserts (V2-5E): the
+// Deterministic bounded cascade for repeated inserts: the
 // nth human element on a slide steps 0.4in right and down from
 // center, cycling every 6, clamped back on-canvas. Scene inches,
 // zoom-independent, no composition planner — and undo/redo preserve

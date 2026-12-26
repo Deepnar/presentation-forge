@@ -1,8 +1,7 @@
 import { useEffect, useRef, useId, useState, useLayoutEffect } from "react";
 import { CheckIcon, CloseIcon, SearchIcon } from "./icons.jsx";
 
-// Every part a screen is built from. The rules behind them are in
-// docs/history/workspace-redesign.md.
+// The parts every screen is built from.
 
 const SIZES = {
   sm: "h-8 px-3 text-ui",
@@ -249,11 +248,6 @@ export function Dialog({ title, onClose, children, footer = null, width = "34rem
   );
 }
 
-export function useCopied(delay = 1600) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), delay); return () => clearTimeout(t); }, [copied, delay]);
-  return [copied, () => setCopied(true)];
-}
 export { CheckIcon };
 
 export function ConfirmModal({ title, body, children = null, confirmLabel = "Confirm", danger, onCancel, onConfirm, busy = false, error }) {

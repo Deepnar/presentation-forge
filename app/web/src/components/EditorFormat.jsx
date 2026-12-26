@@ -225,16 +225,9 @@ const KIND_LOOKS = {
   doughnut: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></>, scatter: <g fill="currentColor"><circle cx="6" cy="16" r="1.5" /><circle cx="10" cy="9" r="1.5" /><circle cx="15" cy="13" r="1.5" /><circle cx="19" cy="6" r="1.5" /></g>,
 };
 
-// Chart-data editor: a draft matrix over the chart's authoritative
-// data, kept as RAW STRINGS until Apply. Nothing is coerced: empty or
-// non-numeric cells block Apply with the cell named, and added categories
-// and series start empty so the full-matrix rule cannot be satisfied by
-// accident. One Apply submits one element.setChartData; Cancel restores the
-// committed values; failures keep the draft. Remounted per element+revision,
-// so undo and reselection refresh the grid. Only Apply writes.
-// Data can also come in whole: cells pasted from a spreadsheet, or one of
-// the project's CSV files (packages/editor/chart-table.js reads both). It
-// lands in the draft like typed cells, so Apply still decides.
+// A chart's numbers as typed, until Apply. A cell that is empty or not a number
+// stops Apply and is named. Cells pasted from a spreadsheet or taken from a CSV
+// file (packages/editor/chart-table.js) land in the same draft.
 export function ChartDataPanel({ element, onCommit, onDraftChange, onLook = null, projectId = null }) {
   const chart = element.chart ?? {};
   const seed = () => ({

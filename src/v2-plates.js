@@ -1,31 +1,9 @@
-// Node/local plate adapter for V2 (V2-3F-5).
+// Paints a theme's background with Chrome and hands it to the compiler as a
+// picture with its hash. The compiler never imports this.
 //
-// Resolves theme plate templates into renderer-ready background assets
-// OUTSIDE the deterministic packages: it loads theme documents,
-// interpolates templates against mode-resolved tokens, rasterizes
-// through the sandboxed plate pipeline, and returns per-surface assets
-// the compiler copies verbatim into scenes. The compiler never imports
-// this module (enforced by test/v2-core-boundary.test.js); renderers
-// project the asset without knowing it came from a plate.
-//
-// Trust boundary: theme YAML is first-party repository content, held
-// to the same trust as theme tokens. Interpolated values are token
-// strings plus integer panel geometry only. The raster runs inside
-// src/plate.js's CSP wrapper (no scripts, inline styles only, data:/
-// file: images and fonts), and this module additionally rejects any
-// interpolated template carrying executable or externally-referenced
-// content before it reaches Chrome. No network fetch happens here:
-// grain textures are embedded data: SVGs, and the screenshot loads
-// from a local file. Exported decks therefore embed bytes and never
-// phone home.
-//
-// Determinism: identical resolved inputs produce identical scenes —
-// the compiler copies {src, hash} opaquely — and the hash pins the
-// exact bytes so a Chrome-version raster drift is visible rather
-// than silent. Cross-machine byte stability is NOT promised: plates
-// carry no text (pure gradient/geometry raster math), which removes
-// the fontconfig variance class, but the same binary and version
-// remain the reproducibility unit.
+// Themes in the repository are trusted, but the page still runs without scripts
+// or network (plate.js), and a template that carries either is refused here. A
+// background holds no text, so fonts on the machine do not change it.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";

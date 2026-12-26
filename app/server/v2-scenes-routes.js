@@ -1,15 +1,6 @@
-// V2 live scenes: stateless DeckIntent → SlideScene compilation over
-// HTTP. Thin transport only — every step below reuses the accepted
-// pipeline the fixture drivers run (theme loading, design
-// normalization, plate backgrounds, composition planning, chrome,
-// compileDeckDetailed, scene validation). No AI, no persistence, no
-// auth, no planning of its own: the browser posts meaning, the
-// server returns scenes, and the viewer renders them through the
-// same createViewer/sceneToSvg path as fixtures.
-//
-// Exposure: public like /api/themes (deterministic, CPU-cheap,
-// tightly bounded). Documented in docs/history/V2-4F-EVAL.md §12; a hosted
-// deployment should sit this behind the existing session gate.
+// Content in, slides out, with nothing saved and no model: what the layout and
+// theme previews are made with. Open like /api/themes; the size of a request is
+// limited.
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -39,13 +39,4 @@ export async function specimenIndex() {
   return index;
 }
 
-export function wrapSlide(slide, { theme, headline = "Preview" } = {}) {
-  return {
-    title: "Single slide preview",
-    ...(theme ? { theme } : {}),
-    sections: ["Preview"],
-    slides: [{ type: slide.type, ...slide, headline: headline ?? slide.headline }],
-  };
-}
-
 export { ROOT };

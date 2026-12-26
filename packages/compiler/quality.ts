@@ -1,19 +1,12 @@
-// @forge/compiler — deterministic deck quality harness. Measures what
-// the compiler emitted without changing it: schema validity, geometry,
-// identity, authored-block representation, chart fidelity, fit/floor
-// overflow (from compiler evidence, never re-measured), takeaway
-// realization, chrome realization, footer-band reservation, and
-// composition monotony. Findings are ordered deterministically. Pure
-// apart from the model validators it delegates schema checks to (their
-// schemas load from package data, never user disk). QA observes
-// compilation; it never mutates it.
+// Checks a compiled deck without changing it: schema, geometry, ids, every block
+// drawn, chart values, text that did not fit, footer room and repeated layouts.
 import { compileDeckDetailed } from "./compile.js";
 import type { DeckIntent, SlideIntent } from "../model/intent.generated.ts";
 import type { SlideScene } from "../model/scene.generated.ts";
 import type { DesignSystem } from "../model/design.generated.ts";
 import type { SlideCompositionPlan } from "./composition.ts";
 import type { FitDiagnostic } from "./text-fit.ts";
-import type { DeckChromeInput, DeckChromePlan, SlideChromePlan } from "./chrome.ts";
+import type { DeckChromeInput, SlideChromePlan } from "./chrome.ts";
 import { chromePlanForSlide } from "./chrome.ts";
 import { FOOT_Y, FOOT_H } from "../core/chrome.ts";
 import { SCENE_W } from "../model/scene-constants.ts";
@@ -217,11 +210,8 @@ function footprints(el: SlideScene["elements"][number], dx: number, dy: number):
   return boxes;
 }
 
-// Narrowly scoped footer-band reservation check: compiler-owned
-// NON-chrome content must not enter the known footer chrome band on
-// a content-surface slide. This is legal only because the band has
-// explicit semantics — it is not a generic overlap rule, and 3E-2's
-// no-generic-overlap boundary stands.
+// Content must stay out of the footer's band. Elements may overlap elsewhere;
+// this band has one use.
 export function checkChromeBand(
   plan: SlideChromePlan | null | undefined,
   scene: SlideScene,
@@ -245,11 +235,8 @@ export function checkChromeBand(
   return findings;
 }
 
-// Compiler fit evidence becomes stable L1 QA. The fitter already
-// measured against the actual box, family, size, weight, tracking,
-// transform, line ratio, policy, and mixed-run floor bound — QA
-// consumes that verdict and MUST NOT re-measure text with a second
-// overflow heuristic.
+// The fitter measured against the real box; its verdict is used here and text is
+// not measured a second time.
 export function checkFitDiagnostics(
   intent: DeckIntent,
   diagnostics: readonly FitDiagnostic[],

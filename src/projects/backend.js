@@ -1,28 +1,12 @@
-// V2 project-store backend selection (V2-6C) — the one server-side
-// configuration boundary for project durability.
+// Which store projects are kept in.
 //
-// Neither React nor the command engine imports database code: routes
-// resolve the store here, per request, and both adapters expose the
-// same named functions with the same response semantics (saved,
-// noop, stale; invalid-id, invalid-document, not-found,
-// storage-unavailable, revision-pruned).
+// FORGE_PROJECTS_BACKEND unset or "sqlite": the file at FORGE_DB_PATH.
+// FORGE_PROJECTS_BACKEND=postgres: the server at FORGE_PROJECTS_DATABASE_URL.
+// Without that address, or with any other value, every project route answers
+// 503. There is no quiet fall back to a file that may be thrown away.
 //
-// Selection is explicit and predictable:
-//
-//   FORGE_PROJECTS_BACKEND unset or "sqlite" → local SQLite file
-//     (WAL, CONFIG/forge.db or FORGE_DB_PATH). Default everywhere,
-//     including hosted single-instance deployments on a volume.
-//   FORGE_PROJECTS_BACKEND=postgres → shared PostgreSQL selected
-//     via FORGE_PROJECTS_DATABASE_URL. The URL is required: without
-//     it every project route answers 503 with an honest message.
-//     There is deliberately NO silent fallback to an ephemeral
-//     SQLite file — presenting the UI as durable cloud storage
-//     while writing to a throwaway file is worse than refusing.
-//   Anything else → misconfigured (503, honest message).
-//
-// Related knobs: FORGE_PROJECTS_PG_POOL_MAX (default 10, cap 50),
-// FORGE_PROJECTS_PG_SSL (1 force TLS, 0 force plain, unset honors
-// the URL's sslmode). See docs/history/V2-6C-HOSTED-STORAGE.md.
+// FORGE_PROJECTS_PG_POOL_MAX (10, at most 50) and FORGE_PROJECTS_PG_SSL (1
+// always, 0 never, unset as the address says).
 import * as sqliteStore from "./store.js";
 
 let pgModule = null;

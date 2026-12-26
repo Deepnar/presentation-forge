@@ -555,7 +555,6 @@ title(slide, ctx) {
     const zone = ch - tyOff - pad;
     const pointLine = allPoints.length ? linesBox(theme, "caption", allPoints, ptW) : 0;
     const pointsNeed = maxPoints ? maxPoints * (pointLine + 0.06) + 0.08 : 0;
-    const bodyNeed = linesBox(theme, "body", sides.map((s) => s.body), bodyW);
     const pointRowMin = lineAtFloor(theme, "caption") + 0.06;
     const wantPoints = maxPoints ? Math.max(pointsNeed, maxPoints * pointRowMin) : 0;
     const pointsH = Math.min(wantPoints, Math.max(0, zone - lineAtFloor(theme, "body")));
@@ -657,7 +656,6 @@ title(slide, ctx) {
       const wordBreaks = measure(longestWord, labelSized) > labelW;
       const labelLines = lineCount(s.label, labelW, labelSized) + (wordBreaks ? 1 : 0);
       const labelH = labelLines * ((sub.size * labelScale * (sub.line ?? 1.4)) / 72) + 0.05;
-      const subH = s.sub ? capH : 0;
       return { s, valueScale, labelScale, labelLines, labelH, height: valueH + 0.18 + labelH + (s.sub ? 0.08 + capH : 0) };
     });
 
@@ -775,7 +773,7 @@ title(slide, ctx) {
   },
 
   chart(slide, ctx) {
-    const { theme, data, box, pres } = ctx;
+    const { theme, data, box } = ctx;
     eyebrow(slide, ctx);
     const y = heading(slide, ctx);
 
@@ -860,7 +858,6 @@ title(slide, ctx) {
 
     const n = data.steps.length;
     const ttb = data.direction === "ttb";
-    const gut = 0.42;
 
     if (ttb) {
       const chip = 0.5;

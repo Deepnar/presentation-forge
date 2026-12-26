@@ -1,26 +1,10 @@
-// V2 hosted project store — the PostgreSQL ProjectStore adapter (V2-6C).
+// Projects in PostgreSQL, with the same functions and answers as store.js. What
+// decides access, history and checks is shared with it.
 //
-// Same interface and response semantics as src/projects/store.js
-// (create/get/list/save/rename/remove/listRevisions/getRevision/
-// restoreRevision, with saved/noop/stale shapes and invalid-id,
-// invalid-document, not-found, storage-unavailable, revision-pruned
-// codes). Shared pure logic (provenance validation, audit building,
-// retention planning, ownership predicate) is imported, never
-// reimplemented, so the two backends cannot drift on policy.
-//
-// Multi-instance safety comes from the database, never from a
-// per-process queue: every revision-changing op runs SELECT ..
-// FOR UPDATE + compare-and-swap UPDATE (.. WHERE id AND revision)
-// + history INSERT + prune inside one READ COMMITTED transaction.
-// Two processes racing on one base produce exactly one winner; the
-// loser re-reads and reports stale. Payloads are TEXT holding the
-// same JSON.stringify bytes as SQLite (byte-identical round-trips,
-// no JSONB normalization surprises).
-//
-// Pooling: one memoized pg Pool per connection string, bounded by
-// FORGE_PROJECTS_PG_POOL_MAX (default 10). Credentials stay
-// server-side (env only); nothing here logs URLs, payloads, or
-// slide contents.
+// A change locks its row and is written only if the revision is still the
+// expected one, so of two servers that save at once one wins and the other is
+// told. Documents are kept as TEXT, byte for byte as in SQLite. Nothing here
+// logs an address or a slide.
 import { assetSchema } from "./asset-schema.js";
 import { intentSchema } from "./intent-schema.js";
 import { fileSchema, FILE_ROLES, FILE_LIMITS, layoutSchema, LAYOUT_LIMITS, MOVE_PROJECT_LAYOUTS, documentSchema, DOCUMENT_KINDS, DOCUMENT_LIMITS } from "./file-schema.js";
@@ -313,7 +297,6 @@ export async function createProject({ owner = null, title, scenes, theme = null,
     err.details = verdict.errors;
     throw err;
   }
-  const now = doc.updatedAt;
   try {
     await ensureSchemaPool(await pool());
     return await withTxn(async (client) => {
@@ -436,7 +419,7 @@ export async function lookupImportedProject({ owner = null, importRequest }) {
 }
 
 
-// ——— Project files (F8): text and role, owner-checked like the project ———
+// ——— Project files: text and role, owner-checked like the project ———
 const FILE_COLUMNS = "id,name,kind,role,size,chars,created_at";
 const fileRow = (r) => ({ id: r.id, name: r.name, kind: r.kind, role: r.role, size: Number(r.size), chars: Number(r.chars), createdAt: r.created_at });
 

@@ -1,20 +1,12 @@
-// V2 project client: fetch wrappers plus the save-state machine the
-// SceneViewer drives. Framework-free except for fetch/localStorage
-// injection points (tests drive it headless with fakes).
+// Projects over the API, and what the editor says about saving:
 //
-// Save-state contract (never "Saved" on engine success alone):
-//   idle — no project bound yet
-//   dirty — engine revision moved past the last confirmed save
-//   saving — one PUT in flight (no overlapping saves per project)
-//   saved — server confirmed; savedEngineRev === engine rev at submit
-//   stale — server reported a newer stored revision; edits kept
-//   error — validation failure; edits kept, draft preserved
-//   unavailable — network/store failure; editing continues, warned
+//   idle, dirty, saving, saved
+//   stale: somebody saved a newer one; the changes are kept
+//   error: refused; the changes are kept
+//   unavailable: no connection; editing goes on
 //
-// A save captures a known authoritative revision: the scenes snapshot
-// plus the engine revision at submit time. If further edits land while
-// the PUT is in flight, the older response never marks them saved —
-// savedEngineRev advances only when it still equals the submitted rev.
+// One save at a time. It is "saved" only when nothing changed while it was on
+// its way.
 export const LAST_PROJECT_KEY = "forge.v2.lastProject";
 // Session token for hosted accounts, same key and header shape as
 // the V1 api client: without it every project call runs anonymous,
@@ -162,7 +154,7 @@ export async function apiSave(id, { baseRevision, title, scenes, theme, origin }
   return body.project;
 }
 
-// Project files (F8): add, list, change role, remove.
+// Project files: add, list, change role, remove.
 async function filesCall(url, init, fetchFn) {
   const res = await fetchFn(url, { ...init, headers: { ...(init?.headers ?? {}), ...authHeaders() } });
   const body = await res.json().catch(() => null);
@@ -177,7 +169,7 @@ export const apiSetFileRole = (id, fileId, role, fetchFn = fetch) => filesCall(`
   method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) }, fetchFn).then((b) => b.file);
 export const apiRemoveFile = (id, fileId, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`, { method: "DELETE" }, fetchFn);
 
-// Slide layouts saved in a project (F4c).
+// Slide layouts saved in a project.
 export const apiSlideLayouts = (id, slideId, { scene, index, total }, fetchFn = fetch) => filesCall(`/api/v2/projects/${encodeURIComponent(id)}/slides/${encodeURIComponent(slideId)}/layouts`, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scene, index, total }) }, fetchFn);
 // Every kind of slide in a project's look (or, with no project, a theme's),

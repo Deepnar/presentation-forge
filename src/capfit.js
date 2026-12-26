@@ -160,11 +160,3 @@ export async function capFit(type, { themes, steps = 7 } = {}) {
 
   return { type, scale: lo, fields: inventory.length, caps };
 }
-
-export async function capsOf(type) {
-  const deck = await specimenDeck();
-  const slide = deck.slides.find((s) => s.type === type);
-  if (!slide) return [];
-  await slideFieldMeta(type);
-  return (await fieldInventory(slide)).filter((f) => f.cap);
-}

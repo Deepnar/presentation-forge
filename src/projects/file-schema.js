@@ -25,10 +25,9 @@ export function fileSchema(dialect) {
   `;
 }
 
-// Slide layouts a person saved to reuse (F4c, F6b): a cleaned scene, a name
-// and the pictures it shows. They are the account's, not a project's, so they
-// are offered in every project and outlive the one they were saved from. An
-// install without accounts keeps them under the empty owner.
+// Slide layouts a person saved: a cleaned scene, a name and its pictures. They
+// belong to the account, so every project offers them. Without accounts they are
+// kept under the empty owner.
 export const LAYOUT_LIMITS = Object.freeze({ perAccount: 100, nameChars: 80, sceneChars: 200000, pictureBytes: 300 * 1024 * 1024 });
 export function layoutSchema(dialect) {
   if (!['sqlite', 'postgres'].includes(dialect)) throw new Error('Invalid layout adapter.');
@@ -67,7 +66,7 @@ export function layoutSchema(dialect) {
     CREATE INDEX IF NOT EXISTS idx_v2_layout_assets_hash ON v2_layout_assets(hash);
   `;
 }
-// Layouts were a project's until 2026-12-23. Their table stays only for these
+// Layouts were a project's once. Their table stays only for these
 // statements to empty: each row, with its pictures, moves to its owner.
 export const MOVE_PROJECT_LAYOUTS = Object.freeze([
   `INSERT INTO v2_layouts (owner,id,name,scene,created_at)
@@ -80,7 +79,7 @@ export const MOVE_PROJECT_LAYOUTS = Object.freeze([
   `DELETE FROM v2_project_layouts`,
 ]);
 
-// Written documents a project produced (F7): the report as its structured
+// Written documents a project produced: the report as its structured
 // spec, rendered to .docx on download so the donor and fonts in force then
 // are the ones used. Several kept, newest first, so a regeneration never
 // silently replaces the one the person already read.

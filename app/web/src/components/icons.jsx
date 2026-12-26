@@ -99,7 +99,6 @@ export const MoreIcon = icon(<><circle cx="5" cy="12" r=".9" fill="currentColor"
 export const BackIcon = icon(<path d="M19 12H5m6-6-6 6 6 6" />);
 export const ChatsIcon = icon(<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.6-4.6A7.5 7.5 0 1 1 20 11.5Z" />);
 export const SlidesIcon = icon(<><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></>);
-export const ShieldIcon = icon(<><path d="m12 3 7 3v5.5c0 4.3-2.8 7.7-7 9.5-4.2-1.8-7-5.2-7-9.5V6l7-3Z" /><path d="m9 12 2 2 4-4" /></>);
 export const RefreshIcon = icon(<><path d="M20 11a8 8 0 1 0-.6 4" /><path d="M20 5v6h-6" /></>);
 export const UndoIcon = icon(<><path d="M8 5 4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4" /></>);
 export const RedoIcon = icon(<><path d="m16 5 4 4-4 4" /><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4" /></>);

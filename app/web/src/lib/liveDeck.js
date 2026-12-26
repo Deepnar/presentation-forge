@@ -1,13 +1,5 @@
-// Live deck loading state machine (framework-free): idle →
-// loading → ready | error, with stale-response avoidance and
-// abort cleanup. React (SceneViewer) subscribes; tests drive it
-// with an injected compile function and fake timers, no DOM.
-//
-// A response only lands if it is still the newest request:
-// rapid theme changes and unmount-while-loading can never
-// overwrite a newer deck or leak listeners. Selection
-// reconciliation happens downstream — a new deck object
-// remounts the viewer, which clears selection by construction.
+// Loading a deck: idle, loading, ready or error. Only the newest request may
+// land, so changing themes quickly never shows an older answer.
 export function createLiveDeckLoader({ compile }) {
   if (typeof compile !== "function") throw new Error("liveDeck: compile function required");
   const listeners = new Set();

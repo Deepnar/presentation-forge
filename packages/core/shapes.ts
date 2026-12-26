@@ -47,5 +47,3 @@ export const SHAPE_FORMS: Record<string, ShapeForm> = {
   arrow: { label: "Arrow line", words: "pointer connector", preset: "line", stroke: true, heads: 1 },
   doubleArrow: { label: "Two-way line", words: "arrow both ends connector", preset: "line", stroke: true, heads: 2 },
 };
-
-export const FORM_NAMES = Object.keys(SHAPE_FORMS);

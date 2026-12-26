@@ -1,28 +1,7 @@
-// @forge/editor — layout-templates. The manual new-slide gallery's
-// scene source: a small deterministic registry of editable slide
-// skeletons over the Layer-C scene contract. Framework-free and
-// DOM-free; the browser gallery, headless tests, and any future
-// caller build through the same entry points.
-//
-// Independence is the point: this registry never imports the AI
-// composition selector (`packages/compiler/composition.ts`) and the
-// compiler never imports it. Both systems produce SlideScenes; the
-// gallery path builds human-owned skeletons directly, while
-// generation keeps planning from semantic intent. Nothing here may
-// grow a second theme engine either — see the styling fallback
-// below, which is deliberately narrow and documented.
-//
-// Styling fallback (bounded, documented): viewer scenes carry
-// resolved runs but no DesignSystem, so exact theme inheritance is
-// impossible at the editor seam. `layoutContextFromSibling`
-// samples the neighbouring slide — background verbatim (never a
-// white guess), ink from a sibling run else luminance contrast,
-// accent from an opaque unlocked shape fill that is not the ground
-// itself else a fixed mid blue, table/chart presentation from a
-// sibling element else an explicit neutral contract. The proper
-// future seam is passing a normalized DesignSystem into the
-// builders; until then this sampler is the whole policy and no
-// palette resolver lives in the UI.
+// The layouts offered for a new slide by hand. Apart from the compiler on
+// purpose: these are a person's slides, not planned from content. There is no
+// theme here, so colours and type are taken from the neighbouring slide
+// (`layoutContextFromSibling`).
 import { SCENE_W, SCENE_H } from "../model/scene-constants.ts";
 import { chartSeries } from "../core/chartpalette.ts";
 
@@ -30,7 +9,6 @@ import { chartSeries } from "../core/chartpalette.ts";
 // top, 0.6 bottom reserve) minus nothing. Template slides carry no
 // chrome footer, so the full frame is content.
 const FRAME = { x: 0.7, y: 0.6, w: SCENE_W - 1.4, h: SCENE_H - 1.2 };
-const BOTTOM = FRAME.y + FRAME.h;
 
 // Fallback accent: a mid blue readable on light and dark grounds.
 // Reached only when the sibling offers no opaque shape fill of its
@@ -238,13 +216,9 @@ function chartEl(newId, hint, box, chartKind, categories, series, labels, colors
   };
 }
 
-// Table presentation is resolved once here and projected verbatim
-// by both renderers (the V2-3F-4 lesson): even column widths over
-// the element box, even row heights, header treatment from the
-// sampled accent with legible header ink. A sibling compiler table
-// lends its typography/grid verbatim — but never its colWidths or
-// rowHeights, which sum to a different element box and would split
-// measurement from projection.
+// A new table: even columns and rows over the box, and the header in the accent.
+// A table beside it lends its type and lines, but not its widths, which belong
+// to another box.
 function tableEl(newId, hint, box, rows, ctx, { header = true } = {}) {
   const cols = rows.reduce((n, r) => Math.max(n, r.length), 0);
   const colW = box.w / cols;
@@ -281,10 +255,8 @@ function chartColoursFor(ctx, sibling) {
 
 function chartLabelsFor(ctx) {
   if (ctx.chartLabels) return { ...ctx.chartLabels };
-  // Schema requires a label family; with no sibling chart and no
-  // sampled face this names the pipeline's neutral body sans
-  // (bundled for the viewer by V2-4D, present in every theme
-  // manifest check). Documented fallback, not a theme decision.
+  // The schema wants a font for labels. With no chart beside it to take one
+  // from, this is the neutral one.
   const labels = { family: ctx.style.family ?? "Inter", size: SIZE.chartLabel, color: ctx.style.ink };
   return labels;
 }
@@ -305,9 +277,7 @@ function cardFill(ctx) {
   return { fill: ctx.style.accent, fillAlpha: 0.12 };
 }
 
-// Assigns z ranks in array order (z is the rank both projections
-// sort by; array order mirrors it — the V2-5J contract). Shapes
-// are emitted before the text they carry by construction order.
+// The order in the array is the order drawn: a shape before the text on it.
 function rank(elements) {
   elements.forEach((el, i) => { el.z = i; });
   return elements;
