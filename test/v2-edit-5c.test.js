@@ -98,8 +98,8 @@ describe("v2-5c editor adapter", () => {
     const origin = r.doc.snapshot().scenes[0].elements.find((e) => e.id === id);
     click(r.root, nodeFor(r.root, id));
     ptr(r.root, "pointerdown", nodeFor(r.root, id), { x: 200, y: 200 });
-    ptr(r.root, "pointermove", nodeFor(r.root, id), { x: 300, y: 250 });
-    ptr(r.root, "pointerup", nodeFor(r.root, id), { x: 300, y: 250 });
+    ptr(r.root, "pointermove", nodeFor(r.root, id), { x: 300, y: 250, alt: true });
+    ptr(r.root, "pointerup", nodeFor(r.root, id), { x: 300, y: 250, alt: true });
     await r.editor.pending();
     assert.equal(r.doc.status().historyLength, 1, "one history entry per drag");
     const moved = r.doc.snapshot().scenes[0].elements.find((e) => e.id === id);
@@ -380,8 +380,8 @@ describe("v2-5c editor adapter", () => {
     const origin = r.doc.snapshot().scenes[0].elements.find((e) => e.id === id);
     click(r.root, nodeFor(r.root, id));
     ptr(r.root, "pointerdown", nodeFor(r.root, id), { x: 200, y: 200 });
-    ptr(r.root, "pointermove", nodeFor(r.root, id), { x: 300, y: 260 });
-    ptr(r.root, "pointerup", nodeFor(r.root, id), { x: 300, y: 260 });
+    ptr(r.root, "pointermove", nodeFor(r.root, id), { x: 300, y: 260, alt: true });
+    ptr(r.root, "pointerup", nodeFor(r.root, id), { x: 300, y: 260, alt: true });
     await r.editor.pending();
     const moved = r.doc.snapshot().scenes[0].elements.find((e) => e.id === id);
     assert.equal(moved.x, Math.round((origin.x + 100 / 2 / 96) * 1000) / 1000, "x divides by kx");
