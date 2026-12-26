@@ -405,7 +405,12 @@ projects in its PostgreSQL service (accounts stay in SQLite on the volume;
 `npm run projects:to-postgres` moves an existing install's projects across),
 TLS/Caddy profile, mail and retention/operator controls. The private
 `compose.yaml` stays on SQLite and localhost; `FORGE_BIND`,
-`FORGE_LOCAL_MULTI_USER` and `FORGE_SMTP_*` turn it into the lab-server setup. The image is shared;
+`FORGE_LOCAL_MULTI_USER` and `FORGE_SMTP_*` turn it into the lab-server setup. Both
+download `ghcr.io/deepnar/presentation-forge`, which `.github/workflows/image.yml`
+builds for amd64 and arm64 from a `main` that passed CI, starts, and renders a
+deck with before it is published; `latest` moves only while that commit is
+still the tip. `compose.yaml` carries the search settings inside it, so the one
+file is a whole install (a test keeps them equal to `docker/searxng/`). The image is shared;
 the security posture is not. The final runtime image also copies
 `app/gallery`, because the API serves theme-picker thumbnails from there and a
 build-only copy left Docker users with a working app but no thumbnail assets.
@@ -3061,8 +3066,10 @@ The page loads each theme's fonts (`ensureDeckFonts`) before drawing.
 The README's film and pictures are in `docs/media/`, not here: `app/` goes into
 the Docker image. GitHub plays a video in a README only from its own
 attachments, so the README holds the address of an uploaded copy of
-`docs/media/demo.mp4` (10 MB at most): after changing the film, upload it in
-GitHub's editor and put the new address in.
+`docs/media/short.mp4`, and `published/README.md` that of `demo.mp4` (10 MB at
+most each): after changing a film, upload it in GitHub's editor and put the new
+address in. A plain link to such an address answers 404 to a visitor who is not
+signed in; it has to stand on its own line, where GitHub turns it into a player.
 
 The same tool compiles **the neutral specimen**
 (`decks/_public/specimen/deck.yaml`, words about no topic) in every theme.

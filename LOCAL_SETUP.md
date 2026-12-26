@@ -14,16 +14,23 @@ document covers both paths.
 
 ## Normal local install — Docker
 
+In an empty folder:
+
 ```bash
-git clone https://github.com/Deepnar/presentation-forge.git
-cd presentation-forge
-docker compose up -d --build --wait
+curl -fsSLO https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+docker compose up -d --wait
 docker compose exec forge env FORGE_CHECK_URL=http://localhost:5174 node tools/local-check.mjs
 ```
 
+That one file is the whole install. In Windows PowerShell, write `curl.exe`
+instead of `curl`. It needs Docker Compose 2.23.1 or newer (`docker compose
+version`).
+
 Open <http://localhost:8090>. Compose starts Forge and an unexposed SearXNG
-research service. The first build downloads the application image, renderer
-dependencies and theme fonts. Later starts are `docker compose up -d --wait`.
+research service. The first start downloads the app ready-made (about 620 MB,
+with the renderer and the theme fonts inside). Later starts are
+`docker compose up -d --wait`; `docker compose pull` first gets the newest
+version. To run your own changes, clone the repository and add `--build`.
 
 Before generating, choose either model path:
 

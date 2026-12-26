@@ -1,7 +1,9 @@
 # The hosted deployment: app + research backend + TLS terminator.
 #
 #   cd docker && cp ../.env.example .env    # then fill it in
-#   docker compose -f docker-compose.app.yml up -d --build
+#   docker compose -f docker-compose.app.yml up -d
+#
+# That downloads the image GitHub built; add --build to build your own.
 #
 # Sized for a 2 vCPU / 12 GB box, which is what the Oracle Cloud Always Free
 # ARM shape gives you. See docs/DEPLOY.md for the whole walkthrough.
@@ -11,6 +13,7 @@
 
 services:
   forge:
+    image: ghcr.io/deepnar/presentation-forge:${FORGE_VERSION:-latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
