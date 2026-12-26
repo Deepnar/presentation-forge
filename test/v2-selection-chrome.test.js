@@ -117,7 +117,9 @@ describe("v2-4e chrome selection", () => {
     const page = await open(PROSE);
     try {
       assert.deepEqual(page.missing, [], "font gate clean before interacting");
-      const ids = await page.evaluate(IDS);
+      // The words stand on a panel of their own, which a click in its middle misses.
+      const ids = [];
+      for (const id of await page.evaluate(IDS)) if (await page.evaluate(centerOf(id))) ids.push(id);
       assert.ok(ids.length >= 2, `prose slide has units (${ids.length})`);
       const c0 = await page.evaluate(centerOf(ids[0]));
       await page.click(c0[0], c0[1]);

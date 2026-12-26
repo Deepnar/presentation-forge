@@ -8,16 +8,16 @@
    "width": 13.333,
    "height": 7.5,
    "background": {
-    "fill": "EBEBE6"
+    "fill": "2D2D2A"
    },
    "elements": [
     {
      "id": "dr-open:title:heading",
      "kind": "text",
-     "x": 0.7,
-     "y": 2.02,
-     "w": 11.933000000000002,
-     "h": 1.4,
+     "x": 2.3109550000000008,
+     "y": 1.8017500000000002,
+     "w": 8.71109,
+     "h": 2.1533333333333333,
      "z": 10,
      "provenance": "compiler",
      "paragraphs": [
@@ -25,8 +25,8 @@
        "runs": [
         {
          "text": "Which chemistry gets the pilot",
-         "size": 40,
-         "color": "2D2D2A",
+         "size": 66,
+         "color": "FFFFFF",
          "role": "display",
          "family": "Merriweather",
          "weight": 900,
@@ -43,10 +43,10 @@
     {
      "id": "dr-open:dr-open-b1:content",
      "kind": "text",
-     "x": 0.7,
-     "y": 4.60625,
-     "w": 11.933000000000002,
-     "h": 0.6375,
+     "x": 1.8933000000000002,
+     "y": 4.105083333333333,
+     "w": 9.546400000000002,
+     "h": 0.7805555555555556,
      "z": 20,
      "provenance": "compiler",
      "paragraphs": [
@@ -54,8 +54,8 @@
        "runs": [
         {
          "text": "Rate against certainty, cost against risk",
-         "size": 18,
-         "color": "2D2D2A",
+         "size": 20,
+         "color": "FFFFFF",
          "role": "body",
          "family": "Inter",
          "weight": 400,
@@ -116,7 +116,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 5.766500000000001,
-     "h": 2.3722222222222222,
+     "h": 2.7554166666666666,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "dr-compare-s",
@@ -131,7 +131,7 @@
      "x": 1,
      "y": 1.6466666666666665,
      "w": 5.166500000000001,
-     "h": 1.8972222222222226,
+     "h": 2.380416666666667,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -139,7 +139,7 @@
        "runs": [
         {
          "text": "Sulfide",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -155,7 +155,7 @@
        "runs": [
         {
          "text": "12.5 mS/cm; moisture-sensitive handling adds 15% facility cost; 200-cycle data only",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -176,7 +176,7 @@
      "x": 6.866500000000001,
      "y": 1.3216666666666665,
      "w": 5.766500000000001,
-     "h": 2.3722222222222222,
+     "h": 2.7554166666666666,
      "z": 40,
      "provenance": "compiler",
      "semanticRef": "dr-compare-o",
@@ -191,7 +191,7 @@
      "x": 7.166500000000001,
      "y": 1.6466666666666665,
      "w": 5.166500000000001,
-     "h": 1.8972222222222226,
+     "h": 2.380416666666667,
      "z": 50,
      "provenance": "compiler",
      "paragraphs": [
@@ -199,7 +199,7 @@
        "runs": [
         {
          "text": "Oxide",
-         "size": 20,
+         "size": 25.8,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -215,7 +215,7 @@
        "runs": [
         {
          "text": "1.2 mS/cm; air-stable handling; 2000-cycle data",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -234,9 +234,9 @@
      "id": "dr-compare:dr-compare-v:content",
      "kind": "text",
      "x": 0.7,
-     "y": 4.0938888888888885,
+     "y": 4.477083333333333,
      "w": 11.933000000000002,
-     "h": 0.6805555555555556,
+     "h": 0.7666666666666666,
      "z": 60,
      "provenance": "compiler",
      "paragraphs": [
@@ -244,7 +244,7 @@
        "runs": [
         {
          "text": "Sulfide pilots; oxide stays the fallback",
-         "size": 20,
+         "size": 24,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -273,7 +273,7 @@
        "runs": [
         {
          "text": "Sulfide pilots, oxide waits in reserve",
-         "size": 20,
+         "size": 24,
          "color": "C05D4E",
          "role": "body",
          "family": "Inter",
@@ -335,7 +335,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 11.933000000000002,
-     "h": 2.3731111111111107,
+     "h": 4.327500000000001,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "dr-caveat-b1",
@@ -348,9 +348,9 @@
      "id": "dr-caveat:dr-caveat-b1:content",
      "kind": "text",
      "x": 1.1,
-     "y": 1.7216666666666667,
+     "y": 2.0183333333333335,
      "w": 11.133000000000001,
-     "h": 1.373111111111111,
+     "h": 3.0308333333333337,
      "z": 30,
      "provenance": "compiler",
      "paragraphs": [
@@ -358,7 +358,7 @@
        "runs": [
         {
          "text": "Fallback trigger",
-         "size": 20,
+         "size": 38,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -374,7 +374,7 @@
        "runs": [
         {
          "text": "Oxide takes the pilot if the moisture-control line exceeds budget.",
-         "size": 20,
+         "size": 38,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -393,7 +393,7 @@
      "id": "dr-caveat:dr-caveat-b1:caveat",
      "kind": "text",
      "x": 1.1,
-     "y": 3.1447777777777772,
+     "y": 5.099166666666667,
      "w": 11.133000000000001,
      "h": 0.35,
      "z": 40,
@@ -466,7 +466,7 @@
      "x": 0.7,
      "y": 1.3216666666666665,
      "w": 11.933000000000002,
-     "h": 1.3930555555555555,
+     "h": 3.7875000000000005,
      "z": 20,
      "provenance": "compiler",
      "semanticRef": "dr-close-b1",
@@ -494,9 +494,9 @@
      "id": "dr-close:dr-close-b1:content",
      "kind": "text",
      "x": 1.1,
-     "y": 1.8016666666666667,
+     "y": 2.523472222222223,
      "w": 11.133000000000001,
-     "h": 0.7130555555555553,
+     "h": 2.5356944444444447,
      "z": 40,
      "provenance": "compiler",
      "paragraphs": [
@@ -504,7 +504,7 @@
        "runs": [
         {
          "text": "Fund the sulfide pilot with the oxide fallback written into the plan.",
-         "size": 20,
+         "size": 34,
          "color": "2D2D2A",
          "role": "body",
          "family": "Inter",
@@ -533,7 +533,7 @@
        "runs": [
         {
          "text": "A recommendation that survives its own caveats",
-         "size": 20,
+         "size": 34,
          "color": "C05D4E",
          "role": "body",
          "family": "Inter",
