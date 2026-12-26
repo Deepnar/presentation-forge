@@ -14,6 +14,7 @@
 // real data range, never fabricated values. Geometry is
 // containment-by-construction (every coordinate maps inside the
 // plot box), so no clip paths are needed and none are emitted.
+import { cssFamily } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
 import { inkOver, PIE_SHARE_MIN, scatterX } from "../core/chartpalette.ts";
 
@@ -118,7 +119,7 @@ function normPos(v, lo, hi) {
 }
 
 function text(x, y, anchor, sizePx, fill, family, str) {
-  const fam = family ? ` font-family="${esc(family)}"` : "";
+  const fam = family ? ` font-family="${esc(cssFamily(family))}"` : "";
   return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="${sizePx.toFixed(1)}" fill="#${fill}"${fam}>${esc(str)}</text>`;
 }
 
@@ -132,7 +133,7 @@ function legendSvg(entries, colors, x, yTop, fs, fill, family, hollow = null) {
     const swatch = hollow && hollow.has(i)
       ? `<tspan fill="none" stroke="#${colors[i]}">□ </tspan>${esc(name)} (not shown)`
       : `<tspan fill="#${colors[i]}">■ </tspan>${esc(name)}`;
-    return `<text x="${x.toFixed(1)}" y="${(yTop + lh * (i + 1)).toFixed(1)}" font-size="${fs.toFixed(1)}" fill="#${fill}"${family ? ` font-family="${esc(family)}"` : ""}>${swatch}</text>`;
+    return `<text x="${x.toFixed(1)}" y="${(yTop + lh * (i + 1)).toFixed(1)}" font-size="${fs.toFixed(1)}" fill="#${fill}"${family ? ` font-family="${esc(cssFamily(family))}"` : ""}>${swatch}</text>`;
   }).join("");
 }
 

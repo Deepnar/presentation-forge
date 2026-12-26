@@ -12,6 +12,7 @@ import { carryEdits } from "../../packages/compiler/compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { storePlates } from "./import-generated.js";
 import { storedSlide } from "./slide-layouts.js";
+import { hasOwn, repaint } from "./repaint.js";
 import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
 import { isMyTheme, resolveTheme } from "../my-themes.js";
 import { withLayoutChoice } from "../../packages/compiler/layout-choice.js";
@@ -57,15 +58,21 @@ export async function changeProjectTheme({ owner = null, admin = false, id, them
   // it and History restores it; projects that took one before keep it in
   // their stored intent.
   const nextLook = look === undefined ? doc.theme?.look ?? stored.look ?? null : look;
-  const compiled = await compileSceneDeck({ intent, theme, style: stored.style ?? null, mode, look: nextLook, chromeForDeck: recipe ? chromeFromRecipe(recipe) : null });
+  const compile = (as) => compileSceneDeck({ intent, style: stored.style ?? null, chromeForDeck: recipe ? chromeFromRecipe(recipe) : null, ...as });
+  const compiled = await compile({ theme, mode, look: nextLook });
+  // The slides as the theme they are leaving drew them, to tell its paint
+  // from the person's. A saved theme deleted since cannot be asked.
+  const before = hasOwn(doc.scenes) && doc.theme?.name ? await compile({ theme: doc.theme.name, mode: doc.theme.variant === "dark" ? "dark" : "light", look: doc.theme.look ?? stored.look ?? null }).catch(() => null) : null;
+  const wasById = new Map((before?.scenes ?? []).map((s) => [s.id, s]));
+  const inNewPaint = (prev, fresh) => (before ? repaint(structuredClone(prev), { was: wasById.get(prev.id), fresh, from: before.design, to: compiled.design }) : structuredClone(prev));
   const freshById = new Map(compiled.scenes.map((s) => [s.id, s]));
   const ground = compiled.scenes.find((s) => s.recipeId !== "divider")?.background ?? compiled.scenes[0].background;
   const scenes = doc.scenes.map((prev) => {
     const fresh = freshById.get(prev.id);
     if (prev.layoutState === "detached") return prev;
     if (!fresh && prev.backgroundEdited) return prev;
-    if (!fresh) return { ...prev, background: structuredClone(ground) };
-    return keepNotes(keepChoices(carryEdits(fresh, structuredClone(prev), compiled.design, prev.id, []), prev), prev);
+    if (!fresh) return { ...inNewPaint(prev, null), background: structuredClone(ground) };
+    return keepNotes(keepChoices(carryEdits(fresh, inNewPaint(prev, fresh), compiled.design, prev.id, []), prev), prev);
   });
   for (const asset of await storePlates(scenes)) await store.putProjectAsset({ owner, admin, id, asset });
   const label = look ? (look.id ? look.source : `the look of ${look.source}`) : look === null && !doc.theme?.look?.id ? `${theme} without the PowerPoint look` : `${theme}${mode === "dark" ? " (dark)" : ""}`;
