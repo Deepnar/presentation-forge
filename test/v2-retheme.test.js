@@ -86,6 +86,31 @@ test("a new theme restyles every slide and keeps the person's edits, order and d
   assert.ok(history.revisions.some((r) => /Changed the theme to editorial-magazine/.test(r.summary ?? "")));
 });
 
+test("words a person changed or added take the new theme's paint, and keep the colour they chose", async () => {
+  const project = await imported();
+  const doc = await createDocument(structuredClone(project.scenes));
+  const [, points, cards] = project.scenes;
+  const heading = points.elements.find((e) => e.id.endsWith(":title:heading")), other = cards.elements.find((e) => e.id.endsWith(":title:heading"));
+  const apply = (slideId, op) => doc.apply({ id: `e-${Math.random()}`, slideId, op, baseRevision: doc.snapshot().revision, actor: "human" });
+  const run = heading.paragraphs[0].runs[0];
+  await apply(points.id, { type: "element.updateText", id: heading.id, paragraphs: [{ runs: [{ ...run, text: "Mine and " }, { ...run, text: "red", color: "FF0000" }] }] });
+  await apply(points.id, { type: "element.add", element: { id: "own", kind: "text", x: 1, y: 6, w: 3, h: 0.5, paragraphs: [{ runs: [{ ...run, text: "Added" }] }] } });
+  await apply(cards.id, { type: "element.setTextStyle", id: other.id, style: { italic: true } });
+  const saved = await save(project, doc.snapshot().scenes);
+  assert.equal(saved.status, "saved");
+  const { doc: next } = await changeProjectTheme({ owner, id: project.id, theme: "linear-dark", mode: "dark", baseRevision: saved.doc.revision });
+  const plain = await imported();
+  const { doc: untouched } = await changeProjectTheme({ owner, id: plain.id, theme: "linear-dark", mode: "dark", baseRevision: plain.revision });
+  const at = (d, i, id) => d.scenes[i].elements.find((e) => e.id === id).paragraphs[0].runs;
+  const want = at(untouched, 1, heading.id)[0];
+  assert.notEqual(want.color, run.color);
+  const [mine, red] = at(next, 1, heading.id);
+  assert.deepEqual([mine.text, mine.color, mine.family], ["Mine and ", want.color, want.family]);
+  assert.deepEqual([red.text, red.color, red.family], ["red", "FF0000", want.family]);
+  assert.equal(at(next, 1, "own")[0].color, want.color);
+  assert.deepEqual([at(next, 2, other.id)[0].color, at(next, 2, other.id)[0].italic], [want.color, true]);
+});
+
 test("dark appearance, a stale revision, and a project without a stored intent", async () => {
   const project = await imported();
   const dark = await changeProjectTheme({ owner, id: project.id, theme: "warm-humanist", mode: "dark", baseRevision: 0 });

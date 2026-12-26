@@ -92,9 +92,9 @@ export function ThemeSheet({ theme, scenes, onPair = null }) {
             <div className="rounded-2xl border border-line bg-panel p-5">
               <div className="text-[15px] font-medium text-fg">Type</div>
               <p className="mt-3 text-[14px] text-fg-muted">Headings in</p>
-              <p className="text-[22px] leading-tight text-fg" style={{ fontFamily: theme.fonts?.heading }}>{theme.fonts?.heading}</p>
+              <p className="text-[22px] leading-tight text-fg" style={{ fontFamily: `"${theme.fonts?.heading}"` }}>{theme.fonts?.heading}</p>
               <p className="mt-3 text-[14px] text-fg-muted">Text in</p>
-              <p className="text-[18px] leading-tight text-fg" style={{ fontFamily: theme.fonts?.body }}>{theme.fonts?.body}</p>
+              <p className="text-[18px] leading-tight text-fg" style={{ fontFamily: `"${theme.fonts?.body}"` }}>{theme.fonts?.body}</p>
             </div>
           </div>
     </>

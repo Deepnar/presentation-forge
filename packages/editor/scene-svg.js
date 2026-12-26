@@ -7,7 +7,7 @@
 // the PPTX renderer, so the two projections cannot disagree on those
 // semantics. Point→pixel mapping is canonical (96px per inch,
 // pt * 96/72); V2-4B calibrated it against PPTX rasters.
-import { runBold, visibleText } from "../core/text-run.ts";
+import { cssFamily, runBold, visibleText } from "../core/text-run.ts";
 import { measure } from "../core/fit.ts";
 import { CORNER_RADIUS } from "../model/scene-constants.ts";
 import { listMark } from "../model/commands.ts";
@@ -88,7 +88,7 @@ const linked = (r, drawn, opts) => (r?.link && opts.links ? `<a href="${esc(r.li
 
 function runAttrs(r) {
   const a = [` font-size="${pt2px(r.size).toFixed(1)}"`, ` fill="#${r.color ?? "111111"}"`];
-  if (r.family) a.push(` font-family="${esc(r.family)}"`);
+  if (r.family) a.push(` font-family="${esc(cssFamily(r.family))}"`);
   if (runBold(r)) a.push(' font-weight="bold"');
   else if (r.weight != null) a.push(` font-weight="${r.weight}"`);
   if (r.italic) a.push(' font-style="italic"');
@@ -172,7 +172,7 @@ function textSvg(el, opts = {}) {
     const first = p.runs[0] ?? {};
     const size = pt2px(first.size);
     const attrs = [];
-    if (first.family) attrs.push(` font-family="${esc(first.family)}"`);
+    if (first.family) attrs.push(` font-family="${esc(cssFamily(first.family))}"`);
     const bold = runBold(first);
     if (bold) attrs.push(' font-weight="bold"');
     else if (first.weight != null) attrs.push(` font-weight="${first.weight}"`);
@@ -390,7 +390,7 @@ function elementBodySvg(el, opts = {}) {
         const size = pt2px((isHeader ? layout.headerSize : layout.bodySize) ?? 10);
         const fill = isHeader && layout.headerFill ? ` fill="#${layout.headerFill}"` : ` fill="none"`;
         const weight = isHeader && layout.headerBold !== false ? ' font-weight="bold"' : "";
-        const family = layout.fontFamily ? ` font-family="${esc(layout.fontFamily)}"` : "";
+        const family = layout.fontFamily ? ` font-family="${esc(cssFamily(layout.fontFamily))}"` : "";
         const color = isHeader ? (layout.headerColor ?? "000000") : (layout.bodyColor ?? "000000");
         const style = {
           family: layout.fontFamily || undefined,

@@ -126,6 +126,10 @@ describe("v2-4d projection uses scene families", () => {
     }
   });
 
+  it("a family with a word CSS cannot read bare is quoted", () => {
+    assert.match(svgFor("Source Serif 4"), /font-family="'Source Serif 4'"/);
+  });
+
   it("weights and italics project without CSS knowledge", () => {
     assert.match(svgFor("Inter", 700), /font-weight="bold"/);
     assert.match(svgFor("Inter", 400, { italic: true }), /font-style="italic"/);

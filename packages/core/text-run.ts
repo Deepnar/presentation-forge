@@ -26,3 +26,10 @@ export function runBold(run: ProjectableRun): boolean | undefined {
 export function visibleText(run: ProjectableRun): string {
   return run.transform === "upper" ? run.text.toUpperCase() : run.text;
 }
+
+// A family as CSS reads it. A word that starts with a digit ("Source Serif 4")
+// is no name to CSS without quotes: the whole declaration is dropped, and the
+// words come out in whatever font stands around them.
+export function cssFamily(family: string): string {
+  return family.split(" ").every((word) => /^[A-Za-z_-]/.test(word)) ? family : `'${family.replace(/['\\]/g, "")}'`;
+}

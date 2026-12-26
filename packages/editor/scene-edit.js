@@ -9,7 +9,7 @@
 //
 // Selection ownership stays with the viewer at all times; the
 // adapter reads it, never stores its own copy.
-import { runBold } from "../core/text-run.ts";
+import { cssFamily, runBold } from "../core/text-run.ts";
 import { ICON_NAMES } from "../core/icons.ts";
 import { replaceOps } from "./scene-find.js";
 import { restoreOps, settleOp } from "../model/held.ts";
@@ -1038,7 +1038,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       box.style.overflow = "auto";
       box.style.color = `#${(run.color ?? "111111").replace(/^#/, "")}`;
       box.style.fontSize = `${((((run.size ?? 13) * 96) / 72) * scale).toFixed(2)}px`;
-      if (run.family) box.style.fontFamily = run.family;
+      if (run.family) box.style.fontFamily = cssFamily(run.family);
       if (run.italic) box.style.fontStyle = "italic";
       if ((run.weight ?? 400) >= 600 || run.bold) box.style.fontWeight = "bold";
       box.style.textAlign = session.origParagraphs[0]?.align ?? "left";

@@ -5,6 +5,7 @@
 import { paragraphStylesDiffer, paragraphsToDraft } from "./scene-text.js";
 import { listMark } from "../model/commands.ts";
 import { ASCENT, TEXT_INSET_PX } from "./scene-svg.js";
+import { cssFamily } from "../core/text-run.ts";
 
 const px = (pt) => (pt * 96) / 72;
 const several = (p) => (p.runs ?? []).length > 1;
@@ -15,7 +16,7 @@ export const needsStyledBox = (paragraphs) => paragraphStylesDiffer(paragraphs)
 function dress(node, run, scale) {
   node.style.fontSize = `${(px(run.size ?? 13) * scale).toFixed(2)}px`;
   node.style.color = `#${String(run.color ?? "111111").replace(/^#/, "")}`;
-  node.style.fontFamily = run.family ?? "";
+  node.style.fontFamily = run.family ? cssFamily(run.family) : "";
   node.style.fontWeight = run.bold || (run.weight ?? 400) >= 600 ? "bold" : String(run.weight ?? 400);
   node.style.fontStyle = run.italic ? "italic" : "normal";
   node.style.letterSpacing = run.tracking ? `${(px(run.tracking) * scale).toFixed(2)}px` : "normal";
