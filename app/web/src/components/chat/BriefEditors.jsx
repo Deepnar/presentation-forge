@@ -97,7 +97,7 @@ export function SlideCount({ value, onChange, choices = [8, 12, 16, 20], open = 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Chips label="Number of slides" options={[...(open ? [[null, open]] : []), ...choices.map((n) => [n, String(n)])]} value={value ?? null} onChange={onChange} />
-      <input type="number" min="1" max="60" aria-label="Another number of slides" placeholder="Other" value={value && !choices.includes(value) ? value : ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${inputCls} h-9 w-24 rounded-full text-center`} />
+      <input type="number" min="1" max="60" aria-label="Another number of slides" placeholder="Other" value={value && !choices.includes(value) ? value : ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`${inputCls} h-9! w-24! rounded-full! text-center`} />
     </div>
   );
 }

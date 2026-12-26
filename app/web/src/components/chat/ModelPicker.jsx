@@ -7,6 +7,8 @@ import { Skeleton } from "../ui.jsx";
 import { modelsChanged, setModelMode } from "../../lib/modelMode.js";
 
 const SHARED = "";
+// The model decks are made with and looked at before a release.
+const JUDGED = /nemotron-3[.-]5-lightning/i;
 /** A model's name without the address in front of it. */
 export const shortModel = (id) => String(id ?? "").replace(/^.*\//, "").replace(/:(free|latest)$/, "").replace(/-GGUF(:.*)?$/i, "");
 
@@ -88,7 +90,7 @@ export default function ModelPicker({ models, value, disabled = false, onPick, o
                 return (
                   <button key={m.id} id={`${id}-${i}`} type="button" role="option" aria-selected={chosen} tabIndex={-1} data-model={m.id} data-at={i === at} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(flat[i])} className="model-row">
                     <span className="min-w-0 flex-1 truncate" title={m.id}>{m.name.replace(/\s*\(free\)$/i, "")}</span>
-                    {m.tested && <span className="model-tag">Good for this</span>}
+                    {(JUDGED.test(m.id) || m.tested) && <span className="model-tag">{JUDGED.test(m.id) ? "Tested" : "Suggested"}</span>}
                     {m.free && <span className="model-tag model-tag-free">Free</span>}
                     {chosen && <CheckIcon className="h-4 w-4 flex-none text-ember" />}
                   </button>
@@ -98,6 +100,7 @@ export default function ModelPicker({ models, value, disabled = false, onPick, o
           ))}
           {!flat.length && connection !== undefined && <p className="px-3 py-6 text-center text-sm text-fg-muted">No model matches.</p>}
         </div>
+        <p data-model-note className="border-t border-line px-4 py-2.5 text-ui leading-relaxed text-fg-muted">Forge is tested on Nemotron 3.5 Lightning, a free 30B model. A stronger one should do better; a much smaller one may write thinner slides.</p>
         {error && <p role="alert" className="px-4 pb-2 text-ui text-danger">{error}</p>}
         <button type="button" onClick={() => { panel.current.hidePopover(); onConnect(); }} className="model-foot">{cloud ? "Change the key" : "Connect your AI key"}</button>
       </div>
