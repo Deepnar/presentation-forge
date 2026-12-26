@@ -1060,8 +1060,16 @@ export function attachEditor(viewer, doc, opts = {}) {
     box.style.borderRadius = "2px";
     // What the words stand on shows through: a card, a picture, the slide.
     box.style.background = "transparent";
+    // It grows with the words: a line that scrolls out of its own box looks lost.
+    const least = Math.max(20, rect.h);
+    const fit = () => {
+      if (styled) return;
+      box.style.height = `${least.toFixed(1)}px`;
+      if (box.scrollHeight > box.clientHeight + 1) box.style.height = `${box.scrollHeight}px`;
+    };
     box.addEventListener("input", () => {
       if (textSession === session) textSession.draft = box.value;
+      fit();
     });
     box.addEventListener("keydown", (ev) => {
       // Caret keys stay native; engine shortcuts never fire here.
@@ -1080,6 +1088,7 @@ export function attachEditor(viewer, doc, opts = {}) {
       }
     });
     root.appendChild(box);
+    fit();
     const node = root.querySelector(`[data-el="${session.elementId}"]`);
     if (node) node.style.visibility = "hidden";
     session.node = node ?? null;
