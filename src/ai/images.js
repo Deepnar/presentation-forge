@@ -93,9 +93,19 @@ export function queryLadder(description) {
   return out;
 }
 
+/** Forgets that a site asked to be left alone. For tests. */
+export const reopenPictureSites = () => { openverseShutUntil = 0; };
+
 export function makeBudget({ openverse = 24 } = {}) {
   return { openverse, commons: 60, notes: [] };
 }
+
+// A run's own signal says when it is stopped, not that a site has gone quiet.
+const within = (signal, ms) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
+const WAIT_MOST = 5_000;
+// Until when Openverse has said it will not answer: its free day is ten
+// searches, and it then asks for a wait of hours.
+let openverseShutUntil = 0;
 
 async function getJSON(url, { headers = {}, signal, retries = 2 } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -103,16 +113,17 @@ async function getJSON(url, { headers = {}, signal, retries = 2 } = {}) {
     try {
       res = await fetch(url, {
         headers: { "User-Agent": UA, Accept: "application/json", ...headers },
-        signal: signal ?? AbortSignal.timeout(20_000),
+        signal: within(signal, 20_000),
       });
     } catch (err) {
-      if (attempt >= retries) return { error: String(err?.message ?? err) };
+      if (attempt >= retries || signal?.aborted) return { error: String(err?.message ?? err) };
       await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
       continue;
     }
     if ((res.status >= 500 || res.status === 429) && attempt < retries) {
-      const after = Number(res.headers.get("retry-after"));
-      await new Promise((r) => setTimeout(r, Number.isFinite(after) && after > 0 ? after * 1000 : 600 * (attempt + 1)));
+      const after = Number(res.headers.get("retry-after")) * 1000;
+      if (after > WAIT_MOST) return { error: `HTTP ${res.status}`, headers: res.headers, shutFor: after };
+      await new Promise((r) => setTimeout(r, after > 0 ? after : 600 * (attempt + 1)));
       continue;
     }
     if (!res.ok) return { error: `HTTP ${res.status}`, headers: res.headers };
@@ -167,17 +178,18 @@ async function commonsSearch(query, { signal, budget }) {
 }
 
 async function openverseSearch(query, { signal, budget, any = false }) {
-  if (budget.openverse <= 0) return [];
+  if (budget.openverse <= 0 || Date.now() < openverseShutUntil) return [];
   budget.openverse--;
   const params = new URLSearchParams({
     q: query, page_size: "20",
     ...(any ? {} : { license_type: "commercial,modification" }),
   });
   const token = process.env.OPENVERSE_API_TOKEN;
-  const { body, error, headers } = await getJSON(`${OPENVERSE}?${params}`, {
+  const { body, error, headers, shutFor } = await getJSON(`${OPENVERSE}?${params}`, {
     signal,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
+  if (shutFor) openverseShutUntil = Date.now() + shutFor;
   const left = Number(headers?.get?.("x-ratelimit-available-anon_sustained"));
   if (Number.isFinite(left) && left < 20 && !token) budget.openverse = 0;
   if (error || !body) {
@@ -232,7 +244,7 @@ async function download(src, absNoExt, { signal }) {
     res = await fetch(src, {
       headers: { "User-Agent": UA, Accept: "image/*" },
       redirect: "follow",
-      signal: signal ?? AbortSignal.timeout(30_000),
+      signal: within(signal, 30_000),
     });
   } catch {
     return null;
