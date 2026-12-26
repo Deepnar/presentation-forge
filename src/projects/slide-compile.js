@@ -5,7 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { projectStore } from "./backend.js";
 import { compileInPlace, slideInLayout } from "./slide-layouts.js";
-import { storePlates } from "./import-generated.js";
+import { storePlates } from "./stored-plates.js";
 import { keepNotes, withPresenter } from "./slide-choices.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 
