@@ -1,44 +1,19 @@
-# Handoff, 2026-12-24
+# Handoff — 2026-12-26
 
-Work on `main`; a large job gets a short branch and a pull request. The work
-left is under **Finish line** at the top of [ROADMAP.md](ROADMAP.md#finish-line).
-Earlier handoffs are in Git history.
+Branch `level-and-pictures`, pull request 16. Merge it when CI is green.
 
-## Where things stand
+**Next, in order**
 
-- **The product is built.** A topic, a document or a PowerPoint becomes a deck
-  that opens in the editor, with a report and a speaker script. The owner
-  approved the front end on 2026-12-24 ("satisfied with all the front end"):
-  do not restyle it.
-- **Branch `theme-pairs`, pull request 15** holds the latest work and all of
-  pull requests 13 and 14: every theme in light and dark, honest slides,
-  faster first load, tests in three parts plus PostgreSQL, the new README and
-  its film. Once 15 is merged, close 13 and 14. Merging waits for the owner.
-- **A real run is in the README's film.** Made with Nemotron 3.5 Lightning, free
-  on OpenRouter: about 80 calls and ten minutes for ten topic slides, a report
-  and a script. The film is `docs/media/demo.mp4`.
-- **What that run taught** is in the roadmap (*Release*, 5) and in
-  [TRAPS.md](TRAPS.md), last three entries.
-
-## Next
-
-1. Hosting. [BLOCKED.md](BLOCKED.md), section 1, says what is needed from the
-   owner; [DEPLOY.md](DEPLOY.md) has the steps. Generation inside the Docker
-   image has not been run.
-2. A new release on GitHub. The only one is `v0.1.0`, the old product.
-3. Launch posts. Drafts are in `out/launch/` on the owner's machine, not in
-   Git. Only the owner posts them. awesome-selfhosted takes the project from
-   2027-01-06 on, and only from a person.
-4. Not tried on a real model: a deck from an uploaded document, "this report
-   is the truth, this PowerPoint is the look", a report on its own.
-5. Sharing: ask the owner how before building it.
-
-## Good to know
-
-- One free call can hang for five minutes before the app gives up and asks
-  again. The screen keeps naming the slide it was on.
-- `/api/v1/key` on OpenRouter tells how many of the day's 1,000 calls are used.
-  Another project uses the same key.
-- `v2-live-chrome-4f` failed once in CI because Chrome closed in the middle of
-  it, and two test servers can pick the same port when many run at once. Both
-  pass alone.
+1. **A part named in the topic can go missing.** "Trees, white roofs and water"
+   gave no part on white roofs: `covered()` in `src/ai/understand.js` leaves the
+   named parts out of `cover` because the topic already holds them, so the
+   planner's check of what was asked never sees them. When a topic names two or
+   more parts, hand them to the planner.
+2. **Demo film.** The first half is recorded in `out/film/a2`, with voice marks.
+   `out/film/partB.mjs` (the editor half) ran dry end to end; it needs a project
+   made from the fixed code, with a report. Re-sync with `out/film/sync.sh`
+   first. Join with `out/film/cut.mjs`.
+3. **README.** Rewritten and uncommitted: it points at `docs/media/*`, which
+   does not exist yet. Make the pictures, then commit both together.
+4. Hosting, promotion, release v0.2.0 and the GitHub description (the last two
+   need the owner's go-ahead). Drafts are in `out/launch/`.
