@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import YAML from "yaml";
 import { AUTO_KEY_ENV, AUTO_PROVIDER, AUTO_PROVIDER_IDS, LEGACY_AUTO_KEY_ENV } from "../../src/autoid.js";
+import { keyedServices } from "../../src/search-keyed.js";
 import { bearerToken, deleteUserAccount, getUserId, isAdmin, listUsers, setUserRole, userForToken } from "../../src/auth.js";
 import { autoHealth, autoProvider, isHosted, setHosted } from "../../src/cloud.js";
 import { selectDeletableAccounts, selectionToken, confirmPhrase } from "../../src/cleanup.js";
@@ -260,7 +261,7 @@ app.get("/api/admin/stats", wrap(async (req, res) => {
     users: { total: users.length, week: usersWeek },
     decks: { total: totalDecks, size: totalSize },
     system: {
-      ollamaOk, searxngOk, diskFree, uptime: process.uptime(), node: process.version,
+      ollamaOk, searxngOk, searchKeys: keyedServices(), diskFree, uptime: process.uptime(), node: process.version,
       auto: await autoHealth(),
       donor: await donorStatus(),
       identity: await identityStatus(),

@@ -72,7 +72,7 @@ export default function AdminSettings({ stats, autoKey, onChanged }) {
           <dt>Runs as</dt>
           <dd className="flex flex-wrap items-center gap-3">{stats.hosted ? "A site for many people" : "One person's own computer"}<Button size="sm" variant="outline" onClick={() => setAsking(true)}>Switch</Button></dd>
           <dt>Model on this computer</dt><dd>{s.ollamaOk ? "Ollama answers" : "None"}</dd>
-          <dt>Web search</dt><dd>{s.searxngOk ? "Working" : "Not answering"}</dd>
+          <dt>Web search</dt><dd>{[...(s.searchKeys ?? []), s.searxngOk ? "Built-in search working" : "Built-in search not answering"].join(", ")}</dd>
           <dt>Email</dt><dd>{s.mailOk ? "Working" : "Not set up"}</dd>
           <dt>Institution used when none is set</dt><dd>{s.identity?.name ?? "None"}</dd>
           {s.roles?.reachable && s.roles.roles.map((r) => <RoleLine key={r.role} role={r} />)}

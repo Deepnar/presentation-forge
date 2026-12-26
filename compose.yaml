@@ -35,6 +35,9 @@ services:
       FORGE_PLATE_CACHE: /data/plate-cache
       FORGE_API_PORT: "5174"
       SEARXNG_URL: http://searxng:8080
+      # A search service with a key is asked before the bundled one.
+      BRAVE_SEARCH_API_KEY: "${BRAVE_SEARCH_API_KEY:-}"
+      TAVILY_API_KEY: "${TAVILY_API_KEY:-}"
       # Docker Desktop resolves this itself; the extra_hosts rule below gives
       # Linux Docker Engine the same name. Set FORGE_OLLAMA_HOST for a LAN or
       # remote endpoint instead.

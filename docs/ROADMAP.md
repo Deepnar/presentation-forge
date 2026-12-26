@@ -557,12 +557,12 @@ designed twice, and the old deck page is deleted, not restyled.
      the whole app made with a free model, cut from real runs, in
      `docs/media/`. The README is a third of its old length;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product;
-  10. **a search that holds on a shared site.** SearXNG asks the engines as a
-      browser would, so an address that asks for many people is taken for a
-      robot (2026-12-26: Google and Brave refused, Bing answered with decoys).
-      Four engines that mind it less stand in for now. A hosted site needs a
-      search service with a key (Brave, Tavily or alike), the operator's or the
-      person's own, tried before SearXNG.
+  10. **[x] a search that holds on a shared site** (2026-12-26). SearXNG asks
+      the engines as a browser would, so an address that asks for many people
+      is taken for a robot (Google and Brave refused, Bing answered with
+      decoys). `src/search-keyed.js` asks Brave Search or Tavily first when the
+      operator sets a key, and SearXNG behind it. Not tried against the real
+      services: no key yet.
 - *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
   *Image supply*):
   - **[x] who the talk is for**: five levels, each explained and shown by a

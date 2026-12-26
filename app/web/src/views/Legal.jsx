@@ -117,6 +117,7 @@ export function Privacy() {
             <strong>When you create a deck</strong>, the model receives your topic, your answers to the
             briefing questions, the research notes gathered for it and the outline you approved.
             Research searches the web for your topic through this install's search service.
+            It passes the words searched for, and not who you are, to search companies such as Google, Bing, Brave or Tavily.
           </p>
           <p>
             <strong>When you use the Assistant</strong>, it receives your request, the slides it is

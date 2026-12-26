@@ -116,6 +116,12 @@ openssl rand -hex 24      # -> FORGE_POSTGRES_PASSWORD (hex: it goes into a URL)
                           # -> FORGE_DOMAIN, your hostname
 ```
 
+For a site that others use, also set `BRAVE_SEARCH_API_KEY` or
+`TAVILY_API_KEY`. The bundled SearXNG asks the public engines as a browser
+would, and they refuse an address that asks for many people. The service with
+the key is asked first and SearXNG stands behind it; Admin → Settings says
+which are in use.
+
 Projects live in the compose file's PostgreSQL service (`db`); accounts,
 sessions and keys stay in SQLite on the `/data` volume. The app waits for the
 database to be healthy, and answers 503 on project routes rather than fall
