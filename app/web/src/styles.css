@@ -874,6 +874,8 @@ select:-webkit-autofill {
 [data-layer-drop="below"]::before { bottom: -2.5px; }
 .layer-tools { position: absolute; right: 0.25rem; display: flex; border-radius: var(--radius-md); }
 [data-layer]:is(:hover, :focus-within) > .layer-tools { background: var(--color-hover); }
+/* With no pointer to hover, the buttons always show, so the name makes room. */
+@media (hover: none) { .layer-tools { position: static; } }
 .layer-picture { display: block; flex: none; width: 3.25rem; height: 2rem; padding: 2px; overflow: hidden; border-radius: 0.375rem; box-shadow: 0 0 0 1px var(--color-line-strong); }
 .layer-picture > svg { display: block; width: 100%; height: 100%; }
 .editor-notice { flex: none; margin: 0.5rem 0.75rem 0; padding: 0.5rem 0.875rem; border-radius: var(--radius-md); background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-line); font-size: var(--text-ui); animation: arrive var(--dur-base) var(--ease-shell); }
