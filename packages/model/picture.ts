@@ -30,3 +30,12 @@ export function pictureError(image: Record<string, unknown>): string | null {
   }
   return null;
 }
+
+const WEB_SEARCH = "https://www.google.com/search?udm=2&q=";
+
+/** Every picture of something the web has, for when no single one was picked out. */
+export const pictureSearch = (subject: string): { url: string } => ({ url: `${WEB_SEARCH}${encodeURIComponent(subject.slice(0, 200))}` });
+
+/** The line in an empty frame that says where a picture for it can be seen. */
+export const seenAt = (find: { url: string; site?: string }): string => find.url.startsWith(WEB_SEARCH) ? "Look for one on the web"
+  : `One is at ${find.site ?? new URL(find.url).hostname.replace(/^www\./, "")}`;

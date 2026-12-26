@@ -26,6 +26,13 @@ async function click(page, selector) {
   catch (error) { throw new Error(`${error.message}; pointer trace:${JSON.stringify(await page.evaluate('window.__catalogPointTrace.slice(-4)'))}`); }
   const point = await page.evaluate('window.__catalogPoint'); await page.click(...point);
 }
+// The toolbar is drawn again when a save lands, which can close a menu opened just before it.
+async function openShapes(page, form) {
+  for (let tries = 3; ; tries--) {
+    await click(page, '[data-insert-shape]');
+    try { await wait(page, `document.querySelector('[data-shape="${form}"]')?.getClientRects().length`, 3000); return; } catch (error) { if (tries <= 1) throw error; }
+  }
+}
 async function open({ mode = 'light', inject = '', token = fixture.token, base = fixture.base, route = '#/projects' } = {}) {
   const page = await openViewer(`${base}/scenes.html?deck=mech-warm-humanist-plain`);
   try {
@@ -111,7 +118,7 @@ test('text and all existing shape insertions persist with exact undo/redo and re
   const { project } = await make(), page = await editor(project), count = project.scenes[0].elements.length;
   try {
     let revision = 0;
-    for (const form of [null, 'rect', 'roundRect', 'ellipse']) { await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(27, 'Escape'); if (form) { await click(page, '[data-insert-shape]'); await click(page, `[data-shape="${form}"]`); } else await button(page, 'Text'); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision}`); revision = await page.evaluate(`${PROJECT}.revision`); }
+    for (const form of [null, 'rect', 'roundRect', 'ellipse']) { await page.evaluate("document.querySelector('[role=application]').focus()"); await page.key(27, 'Escape'); if (form) { await openShapes(page, form); await click(page, `[data-shape="${form}"]`); } else await button(page, 'Text'); await wait(page, `${SAVED} && ${PROJECT}.revision>${revision}`); revision = await page.evaluate(`${PROJECT}.revision`); }
     assert.equal((await stored(project.id)).scenes[0].elements.length, count + 4);
     const exported = await fixture.request(`/api/v2/projects/${project.id}/export.pptx`, { token: fixture.token }); assert.equal(exported.status, 200);
     const bytes = Buffer.from(await exported.arrayBuffer()), zip = await JSZip.loadAsync(bytes), slide = await zip.file('ppt/slides/slide1.xml').async('string');

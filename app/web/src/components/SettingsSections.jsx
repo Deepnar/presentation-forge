@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import ThemeOptions from "./ThemeOptions.jsx";
+import EveryoneSpeaks from "./EveryoneSpeaks.jsx";
 import { Button, ConfirmModal, Empty, Field, IconButton, Segmented, Select, inputCls } from "./ui.jsx";
 import { CloseIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons.jsx";
 import { presetsStore } from "../lib/presets.js";
@@ -124,12 +125,13 @@ function PresetEditor({ preset, onSave, onCancel }) {
       <fieldset>
         <legend className="mb-1.5 text-ui font-medium text-fg-muted">Team</legend>
         <div className="space-y-2">
+          <EveryoneSpeaks people={team.members} onChange={(members) => setTeam((t) => ({ ...t, members }))} />
           {team.members.map((m, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
               <input aria-label={`Name of person ${i + 1}`} value={m.name ?? ""} onChange={(e) => editMember(i, { name: e.target.value })} placeholder="Full name" className={`${inputCls} min-w-40 flex-1`} />
               <input aria-label={`Roll number of person ${i + 1}`} value={m.roll ?? ""} onChange={(e) => editMember(i, { roll: e.target.value })} placeholder="Roll no." className={`${inputCls} w-24! tabular-nums`} />
               <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
-                <input type="checkbox" checked={Boolean(m.presenting)} onChange={(e) => editMember(i, { presenting: e.target.checked })} className="h-4 w-4 accent-[var(--color-ember)]" />Presents
+                <input type="checkbox" checked={Boolean(m.presenting)} onChange={(e) => editMember(i, { presenting: e.target.checked })} className="h-4 w-4 accent-[var(--color-ember)]" />Speaks
               </label>
               <IconButton label={`Remove person ${i + 1}`} icon={CloseIcon} onClick={() => setTeam((t) => ({ ...t, members: t.members.filter((_, j) => j !== i) }))} />
             </div>

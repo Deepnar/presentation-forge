@@ -36,10 +36,11 @@ const USAGE = `Usage:
                         [--max-slides <n>] [--slides-per-member <n>]
                         [--mode team|solo] [--subtopic-count <n>]
                         [--density sparse|balanced|dense] [--model <id>]
-                        [--images]
+                        [--level curious|new|basics|deep|decide]
+                        [--images [few|auto|all]]
   node src/ai/pipeline.js generate <slug> [--theme <name>] [--model <id>]
                         [--plan <plan.yaml>] [--no-render] [--critic] [--resume]
-  node src/ai/pipeline.js finalize <slug> [--theme <name>] [--model <id>] [--images]
+  node src/ai/pipeline.js finalize <slug> [--theme <name>] [--model <id>] [--images [few|auto|all]]
   node src/ai/pipeline.js report <slug> [--generate [--depth full|brief]]
                         [--donor <path>] [--no-toc] [--no-render]
   node src/ai/pipeline.js report-new "<brief>" [--depth full|brief]
@@ -59,6 +60,8 @@ const USAGE = `Usage:
                       (one presenter, sized by parts + slides, never by members)
             --subtopic-count  split the talk into this many parts;
                       default is the presenting team, or 6 solo
+            --level   who it is pitched at: young and curious, new to it, knows
+                      the basics, knows it well, or here to decide
   generate  approved outline → deck.yaml, rendered and rasterised
             --critic  also run the vision critic loop: detect visual defects in
                       the rendered slides and fix them via a content turn
@@ -106,6 +109,7 @@ function parseArgs(argv) {
     else if (a === "--mode") opts.mode = argv[++i];
     else if (a === "--subtopic-count") opts.subtopicCount = Number(argv[++i]);
     else if (a === "--density") opts.density = argv[++i];
+    else if (a === "--level") opts.level = argv[++i];
     else if (a === "--model") opts.model = argv[++i];
     else if (a === "--plan") opts.plan = argv[++i];
     else if (a === "--donor") opts.donor = argv[++i];
@@ -114,7 +118,7 @@ function parseArgs(argv) {
     }
     else if (a === "--upload") opts.uploads.push(argv[++i]);
     else if (a === "--research") opts.research = true;
-    else if (a === "--images") opts.imageSupply = "auto";
+    else if (a === "--images") opts.imageSupply = ["none", "few", "auto", "all"].includes(argv[i + 1]) ? argv[++i] : "auto";
     else if (a === "--papers") opts.papers = true;
     else if (a === "--generate") opts.generate = true;
     else if (a === "--slide") opts.slide = argv[++i];

@@ -11,6 +11,7 @@ import { listFullThemes, themePairs } from "../../src/theme-loader.js";
 import { validateDeck } from "../../src/validate.js";
 import { runAsAccount } from "../../src/account.js";
 import { registerMyThemeRoutes } from "./my-themes-routes.js";
+import { registerMcpRoutes } from "./mcp-routes.js";
 import { isAutoProviderId } from "../../src/autoid.js";
 import { newMeter, withMeter, meterTotal, estimateTokens } from "../../src/usage.js";
 import { generationStatus } from "../../src/ai/pipeline.js";
@@ -295,17 +296,14 @@ app.get("/api/themes/:name/thumb.png", wrap(async (req, res) => {
   }
 }));
 const LANDING_DIR = path.join(ROOT, "app", "gallery", "landing");
-const LANDING_FILE = /^[a-z0-9][a-z0-9._-]{0,99}\.(webp|json)$/;
+const LANDING_FILE = /^[a-z0-9][a-z0-9._-]{0,99}\.json$/;
 
 app.get("/api/landing/:file", wrap(async (req, res) => {
   if (!LANDING_FILE.test(req.params.file)) return res.status(404).end();
   const file = path.join(LANDING_DIR, req.params.file);
   try {
-    await stat(file);
     // Sent as words, so that it goes out squeezed: every theme's sample is half a megabyte.
-    if (req.params.file.endsWith(".json")) return res.type("json").send(await readFile(file, "utf8"));
-    res.set("Cache-Control", "public, max-age=604800");
-    res.sendFile(file);
+    res.type("json").send(await readFile(file, "utf8"));
   } catch {
     res.status(404).end();
   }
@@ -462,6 +460,7 @@ registerV2ScenesRoutes(app);
 
 registerV2ProjectRoutes(app);
 registerV2OutputRoutes(app, { withRenderSlot, startSSE });
+registerMcpRoutes(app, { withRenderSlot });
 registerV2DocumentRoutes(app, { startSSE, isAutoRoute, reserveAutoOrThrow, settleRequest });
 registerNativeExportRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });
 registerCitationViewRoutes(app, { allowed: () => process.env.FORGE_V2_PROJECTS !== "0" });

@@ -316,3 +316,10 @@ test("orders to the writer and a line said twice are not shown", async () => {
   assert.deepEqual(kept.bullets, betz.bullets.slice(0, 2));
   assert.deepEqual(strayLines({ type: "bullets", headline: "Good slides", bullets: ["Keep bullets short.", "Rehearse with your speaker notes."] }), []);
 });
+
+test("a list that only repeats the sentences above it is not shown under them", async () => {
+  const points = ["Heat waves cause more deaths each year than floods or tornadoes combined.", "People with asthma face a higher risk of severe attacks."];
+  const { slides: [slide] } = await withoutEchoes({ title: "Heat", slides: [{ type: "takeaway", headline: "Heat kills quietly", body: points.join(" "), points }] });
+  assert.equal(slide.points, undefined);
+  assert.equal(slide.body, points.join(" "));
+});

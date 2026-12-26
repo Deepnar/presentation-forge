@@ -20,14 +20,14 @@ const pick = (results) => rankResults(results, terms);
 const abstract = "Heat action plans in eight Indian cities were read for how they name the people most at risk from urban heat. ".repeat(4);
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
-function engines({ general = [], science = [] }) {
+function engines({ general = [], science = [], spare = [] }) {
   const asked = [];
   global.fetch = async (address) => {
     const url = new URL(String(address));
     if (url.pathname === "/search") {
-      const kind = url.searchParams.get("categories");
+      const kind = url.searchParams.get("categories") ?? "spare";
       asked.push(kind);
-      return json({ results: kind === "science" ? science : general });
+      return json({ results: { science, spare }[kind] ?? general });
     }
     if (url.pathname === "/w/api.php") { asked.push("wikipedia"); return json({ query: { search: [] } }); }
     return new Response("closed", { status: 403 });
@@ -41,10 +41,20 @@ test("junk from the one engine still answering is passed over for the scholarly 
     science: [{ url: "https://doi.org/10.1/a", title: "Heat action plans in Indian cities", content: abstract }, { url: "https://doi.org/10.1/b", title: "Urban heat, title only", content: "" }],
   });
   const r = await researchQuery("Indian city heat plans", { limit: 8, read: 4, pick });
-  assert.deepEqual(asked.sort(), ["general", "science", "wikipedia"]);
+  assert.deepEqual(asked.sort(), ["general", "science", "spare", "wikipedia"]);
   assert.deepEqual(r.pages.map((p) => [p.url, p.title]), [["https://doi.org/10.1/a", "Heat action plans in Indian cities"]], "a closed page is read by its abstract, one without is not read");
   assert.match(r.pages[0].text, /eight Indian cities/);
   assert.equal(r.failed.length, 1);
+});
+
+test("engines that mind a robot less are asked when the usual ones answer with nonsense", async () => {
+  const asked = engines({
+    general: Array.from({ length: 10 }, (_, i) => ({ url: `https://s${i}.example/x`, title: "Women's boots", content: "Shoes" })),
+    spare: Array.from({ length: 5 }, (_, i) => ({ url: `https://good${i}.example/x`, title: "Urban heat island causes", content: "Cities" })),
+  });
+  const r = await researchQuery("urban heat island causes", { limit: 8, read: 4, pick });
+  assert.deepEqual(asked, ["general", "spare"]);
+  assert.ok(r.results.length >= 4 && r.results.every((x) => /good/.test(x.url)));
 });
 
 test("a search that answers is not asked twice", async () => {

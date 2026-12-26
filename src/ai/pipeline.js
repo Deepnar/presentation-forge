@@ -13,6 +13,7 @@ import { writePictures } from "./document-pictures.js";
 import { briefAsks, planDeck, generateDeck, outlineFromTalk, sweepDeck } from "./generate.js";
 import { keepTalk, readTalk, talkDigest, thinkTalk } from "./talk.js";
 import { trimDeckToFit } from "./trim.js";
+import { withUnits } from "./units.js";
 import { keepWords, readKept, saveKept } from "./kept.js";
 import { fieldLengthPass } from "./fieldlength.js";
 import { critiqueDeck } from "./critic.js";
@@ -23,13 +24,15 @@ import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersAsked, ownersFor, partsByPerson } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, talkLength, withoutShape } from "./share.js";
 import { researchSubtopic, subjectTerms } from "./research.js";
-import { unsourcedInText, withoutInvitations, withoutUnsourced, withoutUnsourcedSentences } from "./chartfacts.js";
+import { unsourcedInText, withoutFiller, withoutInvitations, withoutUnsourced, withoutUnsourcedSentences } from "./chartfacts.js";
 import { validateDeck } from "../validate.js";
 import { buildReferencesSlide, citeDeckSources, citeTalk, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
 import { scoreDeck } from "../deckscore.js";
 import { recordScore } from "../scorelog.js";
 import { loadIdentity, deepMerge } from "./identity.js";
+import { readNamed } from "./readings.js";
+import { isLevel, levelNote, shapeNote, wantsPapers } from "../../packages/brief/levels.js";
 import { chatJSON, researchProfile, researchExcerptCap, authorTransport } from "./ollama.js";
 import { loadTheme } from "../theme.js";
 import { render } from "../render.js";
@@ -37,7 +40,7 @@ import { preview } from "../preview.js";
 import { renderReport, donorStatus, donorDirFor } from "../report.js";
 import { presentReportSections } from "../../packages/model/report.ts";
 import { analyzeQuality, qualityProblems } from "./quality.js";
-import { frameUnfilled, supplyDeckImages } from "./images.js";
+import { frameUnfilled, supplyDeckImages, withoutPictureWishes } from "./images.js";
 import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
 import { writeDeckLook } from "../projects/look.js";
@@ -116,40 +119,52 @@ const ENOUGH_PAGES = 6;
  * planned from, written from and cited. When most turn out to be, the topic
  * itself is searched before anything is made of the rest.
  */
-async function gather({ dir, topic, briefing = "", src, subtopics = null, sources = [], papers = false, model, signal, onProgress }) {
+async function gather({ dir, topic, briefing = "", src, subtopics = null, sources = [], papers = false, level = null, model, signal, onProgress }) {
   if (src.mode === "upload") {
     onProgress?.({ status: "researching", source: "upload" });
     const own = src.files.map((f) => ({ url: null, title: f.name, words: f.words, kind: "user-provided", text: f.text }));
     const theirs = own.map(({ title, words }) => ({ kind: "user-provided", name: title, title, words }));
+    const named = src.readings?.length ? await readNamed(src.readings, { signal, onProgress: (p) => onProgress?.({ status: "reading_named", ...p }) }) : { pages: [], unread: [] };
+    if (named.unread.length) {
+      await mkdir(path.join(dir, "research"), { recursive: true });
+      await writeFile(path.join(dir, "research", "unread.json"), JSON.stringify(named.unread, null, 2), "utf8");
+      onProgress?.({ status: "unread", unread: named.unread });
+    }
+    if (!src.web && !own.length && !named.pages.length) throw new Error(`Nothing you named could be read. ${named.unread.map((u) => `${u.asked}: ${u.why}.`).join(" ")} Attach the files themselves, or let it search the web too.`);
+    own.push(...named.pages);
+    theirs.push(...named.pages.map(({ url, title, words }) => ({ url, title, words, chosen: true })));
     // Their files are what the work is made of; the web only adds to them, so
     // a search that finds nothing takes nothing away.
-    const web = src.web ? await gather({ dir, topic, briefing, src: { mode: "web" }, subtopics, sources, papers, model, signal, onProgress }).catch((err) => {
+    const web = src.web ? await gather({ dir, topic, briefing, src: { mode: "web" }, subtopics, sources, papers, level, model, signal, onProgress }).catch((err) => {
       if (signal?.aborted || endsRun(err)) throw err;
       return null;
     }) : null;
     if (src.web && !web?.pages.length) onProgress?.({ status: "files_only" });
-    const pages = [...own, ...(web?.pages ?? [])];
-    const text = [src.text, web?.text].filter(Boolean).join("\n\n");
-    await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? [])], pages });
+    const held = new Set(named.pages.map((p) => p.url));
+    const pages = [...own, ...(web?.pages ?? []).filter((p) => !held.has(p.url))];
+    const text = [src.text, ...named.pages.map((p) => `## ${p.title}\n\n${p.text}`), web?.text].filter(Boolean).join("\n\n");
+    await writeResearch(dir, { text, sources: [...theirs, ...(web?.sources ?? []).filter((s) => !held.has(s.url))], pages });
     await writePictures(path.join(dir, "research"), src.files.flatMap((f) => f.pictures.map((p) => ({ ...p, from: f.name }))));
-    return { text, pages, document: src.text };
+    return { text, pages, document: src.text || null, unread: named.unread };
   }
   if (src.mode !== "web") return { text: "", pages: [], document: null };
   onProgress?.({ status: "researching" });
   const report = (p) => onProgress?.({ status: "researching", ...p });
   const named = sources.length > 0;
+  // People in the field expect the field's own papers, asked for or not.
+  const papersToo = papers || (!named && wantsPapers(level));
   let r = subtopics?.length && !named
-    ? await runSubtopicResearch({ brief: topic, subtopics, papers, onProgress: report })
-    : await runResearch(topic, sources, report, { papers, briefing });
+    ? await runSubtopicResearch({ brief: topic, subtopics, papers: papersToo, level, onProgress: report })
+    : await runResearch(topic, sources, report, { papers: papersToo, briefing, level });
   if (!named && r.pages.length) {
     onProgress?.({ status: "judging" });
     const aside = [];
-    let judged = await pagesOnTopic(topic, r.pages, { model, signal });
+    let judged = await pagesOnTopic(topic, r.pages, { model, signal, level });
     aside.push(...judged.aside);
     if (judged.kept.length < ENOUGH_PAGES && aside.length) {
-      const again = await runResearch(topic, [], report, { papers: false, briefing });
+      const again = await runResearch(topic, [], report, { papers: false, briefing, level });
       const known = new Set(r.pages.map((p) => p.url));
-      const more = await pagesOnTopic(topic, again.pages.filter((p) => !known.has(p.url)), { model, signal });
+      const more = await pagesOnTopic(topic, again.pages.filter((p) => !known.has(p.url)), { model, signal, level });
       aside.push(...more.aside);
       judged = { kept: [...judged.kept, ...more.kept] };
       r = { ...r, sources: [...r.sources, ...again.sources.filter((s) => !known.has(s.url))] };
@@ -173,11 +188,11 @@ async function gather({ dir, topic, briefing = "", src, subtopics = null, source
 }
 
 /** One more search while the talk is thought through, and its pages kept with the rest. */
-function looksFurther({ topic, pages, web, model, signal, onProgress }) {
+function looksFurther({ topic, pages, web, level = null, model, signal, onProgress }) {
   let added = [];
   return {
     seek: web ? async (wanted) => {
-      added = await pagesForClaims(topic, wanted, { known: pages.map((p) => p.url), profile: await researchProfile(), model, signal, onProgress: (p) => onProgress?.({ status: "researching", ...p }) });
+      added = await pagesForClaims(topic, wanted, { known: pages.map((p) => p.url), profile: await researchProfile(), level, model, signal, onProgress: (p) => onProgress?.({ status: "researching", ...p }) });
       return added;
     } : null,
     keep: async (dir) => {
@@ -199,20 +214,20 @@ function looksFurther({ topic, pages, web, model, signal, onProgress }) {
  * The outline, from the whole talk thought through first. The plain planner
  * stands in only when no plan came of it.
  */
-async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
+async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [], level = null, amount = "auto", identity, subtopics, owners, partCount = null, theme, research, maxSlides, slidesPerMember, model, signal, onProgress }) {
   const presenters = presentingNames(identity);
   const { total, exact } = talkLength({ maxSlides, slidesPerMember, people: presenters.length });
   // Parts somebody presents, or a number of them that was asked for, are
   // kept. Others were only a way to search: the argument finds its own.
   const fixed = subtopics?.length && (owners?.length || partCount) ? subtopics : null;
-  const looked = looksFurther({ topic, pages, web: pages.some((p) => p.url), model, signal, onProgress });
+  const looked = looksFurther({ topic, pages, web: pages.some((p) => p.url), level, model, signal, onProgress });
   const thought = await thinkTalk({
     brief: topic, briefing, pages, document, given, identity, asks: briefAsks(topic), seek: looked.seek,
     parts: fixed, searched: subtopics ?? [], owners: fixed ? owners : null,
     // Unasked, a talk is as long as its argument and no longer than people sit through.
     total: exact ? total : Math.min(total, Math.max(AUTO_POINTS, presenters.length)), exact,
     partsMost: fixed?.length ?? Math.max(3, Math.min(5, Math.round(total / 4))),
-    cap: await researchExcerptCap({ model }), model, signal, onProgress,
+    cap: await researchExcerptCap({ model }), level, amount, model, signal, onProgress,
   }).catch((err) => {
     if (signal?.aborted || endsRun(err)) throw err;
     return null;
@@ -225,7 +240,7 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [],
   }
   onProgress?.({ status: "planning" });
   return planDeck({
-    brief: topic, briefing, theme, identity,
+    brief: topic, briefing: [briefing, levelNote(level), shapeNote(level)].filter(Boolean).join("\n\n"), theme, identity,
     research: excerptResearch(research, await researchExcerptCap({ model })),
     maxSlides, model, signal, slidesPerMember,
     sections: subtopics?.map((s) => s.title) ?? null,
@@ -236,7 +251,20 @@ async function thinkAndPlan({ dir, topic, briefing, pages, document, given = [],
 
 const AUTO_POINTS = 14;
 
-export async function runSubtopicResearch({ brief, subtopics, papers = false, onProgress } = {}) {
+const ABSTRACT_LEAST = 60;
+
+/** Papers on a brief: those that can be read in full, and the abstracts of the rest. */
+async function papersOn(brief, profile) {
+  const { searchPapers, paperFullTexts, mergePapers } = await import("../papers.js");
+  const { papers } = await searchPapers(brief, { limit: profile.papers_limit });
+  const full = await paperFullTexts(papers, { top: profile.papers_fulltext }), read = new Set(full.map((f) => f.title));
+  const abstracts = papers.filter((p) => !read.has(p.title)).map((p) => ({ url: p.url, title: p.title, text: String(p.abstract ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }))
+    .map((p) => ({ ...p, words: p.text.split(" ").length })).filter((p) => p.words >= ABSTRACT_LEAST);
+  const known = new Set(full.map((f) => String(f.title).toLowerCase()));
+  return { pages: [...full, ...abstracts], sources: [...mergePapers([], papers).filter((p) => !known.has(String(p.title).toLowerCase())), ...full.map(({ url, title, words }) => ({ url, title, words, kind: "paper" }))] };
+}
+
+export async function runSubtopicResearch({ brief, subtopics, papers = false, level = null, onProgress } = {}) {
   const profile = await researchProfile();
   const allSources = [];
   const allPages = [];
@@ -253,7 +281,7 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, on
         title: st.title,
         focus: st.focus ?? "",
         topic: brief,
-        profile,
+        profile, level,
         onProgress: (p) => onProgress?.({ status: "researching", subtopic: st.title, ...p }),
       });
     }
@@ -271,14 +299,9 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, on
 
   if (papers && brief?.trim()) {
     onProgress?.({ status: "papers" });
-    const { searchPapers, paperFullTexts, mergePapers } = await import("../papers.js");
-    const { papers: found } = await searchPapers(brief.trim(), { limit: profile.papers_limit });
-    allSources.push(...mergePapers([], found));
-    const full = await paperFullTexts(found, { top: profile.papers_fulltext });
-    for (const f of full) {
-      allPages.push(f);
-      allSources.push({ url: f.url, title: f.title, words: f.words, kind: "paper" });
-    }
+    const found = await papersOn(brief.trim(), profile);
+    allPages.push(...found.pages);
+    allSources.push(...found.sources);
   }
 
   return {
@@ -288,7 +311,7 @@ export async function runSubtopicResearch({ brief, subtopics, papers = false, on
   };
 }
 
-export async function runResearch(brief, sources = [], onProgress, { papers = false, briefing = "" } = {}) {
+export async function runResearch(brief, sources = [], onProgress, { papers = false, briefing = "", level = null } = {}) {
   const profile = await researchProfile();
   let out = [];
   let cap = null;
@@ -297,7 +320,7 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
     const pages = await Promise.all(sources.map((url) => fetchPage(url)));
     out = pages.filter((p) => p.ok);
   } else if (brief?.trim()) {
-    const r = await deepResearch(brief.trim(), { onProgress, profile, briefing });
+    const r = await deepResearch(brief.trim(), { onProgress, profile, briefing, level });
     out = r.pages;
     cap = await researchExcerptCap();
   }
@@ -306,15 +329,10 @@ export async function runResearch(brief, sources = [], onProgress, { papers = fa
 
   if (papers && brief?.trim()) {
     onProgress?.({ status: "papers" });
-    const { searchPapers, paperFullTexts, mergePapers } = await import("../papers.js");
-    const { papers: found } = await searchPapers(brief.trim(), { limit: profile.papers_limit });
-    allSources.push(...mergePapers([], found));
-    const full = await paperFullTexts(found, { top: profile.papers_fulltext });
-    for (const f of full) {
-      out.push(f);
-      allSources.push({ url: f.url, title: f.title, words: f.words, kind: "paper" });
-      text = [text, `## ${f.title}\n\n${f.text}`].filter(Boolean).join("\n\n");
-    }
+    const found = await papersOn(brief.trim(), profile);
+    out.push(...found.pages);
+    allSources.push(...found.sources);
+    text = [text, ...found.pages.map((f) => `## ${f.title}\n\n${f.text}`)].filter(Boolean).join("\n\n");
   }
 
   return {
@@ -357,11 +375,11 @@ async function uploadedFiles(upload) {
 }
 
 /** Where the content comes from: the person's own files, the web, both, or neither. */
-export async function resolveResearchSource({ researchSource, research, papers, sources, upload }) {
+export async function resolveResearchSource({ researchSource, research, papers, sources, upload, readings }) {
   if (researchSource === "upload" || researchSource === "both") {
-    const files = await uploadedFiles(upload);
+    const files = readings?.length && ![upload].flat().some(Boolean) ? [] : await uploadedFiles(upload);
     const text = files.map((f) => f.text).join("\n\n");
-    return { mode: "upload", text, name: files.map((f) => f.name).join(", "), words: countWords(text), files, ...(researchSource === "both" ? { web: true } : {}) };
+    return { mode: "upload", text, name: files.map((f) => f.name).join(", "), words: countWords(text), files, ...(readings?.length ? { readings } : {}), ...(researchSource === "both" ? { web: true } : {}) };
   }
   if (researchSource === "none") return { mode: "none" };
   if (researchSource === "web") return { mode: "web" };
@@ -404,9 +422,9 @@ async function groundNotesLabel(dir) {
 }
 
 export async function createDeck({
-  brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
+  brief, briefing = "", sources = [], readings = [], research = false, papers = false, researchSource = null,
   upload = null, theme = null, maxSlides = null, imageSupply = "none",
-  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [],
+  slidesPerMember = null, density = "balanced", mode = null, subtopicCount = null, covers = null, pictures = [], level = null,
   model, identity, owner, onProgress, signal, look = null,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -450,6 +468,7 @@ export async function createDeck({
     ...(slidesPerMember != null ? { slidesPerMember } : {}),
     ...(mode === "team" || mode === "solo" ? { mode } : {}),
     ...(subtopicCount != null ? { subtopicCount } : {}),
+    ...(isLevel(level) ? { level } : {}),
     status: "planning",
     createdAt: new Date().toISOString(),
     ...(owner ? { owner } : {}),
@@ -458,7 +477,7 @@ export async function createDeck({
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
   const identityObj = deepMerge(await loadIdentity(), { ...(identity ?? {}), ...(mode === "team" || mode === "solo" ? { mode } : {}) });
-  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
+  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload, readings });
   const splitMode = mode === "team" || mode === "solo" ? mode : null;
   let subtopics = null;
   let owners = null;
@@ -472,7 +491,7 @@ export async function createDeck({
     onProgress?.({ status: "splitting" });
     try {
       const split = await planSubtopics({
-        brief: topic, briefing, document: src.mode === "upload" ? src.text : "", identity: identityObj,
+        brief: topic, briefing: [briefing, levelNote(level, { about: "Every part" }), shapeNote(level)].filter(Boolean).join("\n\n"), document: src.mode === "upload" ? src.text : "", identity: identityObj,
         count: subtopicCountFor({ mode: splitMode, subtopicCount, identity: identityObj, maxSlides }),
         model, signal,
       });
@@ -488,14 +507,14 @@ export async function createDeck({
     } catch { /* a failed split falls back to the legacy whole-brief flow */ }
   }
 
-  const found = await gather({ dir, topic, briefing, src, subtopics, sources, papers, model, signal, onProgress });
+  const found = await gather({ dir, topic, briefing, src, subtopics, sources, papers, level, model, signal, onProgress });
   const given = await attachPictures(dir, pictures);
   // Asked for research and finding none, a deck written anyway is the
   // model's memory passed off as evidence. The person decides, not the run.
   if (src.mode === "web" && !found.text) throw new Error(NOTHING_FOUND);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic, briefing, ...found, given, research: found.text, identity: identityObj, subtopics, owners,
+    dir, topic, briefing, ...found, given, level, amount: imageSupply ?? "none", research: found.text, identity: identityObj, subtopics, owners,
     partCount: Number(subtopicCount) > 0 ? Number(subtopicCount) : null,
     theme: theme ? await loadTheme(theme) : undefined,
     maxSlides, slidesPerMember: splitMode === "solo" ? null : slidesPerMember, model, signal, onProgress,
@@ -507,7 +526,7 @@ export async function createDeck({
   meta.status = "planned";
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
-  return { slug, plan, stats };
+  return { slug, plan, stats, ...(found.unread?.length ? { unread: found.unread } : {}) };
 }
 
 export function reportUnavailable(donor) {
@@ -517,8 +536,8 @@ export function reportUnavailable(donor) {
 }
 
 export async function createReport({
-  brief, briefing = "", sources = [], research = false, papers = false, researchSource = null,
-  upload = null, depth = "full", density = "balanced",
+  brief, briefing = "", sources = [], readings = [], research = false, papers = false, researchSource = null,
+  upload = null, depth = "full", density = "balanced", level = null,
   model, identity, owner, onProgress, signal,
 }) {
   if (!brief?.trim()) throw new Error("brief is required");
@@ -536,6 +555,7 @@ export async function createReport({
 
   const meta = {
     slug, brief, sources, research, papers, depth, density,
+    ...(isLevel(level) ? { level } : {}),
     ...(researchSource ? { researchSource } : {}),
     status: "report",
     createdAt: new Date().toISOString(),
@@ -544,16 +564,16 @@ export async function createReport({
   };
   await writeFile(path.join(dir, "meta.yaml"), YAML.stringify(meta), "utf8");
 
-  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload });
+  const src = await resolveResearchSource({ researchSource, research, papers, sources, upload, readings });
   const topic = withoutShape(brief).trim() || brief;
-  const found = await gather({ dir, topic, briefing, src: src.mode === "none" ? { mode: "web" } : src, sources, papers, model, signal, onProgress });
+  const found = await gather({ dir, topic, briefing, src: src.mode === "none" ? { mode: "web" } : src, sources, papers, level, model, signal, onProgress });
   if (!found.text) throw new Error("Research produced nothing to write the report from.");
   // The same thinking a deck gets, kept with the report: slides made from it
   // later argue the same thing.
-  const looked = looksFurther({ topic, pages: found.pages, web: found.pages.some((p) => p.url), model, signal, onProgress });
+  const looked = looksFurther({ topic, pages: found.pages, web: found.pages.some((p) => p.url), level, model, signal, onProgress });
   const thought = await thinkTalk({
     brief: topic, briefing, pages: found.pages, document: found.document, identity: identity ?? null, asks: briefAsks(topic), seek: looked.seek,
-    total: AUTO_POINTS, cap: await researchExcerptCap({ model }), model, signal, onProgress,
+    total: AUTO_POINTS, cap: await researchExcerptCap({ model }), level, model, signal, onProgress,
   }).catch((err) => { if (signal?.aborted || endsRun(err)) throw err; return null; });
   await looked.keep(dir);
   if (thought) await keepTalk(dir, thought.talk);
@@ -610,7 +630,7 @@ export async function createDeckFromReport({
   const brief = reportBrief(report);
 
   const { plan, stats } = await thinkAndPlan({
-    dir, topic: brief, briefing: meta.briefing ?? "", identity: identityObj, theme: themeObj,
+    dir, topic: brief, briefing: meta.briefing ?? "", level: meta.level ?? null, amount: meta.imageSupply ?? "none", identity: identityObj, theme: themeObj,
     pages: await readResearchPages(dir) ?? (researchText ? [{ title: "Notes", text: researchText }] : []), document: null, research: researchText,
     maxSlides: meta.maxSlides ?? 24, slidesPerMember: meta.slidesPerMember ?? null, model, signal, onProgress,
   });
@@ -729,6 +749,7 @@ export async function writeDeckContent({
     baseDeck,
     fromIndex,
     talk: await readTalk(dir),
+    ...(meta.level ? { level: meta.level } : {}),
     onProgress: (p) => onProgress?.({ status: "writing", ...p }),
     onSlide: async (deck, written, total, uncut, kept) => {
       await writeFile(path.join(dir, "deck.yaml"), YAML.stringify(deck), "utf8");
@@ -861,7 +882,7 @@ export async function finalizeDeck({
     const pass = await optionalPass("coherence pass", async () => coherencePass({
       deck: tr.grounded.deck,
       sections: plan.sections ?? [],
-      argument: talkDigest(talk),
+      argument: [talkDigest(talk), levelNote(meta.level, { about: "Every slide" })].filter(Boolean).join("\n\n"),
       model,
       signal,
       chat: modelChat,
@@ -882,7 +903,7 @@ export async function finalizeDeck({
     const asked = [meta.brief, typeof meta.briefing === "string" ? meta.briefing : "", plan.title, JSON.stringify(identity ?? {})].join("\n");
     const slides = tr.grounded.deck.slides
       .map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s))
-      .map((s) => withoutInvitations(s, asked));
+      .map((s) => withoutFiller(withoutInvitations(s, asked)));
     const held = { ...tr.grounded.deck, slides };
     // What was kept is offered back to the slide, so it is held to the same.
     kept = kept.map((k) => ({ ...k, whole: withoutUnsourcedSentences(k.whole, given, subject) })).filter((k) => k.whole);
@@ -894,9 +915,11 @@ export async function finalizeDeck({
   }
 
   let imageResult = null;
-  if ((imageSupply ?? meta.imageSupply) === "auto") {
+  const amount = imageSupply ?? meta.imageSupply ?? "none", wantsPictures = amount !== "none";
+  if (wantsPictures) {
     try {
       const r = await supplyDeckImages(tr.grounded.deck, dir, {
+        amount,
         signal,
         onProgress: (e) => onProgress?.({ status: "images", ...e }),
         describeSeat: async (slide) => {
@@ -946,7 +969,9 @@ export async function finalizeDeck({
 
   // A picture nobody found, or that only the person has, is asked for on the
   // slide: a labelled frame where it goes.
-  const framed = await frameUnfilled(tr.grounded.deck);
+  const framed = wantsPictures
+    ? await frameUnfilled(imageResult?.asked ?? tr.grounded.deck, { links: new Map((imageResult?.skipped ?? []).filter((s) => s.link).map((s) => [s.index, s.link])) })
+    : withoutPictureWishes(tr.grounded.deck);
   if (framed !== tr.grounded.deck) {
     tr = { ...tr, grounded: { ...tr.grounded, deck: framed } };
     await writeFile(deckFile, YAML.stringify(framed), "utf8");
@@ -960,7 +985,8 @@ export async function finalizeDeck({
     .map((s) => `slide ${s.index + 1}: no image supplied for "${s.description}" — ${s.reason}`);
 
   const identityObj = identity ?? (await loadIdentity(dir));
-  const assignAndPersist = async (d) => {
+  const assignAndPersist = async (written) => {
+    const d = withUnits(written, { talk, plan });
     assignPresenters(d, identityObj, meta.slidesPerMember ?? null, plan.owners ?? null);
     await writeFile(deckFile, YAML.stringify(d), "utf8");
     return d;

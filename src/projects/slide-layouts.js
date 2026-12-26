@@ -8,7 +8,7 @@ import { compileSceneDeck } from "../v2-compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
-import { LAYOUT_CHOICES, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
+import { LAYOUT_CHOICES, PICTURE_CHOICES, pictureSide, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
 
 // The theme of a presentation begun blank: black on white, as its slides are.
 export const UNTHEMED = "swiss-international";
@@ -67,13 +67,12 @@ async function prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal }
   const { intent } = await store.getProjectIntent({ owner, admin, id });
   const source = storedSlide(intent, slideId, prev.contentVersion);
   if (!source) return { prev, reason: "no-intent" };
-  if (FIXED.has(prev.recipeId)) return { prev, reason: "fixed" };
   const place = { doc, stored: intent, chrome: withPresenter(source.chrome, prev.presenter), index, total };
   // What the compiler owns on this slide now: those elements follow the new
   // arrangement (a move made in the old one means nothing in the new),
   // while wording, styling, locks and the person's own additions carry.
   const now = await compileInPlace({ ...place, slide: withLayoutChoice(source.slide, prev.layoutChoice) });
-  return { prev, place, source, owned: new Set(now.scenes[0].elements.map((e) => e.id)) };
+  return { prev, place, source, fixed: FIXED.has(prev.recipeId), owned: new Set(now.scenes[0].elements.map((e) => e.id)) };
 }
 
 // The slide laid out under one variant, or null when it will not compile.
@@ -92,46 +91,66 @@ async function variantScene({ prev, place, source, owned }, v) {
   const scene = carryEdits(fresh, base, compiled.design, prev.id, sink);
   scene.background = structuredClone(prev.background);
   keepNotes(keepChoices(scene, prev), prev);
-  if (v.choice) scene.layoutChoice = structuredClone(v.choice);
+  if (v.choice && Object.keys(v.choice).length) scene.layoutChoice = structuredClone(v.choice);
   else delete scene.layoutChoice;
   return { scene, fits: sink.length === 0 };
 }
 
-export async function slideLayoutOptions({ owner = null, admin = false, id, slideId, scene: live = null, index: liveIndex = null, total: liveTotal = null }) {
-  const ready = await prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal });
-  const current = choiceKey(ready.prev.layoutChoice);
-  if (ready.reason) return { current: ready.reason === "fixed" ? current : null, options: [], reason: ready.reason };
+// The ways a slide's picture can stand, or that it has none; the slide keeps
+// the layout it has. A slide with no room for one has nothing to choose.
+const withPicture = (choice, picture) => ({ ...(choice ?? {}), ...(picture ? { picture } : {}) });
+const arrangementOf = ({ picture, ...choice } = {}) => choice;
+
+const showsPicture = (scene) => scene.elements.some((e) => e.kind === "image" && e.semanticRef !== undefined);
+
+async function drawn(ready, variants, isNow, keeps = false) {
   const options = [];
-  for (const v of VARIANTS) {
+  for (const v of variants) {
     const out = await variantScene(ready, v);
     if (!out) continue;
-    const isCurrent = v.key === current || (current === null && sameChoice(v.choice, ready.prev.layoutChoice));
-    if (!isCurrent && !out.fits) continue;
-    options.push({ key: v.key, label: v.label, current: isCurrent, fits: out.fits, family: out.scene.recipeId, scene: out.scene, sig: signature(out.scene) });
+    const current = isNow(v);
+    // A layout with no room for the picture the slide has would take it away unsaid.
+    if (!current && (!out.fits || (keeps && !showsPicture(out.scene)))) continue;
+    options.push({ key: v.key, label: v.label, current, fits: out.fits, family: out.scene.recipeId, scene: out.scene, sig: signature(out.scene) });
   }
   // Choices the compiler draws the same way are one option; the slide as it
   // stands wins its group, else the first listed.
   const winner = new Map();
   for (const o of options) if (!winner.has(o.sig) || o.current) winner.set(o.sig, o);
-  return { current, options: options.filter((o) => winner.get(o.sig) === o).map(({ sig, ...o }) => o) };
+  return options.filter((o) => winner.get(o.sig) === o).map(({ sig, ...o }) => o);
 }
 
-// One named layout for a stored slide — the Assistant's change_layout.
-// { scene } or { reason }: the slide has no other layouts, the name is
-// unknown, or that layout does not fit its content.
-export async function slideInLayout({ owner = null, admin = false, id, slideId, layout, index = null, total = null }) {
-  const v = VARIANTS.find((x) => x.key === layout);
-  if (!v) return { reason: "unknown-layout" };
+export async function slideLayoutOptions({ owner = null, admin = false, id, slideId, scene: live = null, index: liveIndex = null, total: liveTotal = null }) {
+  const ready = await prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal });
+  if (ready.reason) return { current: null, options: [], pictures: [], reason: ready.reason };
+  const now = ready.prev.layoutChoice, current = choiceKey(now), side = pictureSide(withLayoutChoice(ready.source.slide, now));
+  const options = ready.fixed ? [] : await drawn(ready, VARIANTS.map((v) => ({ ...v, choice: withPicture(v.choice, now?.picture) })),
+    (v) => v.key === current || (current === null && sameChoice(v.choice, now)), side !== "none");
+  const pictures = await drawn(ready, PICTURE_CHOICES.map((p) => ({ ...p, choice: withPicture(arrangementOf(now), p.key) })), (p) => p.key === side);
+  return { current, options, pictures: pictures.length > 1 ? pictures : [], ...(ready.fixed ? { reason: "fixed" } : {}) };
+}
+
+// One named layout, or place for its picture, for a stored slide — the
+// Assistant's change_layout. { scene } or { reason }: the slide has no other
+// layouts, the name is unknown, or its content does not fit it.
+export async function slideInLayout({ owner = null, admin = false, id, slideId, layout = null, picture = null, index = null, total = null }) {
+  const v = layout === null ? null : VARIANTS.find((x) => x.key === layout);
+  if ((layout !== null && !v) || (picture !== null && !PICTURE_CHOICES.some((p) => p.key === picture)) || (layout === null && picture === null)) return { reason: "unknown-layout" };
   const ready = await prepare({ owner, admin, id, slideId, live: null, liveIndex: index, liveTotal: total });
   if (ready.reason) return { reason: ready.reason };
-  const out = await variantScene(ready, v);
+  if (v && ready.fixed) return { reason: "fixed" };
+  const now = ready.prev.layoutChoice, side = picture ?? now?.picture;
+  const choice = withPicture(v ? v.choice : arrangementOf(now), side);
+  const out = await variantScene(ready, { choice });
   if (!out) return { reason: "does-not-compile" };
   if (!out.fits) return { reason: "does-not-fit" };
   // A name the compiler draws as its own suggestion (quadrants of three
-  // parts) would label the slide with a layout it does not have.
-  if (v.choice) {
-    const auto = await variantScene(ready, VARIANTS[0]);
-    if (auto && signature(auto.scene) === signature(out.scene)) return { reason: "same-as-suggested" };
+  // parts) would label the slide with a layout it does not have, and a
+  // picture a slide has no room for would be promised and not there.
+  const plain = v?.choice ? { choice: withPicture(null, side) } : picture && picture !== pictureSide(withLayoutChoice(ready.source.slide, now)) ? { choice: now ?? null } : null;
+  if (plain) {
+    const same = await variantScene(ready, plain);
+    if (same && signature(same.scene) === signature(out.scene)) return { reason: "same-as-suggested" };
   }
   return { scene: out.scene };
 }

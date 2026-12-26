@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { documentFigures, factPages, keepTalk, mustTell, placeFigures, readTalk, samePoint, slideTypeFor, soundPoints, talkDigest, talkPoints, tellsChange, thinkTalk, wholeName, withSources } from "../src/ai/talk.js";
+import { documentFigures, factPages, keepTalk, mustTell, placeFigures, readTalk, samePoint, slideTypeFor, slideTypesFor, soundPoints, talkDigest, talkPoints, tellsChange, thinkTalk, wholeName, withSources } from "../src/ai/talk.js";
 import { coverLine, frameLabel, outlineFromTalk } from "../src/ai/generate.js";
 import { readPages, sourceOf } from "../src/ai/standing.js";
 import { frameUnfilled, frameAsks } from "../src/ai/images.js";
@@ -209,10 +209,10 @@ test("a reference too long to print names the site", () => {
 test("a picture nobody found becomes a frame that says what goes in it", async () => {
   const deck = await frameUnfilled({ slides: [
     { type: "illustrated-points", headline: "H", points: ["a", "b"], notes: "Say this.\n\n[image] a street lined with old trees" },
-    { type: "bullets", headline: "H", notes: "[image] a street" }] });
+    { type: "table", headline: "H", columns: ["A", "B"], rows: [["1", "2"], ["3", "4"]], notes: "[image] a street" }] });
   assert.equal(frameAsks(deck.slides[0]), "Put a picture here: a street lined with old trees");
   assert.equal(deck.slides[0].notes, "Say this.");
-  assert.equal(deck.slides[1].notes, "[image] a street", "a slide with no room keeps the request in its notes");
+  assert.equal(deck.slides[1].notes, "To add: a picture of a street (look for one: https://www.google.com/search?udm=2&q=a%20street).", "a slide with no room keeps the request in its notes");
 });
 
 test("pages the model calls useless go, and the person's own never do", async () => {
@@ -287,4 +287,14 @@ test("the cover's second line is not its title again", () => {
   assert.equal(coverLine({ subtitle: "What the first seconds decide", question: "Why?" }, title), "What the first seconds decide");
   assert.equal(coverLine({ question: "How can a student make seven seconds count?" }, title), "How can a student make seven seconds count?");
   assert.equal(coverLine({ subtitle: "First impressions for students", question: "First impressions, for students?", answer: "x".repeat(200) }, title), null);
+});
+
+test("two lists may follow each other, never three", () => {
+  const explain = { kind: "explain", says: "It decides", facts: [{ text: "It reads." }, { text: "It compares." }, { text: "It switches." }] };
+  assert.deepEqual(slideTypesFor([explain, explain, explain, explain, explain, explain, explain]), ["bullets", "bullets", "cards", "bullets", "bullets", "cards", "bullets"]);
+  const define = { ...explain, kind: "define" };
+  assert.deepEqual(slideTypesFor([explain, explain, define, explain, explain]), ["bullets", "bullets", "definition", "bullets", "bullets"], "what stands between them is change enough");
+  const ends = { ...explain, kind: "conclusion" };
+  assert.deepEqual(slideTypesFor([ends, ends, ends]), ["takeaway", "bullets", "takeaway"]);
+  assert.deepEqual(slideTypesFor([define, define, define]), ["definition", "definition", "definition"], "facts of one shape keep it");
 });

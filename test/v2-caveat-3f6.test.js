@@ -50,7 +50,8 @@ describe("v2-3f-6 attached caveats", () => {
     const { carrier, caveat } = carrierAndCaveat(scenes[0], "b1");
     const title = scenes[0].elements.find((e) => e.id === "s1:title:heading");
     assert.ok(Math.abs(carrier.y - (title.y + title.h + 0.15)) < 0.01, `carrier starts under the title, y=${carrier.y}`);
-    assert.ok(carrier.h < 1.5, `carrier is as tall as its words, h=${carrier.h}`);
+    // A short statement is set at up to 38 points: its label and one line.
+    assert.ok(carrier.h < 2, `carrier is as tall as its words, h=${carrier.h}`);
     assert.ok(Math.abs(caveat.y - (carrier.y + carrier.h + 0.1)) < 1e-9, `caveat attached, gap=${caveat.y - carrier.y - carrier.h}`);
     assert.equal(caveat.x, carrier.x, "caveat left-aligned with carrier");
     assert.equal(caveat.w, carrier.w, "caveat spans carrier width");

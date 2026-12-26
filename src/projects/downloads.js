@@ -80,11 +80,11 @@ async function deckFiles(doc, owner) {
 }
 
 export const DOWNLOADS = Object.freeze({
-  pdf: "application/pdf", md: "text/markdown; charset=utf-8", zip: "application/zip", png: "image/png",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", md: "text/markdown; charset=utf-8", zip: "application/zip", png: "image/png",
 });
 
 export async function projectDownload({ owner = null, admin = false, id, format, slide = null }) {
-  if (!Object.hasOwn(DOWNLOADS, format)) throw refuse("bad-format", "choose pdf, md, zip or png");
+  if (!Object.hasOwn(DOWNLOADS, format)) throw refuse("bad-format", "choose pptx, pdf, md, zip or png");
   const store = await projectStore(), who = { owner, admin };
   const { doc } = await store.getProject({ ...who, id });
   if (!doc) throw refuse("not-found", "no such project");
@@ -95,6 +95,7 @@ export async function projectDownload({ owner = null, admin = false, id, format,
     if (!scenes.length) throw refuse("not-found", "no such slide");
     return { ...out(await pdfBytes(await pptxBytes(store, who, { ...doc, scenes }), { picture: true })), part: `slide ${doc.scenes.findIndex((s) => s.id === slide) + 1}` };
   }
+  if (format === "pptx") return out(await pptxBytes(store, who, doc));
   if (format === "pdf") return out(await pdfBytes(await pptxBytes(store, who, doc)));
   const { slides } = await projectPresenters({ ...who, id });
   const words = scenesToMarkdown(doc.title, doc.scenes, slides);

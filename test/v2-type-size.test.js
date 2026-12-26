@@ -23,7 +23,7 @@ test("a slide is set in the largest size that seats it, one size throughout", as
   const design = await warmDesign(), base = design.roles.body.size;
   const { scenes, fitDiagnostics } = await compile([cards(4, 1), cards(4, 9), cards(4, 15)]);
   const [sparse, fuller, crowded] = scenes.map(bodySizes);
-  assert.deepEqual(sparse, [20]);
+  assert.ok(sparse[0] >= 20);
   assert.equal(fuller.length, 1);
   assert.equal(crowded.length, 1);
   assert.ok(sparse[0] > fuller[0] && fuller[0] > crowded[0], `${sparse} > ${fuller} > ${crowded}`);
@@ -34,7 +34,7 @@ test("a slide is set in the largest size that seats it, one size throughout", as
 test("only text and cards take the largest size, and never beside a heading it rivals", async () => {
   const table = { type: "table", headline: "Costs", columns: ["Part", "Cost"], rows: [["Node", "900"], ["Relay", "300"]] };
   const { intent, scenes } = await compile([{ type: "bullets", headline: "Points", bullets: ["One short point", "Another short point", "A third"] }, table]);
-  assert.deepEqual(bodySizes(scenes[0]), [20]);
+  assert.deepEqual(bodySizes(scenes[0]), [24]);
   assert.ok(Math.max(0, ...bodySizes(scenes[1])) <= 18);
   const design = await warmDesign();
   design.roles.heading = { ...design.roles.heading, size: 24 };

@@ -45,7 +45,7 @@ export async function* writeProjectScript({ owner = null, admin = false, id, sce
     try {
       const words = await writeSlideScript({
         deck: { title, slides }, plan: { sections: [] }, slide: slides[i], index: i,
-        presenter: null, argument: talkDigest(inputs.talk), research: inputs.research, model, signal, chat: chat ?? chatJSON,
+        presenter: null, argument: talkDigest(inputs.talk, { points: false }), level: inputs.talk?.level, research: inputs.research, model, signal, chat: chat ?? chatJSON,
       });
       yield { slideId: scene.id, words: String(words).slice(0, 20000) };
     } catch (err) {

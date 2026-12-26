@@ -224,3 +224,12 @@ export function scatterX(categories: readonly string[]): number[] {
   const said = categories.map((c) => Number(String(c).replace(/[,%\s]/g, "")));
   return said.length && categories.every((c, i) => String(c).trim() !== "" && Number.isFinite(said[i])) ? said : categories.map((_, i) => i + 1);
 }
+
+/** The one ink that reads best on every slice of a pie. */
+export function inkOver(colors: readonly string[]): string {
+  const worst = (ink: string) => Math.min(...colors.map((c) => contrast(ink, c)));
+  return colors.length && worst("161616") > worst("FFFFFF") ? "161616" : "FFFFFF";
+}
+
+/** A slice too thin for its share is left to the legend. */
+export const PIE_SHARE_MIN = 0.06;

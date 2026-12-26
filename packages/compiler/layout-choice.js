@@ -20,6 +20,56 @@ export const LAYOUT_CHOICES = [
   { key: "venn", label: "Overlap", choice: { arrangement: "venn" } },
 ];
 
+/** A picture that stands next to a slide's own layout instead of leading it. */
+export const isBeside = (block) => block.kind === "image" && block.mediaRole === "beside";
+
+// Drawings that need the whole width, whatever they hold.
+const WIDE = new Set(["graph", "quadrants", "lanes", "venn", "layers"]);
+
+/**
+ * Whether a slide has a layout a picture can stand next to. A table, a chart
+ * and a drawn system need all of the slide; whether the words of the rest
+ * still fit is measured, not guessed here.
+ */
+export function takesPicture(slide) {
+  const own = slide.blocks.filter((b) => !isBeside(b));
+  return own.length > 0 && !own.some((b) => ["table", "chart", "image"].includes(b.kind))
+    && !slide.connections?.length && !slide.axes && !WIDE.has(slide.layoutHint?.arrangement);
+}
+
+export const PICTURE_CHOICES = [
+  { key: "auto", label: "Suggested" },
+  { key: "right", label: "Right" },
+  { key: "left", label: "Left" },
+  { key: "top", label: "Top" },
+  { key: "none", label: "None" },
+];
+export const ASKS_PICTURE = "Put a picture here";
+
+/** Where somebody put the slide's picture, "auto" when the layout chose, or "none". */
+export function pictureSide(slide) {
+  if (!slide.blocks.some((b) => b.kind === "image")) return "none";
+  return slide.layoutHint?.mediaSide ?? "auto";
+}
+
+// One picture beside words can change sides, go, or come. A slide that is
+// only its pictures has nothing to stand them next to.
+function withPictureChoice(slide, side) {
+  if (!side) return slide;
+  const images = slide.blocks.filter((b) => b.kind === "image"), rest = slide.blocks.filter((b) => b.kind !== "image");
+  if (images.length > 1 || !rest.length) return slide;
+  if (side === "none") return images.length ? { ...slide, blocks: rest } : slide;
+  if (side === "auto" && images.length) {
+    const { mediaSide, ...hint } = slide.layoutHint ?? {};
+    return mediaSide ? { ...slide, layoutHint: hint } : slide;
+  }
+  if (!images.length && !takesPicture(slide)) return slide;
+  // Only a picture that stands beside a layout can stand across the top of it.
+  if (side === "top" && !takesPicture({ ...slide, blocks: rest })) return slide;
+  const blocks = images.length ? slide.blocks.map((b) => (b === images[0] && side === "top" ? { ...b, mediaRole: "beside" } : b)) : [...slide.blocks, { id: `${slide.id}-picture`, kind: "image", mediaRole: "beside", src: "", alt: ASKS_PICTURE }];
+  return { ...slide, blocks, ...(side === "auto" ? {} : { layoutHint: { ...(slide.layoutHint ?? {}), mediaSide: side } }) };
+}
+
 const KEYS = ["relationship", "arrangement", "flowDirection"];
 
 export function sameChoice(a, b) {
@@ -35,6 +85,10 @@ export function choiceKey(choice) {
 // own structural hints outright — a stored recipe or arrangement would
 // otherwise outrank the relationship it names.
 export function withLayoutChoice(slide, choice) {
+  return withPictureChoice(withArrangement(slide, choice), choice?.picture ?? null);
+}
+
+function withArrangement(slide, choice) {
   if (!choice || KEYS.every((k) => choice[k] === undefined)) return slide;
   const out = structuredClone(slide);
   const hint = { ...(out.layoutHint ?? {}) };

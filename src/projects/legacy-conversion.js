@@ -6,12 +6,13 @@ import { validateDeck } from "../validate.js";
 import { normalizeIntent, validateDeckIntent } from "../../packages/model/intent.ts";
 import { findDangerousKey } from "../../packages/projects/document.js";
 import { placeholderSlides } from "../placeholders.js";
+import { takesPicture } from "../../packages/compiler/layout-choice.js";
 
 export function importError(code, message, details = []) {
   return Object.assign(new Error(message), { code, details });
 }
 
-const COMMON = ["type", "headline", "standfirst", "presenter", "speaker_note", "notes", "cites", "section"];
+const COMMON = ["type", "headline", "standfirst", "presenter", "speaker_note", "notes", "cites", "section", "picture"];
 const schema = JSON.parse(await readFile(new URL("../../schema/deck.schema.json", import.meta.url), "utf8"));
 function slideSchema(type) {
   const properties = { ...schema.definitions.slide.properties };
@@ -58,7 +59,9 @@ rule("title section chapter", [], (s, c) => {
   if (!c.blocks.length) c.text(s.headline ?? c.deck.title);
 });
 rule("closing", ["body", "cta"], (s, c) => {
-  c.slide.rhetoricalRole = "conclusion"; c.text(s.body); c.text(s.cta, "Call to action");
+  // One with only a heading is that heading, large, like a divider.
+  c.slide.rhetoricalRole = [s.body, s.cta, s.standfirst].some((t) => t?.trim()) ? "conclusion" : "transition";
+  c.text(s.body); c.text(s.cta, "Call to action");
 });
 rule("bullets", ["bullets"], (s, c) => c.add("list", { items: s.bullets }));
 rule("numbered-list references", ["items"], (s, c) => c.add("list", { items: s.type === "numbered-list" ? s.items.map((text, i) => `${i + 1}. ${text}`) : s.items }));
@@ -122,7 +125,7 @@ rule("image", ["image", "caption", "fit"], (s, c) => {
   image(c, s.image, { emphasis: "primary", ...(s.caption ? { caption: s.caption } : {}), ...(s.fit ? { fit: s.fit } : {}) });
 });
 rule("image-text illustrated-points", ["image", "side", "body", "points", "caption"], (s, c) => {
-  c.slide.layoutHint = { mediaSide: s.side === "left" ? "left" : "right" };
+  if (s.side) c.slide.layoutHint = { mediaSide: s.side };
   if (s.image) image(c, s.image, { mediaRole: "explanatory", ...(s.caption ? { caption: s.caption } : {}) });
   const items = s.type === "image-text" ? s.body : s.points;
   if (items?.length) c.add("list", { items });
@@ -633,8 +636,19 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
       slide.speakerNotes = [source.speaker_note.trim(), slide.speakerNotes].filter(Boolean).join("\n\n");
     }
     if (!slide.blocks.length) text(source.headline ?? deck.title);
+    if (source.picture) {
+      const { src, shows, side, link, ratio } = source.picture, frame = slide.blocks.find((b) => b.kind === "image" && !b.src);
+      // The frame a picture layout has of its own is the space meant.
+      if (frame) { if (link) frame.find = { ...link }; }
+      else if (takesPicture(slide)) {
+        add("image", { mediaRole: "beside", src: src ?? "", alt: (shows || slide.title || "Put a picture here").slice(0, 300), ...(ratio ? { ratio } : {}), ...(link && !src ? { find: { ...link } } : {}) });
+        if (side) slide.layoutHint = { ...(slide.layoutHint ?? {}), mediaSide: side };
+      } else dropped.push({ path: `${path}.picture`, reason: "the slide needs its whole width, so no picture stands beside it" });
+    }
     return slide;
   });
+  // One picture leans right, the next left, so they do not all stand in one place.
+  slides.filter((s) => s.blocks.length > 1 && s.blocks.some((b) => b.kind === "image")).forEach((s, i) => { s.layoutHint = { ...(s.layoutHint ?? {}), mediaLean: i % 2 ? "left" : "right" }; });
   if (details.length) throw importError("unsupported-content", "source content cannot be preserved by this import", details);
   const intent = normalizeIntent({ id: "legacy-import", title: deck.title, slides });
   const verdict = await validateDeckIntent(intent);

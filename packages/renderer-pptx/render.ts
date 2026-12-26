@@ -24,8 +24,8 @@ import { finishDrawing, finishMovement, pictureName, iconName } from "./finish.t
 import { moves, type Drawn } from "./movement.ts";
 import { SHAPE_FORMS } from "../core/shapes.ts";
 import { iconSquare, iconSteps, iconWeight } from "../core/icons.ts";
-import { cropWindow } from "../model/picture.ts";
-import { scatterX } from "../core/chartpalette.ts";
+import { cropWindow, seenAt } from "../model/picture.ts";
+import { inkOver, scatterX } from "../core/chartpalette.ts";
 import { SourceNotesTrace, sourceNotesSnapshot, type QualifiedSourceNotes } from "./source-notes.ts";
 
 // The library's default-export typing does not expose its constructor
@@ -291,7 +291,9 @@ function addImageElement(slide: PptxSlide, el: SceneElement): void {
   // An `asset:` reference the caller did not inline has no bytes here;
   // drawing the placeholder keeps the gap visible instead of failing the deck.
   if (!el.image?.src || /^asset:/.test(el.image.src)) {
-    slide.addText([{ text: el.image?.alt || "Put a picture here", options: { align: "center", color: "4A4A47", fontSize: 14 } }], {
+    const find = el.image?.find;
+    slide.addText([{ text: el.image?.alt || "Put a picture here", options: { align: "center", color: "4A4A47", fontSize: 14, breakLine: Boolean(find) } },
+      ...(find ? [{ text: seenAt(find), options: { align: "center" as const, color: "4A4A47", fontSize: 12, hyperlink: { url: find.url, ...(find.title ? { tooltip: find.title } : {}) } } }] : [])], {
       shape: "rect", x: el.x, y: el.y, w: el.w, h: el.h, valign: "middle", margin: 18,
       fill: { color: "E9E9E4" }, line: { color: "8A8A84", width: 1.5, dashType: "dash" },
     });
@@ -353,7 +355,7 @@ function addChartElement(slide: PptxSlide, el: SceneElement, ground?: string): v
   // Label typography resolves once in Layer C and projects here
   // verbatim; PowerPoint never guesses sizes, and labels never
   // shrink below the contract. Legend sits right, deterministically.
-  const labels = c.labels;
+  const labels = c.labels, round = c.chartKind === "pie" || c.chartKind === "doughnut";
   slide.addChart(
     CHART_TYPE[c.chartKind] ?? "bar",
     data,
@@ -366,6 +368,7 @@ function addChartElement(slide: PptxSlide, el: SceneElement, ground?: string): v
       // Given more colours than series, the library paints a lone series'
       // columns each their own. Only a pie means that.
       ...(c.colors?.length ? { chartColors: c.colors.slice(0, c.chartKind === "pie" || c.chartKind === "doughnut" ? undefined : Math.max(1, (c.series ?? []).length)) } : {}),
+      ...(round ? { showPercent: true, showValue: false, showLabel: false, showSerName: false, dataLabelColor: inkOver(c.colors ?? []), ...(labels ? { dataLabelFontFace: labels.family || undefined, dataLabelFontSize: labels.size } : {}) } : {}),
       ...zeroBaseline(c.series ?? []),
       ...(labels ? {
         catAxisLabelFontFace: labels.family || undefined,

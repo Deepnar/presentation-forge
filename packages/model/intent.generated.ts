@@ -48,7 +48,14 @@ export interface SlideIntent {
   layoutHint?: {
     recipe?: "title" | "content" | "comparison" | "media" | "chart" | "process";
     emphasis?: string;
-    mediaSide?: "left" | "right";
+    /**
+     * Where somebody put the picture. Absent: where the slide's own layout has the best place for one.
+     */
+    mediaSide?: "left" | "right" | "top";
+    /**
+     * The side a picture takes when either would do, so that a deck does not have them all on one.
+     */
+    mediaLean?: "left" | "right";
     /**
      * Whether a sequence reads left to right or top to bottom. Absent means across.
      */
@@ -130,6 +137,10 @@ export interface ContentBlock {
    * @maxItems 40
    */
   emphasisRows?: number[];
+  /**
+   * An image's own width over its height.
+   */
+  ratio?: number;
   caption?: string;
   chartKind?: "bar" | "hbar" | "line" | "pie" | "doughnut" | "area";
   categories?: string[];
@@ -157,6 +168,20 @@ export interface ContentBlock {
   status?: "implemented" | "planned";
   rows?: string[][];
   header?: boolean;
-  mediaRole?: "evidence" | "explanatory" | "decorative";
+  /**
+   * beside: the slide keeps the layout of its other blocks and the picture stands next to them.
+   */
+  mediaRole?: "evidence" | "explanatory" | "decorative" | "beside";
+  find?: PictureLink;
   measure?: "comparison" | "trend" | "composition" | "distribution" | "association";
+}
+/**
+ * Where a picture for an empty frame can be seen: one that was found and may not simply be used, for the person to judge.
+ */
+export interface PictureLink {
+  url: string;
+  title?: string;
+  by?: string;
+  licence?: string;
+  site?: string;
 }

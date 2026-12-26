@@ -3,6 +3,7 @@ import { createDocument } from '../tools/executor.ts';
 import { createToolSession, sceneTitle, validatedToolRequest, type ToolResult } from '../tools/session.ts';
 import type { ToolRequest } from '../tools/request.generated.ts';
 import { composeInstructions } from './context.ts';
+import { levelNote } from '../brief/levels.js';
 import { providerProfile, providerFailure, normalizedExchange, prepareExchange, type ModelProvider, type ProviderExchange, type ProviderCode, type ReadRound, type ExchangeOptions } from './provider.ts';
 import { parsePlan, parseProviderRunRequest, parseConversationRequest } from './run-state.ts';
 import { createRuntime, type Binding, type RuntimeBackend, type RunView } from './runtime.ts';
@@ -117,9 +118,9 @@ export type ProviderRunHost = {
   // Trusted server compile for add_slide: the semantic slide laid out in
   // the project's theme and chrome, or null when it cannot be. Optional —
   // without it add_slide is refused.
-  // With `layout` and no slide (change_layout) it is the slide's own
+  // With `layout` or `picture` and no slide (change_layout) it is the slide's own
   // content laid out another way.
-  compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
+  compileSlide?(binding: Binding, input: { slide?: AddSlide['slides'][number]; layout?: string; picture?: string; index: number; total: number; replaces?: string }): Promise<Json | null>;
 };
 
 // Only the trusted host factory supplies this bridge; model/request JSON cannot
@@ -157,16 +158,19 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
         if (signal?.aborted) return fail('cancelled');
         // The project's files, read for this owner through the trusted store
         // when it offers them.
-        const store = backend as unknown as { listProjectFiles?: Function; readProjectFile?: Function };
+        const store = backend as unknown as { listProjectFiles?: Function; readProjectFile?: Function; getProjectIntent?: Function };
         const files = typeof store.listProjectFiles === 'function' && typeof store.readProjectFile === 'function' ? {
           list: async () => (await store.listProjectFiles!({ owner: trusted.owner ?? null, id: trusted.id })).files ?? [],
           read: async (fileId: string, offset: number, limit: number) => (await store.readProjectFile!({ owner: trusted.owner ?? null, id: trusted.id, fileId, offset, limit })).file,
         } : undefined;
+        // New words are pitched as the rest of the deck is. Not knowing how is no reason to refuse.
+        const talk = typeof store.getProjectIntent === 'function' ? (await store.getProjectIntent({ owner: trusted.owner ?? null, id: trusted.id }).catch(() => null))?.intent?.talk : null;
+        const pitch = levelNote(talk?.level, { about: 'Anything you write or reword' });
         const session = createToolSession({ document, projectId: trusted.id, ownerId: identity,
           actorId: identity, agentId: request.requestId, ...request.scope, ...(files ? { files } : {}),
           ...(loop ? { limits: { maxCalls: request.reads.length + loop.limits.maxToolCalls + 6 } } : {}) });
         const composed = await composeInstructions({ session, request: request.request, reads: request.reads,
-          maxChars: loop ? Math.min(request.contextChars, profile.capabilities.contextChars) : request.contextChars, conversation: Boolean(loop) });
+          maxChars: loop ? Math.min(request.contextChars, profile.capabilities.contextChars) : request.contextChars, conversation: Boolean(loop), pitch });
         if (signal?.aborted) return fail('cancelled');
         if (!composed.ok) return fail(composed.code === 'context-too-large' ? 'result-too-large' : 'tool-refused');
         let context = composed;
@@ -298,7 +302,7 @@ export function createProviderRunner(backend: RuntimeBackend, provider: ModelPro
                   const at = order.indexOf(args.slideId);
                   if (at < 0) return fail('tool-refused');
                   let scene: Json | null;
-                  try { scene = await host.compileSlide(trusted, { layout: args.layout, index: at, total: order.length, replaces: args.slideId }); }
+                  try { scene = await host.compileSlide(trusted, { ...(args.layout ? { layout: args.layout } : {}), ...(args.picture ? { picture: args.picture } : {}), index: at, total: order.length, replaces: args.slideId }); }
                   catch { return fail('tool-refused'); }
                   if (signal?.aborted) return fail('cancelled');
                   if (!scene || (scene as { id?: unknown }).id !== args.slideId) return fail('tool-refused');

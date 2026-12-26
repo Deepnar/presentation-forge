@@ -131,7 +131,8 @@ const spaceIn = (paras: readonly { spaceBefore?: number }[]): number =>
   paras.slice(1).reduce((n, p) => n + (p.spaceBefore ?? 0), 0) / 72;
 
 // Space between points as a share of their size, and the least worth drawing.
-const POINT_GAP = 0.6, POINT_GAP_MIN = 2;
+export const POINT_GAP = 0.6, POINT_GAP_WIDE = 1.25;
+const POINT_GAP_MIN = 2;
 
 // A list whose region has room left over is drawn with space between its
 // points, so where one ends is seen before it is read. Room only: the space
@@ -140,7 +141,9 @@ export function spacedPoints(design: DesignSystem, region: FitBox, paras: RolePa
   if (paras.length < 2) return paras;
   const room = region.h - nominalContentHeight(design, paras, region.w) - SPARSE_CENTER_SLACK;
   const size = Math.max(...paras.flatMap((p) => p.runs.map((r) => resolveRunStyle(design, r.role, r).run.size)));
-  const gap = Math.round(Math.min(size * POINT_GAP, (room * 72) / (paras.length - 1)) * 10) / 10;
+  // A few short points are spread wider, over a slide they would leave empty.
+  const share = (room * 72) / (paras.length - 1), wide = Math.max(size * POINT_GAP, Math.min(size * POINT_GAP_WIDE, share * 0.6));
+  const gap = Math.round(Math.min(wide, share) * 10) / 10;
   return gap < POINT_GAP_MIN ? paras : paras.map((p) => ({ ...p, spaceBefore: gap }));
 }
 

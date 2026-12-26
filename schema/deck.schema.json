@@ -201,6 +201,28 @@
           "maxLength": 80,
           "description": "Who presents this slide. Free text; the chrome footer shows it instead of the deck's presenting member."
         },
+        "picture": {
+          "type": "object",
+          "description": "A picture that stands beside whatever the slide shows. `src` is a file of the deck; without one the space is kept empty and says what `shows` asks for. Put there by the image step or a person, never by the writer.",
+          "properties": {
+            "src": { "type": "string", "maxLength": 500 },
+            "shows": { "type": "string", "maxLength": 300 },
+            "side": { "enum": ["left", "right", "top"] },
+            "ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "link": {
+              "type": "object",
+              "required": ["url"],
+              "description": "Where a picture for the empty space can be seen, found but not free to use.",
+              "properties": {
+                "url": { "type": "string", "maxLength": 1000, "pattern": "^https?://" },
+                "title": { "type": "string", "maxLength": 200 },
+                "by": { "type": "string", "maxLength": 120 },
+                "licence": { "type": "string", "maxLength": 80 },
+                "site": { "type": "string", "maxLength": 80 }
+              }
+            }
+          }
+        },
         "notes": {
           "type": "string",
           "description": "Speaker notes; never rendered on the slide"
@@ -1127,7 +1149,7 @@
               "value": {
                 "type": "string",
                 "maxLength": 24,
-                "description": "A number for this stage (e.g. \"30%\"). The funnel's taper is drawn from these only when EVERY stage carries one; a stage without a value makes the whole funnel render as equal-width steps, because a partial taper would fake the stages it cannot measure.",
+                "description": "The one figure the slide is about, with its unit, exactly as the notes give it (e.g. \"46%\", \"$1.4B\", \"3 in 10\"). Never empty: with no figure, this is another kind of slide.",
                 "aim": 15
               },
               "label": {
