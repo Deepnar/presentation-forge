@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv from "ajv";
 import YAML from "yaml";
+import { levelNote } from "../../packages/brief/levels.js";
 import { DECKS } from "../paths.js";
 import { chatJSON, researchExcerptCap } from "./ollama.js";
 import { loadIdentity } from "./identity.js";
@@ -485,7 +486,7 @@ export function assembleReport(plan, sectionsData) {
   };
 }
 
-async function planReport({ brief, research, argument = "", deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat, fault = "" }) {
+async function planReport({ brief, research, argument = "", level = null, deckSections, identity, structure = REPORT_SECTIONS, model, signal, chat, fault = "" }) {
   const subject = identity?.academic?.subject;
   const guaranteed = structure.filter((s) => GUARANTEED.includes(s));
   const res = await chat({
@@ -521,6 +522,7 @@ async function planReport({ brief, research, argument = "", deckSections, identi
           "The report must AGREE with the deck's approved outline below: the two artefacts are",
           "built from the same research and must not contradict each other.",
           "Return {title, subtitle, sections}.",
+          ...(level ? [levelNote(level, { about: "Every focus" })] : []),
         ].join("\n"),
       },
       {
@@ -545,7 +547,7 @@ const ACK_PROMPT =
   "never funding bodies, industry partners, collaborators or anyone else. " +
   "One short paragraph.";
 
-async function writeSection({ brief, spec, plan, report, research, argument = "", identity, depth, density, model, signal, chat, refused = "" }) {
+async function writeSection({ brief, spec, plan, report, research, argument = "", level = null, identity, depth, density, model, signal, chat, refused = "" }) {
   const subject = identity?.academic?.subject;
 
   const outline = (plan ?? [])
@@ -615,7 +617,7 @@ async function writeSection({ brief, spec, plan, report, research, argument = ""
             ...(densityNote ? [densityNote, ""] : []),
             "Lead each item with its claim, then the evidence. Ground every factual claim in the",
             "RESEARCH NOTES — never invent statistics, names or numbers. Do not repeat wording",
-            "already used in another section. Formal academic English.",
+            `already used in another section. ${level && level !== "deep" ? "Correct written English, no slang." : "Formal academic English."}`,
             "",
             "Every paragraph must serve THIS report's topic and section focus: a claim, its",
             "support, and why it matters. If a researched fact does not serve THIS report's",
@@ -625,6 +627,7 @@ async function writeSection({ brief, spec, plan, report, research, argument = ""
             "most, never as what the section is about. Never claim that studies, field data or",
             "projects show something unless a note says so. The reader never sees the notes:",
             "state what they say, and never mention them.",
+            levelNote(level, { about: "The report" }),
           ]),
   ].filter(Boolean).join("\n");
 
@@ -693,7 +696,7 @@ export async function generateReport({
     brief,
     fault,
     research,
-    argument: talkDigest(talk),
+    argument: talkDigest(talk), level: talk?.level ?? meta.level ?? null,
     deckSections: plan.sections,
     identity,
     structure: reportStructure,
@@ -728,7 +731,7 @@ export async function generateReport({
     onProgress?.({ status: "report_writing", index: i, total: planned.sections.length, section: spec.name });
     const write = (refused) => writeSection({
       brief,
-      spec, plan: planned.sections, report, research, argument: talkDigest(talk), identity, depth, density, model, signal, chat, refused,
+      spec, plan: planned.sections, report, research, argument: talkDigest(talk), level: talk?.level ?? meta.level ?? null, identity, depth, density, model, signal, chat, refused,
     });
     if (spec.name === "References" && sources?.length) {
       sectionsData[spec.name] = report.content[spec.name] = { entries: referenceEntries(sources) };

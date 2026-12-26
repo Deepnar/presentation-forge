@@ -6,6 +6,8 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
+import { levelNote, tooHard } from "../../packages/brief/levels.js";
+import { flattenSlide } from "./grounding.js";
 import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
@@ -744,7 +746,7 @@ function mintedSpec(sections, sec) {
   };
 }
 
-async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = null, theme, research, model, signal, chat = chatJSON, refused = [] }) {
+async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = null, level = null, theme, research, model, signal, chat = chatJSON, refused = [] }) {
   // Its own type alone. The guide to all of them was half of every request.
   const catalog = await catalogForType(spec.type);
   const schema = await deckSchema();
@@ -831,6 +833,7 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
     "from the slide alone. If a researched fact does not serve THIS deck's argument,",
     "do not use it — even if it is grounded in the notes.",
     synthesisNote(fullStrength ? "full" : "local"),
+    levelNote(level, { about: "Every line of this slide" }),
   ].filter(Boolean).join("\n");
 
   const res = await chat({
@@ -974,7 +977,7 @@ export function nameSections(deck) {
 export async function generateDeck({
   brief, briefing = "", theme, identity, research = "", maxSlides = 24, model, signal, onProgress,
   plan: givenPlan, slidesPerMember = null,
-  baseDeck = null, fromIndex = 0, onSlide = null, chat = chatJSON, talk = null,
+  baseDeck = null, fromIndex = 0, onSlide = null, chat = chatJSON, talk = null, level = talk?.level ?? null,
 }) {
   const schema = await deckSchema();
   const types = schema.definitions.slide.properties.type.enum;
@@ -1040,7 +1043,7 @@ export async function generateDeck({
     try {
       const before = deck.slides.length;
       const attempt = async (refused, as = spec) => {
-        const ops = await writeSlide({ spec: as, plan, deck, talk, theme, research, model, signal, chat, refused });
+        const ops = await writeSlide({ spec: as, plan, deck, talk, level, theme, research, model, signal, chat, refused });
         const a = applyOps(deck, ops.filter((o) => o.op === "append_slide"));
         a.cuts = ops.flatMap((o) => o.cuts ?? []);
         const grew = a.ok && a.deck.slides.length > before;
@@ -1054,7 +1057,8 @@ export async function generateDeck({
         const long = !DIVIDER_TYPES.has(as.type) && String(written.headline ?? "").split(/\s+/).length > HEADLINE_WORDS;
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
         const stray = strayLines(written);
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
+        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1065,9 +1069,10 @@ export async function generateDeck({
         ...(r.again?.length ? [`"${r.again[0]}" only says the headline again: put a reason, a cause, an example or a consequence from the notes in its place`] : []),
         ...(r.stray?.length ? [`"${r.stray[0]}" is not something to show an audience, or is there twice: put another point from the notes in its place, or leave it out`] : []),
         ...(r.shared?.length ? [`"${r.shared[0].text}" is already on slide ${r.shared[0].earlier + 1}: say something only this slide says`] : []),
+        ...(r.hard ? [r.hard] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {

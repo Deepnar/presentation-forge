@@ -263,3 +263,10 @@ test("only what was asked for is made, whatever the model adds", async () => {
   assert.deepEqual(await made("A ppt and a report on tides", ["deck", "report", "script"]), [["deck", "report"], "said"]);
   assert.deepEqual(await made("Tides and the moon", ["deck", "report", "script"]), [["deck"], "assumed"]);
 });
+
+test("the level is what they say of who hears it, and otherwise a guess that is marked", async () => {
+  const read = (words, data) => understand({ words, chat: model({ ...nothing, topic: "Volcanoes", makes: ["deck"], ...data }) });
+  assert.deepEqual(at(await read("Slides on volcanoes for my 7 year old", { audience: "my 7 year old", level: "basics" }), "level"), ["curious", "said"]);
+  assert.deepEqual(at(await read("Slides on volcanoes for the geology society", { audience: "the geology society", level: "deep" }), "level"), ["deep", "assumed"]);
+  assert.deepEqual(at(await read("Slides on volcanoes", { level: "clever" }), "level"), ["basics", "assumed"]);
+});

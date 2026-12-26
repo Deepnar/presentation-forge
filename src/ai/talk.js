@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isLevel, levelNote } from "../../packages/brief/levels.js";
 import YAML from "yaml";
 import { chatJSON } from "./ollama.js";
 import { passagesFor, shareOfNotes } from "./retrieve.js";
@@ -498,7 +499,7 @@ function trimmed(parts, shares, total) {
  */
 export async function thinkTalk({
   brief, briefing = "", pages = [], document = null, given: attached = [], identity, asks = [], parts: fixed = null, searched = [], owners = null,
-  total, exact = false, partsMost = 5, cap, model, signal, chat = chatJSON, onProgress, seek = null,
+  total, exact = false, partsMost = 5, cap, level = null, model, signal, chat = chatJSON, onProgress, seek = null,
 }) {
   let read = pages.length ? readPages(pages) : null;
   const told = mustTell(document).map((t) => ({ ...t, read: readPages([{ text: t.text }]) }));
@@ -530,6 +531,8 @@ export async function thinkTalk({
     "The talk is about the BRIEF. The NOTES are what a search brought back: some may be about",
     "something else, and those are passed over however much of them there is.",
   ];
+  // What a talk is about is settled here, so who hears it has to be known here.
+  const pitched = levelNote(level, { about: "The question, the points chosen and the facts that prove them" });
   const unread = "- There are no notes: state only what is well established, without figures, and use `none` as the source.";
   const storySystem = [
     ...opening,
@@ -547,6 +550,7 @@ export async function thinkTalk({
     fixed?.length ? `- There are exactly ${fixed.length} parts${owners?.length ? ", one for each presenter" : ""}. Their names under THE PARTS were a first guess, made before anything was read: keep one the BRIEF itself names, and rename or replace any other, so that together the parts carry the whole argument from the problem to what came of it.` : `- Between ${least} and ${most} parts. A part's title is two to four words.`,
     `- ${count}`,
     pages.length ? "" : unread,
+    pitched,
   ].filter(Boolean).join("\n");
   const proofSystem = [
     ...opening,
@@ -558,6 +562,7 @@ export async function thinkTalk({
     ...PROOF,
     ...PICTURES(figures),
     pages.length ? "" : unread,
+    pitched,
   ].filter(Boolean).join("\n");
 
   const about = [
@@ -750,7 +755,7 @@ export async function thinkTalk({
 
   placeFigures(parts, figures);
 
-  return { talk: settled({ first, parts, asks: asks.slice(0, asks.length - told.length), claims: claims.flat() }), stats: { model: usedModel, outputTokens: tokens, calls } };
+  return { talk: { ...(isLevel(level) ? { level } : {}), ...settled({ first, parts, asks: asks.slice(0, asks.length - told.length), claims: claims.flat() }) }, stats: { model: usedModel, outputTokens: tokens, calls } };
 }
 
 /** The plan as it is kept: points numbered, each fact with the page it stands on. */
