@@ -217,7 +217,9 @@ export function tooHard(texts, level, subject = "") {
   const grade = readingGrade(own), long = [...new Set(own.join(" ").toLowerCase().match(/[a-z]{4,}/g) ?? [])].filter((w) => syllables(w) >= HARD_SYLLABLES);
   // One term of art is enough to lose a child, however short the lines around it.
   const term = level === "curious" && long.some((w) => syllables(w) > HARD_SYLLABLES && !EVERYDAY.has(w));
-  if (!term && (grade === null || grade <= cap + 2)) return null;
+  // Nor does an easy slide make up for one line nobody in the room can follow.
+  const line = own.find((t) => (t.match(/[A-Za-z]+/g) ?? []).length >= 12 && readingGrade(t) > cap + 4);
+  if (!term && !line && (grade === null || grade <= cap + 2)) return null;
   const words = long.sort((a, b) => syllables(b) - syllables(a)).slice(0, 6);
   return `it is too hard for ${LEVELS[level].who}: use shorter sentences and everyday words${words.length ? `, and say these another way: ${words.join(", ")}` : ""}`;
 }

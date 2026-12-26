@@ -163,15 +163,29 @@ async function wikipedia(query, limit = 3) {
   }));
 }
 
+// The sentences of a page's main part, as they stand.
+function plainText(document) {
+  const root = document.querySelector("main, [role=main], article") ?? document.body;
+  if (!root) return "";
+  for (const el of root.querySelectorAll("nav, header, footer, aside, form, script, style, noscript, button, [role=navigation]")) el.remove();
+  const lines = [...root.querySelectorAll("h1, h2, h3, p, li, blockquote, td")].map((el) => el.textContent.replace(/\s+/g, " ").trim());
+  return [...new Set(lines)].filter((l) => l.split(" ").length >= 8 && /[.!?:;]/.test(l)).join("\n\n");
+}
+
 /** What a web page says, without what stands around it, or null when it says nothing. */
 export function articleFrom(html, url) {
   const { document } = parseHTML(html);
   const article = new Readability(document, { charThreshold: 250 }).parse();
-  if (!article?.content) return null;
-  const text = turndown.turndown(article.content).replace(/\n{3,}/g, "\n\n").trim();
+  let text = article?.content ? turndown.turndown(article.content).replace(/\n{3,}/g, "\n\n").trim() : "";
+  // A short answer inside a large frame is taken for part of the frame.
+  if (text.length < 200) {
+    const plain = plainText(parseHTML(html).document);
+    if (plain.length > text.length) text = plain;
+  }
+  if (!text) return null;
   return {
-    url, title: (article.title || document.title || "").trim(), byline: article.byline?.trim() ?? null,
-    siteName: article.siteName?.trim() ?? null, excerpt: article.excerpt?.trim() ?? null, words: text.split(/\s+/).length, text,
+    url, title: (article?.title || document.title || "").trim(), byline: article?.byline?.trim() ?? null,
+    siteName: article?.siteName?.trim() ?? null, excerpt: article?.excerpt?.trim() ?? null, words: text.split(/\s+/).length, text,
   };
 }
 
