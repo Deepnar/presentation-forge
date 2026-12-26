@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { cutSentences, lostDoubt, strayLines, unfinishedLines, wholeSentences, withSigns } from "../src/ai/coherence.js";
 import { LEVELS, LEVEL_KEYS, WRITTEN_FOR, amountNote, factsWanted, isLevel, levelNote, levelSaid, pagesForLevel, readingGrade, seekWords, shapeNote, tooHard, wantsPapers } from "../packages/brief/levels.js";
 import { pipelineArgs, setField, withDefaults } from "../packages/brief/brief.js";
-import { thinkTalk, unsaid } from "../src/ai/talk.js";
+import { leansOn, thinkTalk, unsaid } from "../src/ai/talk.js";
+import { readPages } from "../src/ai/standing.js";
 import { endsWithin } from "../src/ai/generate.js";
 import { writeSlideScript } from "../src/ai/script.js";
 import { diversityFollowups, expandQueries, pagesOnTopic } from "../src/ai/research.js";
@@ -170,4 +171,16 @@ test("what the brief asks about and no point speaks of is noticed", () => {
   assert.deepEqual(unsaid(brief, ["Raft's consensus rests on a leader", "The leader keeps every replicated log the same", "A failed server catches up"]), []);
   assert.deepEqual(unsaid("Networking for college students", ["Networking opens doors"]), [], "whom it is for is not what it is about");
   assert.equal(endsWithin("How self-attention works inside a transformer: queries, keys, values and the scaled dot product", 60), "How self-attention works inside a transformer");
+});
+
+test("a plan taken from one source of many is sent back, and told which", async () => {
+  const about = ["Welded pyroclasts record fragmentation inside shallow diatremes", "Sulphur dioxide flux rises before basaltic paroxysms", "Tremor amplitude tracks bubble bursting in open conduits", "Dome collapse sheds pyroclastic density currents downslope"];
+  const pages = about.map((text, i) => ({ url: `https://x.test/${i}`, title: `Study ${i}`, text: `${text}. `.repeat(3) })), read = readPages(pages);
+  assert.equal(leansOn([about[0], about[0], about[0], about[1]], read), 0);
+  assert.equal(leansOn(about, read), null);
+  assert.equal(leansOn([about[0], about[0], about[0], about[0]], readPages(pages.slice(0, 2))), null, "with two sources there is no choice");
+  const asked = [];
+  const plan = { title: "Volcanoes", question: "Why do volcanoes erupt?", answer: "Pressure in volcanoes", parts: [{ title: "Volcanoes", answers: "x", leads: "", points: [about[0], `${about[0]} again`, `${about[0]} once more`, about[0]] }] };
+  await thinkTalk({ brief: "Volcanoes", pages, total: 4, chat: async ({ messages }) => { asked.push(messages.at(-1).content); return { data: plan }; } });
+  assert.match(asked[1], /come out of one source, S1 \(Study 0\)/);
 });

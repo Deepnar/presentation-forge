@@ -402,7 +402,7 @@ function readPoint(raw, { labels, figures, read }) {
   for (const f of Array.isArray(raw.facts) ? raw.facts : []) {
     // The report's own numbers count its list, not this talk's.
     const text = clean(withoutCopiedMarks(typeof f === "string" ? f : f?.fact));
-    if (text.split(" ").length < 3 || CODE.test(text) || facts.some((x) => x.text === text)) continue;
+    if (text.split(" ").length < 3 || CODE.test(text) || /:$/.test(text) || facts.some((x) => x.text === text)) continue;
     const named = labels.indexOf(f?.source);
     const source = read ? sourceOf(text, read, { prefer: named >= 0 ? [named] : [] }) : null;
     facts.push({ text, ...(source != null ? { source } : {}) });
@@ -473,6 +473,16 @@ export function soundPoints(points, { read = null, companies = [], given = "", s
     kept.push(next);
   }
   return { kept, spare };
+}
+
+const LEANS = 0.6;
+
+/** The one source most of a plan was taken from, where there were several to take from. */
+export function leansOn(claims, read) {
+  const from = claims.map((c) => sourceOf(c, read)).filter((s) => s != null), count = new Map();
+  for (const s of from) count.set(s, (count.get(s) ?? 0) + 1);
+  const [most, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+  return read.pages.length >= 4 && from.length >= 4 && n / claims.length >= LEANS ? most : null;
 }
 
 /**
@@ -636,10 +646,11 @@ export async function thinkTalk({
   if (!first) return null;
   onProgress?.({ status: "thinking", again: true });
   const claimed = (data) => (data.parts ?? []).flatMap((p) => p?.points ?? []).map((x) => (typeof x === "string" ? x : x?.says ?? ""));
-  const silent = unsaid(brief, claimed(first));
+  const silent = unsaid(brief, claimed(first)), leaned = read && !document ? leansOn(claimed(first), read) : null;
   const better = await ask([...FAULTS, "", "Rules for the plan:", ...storySystem.split("\n").slice(storySystem.split("\n").indexOf("Rules:") + 1)].join("\n"), secondLook(storySchema({ least, most, perPart, asks: asks.length })), [
     notes ? `NOTES\n${notes}\n` : "", theirs, about, `\nTHE PLAN\n${JSON.stringify(first)}`,
     silent.length ? `\nThe BRIEF speaks of ${silent.map((s) => `"${s}"`).join(" and ")} and no point of this plan does. That is a fault: give it its share of the points.` : "",
+    leaned != null ? `\nMost points of this plan come out of one source, ${labels[leaned]} (${clean(pages[leaned].title).slice(0, 90)}). That is a fault: the talk is about the BRIEF's whole subject, and what one source studied is at most the proof of a point or two. Build on at least three sources.` : "",
   ].filter(Boolean).join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
   const pointsIn = (data) => (data.parts ?? []).reduce((n, p) => n + (p?.points?.length ?? 0), 0);
   if (better.faults?.length && onSubject(better) && pointsIn(better) >= pointsIn(first) * 0.75 && (!fixed || better.parts.length === first.parts.length)) first = better;
