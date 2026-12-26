@@ -4,7 +4,7 @@
 // what the pipeline takes. Nothing here asks a model or touches a disk, so the
 // screen and the server run the same code.
 
-import { LEVEL_KEYS } from "./levels.js";
+import { LEVEL_KEYS, LEVELS } from "./levels.js";
 
 const text = (max) => (v) => (typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, max) || undefined : undefined);
 const count = (most) => (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= most ? n : undefined; };
@@ -109,6 +109,11 @@ export function openQuestions(u) {
   const makes = valueOf(u, "makes") ?? [], deck = makes.includes("deck");
   if (!valueOf(u, "topic")) out.push({ id: "topic", kind: "text", field: "topic", ask: "What is it about?", required: true });
   if (u.asked) return out;
+  // Who hears it changes the facts, the words and the order, so a guess is asked about.
+  if (u.fields.level?.from === "assumed" && !(valueOf(u, "audience") && u.fields.audience.from !== "assumed")) {
+    out.push({ id: "level", kind: "choice", field: "level", ask: "Who will be listening?", choices: Object.entries(LEVELS).map(([value, l]) => ({ value, label: l.label })) });
+  }
+  const own = (u.own ?? []).slice(0, OWN_MOST);
   if (u.fields.makes?.from === "assumed") {
     out.push({ id: "makes", kind: "choice", field: "makes", ask: "What do you need?", many: true, best: 0,
       choices: [{ value: "deck", label: "Slides" }, { value: "report", label: "Written report" }, { value: "script", label: "Speaker script" }] });
@@ -120,12 +125,13 @@ export function openQuestions(u) {
         rows: Math.max(size, members.length, 1), members, solo: !size });
     }
   }
-  const own = (u.own ?? []).slice(0, OWN_MOST);
   out.push(...own);
   if (deck && !valueOf(u, "maxSlides") && !valueOf(u, "slidesPerMember")) {
     out.push({ id: "maxSlides", kind: "number", field: "maxSlides", ask: "How many slides?", least: 1, most: 60, choices: [8, 12, 16].map((n) => ({ value: n, label: String(n) })), note: "Left open, it is as long as the topic needs. Title, section and ending slides are extra." });
   }
-  return out.slice(0, Math.max(QUESTIONS_MOST, out.filter((q) => q.required).length));
+  // The card shows a usual value for these already, so they give way first.
+  for (const id of ["maxSlides", "makes", "team"]) if (out.length > QUESTIONS_MOST) out.splice(out.findIndex((q) => q.id === id) >>> 0, 1);
+  return out.slice(0, QUESTIONS_MOST);
 }
 
 /** Whether the work can start: everything but the topic can be left to the app. */

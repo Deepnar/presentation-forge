@@ -38,7 +38,7 @@ test("what somebody wrote fills the brief, each line with where it came from", a
   assert.deepEqual(at(u, "audience"), ["harbour pilots", "said"]);
   assert.deepEqual(u.fields.team.value.members.map((m) => [m.name, m.roll, m.covers]), [["Asha Rao", "14", "the tide tables"], ["Vikram", "", "the flood"]]);
   assert.deepEqual(at(u, "mode"), ["team", "said"]);
-  assert.deepEqual(at(u, "imageSupply"), ["auto", "said"]);
+  assert.deepEqual(at(u, "imageSupply"), ["all", "said"], "a lot of pictures, whatever the model made of it");
   assert.deepEqual(at(u, "density"), ["balanced", "assumed"]);
   assert.deepEqual(at(u, "researchSource"), ["web", "assumed"]);
   assert.equal(u.fields.maxSlides.value, 15);
@@ -115,7 +115,8 @@ const OWN = [{ ask: "Which result is the talk about?", choices: [{ label: "The g
 
 test("the model may ask its own question, in the shape the app draws", async () => {
   const u = await understand({ words: "A ppt on our tide project, 8 slides, just me", chat: model({ ...nothing, topic: "our tide project", makes: ["deck"], questions: OWN }) });
-  const [q, ...rest] = openQuestions(u);
+  const [first, q, ...rest] = openQuestions(u);
+  assert.equal(first.id, "level");
   assert.equal(rest.length, 0, "the number of slides is the app's own question, and answered");
   assert.deepEqual([q.id, q.kind, q.best, q.other, q.many], ["own-1", "choice", 0, true, false]);
   assert.deepEqual(q.choices.map((c) => c.label), ["The gauge", "The forecast"], "room for another answer is not a choice");
@@ -269,4 +270,60 @@ test("the level is what they say of who hears it, and otherwise a guess that is 
   assert.deepEqual(at(await read("Slides on volcanoes for my 7 year old", { audience: "my 7 year old", level: "basics" }), "level"), ["curious", "said"]);
   assert.deepEqual(at(await read("Slides on volcanoes for the geology society", { audience: "the geology society", level: "deep" }), "level"), ["deep", "assumed"]);
   assert.deepEqual(at(await read("Slides on volcanoes", { level: "clever" }), "level"), ["basics", "assumed"]);
+});
+
+const answersWith = (data) => async () => ({ data: { makes: ["deck"], level: "basics", cover: [], people: [], settings: [], questions: [], ...data } });
+
+test("a message that says everything is asked nothing, though the model missed half of it", async () => {
+  const words = "12 slides on how the Raft consensus algorithm keeps logs consistent, for engineers who know distributed systems, 15 minutes, just me presenting, only a deck, no pictures. Read https://raft.github.io/raft.pdf and the paper Paxos Made Simple by Leslie Lamport, and fill in from the web.";
+  const u = await understand({ words, chat: answersWith({ topic: "how the Raft consensus algorithm keeps logs consistent", level: "deep", settings: [
+    { setting: "maxSlides", value: "12", words: "12 slides" }, { setting: "density", value: "sparse", words: "no pictures" }, { setting: "imageSupply", value: "none", words: "no pictures" },
+    { setting: "researchSource", value: "web", words: "fill in from the web" }, { setting: "papers", value: "true", words: "the paper Paxos Made Simple" }, { setting: "depth", value: "brief", words: "only a deck" } ] }) });
+  const value = (k) => u.fields[k]?.value;
+  assert.equal(value("audience"), "Engineers who know distributed systems");
+  assert.deepEqual(value("readings"), ["https://raft.github.io/raft.pdf", "Paxos Made Simple by Leslie Lamport"]);
+  assert.equal(value("researchSource"), "both");
+  assert.equal(value("imageSupply"), "none");
+  assert.deepEqual([u.fields.density.from, u.fields.papers.value], ["assumed", false], "a quote about something else proves nothing");
+  assert.deepEqual(openQuestions(u), []);
+});
+
+test("a bare subject is asked who will hear it first, and never more than three things", async () => {
+  const bare = await understand({ words: "something about volcanoes", chat: answersWith({ topic: "something about volcanoes" }) });
+  assert.equal(bare.fields.topic.value, "Volcanoes");
+  const asked = openQuestions(bare);
+  assert.equal(asked[0].id, "level");
+  assert.equal(asked[0].choices.length, 5);
+  assert.ok(asked.length <= 3);
+  assert.equal(withAnswers(bare, [{ id: "level", value: "curious" }]).fields.level.value, "curious");
+  const child = await understand({ words: "volcanoes for my class of third graders", chat: answersWith({ topic: "volcanoes", audience: "my class of third graders" }) });
+  assert.ok(!openQuestions(child).some((q) => q.id === "level"));
+});
+
+test("a question that hands the instruction back is asked properly", async () => {
+  const u = await understand({ words: "something about volcanoes", chat: answersWith({ topic: "volcanoes", questions: [{ ask: "which side of the topic the work is about", choices: [{ label: "explains how they work" }, { label: "warns of the danger" }] }] }) });
+  const q = openQuestions(u).find((x) => x.id === "own-1");
+  assert.deepEqual([q.ask, q.choices.map((c) => c.label)], ["Which side of volcanoes should it be about?", ["Explains how they work", "Warns of the danger"]]);
+});
+
+test("a question about this very work is not crowded out by the usual ones", async () => {
+  const u = await understand({ words: "volcanoes", chat: answersWith({ topic: "volcanoes", questions: [{ ask: "Which side of volcanoes is it about?", choices: [{ label: "How they erupt", why: "The inside" }, { label: "Living beside one", why: "The people" }] }] }) });
+  assert.ok(openQuestions(u).some((q) => /Which side/.test(q.ask)));
+});
+
+test("who it is for, how many pictures and which sources are heard in plain words", async () => {
+  const read = async (words, data) => { const u = await understand({ words, chat: answersWith(data) }); return { u, v: (k) => u.fields[k]?.value, ids: openQuestions(u).map((q) => q.id) }; };
+  const child = await read("photosynthesis for class 3 kids lots of pictures", { topic: "photosynthesis for class 3 kids lots of pictures", level: "curious" });
+  assert.deepEqual([child.v("topic"), child.v("audience"), child.v("level"), child.v("imageSupply")], ["Photosynthesis", "Class 3 kids", "curious", "all"]);
+  assert.ok(!child.ids.includes("level"));
+  const board = await read("should we move our clinic's records to the cloud, need to convince the board next week", { topic: "Move clinic's records to the cloud", cover: ["moving records to the cloud"] });
+  assert.deepEqual([board.v("audience"), board.v("level"), board.v("cover")], ["The board", "decide", undefined]);
+  const links = await read("CRISPR off-target effects, use only these links https://a.org/x", { topic: "CRISPR off-target effects" });
+  assert.equal(links.v("researchSource"), "upload");
+  const team = await read("Our team of 4 has a 20 min viva on phishing. Riya does intro, Arjun the model.", { topic: "phishing", people: [{ name: "Riya", roll: "intro", covers: "intro" }], settings: [{ setting: "maxSlides", value: "20", words: "20 min viva" }] });
+  assert.equal(team.v("team").members[0].roll ?? "", "");
+  const pair = await read("Two of us on phishing. Riya does intro, Arjun the model.", { topic: "phishing", people: [{ name: "Riya" }, { name: "Arjun" }] });
+  assert.deepEqual(pair.v("team").members.map((m) => m.covers), ["intro", "model"]);
+  assert.deepEqual([team.v("maxSlides"), team.u.fields.maxSlides.from], [20, "assumed"], "minutes are not a number of slides somebody asked for");
+  for (const words of ["photo editing apps for students", "Marketing for small companies", "the water cycle"]) assert.equal((await read(words, { topic: words })).v("imageSupply"), "auto", words);
 });
