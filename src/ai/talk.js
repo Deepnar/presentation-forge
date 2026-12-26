@@ -517,6 +517,14 @@ export function unsaid(brief, said, least = 2) {
   return runs.filter((r) => r.length >= least).map((r) => r.join(" "));
 }
 
+/**
+ * What a brief names in a word or two ("trees, white roofs and water"), looked
+ * for in the claims themselves. A model says a part covers all three, and the
+ * roofs are never spoken of.
+ */
+const thingNamed = (ask) => { const words = String(ask).trim().split(/\s+/); return words.length <= 4 && !/^(?:how|why|what|which|who|when|where|whether)\b/i.test(ask) ? [...headWords(ask)].at(-1) ?? null : null; };
+const speaksOf = (point, ask) => headWords(point.says).has(thingNamed(ask));
+
 const headed = (text, term) => [...headWords(term)].some((w) => headWords(text).has(w));
 
 /** The room each part has, against the points it holds. */
@@ -766,7 +774,7 @@ export async function thinkTalk({
     // Their own sections are looked for in what the points say, not in what the plan claims to cover.
     const from = (x, t) => [x.says, ...x.facts.map((f) => f.text)].some((line) => standsOn(line, t.read, 0) >= 0.55);
     const tells = (t) => parts.some((p) => p.points.some((x) => from(x, t)));
-    const unanswered = asks.map((_, i) => i).filter((i) => (i >= asks.length - told.length ? !tells(told[i - (asks.length - told.length)]) : !parts.some((p) => p.covers.includes(i) && p.points.length)));
+    const unanswered = asks.map((_, i) => i).filter((i) => (i >= asks.length - told.length ? !tells(told[i - (asks.length - told.length)]) : thingNamed(asks[i]) ? !parts.some((p) => p.points.some((x) => speaksOf(x, asks[i]))) : !parts.some((p) => p.covers.includes(i) && p.points.length)));
     const missed = round ? [] : unsaid(brief, parts.flatMap((p) => p.points.flatMap((x) => [x.says, ...x.facts.map((f) => f.text)])), 3);
     if (!short.length && !unanswered.length && !missed.length) break;
     const count = Math.max(unanswered.length + missed.length * 2, short.reduce((n, s) => n + s.count, 0));
@@ -805,6 +813,10 @@ export async function thinkTalk({
   for (const { part, count } of exact || shares ? missing(parts, shares, total, exact) : []) {
     const fits = spare.filter((p) => (part == null || p.part === part) && !parts.some((q) => q.points.some((x) => samePoint(x, p))));
     for (const { part: home, ...point } of fits.slice(0, count)) parts[home].points.push(point);
+  }
+  for (const thing of asks.slice(0, asks.length - told.length).filter(thingNamed)) {
+    const on = parts.flatMap((p) => p.points).filter((x) => speaksOf(x, thing)).sort((a, b) => proved(b) - proved(a))[0];
+    if (on) on.needed = true;
   }
   parts = trimmed(parts, shares, total);
   if (!fixed) parts = parts.filter((p) => p.points.length);

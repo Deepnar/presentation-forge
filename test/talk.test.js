@@ -298,3 +298,12 @@ test("two lists may follow each other, never three", () => {
   assert.deepEqual(slideTypesFor([ends, ends, ends]), ["takeaway", "bullets", "takeaway"]);
   assert.deepEqual(slideTypesFor([define, define, define]), ["definition", "definition", "definition"], "facts of one shape keep it");
 });
+
+test("a thing the brief names is asked for until a claim speaks of it, whatever a part says it covers", async () => {
+  const seen = [], street = { title: "Streets", answers: "Trees cool streets best", leads: "", covers: ["A", "B", "C"], points: [POINTS[0].says, POINTS[2].says] };
+  const story = { ...STORY, parts: [street] };
+  await think({ brief: "Cooling a hot city: trees, white roofs and water", asks: ["trees", "white roofs", "water"], chat: model(seen, { story, better: { faults: [], ...story } }) });
+  const wanted = seen.flatMap((s) => [...s.user.matchAll(/one that answers this part of the brief: (.+)/g)].map((m) => m[1]));
+  assert.ok(wanted.includes("white roofs"));
+  assert.ok(!wanted.includes("trees") && !wanted.includes("water"));
+});
