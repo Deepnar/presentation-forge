@@ -40,7 +40,7 @@ import { preview } from "../preview.js";
 import { renderReport, donorStatus, donorDirFor } from "../report.js";
 import { presentReportSections } from "../../packages/model/report.ts";
 import { analyzeQuality, qualityProblems } from "./quality.js";
-import { frameUnfilled, supplyDeckImages, withoutPictureWishes } from "./images.js";
+import { frameUnfilled, supplyDeckImages, withoutPictureWishes, pictureQuestion } from "./images.js";
 import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
 import { writeDeckLook } from "../projects/look.js";
@@ -923,36 +923,8 @@ export async function finalizeDeck({
         signal,
         onProgress: (e) => onProgress?.({ status: "images", ...e }),
         describeSeat: async (slide) => {
-          const said = [slide.headline, ...(slide.points ?? [])].filter(Boolean).join(" — ").slice(0, 400);
-          const res = await optionalPass("image description", async () => modelChat({
-            role: "utility",
-            model,
-            signal,
-            schema: {
-              type: "object",
-              required: ["subject"],
-              properties: { subject: { type: "string", minLength: 18, maxLength: 60 } },
-            },
-            messages: [
-              {
-                role: "system",
-                content: [
-                  "Name the PHOTOGRAPH that would illustrate this slide.",
-                  "Three to six words, every one literal and concrete. Name the physical",
-                  "OBJECT and the SETTING it is in — a bare category is not a photograph.",
-                  "No metaphors and no abstractions: \"the anatomy of a depot\" is a figure",
-                  "of speech, \"bus\" is a category, and neither is a picture.",
-                  "Good: \"electric buses charging at a depot\".",
-                  "Good: \"rooftop solar panels on a warehouse\".",
-                  "Bad: \"bus\". Bad: \"energy\". Bad: \"infrastructure transformation\".",
-                  "Never name a brand, a product or a model number — no photograph in a",
-                  "public archive is labelled with one, so it can only narrow the search to",
-                  "nothing. Say what the thing IS.",
-                ].join("\n"),
-              },
-              { role: "user", content: said },
-            ],
-          }));
+          const { schema, messages } = pictureQuestion(slide, meta.brief ?? tr.grounded.deck.title ?? "");
+          const res = await optionalPass("image description", async () => modelChat({ role: "utility", model, signal, schema, messages }));
           return res?.data?.subject ?? null;
         },
       });

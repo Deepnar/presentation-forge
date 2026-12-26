@@ -19,6 +19,7 @@ const STOPWORDS = new Set([
   "a", "an", "the", "of", "for", "in", "on", "at", "to", "with", "and", "or",
   "showing", "shows", "that", "this", "its", "it", "as", "by", "from", "into",
   "is", "are", "be", "being", "over", "under", "between", "about", "via",
+  "during", "after", "before", "near", "above", "below", "along", "through", "against", "across", "beside", "behind", "inside", "outside", "while",
 ]);
 
 const PICTURE_KIND = new Set([
@@ -79,6 +80,9 @@ export function queryLadder(description) {
   const rungs = [
     terms,
     subject,
+    // The thing is named first and its setting after it: "tree canopy over a
+    // city street" is a tree canopy before it is anything else.
+    ...(subject.length > 3 ? [subject.slice(0, 3), subject.slice(0, 2)] : []),
     inOrder(ranked.slice(0, 2)),
   ];
 
@@ -102,7 +106,7 @@ export function makeBudget({ openverse = 24 } = {}) {
 
 // A run's own signal says when it is stopped, not that a site has gone quiet.
 const within = (signal, ms) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
-const WAIT_MOST = 5_000;
+const WAIT_MOST = 5_000, BUSY_WAITS = [1_000, 2_500, 5_000];
 // Until when Openverse has said it will not answer: its free day is ten
 // searches, and it then asks for a wait of hours.
 let openverseShutUntil = 0;
@@ -128,7 +132,11 @@ async function getJSON(url, { headers = {}, signal, retries = 2 } = {}) {
     }
     if (!res.ok) return { error: `HTTP ${res.status}`, headers: res.headers };
     try {
-      return { body: await res.json(), headers: res.headers };
+      const body = await res.json();
+      // Commons says it is too busy in an answer that is otherwise a success.
+      const busy = /busy|ratelimited|maxlag/.test(body?.error?.code ?? "");
+      if (busy && attempt < BUSY_WAITS.length && !signal?.aborted) { await new Promise((r) => setTimeout(r, BUSY_WAITS[attempt])); continue; }
+      return body?.error ? { error: String(body.error.code ?? "refused"), headers: res.headers } : { body, headers: res.headers };
     } catch (err) {
       return { error: `bad JSON: ${String(err?.message ?? err)}` };
     }
@@ -152,7 +160,8 @@ async function commonsSearch(query, { signal, budget }) {
   const out = [];
   for (const page of Object.values(pages)) {
     const info = page.imageinfo?.[0];
-    if (!info) continue;
+    // A scanned book has a picture of its first page.
+    if (!info || /pdf|djvu/i.test(info.mime ?? "")) continue;
     const em = info.extmetadata ?? {};
     const code = em.License?.value ?? "";
     const tier = licenceTier(code);
@@ -293,12 +302,16 @@ export function subjectMatches(candidate, terms) {
   return terms.filter((t) => new RegExp(`\\b${stem(t)}`).test(text)).length;
 }
 
+// Right by its words and wrong for the room, unless the talk is about it.
+const GRIM = /\b(?:cemeter|crematori|grave(?:s|yard|stone)?\b|tomb|funeral|corpse|dead bod|autops|execution|massacre|nude|naked)/i;
+
 export function rankBySubject(list, terms) {
   if (!terms.length) return [...list];
   const floor = Math.min(3, Math.max(2, Math.ceil(terms.length * 0.6)));
   return list
+    .filter((c) => !GRIM.test(c?.title ?? "") || GRIM.test(terms.join(" ")))
     .map((c) => ({ c, n: subjectMatches(c, terms) }))
-    .filter((x) => x.n >= floor)
+    .filter((x) => x.n >= floor || (terms.length > 3 && subjectMatches(x.c, terms.slice(0, 2)) === 2))
     .sort((a, b) => b.n - a.n)
     .map((x) => x.c);
 }
@@ -465,6 +478,30 @@ async function slideErrors(deck, index) {
   if (ok) return [];
   const at = new RegExp(`/slides/${index}(?![0-9])`);
   return (errors ?? []).filter((e) => at.test(String(e)));
+}
+
+/**
+ * What a model is asked when a slide has room for a picture and nobody said of
+ * what. It shows no good answer: a small model gave the example back as its
+ * own, and a talk on heatwaves opened with buses charging at a depot.
+ */
+export function pictureQuestion(slide, topic) {
+  const said = [slide.title, slide.headline, slide.subtitle, ...(slide.points ?? []), ...(slide.bullets ?? [])].map((x) => (typeof x === "string" ? x : x?.text ?? "")).filter(Boolean);
+  return {
+    schema: { type: "object", required: ["subject"], properties: { subject: { type: "string", minLength: 12, maxLength: 60 } } },
+    messages: [
+      { role: "system", content: [
+        "Name the PHOTOGRAPH that would illustrate this slide of a talk.",
+        "Three to six words: a physical thing the talk is about, and the place it is in or what",
+        "it is doing. Somebody who knows only the topic has to see at once why it is there.",
+        "Every word is literal and concrete. One word alone is a category, not a photograph, and",
+        "a figure of speech is not one either.",
+        "Never name a brand, a product or a model number: no photograph in a public archive is",
+        "labelled with one. Say what the thing IS.",
+      ].join("\n") },
+      { role: "user", content: `TOPIC OF THE TALK\n${topic}\n\nTHE SLIDE\n${said.join("\n").slice(0, 400)}` },
+    ],
+  };
 }
 
 // What an "Every slide" leaves alone: a list of sources is not looked at.

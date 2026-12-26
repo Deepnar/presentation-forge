@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   licenceTier, queryTerms, queryLadder, rankCandidates, subjectMatches, rankBySubject,
-  imageSeat, seatImage, supplyDeckImages, makeBudget, reopenPictureSites,
+  imageSeat, seatImage, supplyDeckImages, makeBudget, reopenPictureSites, pictureQuestion, supplyImage,
 } from "../src/ai/images.js";
 
 /* --------------------------------------------------------------- licences */
@@ -102,6 +102,30 @@ test("the ladder drops the picture-kind word that makes the query fail", () => {
   // product name "fermata". Two terms is the last rung.
   assert.equal(rungs.at(-1), "electrolysis cell", "the ladder stops at two terms");
   assert.ok(!rungs.includes("electrolysis"), "and never degrades to a single word");
+});
+
+test("the thing itself is looked for before the longest words, and is enough in a title", () => {
+  const rungs = queryLadder("tree canopy over city street during heatwave");
+  assert.deepEqual(rungs, ["tree canopy city street heatwave", "tree canopy city", "tree canopy", "canopy heatwave"]);
+  const terms = queryTerms("tree canopy over city street during heatwave");
+  assert.deepEqual(rankBySubject([{ title: "City Cemetery, tree canopy over a street" }, { title: "Tree canopy, Kyoto" }, { title: "Canopy of a petrol station" }, { title: "City street" }], terms).map((c) => c.title), ["Tree canopy, Kyoto"]);
+});
+
+test("a picture is asked for with the topic, and no example is there to give back", () => {
+  const { messages } = pictureQuestion({ title: "Cooling down", points: ["Shade first"] }, "How cities cool");
+  assert.match(messages[1].content, /How cities cool[\s\S]*Cooling down[\s\S]*Shade first/);
+  assert.doesNotMatch(messages[0].content, /good:|bus|depot|solar/i);
+});
+
+test("a search that is too busy is asked again, not taken for one that found nothing", async () => {
+  const real = globalThis.fetch, dir = await mkdtemp(path.join(tmpdir(), "forge-busy-")); let asked = 0;
+  const image = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40_000, 1)]);
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes("api.php")) return new Response(image, { headers: { "content-length": String(image.length) } });
+    if (++asked === 1) return Response.json({ error: { code: "cirrussearch-too-busy-error" } });
+    return Response.json({ query: { pages: { 1: { title: "File:Lava dome.jpg", imageinfo: [{ url: "https://upload.test/a.jpg", width: 1600, height: 1000, extmetadata: { License: { value: "pd" } } }] } } } });
+  };
+  try { assert.equal((await supplyImage("lava dome", dir)).credit.title, "Lava dome"); assert.equal(asked, 2); } finally { globalThis.fetch = real; await rm(dir, { recursive: true, force: true }); }
 });
 
 test("stopwords go and the writer's word order is kept", () => {
