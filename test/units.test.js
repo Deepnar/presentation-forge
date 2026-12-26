@@ -20,3 +20,10 @@ test("a number keeps standing alone when its unit is unknown, disputed, already 
   assert.equal(unitSaid("5", ["5% here", "5 km there"]), null);
   assert.deepEqual(values(deck("stats", { stats: [{ value: "90%", label: "Snow" }, { value: "7", label: "Cities" }, { value: "30", label: "Cooler roofs (°C)" }] })), ["90%", "7", "30"]);
 });
+
+test("a unit left at the head of the words under a number goes up to it, and a long number gets its commas", () => {
+  const stats = [{ value: "100", label: "million dollars saved yearly" }, { value: "3", label: "°C cooler roofs" }, { value: "865000", label: "sq ft of white roof" }, { value: "2024", label: "the year it began" }];
+  const out = withUnits(deck("stats", { stats })).slides[0].stats;
+  assert.deepEqual(out.map((s) => s.value), ["$100M", "3°C", "865,000", "2024"]);
+  assert.deepEqual(out.map((s) => s.label), ["Saved yearly", "Cooler roofs", "sq ft of white roof", "the year it began"]);
+});

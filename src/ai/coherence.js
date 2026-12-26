@@ -207,6 +207,7 @@ export async function withoutEchoes(deck) {
     const settle = async (next) => { if ((await validateDeck({ ...deck, slides: [next] })).ok) kept = next; };
     const body = typeof slide.body === "string" ? slide.body : "";
     const texts = (list) => Array.isArray(list) && list.every((x) => typeof x === "string");
+    const flat = (t) => (typeof t === "string" ? t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() : "");
     for (const key of LISTS.filter((k) => texts(slide[k]) && strayLines(slide).length)) {
       const lines = slide[key].filter((l, i, all) => !ORDERS.test(l) && all.findIndex((x) => same(x, l)) === i);
       if (lines.length && lines.length < slide[key].length) await settle({ ...kept, [key]: lines });
@@ -215,6 +216,13 @@ export async function withoutEchoes(deck) {
       const lines = [];
       for (const item of kept[key]) if (![slide.headline, body, ...lines].some((line) => line && echoes(line, item))) lines.push(item);
       if (lines.length < kept[key].length && lines.length >= 2) await settle({ ...kept, [key]: lines });
+      // The sentences above the list are the list, read out: one of them is enough.
+      const aloud = flat(kept.body), was = kept;
+      if (aloud && kept[key].length > 1 && kept[key].every((item) => aloud.includes(flat(item)))) {
+        const only = (left) => Object.fromEntries(Object.entries(was).filter(([k]) => k !== left));
+        const order = kept[key].length > 2 ? ["body", key] : [key, "body"];
+        for (const left of order) if (kept === was) await settle(only(left));
+      }
     }
     const told = deck.slides.filter((s) => s !== slide && !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type)).map((s) => s.headline);
     const before = slides.filter((s) => !DECK_LEVEL.has(s.type) && !STRUCTURAL_TYPES.has(s.type));

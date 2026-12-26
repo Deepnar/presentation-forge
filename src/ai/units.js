@@ -29,16 +29,38 @@ export function unitSaid(number, words) {
   return found.size === 1 ? JSON.parse([...found][0]) : null;
 }
 
-function withUnit(item, near, far, cap) {
-  const m = BARE.exec(String(item.value ?? "").trim());
-  if (!m) return item;
+// The unit at the head of the words under the number: "3" over "°C lower".
+const LEADS = [
+  [/^(?:°\s?C|degrees\s+Celsius)(?=\s)[\s,:-]*/, (n) => `${n}°C`], [/^(?:°\s?F|degrees\s+Fahrenheit)(?=\s)[\s,:-]*/, (n) => `${n}°F`],
+  [/^(?:%|per\s?cent)(?=\s)[\s,:-]*/i, (n) => `${n}%`],
+  [/^(million|billion|trillion)\s+(?:US\s+)?dollars(?=\s)[\s,:-]*/i, (n, u) => `$${n}${u[0].toUpperCase()}`],
+  [/^(million|billion|trillion|crore|lakh)(?=\s)[\s,:-]*/i, (n, u) => `${n} ${u.toLowerCase()}`],
+];
+function leading(item, [, before, number, after], cap) {
+  const label = String(item.label ?? "").trim();
+  for (const [re, as] of LEADS) {
+    const m = re.exec(label), left = m ? label.slice(m[0].length) : "";
+    const value = m ? `${before}${as(spaced(number), m[1])}${after}` : "";
+    if (left && value.length <= cap) return { ...item, value, label: left.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) };
+  }
+  return null;
+}
+// Five figures or more are read with their commas; four may be a year.
+const spaced = (n) => (/^-?\d{5,}$/.test(n) ? n.replace(/\B(?=(?:\d{3})+$)/g, ",") : n);
+
+function withUnit(given, near, far, cap) {
+  const m = BARE.exec(String(given.value ?? "").trim());
+  if (!m) return given;
+  const led = leading(given, m, cap);
+  if (led) return led;
+  const item = spaced(m[2]) === m[2] ? given : { ...given, value: `${m[1]}${spaced(m[2])}${m[3]}` };
   const own = [item.label, item.sub, item.body];
   const said = unitSaid(m[2], own) ?? unitSaid(m[2], near) ?? unitSaid(m[2], far);
   if (!said) return item;
   const [before, after] = said, words = own.join(" ");
   // The label already says what it counts ("Cost (₹ crore)").
   if ([before, after.trim()].some((u) => u && new RegExp(`(?:^|[\\s(])${u.replace(/[$]/g, "\\$&")}(?:$|[\\s).,])`, "i").test(words))) return item;
-  const value = `${m[1]}${before}${m[2]}${after}${m[3]}`;
+  const value = `${m[1]}${before}${spaced(m[2])}${after}${m[3]}`;
   return value.length > cap ? item : { ...item, value };
 }
 
