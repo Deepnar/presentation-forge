@@ -41,6 +41,13 @@ if (!url) {
   after(async () => {
     const pgStore = await import("../src/projects/store-postgres.js");
     await pgStore.closeProjectStore();
+    // A pool's end() resolves before its sockets are gone, and a forced drop
+    // kills them with an error nothing is left to catch. Let them close first.
+    for (let tries = 0; tries < 40; tries++) {
+      const { rows } = await maintenance.query("SELECT 1 FROM pg_stat_activity WHERE datname = $1", [database]);
+      if (!rows.length) break;
+      await new Promise((done) => setTimeout(done, 50));
+    }
     await maintenance.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`).catch(() => {});
     await maintenance.end();
     closeDb();
