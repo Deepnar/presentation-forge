@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   licenceTier, queryTerms, queryLadder, rankCandidates, subjectMatches, rankBySubject,
-  imageSeat, seatImage, supplyDeckImages, makeBudget,
+  imageSeat, seatImage, supplyDeckImages, makeBudget, reopenPictureSites,
 } from "../src/ai/images.js";
 
 /* --------------------------------------------------------------- licences */
@@ -571,4 +571,21 @@ test("a cached image keeps its licence — the credit is never lost to the cache
     assert.match(md, /REQUIRE attribution/);
     assert.match(md, /CC BY 4\.0/);
   });
+});
+
+test("a site that asks to be left alone for hours is not waited for, nor asked again", async () => {
+  reopenPictureSites();
+  await inTmpDeck(async (dir) => {
+    const deck = { title: "D", slides: ["rooftop solar array", "wind turbine blades"].map((what) => ({ type: "bullets", headline: what, bullets: ["Cheaper", "Faster", "Cleaner", "Local"], notes: `[image] ${what}` })) };
+    let asked = 0;
+    const started = Date.now();
+    await withStubbedFetch((url) => {
+      if (url.includes("commons.wikimedia.org")) return jsonRes({ query: { pages: {} } });
+      asked++;
+      return new Response("{}", { status: 429, headers: { "retry-after": "85313" } });
+    }, () => supplyDeckImages(deck, dir, { budget: makeBudget(), pages: async () => [] }));
+    assert.equal(asked, 1);
+    assert.ok(Date.now() - started < 5000);
+  });
+  reopenPictureSites();
 });

@@ -49,13 +49,9 @@ function hostOf(url) {
 }
 
 async function withTimeout(url, options = {}, ms = FETCH_TIMEOUT) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, { ...options, signal: ctrl.signal, redirect: "follow" });
-  } finally {
-    clearTimeout(timer);
-  }
+  // Over the body too: a page that starts and never ends holds a run as long.
+  const late = AbortSignal.timeout(ms);
+  return fetch(url, { ...options, signal: options.signal ? AbortSignal.any([options.signal, late]) : late, redirect: "follow" });
 }
 
 export async function search(query, {
