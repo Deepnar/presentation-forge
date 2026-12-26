@@ -58,19 +58,19 @@ export function tellsChange(facts) {
  */
 export const KINDS = {
   reasons: ["separate reasons, findings or examples that each support the claim", (f, says) => proof(f, says) ?? oneOr(f, "cards")],
-  explain: ["how something works or why it happens, told in sentences", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
+  explain: ["how something works or why it happens, when none of the others below fits", (f, says) => proof(f, says) ?? oneOr(f, "bullets")],
   define: ["one term the audience must have before going on", () => "definition"],
   figures: ["two to four measured figures that prove it", (f) => (figured(f) >= 2 ? "stats" : figured(f) ? "big-number" : "cards")],
   trend: ["one measure over years, or across the same kind of thing, with a figure for each", (f) => (figured(f) >= 2 ? "chart" : figured(f) ? "big-number" : "bullets")],
-  compare: ["two things set against each other", (f) => (f.length > 1 ? "compare" : "bullets")],
+  compare: ["two things, or two cases of one thing, set against each other", (f) => (f.length > 1 ? "compare" : "bullets")],
   table: ["three or more things against the same few criteria", () => "table"],
   tradeoff: ["what speaks for one choice and what against it", () => "pros-cons"],
   change: ["how things were and how they are after", (f) => (tellsChange(f) ? "before-after" : f.length > 1 ? "cards" : "bullets")],
-  steps: ["stages that follow one another", () => "flow"],
+  steps: ["what happens first, then next, then last: a protocol, a procedure, a chain of causes", () => "flow"],
   dates: ["events in time", () => "timeline"],
-  system: ["components and how they connect", () => "diagram"],
+  system: ["components and what passes between them", () => "diagram"],
   layers: ["a structure built in levels", () => "layered-architecture"],
-  parts: ["one idea made of several parts", () => "framework"],
+  parts: ["one idea made of several parts, or one rule with its few conditions", () => "framework"],
   warning: ["a risk and what it costs", () => "warning"],
   conclusion: ["what follows from the points before it", () => "takeaway"],
 };
@@ -84,6 +84,19 @@ export function slideTypeFor(point) {
   // found somewhere sits beside words, never in place of a drawing.
   if (point.picture && (point.picture.from !== "web" || TELLS.has(kind))) return PICTURE_TYPE;
   return KINDS[kind][1](point.facts ?? [], point.says ?? "");
+}
+
+// Sentences side by side say what sentences one under another do.
+const OTHERWISE = { bullets: ["cards", 2], cards: ["bullets", 2], takeaway: ["bullets", 1] };
+
+/** The slide types of a talk's points in order. Two lists may follow each other; a third looks like the deck has stopped. What it all comes to is said once at a time. */
+export function slideTypesFor(points) {
+  const types = [];
+  for (const p of points) {
+    const type = slideTypeFor(p), [other, most] = OTHERWISE[type] ?? [];
+    types.push(other && (p.facts?.length ?? 0) > 1 && types.length >= most && types.slice(-most).every((t) => t === type) ? other : type);
+  }
+  return types;
 }
 
 /** The figures a person's document captions, by number. A list of figures and the caption itself name one twice. */
@@ -296,7 +309,9 @@ const PROOF = [
   "  where there is room for trees.\"",
   "- `kind` is what the facts are:",
   ...Object.entries(KINDS).map(([name, [means]]) => `    ${name}: ${means}`),
-  "  Choose by the facts and not for variety.",
+  "  Choose by what the facts are. Most facts about how a thing works have a shape of their own:",
+  "  an order (steps), parts that act on each other (system), two cases (compare). `explain` is",
+  "  for what is left, never for more than a third of the points.",
 ];
 
 // How many of the points may ask for a picture, by what the person chose.
