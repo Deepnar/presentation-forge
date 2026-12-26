@@ -28,6 +28,8 @@ jobs:
         with: { node-version: "24" }
       - name: Paste the lines
         run: |
+          # GitHub itself does not always answer the first time.
+          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
           node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.linux.join("\n")))' > /tmp/lines.sh
           mkdir /tmp/home && cd /tmp/home && cat /tmp/lines.sh && bash -e /tmp/lines.sh
       - name: Sign up, make a slide, download it
@@ -48,45 +50,82 @@ jobs:
   mac:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
       - name: Docker, by Colima
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          brew install --quiet colima docker docker-compose
-          mkdir -p ~/.docker && echo '{"cliPluginsExtraDirs":["/usr/local/lib/docker/cli-plugins"]}' > ~/.docker/config.json
-          colima start --cpu 3 --memory 6 --disk 20
+          mkdir -p ~/tools ~/.docker/cli-plugins && cd ~/tools
+          gh release download --repo lima-vm/lima --pattern 'lima-*-Darwin-x86_64.tar.gz'
+          gh release download --repo abiosoft/colima --pattern colima-Darwin-x86_64
+          gh release download --repo docker/compose --pattern docker-compose-darwin-x86_64
+          docker=$(curl -fsS https://download.docker.com/mac/static/stable/x86_64/ | grep -oE 'docker-[0-9.]+\.tgz' | sort -uV | tail -1)
+          curl -fsSLO "https://download.docker.com/mac/static/stable/x86_64/$docker"
+          ls
+          for f in lima-[0-9]*.tar.gz; do sudo tar xzf "$f" -C /usr/local; done
+          tar xzf "$docker" && sudo install docker/docker /usr/local/bin/docker
+          sudo install colima-Darwin-x86_64 /usr/local/bin/colima
+          install docker-compose-darwin-x86_64 ~/.docker/cli-plugins/docker-compose
+          colima start --vm-type vz --cpu 3 --memory 6 --disk 20
+          docker version --format '{{.Server.Version}}' && docker compose version
       - name: Paste the lines
         run: |
+          # GitHub itself does not always answer the first time.
+          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
           node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.mac.join("\n")))' > /tmp/lines.sh
           mkdir -p ~/try && cd ~/try && cat /tmp/lines.sh && zsh -e /tmp/lines.sh
       - name: Sign up, make a slide, download it
         run: node tools/local-check.mjs && node tools/install-check.mjs make
 
-  # Docker Desktop cannot run on a Windows build machine, so this stops before
-  # the start: PowerShell takes the lines, and Docker's own reader the file.
+  # Docker Desktop may not run on a Windows build machine, so Docker sits in
+  # WSL2, where Docker Desktop keeps it too. Windows' own docker command and
+  # PowerShell do the rest, exactly as the install page writes it.
   windows:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: windows-latest
-    timeout-minutes: 10
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DOCKER_HOST: tcp://127.0.0.1:2375
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
-      - name: Paste the lines, up to the start
+      - name: Docker, in WSL2
+        run: |
+          $ErrorActionPreference = 'Continue'
+          wsl --set-default-version 2
+          foreach ($i in 1..6) { wsl --install -d Ubuntu-24.04 --no-launch; wsl -d Ubuntu-24.04 -u root -- true; if (-not $LASTEXITCODE) { break }; Start-Sleep 20 }
+          wsl -l -v
+          wsl -d Ubuntu-24.04 -u root -- bash -c "curl -fsSL https://get.docker.com | sh > /dev/null 2>&1; systemctl stop docker docker.socket; docker --version"
+          Start-Process wsl -WindowStyle Hidden -ArgumentList '-d Ubuntu-24.04 -u root -- dockerd -H unix:///var/run/docker.sock -H tcp://0.0.0.0:2375'
+          foreach ($i in 1..45) { docker info --format '{{.OSType}} {{.KernelVersion}}' 2>$null; if (-not $LASTEXITCODE) { break }; Start-Sleep 2 }
+          if ($LASTEXITCODE) { exit 1 }
+          docker compose version
+      - name: Paste the lines
         shell: powershell
         run: |
+          curl.exe -fsS --retry 10 --retry-all-errors -o NUL https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
           $lines = node -e "import('./app/web/src/lib/installLines.js').then(({ LINES }) => console.log(LINES.windows.join('\n')))"
           $lines
-          Invoke-Expression $lines[0]
-          Invoke-Expression $lines[1]
+          foreach ($line in $lines) { Invoke-Expression $line; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+      - name: Sign up, make a slide, download it
+        run: |
+          node tools/local-check.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          docker compose version
-          docker compose config --quiet
+          node tools/install-check.mjs make
+      - name: Remove it, start it again, find the slide
+        run: |
+          cd forge
+          docker compose down
+          docker compose up -d --wait
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          docker compose config --images
+          node ../tools/install-check.mjs again
+      - if: failure()
+        run: docker ps -a
 
   # The public site of docs/DEPLOY.md, with a certificate of its own making in
   # place of a domain's: PostgreSQL, HTTPS, a shared model, backup, restart.
