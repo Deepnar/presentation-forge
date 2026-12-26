@@ -7,17 +7,18 @@ import { setField } from "../../../../../packages/brief/brief.js";
 import { CheckIcon, CloseIcon, PlusIcon } from "../icons.jsx";
 import ThemeMiniCard, { moveBetweenRadios } from "../ThemeMiniCard.jsx";
 import EveryoneSpeaks from "../EveryoneSpeaks.jsx";
+import LevelMark from "./LevelMark.jsx";
 import { Button, Dialog, IconButton, SearchField, Segmented, Skeleton, inputCls } from "../ui.jsx";
 
 /** Choices in view, one or several of them pressed. */
-export function Chips({ label, options, value, many = false, onChange, className = "" }) {
+export function Chips({ label, options, value, many = false, onChange, className = "", mark }) {
   const on = (v) => (many ? (value ?? []).includes(v) : value === v);
   return (
     <div role="group" aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map(([v, name, hint]) => (
         <button key={String(v)} type="button" aria-pressed={on(v)} title={hint} data-chip={String(v)} className="press chip"
           onClick={() => onChange(many ? (on(v) ? value.filter((x) => x !== v) : [...(value ?? []), v]) : v)}>
-          {many && on(v) && <CheckIcon className="h-3.5 w-3.5" />}{name}
+          {many && on(v) && <CheckIcon className="h-3.5 w-3.5" />}{mark?.(v)}{name}
         </button>
       ))}
     </div>
@@ -31,7 +32,7 @@ function ExplainedChoice({ label, options, value, onChange }) {
     <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-2">
       {options.map(([v, name, hint, sample]) => (
         <button key={String(v)} type="button" aria-pressed={value === v} data-chip={String(v)} className="press choice-card flex flex-col justify-start sm:last:odd:col-span-2" onClick={() => onChange(v)}>
-          <span className="font-semibold text-fg">{name}</span>
+          <span className="flex items-center gap-2 font-semibold text-fg"><LevelMark level={v} />{name}</span>
           {hint && <span className="mt-0.5 text-fg-muted">{hint}</span>}
           {sample && <span className="mt-1.5 text-xs text-fg-muted">“{sample}”</span>}
         </button>

@@ -9,6 +9,7 @@ import ActionMenu from "../ActionMenu.jsx";
 import { useItems } from "./FileTile.jsx";
 import { USES } from "../../lib/chatFiles.js";
 import { Button, IconButton, inputCls } from "../ui.jsx";
+import LevelMark from "./LevelMark.jsx";
 import LineEditor, { Chips, SlideCount, TeamEditor } from "./BriefEditors.jsx";
 
 const IN_PLACE = new Set(["topic", "audience", "title", "thesis", "emphasis", "evidence", "cover"]);
@@ -28,7 +29,7 @@ function Line({ line, u, open, onOpen, onChange, themeLabel, disabled }) {
       {!(open && IN_PLACE.has(line)) && (
         <button type="button" disabled={disabled} aria-expanded={open} onClick={() => onOpen(open ? null : line)}>
           <span className="brief-label">{label}</span>
-          <span className={`min-w-0 flex-1 ${value ? "text-fg" : "text-fg-faint"}`}>{value || (line === "theme" ? themeLabel("warm-humanist") : UNSAID[line] ?? "Add")}</span>
+          <span className={`min-w-0 flex-1 ${value ? "text-fg" : "text-fg-faint"}`}>{line === "level" && value && <LevelMark level={u.fields.level?.value} className="mr-2 inline-block align-[-0.125em]" />}{value || (line === "theme" ? themeLabel("warm-humanist") : UNSAID[line] ?? "Add")}</span>
           {origin && <span title={origin[1]} className={`brief-origin ${origin[0] === "my guess" ? "brief-guess" : ""}`}>{origin[0]}</span>}
           <PencilIcon aria-hidden="true" className="brief-pencil h-4 w-4 flex-none" />
         </button>
@@ -51,7 +52,7 @@ function Question({ q, answer = {}, onAnswer }) {
       {q.kind === "team" && <TeamEditor members={q.members ?? []} size={q.rows > 1 ? q.rows : 0} onChange={(t) => say({ value: t.solo ? { solo: true } : { members: t.members, ...(t.members.length ? {} : { size: t.size }) } })} />}
       {q.kind === "number" && <SlideCount open={null} value={answer.value ?? null} choices={q.choices.map((c) => c.value)} onChange={(n) => say({ value: n })} />}
       {q.kind === "text" && <input autoFocus={q.required} aria-label={q.ask} value={answer.value ?? ""} onChange={(e) => say({ value: e.target.value })} className={inputCls} />}
-      {q.kind === "choice" && q.field && <Chips many={q.many} label={q.ask} value={answer.value ?? (q.many ? [] : null)} options={q.choices.map((c) => [c.value, c.label])} onChange={(v) => say({ value: v })} />}
+      {q.kind === "choice" && q.field && <Chips many={q.many} label={q.ask} value={answer.value ?? (q.many ? [] : null)} mark={q.field === "level" ? (v) => <LevelMark level={v} /> : undefined} options={q.choices.map((c) => [c.value, c.label])} onChange={(v) => say({ value: v })} />}
       {q.kind === "choice" && !q.field && (
         <div className="grid gap-2 sm:grid-cols-2">
           {q.choices.map((c, i) => {
