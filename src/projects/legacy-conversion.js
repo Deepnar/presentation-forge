@@ -59,7 +59,9 @@ rule("title section chapter", [], (s, c) => {
   if (!c.blocks.length) c.text(s.headline ?? c.deck.title);
 });
 rule("closing", ["body", "cta"], (s, c) => {
-  c.slide.rhetoricalRole = "conclusion"; c.text(s.body); c.text(s.cta, "Call to action");
+  // One with only a heading is that heading, large, like a divider.
+  c.slide.rhetoricalRole = [s.body, s.cta, s.standfirst].some((t) => t?.trim()) ? "conclusion" : "transition";
+  c.text(s.body); c.text(s.cta, "Call to action");
 });
 rule("bullets", ["bullets"], (s, c) => c.add("list", { items: s.bullets }));
 rule("numbered-list references", ["items"], (s, c) => c.add("list", { items: s.type === "numbered-list" ? s.items.map((text, i) => `${i + 1}. ${text}`) : s.items }));

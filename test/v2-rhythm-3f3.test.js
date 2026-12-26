@@ -48,14 +48,15 @@ describe("v2-3f-3 sparse distribution", () => {
     assert.deepEqual(fitDiagnostics, [], "no artificial diagnostics from the smaller box");
   });
 
-  it("a divider subtitle centers; a framed card is as tall as what it holds", async () => {
+  it("a divider subtitle follows its title closely; a framed card is as tall as what it holds", async () => {
     const design = await warmDesign();
     const intent = benchmarkIntents()["research-defense"];
     const { scenes } = compileDeckDetailed(intent, design);
     const sub = scenes.find((s) => s.id === "rd-open")
       .elements.find((e) => e.semanticRef === "rd-open-b1");
     const open = scenes.find((s) => s.id === "rd-open");
-    assert.ok(sub.y > title(open).y + title(open).h + 0.5 && sub.h < 1.5, `subtitle centered under the title, y=${sub.y} h=${sub.h}`);
+    const gap = sub.y - title(open).y - title(open).h;
+    assert.ok(gap >= 0.1 && gap < 0.4 && sub.h < 1.5, `subtitle right under the title, gap=${gap} h=${sub.h}`);
     const framed = scenes.find((s) => s.id === "rd-limit")
       .elements.find((e) => e.kind === "text" && e.semanticRef === "rd-limit-b1");
     const limit = scenes.find((s) => s.id === "rd-limit");

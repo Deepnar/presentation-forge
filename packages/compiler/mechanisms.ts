@@ -776,38 +776,49 @@ function takeawayEls(ctx: MechanismCtx, titleBelow: number, contentBottom: numbe
   }
 }
 
+// A slide needs a block, so one with nothing under its heading carries the
+// heading again. The heading then stands for both.
+const bare = (words = ""): string => words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const saysTitle = (slide: SlideIntent, block: ContentBlock): boolean => block.kind === "text" && !block.label && bare(block.text) !== "" && bare(block.text) === bare(slide.title);
+
+const LARGE_TITLE = [66, 60, 54, 48], UNDER_TITLE = 20;
 function dividerScene(ctx: MechanismCtx, takeZ: () => number): SceneElement[] {
   const { slide, design, box, comp } = ctx;
   const els: SceneElement[] = [];
-  // A long title gets the height its lines need (up to twice the usual)
-  // and rises by part of the extra, so what follows never sits on it.
-  const titleParas = [{ runs: [{ text: slide.title ?? "", role: "display", bold: true, color: ink(design) }], align: "center" as const }];
-  const titleH = Math.min(2.8, Math.max(1.4, nominalContentHeight(design, titleParas as RoleParagraph[], box.w) + 0.1));
-  const titleY = Math.max(box.y, (comp.variantKey === "divider/opening" ? box.y + 1.4
-    : comp.variantKey === "divider/transition" ? box.y + 0.8
-    : box.y + 0.4) - (titleH - 1.4) * 0.6);
-  els.push(textEl(
-    `${slide.id}:title:heading`, undefined,
-    { x: box.x, y: titleY, w: box.w, h: titleH },
-    titleParas,
-    takeZ(),
-    fitOf(ctx),
-  ));
-  let y = titleY + titleH + 0.2;
-  const bottom = box.bottom - takeawayReserve(ctx);
-  if (slide.takeaway && comp.takeawayTreatment !== "none") {
-    els.push(...takeawayEls(ctx, y, bottom, takeZ()));
-    y += 0.9;
-  }
-  const heights = distribute(Math.max(0.4, bottom - y), slide.blocks.map(() => 1), 0.4);
-  slide.blocks.forEach((block, i) => {
-    const h = heights[i];
-    const el = placePrimary(ctx, els, block, { x: box.x, y, w: box.w, h: Math.max(0.2, h - 0.1) }, takeZ, undefined, { sparse: "center" });
-    if (el.kind === "text" && el.paragraphs) {
-      for (const p of el.paragraphs) p.align = "center";
-    }
-    y += h;
-  });
+  const titleParas = (size?: number) => [{ runs: [{ text: slide.title ?? "", role: "display", bold: true, color: ink(design), ...(size ? { size } : {}) }], align: "center" as const }] as RoleParagraph[];
+  const titleDemand = (size?: number, share = 0.92) => nominalContentHeight(design, titleParas(size), box.w * share) + 0.1;
+  // The title of a talk or a part is what its slide is for: as large as it
+  // goes in two lines, with room to spare for its longest word.
+  const usual = roleSize(design, "display", 40), longest = Math.max(1, ...(slide.title ?? "").split(/\s+/).map((w) => w.length));
+  const large = LARGE_TITLE.find((size) => size > usual && longest * size * 0.7 < box.w * 72 && titleDemand(size) <= (size / 72) * 2.9);
+  const titleH = Math.min(2.8, Math.max(0.9, titleDemand(large)));
+  // Lines of about one length: as narrow as they go without one more of them.
+  let share = 0.92;
+  if (titleDemand(large) > ((large ?? usual) / 72) * 1.7 + 0.1) while (share > 0.45 && titleDemand(large, share - 0.04) <= titleDemand(large) + 0.01) share -= 0.04;
+  const titleW = share < 0.92 ? box.w * Math.min(1, share + 0.05) : box.w;
+  // What it says under itself follows closely, and both stand as one group a
+  // little above the middle. Names and the like keep to the foot.
+  const roomy = design.roles.body && roleSize(design, "body", 13) < UNDER_TITLE ? scaledDesign(design, UNDER_TITLE, 1) : design;
+  const rest = slide.blocks.filter((b) => !saysTitle(slide, b)), again = slide.blocks.find((b) => saysTitle(slide, b));
+  const lead = rest[0]?.kind === "text" && rest[0].emphasis !== "context" ? rest[0] : null, others = lead ? rest.slice(1) : rest;
+  const leadH = lead ? Math.min(2, textDemand(roomy, lead, box.w * 0.8) + 0.1) : 0;
+  const bottom = box.bottom - takeawayReserve(ctx), total = bottom - box.y;
+  const takeH = slide.takeaway && comp.takeawayTreatment !== "none" ? 0.9 : 0;
+  const words = others.every((b) => ["text", "callout"].includes(b.kind));
+  const othersH = !others.length ? 0 : words ? Math.min(total * 0.4, others.reduce((n, b) => n + textDemand(design, b, box.w) + 0.15, 0)) : total * 0.55;
+  const group = titleH + (lead ? leadH + 0.15 : 0) + takeH;
+  let y = box.y + Math.max(0, total - othersH - group) * (others.length && !words ? 0.3 : 0.45);
+  els.push(textEl(`${slide.id}:title:heading`, again?.id, { x: box.x + (box.w - titleW) / 2, y, w: titleW, h: titleH }, titleParas(large), takeZ(), fitOf(ctx)));
+  y += titleH + 0.15;
+  const put = (block: ContentBlock, from: MechanismCtx, region: Box) => {
+    const el = placePrimary(from, els, block, region, takeZ, undefined, { sparse: "center" });
+    if (el.kind === "text" && el.paragraphs) for (const p of el.paragraphs) p.align = "center";
+  };
+  if (lead) { put(lead, { ...ctx, design: roomy }, { x: box.x + box.w * 0.1, y, w: box.w * 0.8, h: leadH }); y += leadH; }
+  if (takeH) { els.push(...takeawayEls(ctx, y, bottom, takeZ())); y += takeH; }
+  const from = Math.max(y + 0.1, words ? bottom - othersH : y + 0.1);
+  const heights = distribute(Math.max(0.4, bottom - from), others.map((b) => (words ? textDemand(design, b, box.w) : 1)), 0.3);
+  others.reduce((at, block, i) => { put(block, ctx, { x: box.x, y: at, w: box.w, h: Math.max(0.2, heights[i] - 0.1) }); return at + heights[i]; }, from);
   return els;
 }
 
