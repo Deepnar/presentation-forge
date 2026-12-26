@@ -1,0 +1,132 @@
+// Deterministic quality measurement. These tests prove the harness detects
+// weakness; they do NOT fix the compiler. Indifference baselines are recorded
+// evidence, never requirements.
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  analyzeDeck,
+  checkBlockRepresentation,
+} from "../packages/compiler/quality.ts";
+import { compileDeck } from "../packages/compiler/compile.js";
+import { semanticProjection } from "../packages/core/scene-quality.ts";
+import { sampleDeckIntent, warmDesign } from "./scene-fixture.js";
+import { listThemeNames, loadThemeDocument } from "../src/theme-loader.js";
+import { normalizeDesign } from "../packages/core/design.ts";
+
+describe("quality baseline", () => {
+  it("the six-recipe fixture passes all L1 checks", async () => {
+    const design = await warmDesign();
+    const { findings } = await analyzeDeck(sampleDeckIntent(), design);
+    assert.deepEqual(findings, []);
+  });
+
+  it("quality analysis is deterministic", async () => {
+    const design = await warmDesign();
+    const a = await analyzeDeck(sampleDeckIntent(), design);
+    const b = await analyzeDeck(sampleDeckIntent(), design);
+    assert.equal(JSON.stringify(a.findings), JSON.stringify(b.findings));
+  });
+});
+
+describe("silent-loss detection", () => {
+  it("stat, table, and quote blocks are all represented", async () => {
+    const design = await warmDesign();
+    const { findings } = await analyzeDeck({
+      id: "loss", title: "Loss",
+      slides: [
+        {
+          id: "s1", purpose: "show a figure", title: "Figure",
+          blocks: [{ id: "st1", kind: "stat", value: "12.5", label: "mS/cm" }],
+        },
+        {
+          id: "s2", purpose: "show a grid", title: "Grid",
+          blocks: [{ id: "tb1", kind: "table", rows: [["a", "b"]], header: true }],
+        },
+        {
+          id: "s3", purpose: "voice a claim", title: "Voice",
+          blocks: [{ id: "q1", kind: "quote", text: "Someone said this." }],
+        },
+      ],
+    }, design);
+    const loss = findings.filter((f) => f.code === "unrepresented-block");
+    assert.deepEqual(loss, []);
+  });
+
+  it("mixed comparison blocks all survive", async () => {
+    const design = await warmDesign();
+    const slide = {
+      id: "s1", purpose: "compare", title: "Compare",
+      blocks: [
+        { id: "l", kind: "text", label: "L", text: "left" },
+        { id: "r", kind: "text", label: "R", text: "right" },
+        { id: "extra", kind: "list", items: ["kept", "visibly", "here", "now"] },
+      ],
+      layoutHint: { recipe: "comparison" },
+    };
+    const [scene] = compileDeck({ id: "d", title: "D", slides: [slide] }, design);
+    const findings = checkBlockRepresentation(slide, scene);
+    assert.deepEqual(findings, []);
+  });
+});
+
+describe("geometry and identity checks", () => {
+  it("off-canvas elements are reported, edge-seated elements pass", async () => {
+    const { checkSceneGeometry } = await import("../packages/core/scene-quality.ts");
+    const design = await warmDesign();
+    const slide = {
+      id: "s1", purpose: "p", title: "T",
+      blocks: [{ id: "b1", kind: "list", items: ["a", "b", "c", "d"] }],
+    };
+    const [scene] = compileDeck({ id: "d", title: "D", slides: [slide] }, design);
+    assert.ok(!checkSceneGeometry(scene).some((f) => f.code === "off-canvas"));
+    const moved = JSON.parse(JSON.stringify(scene));
+    moved.elements[1].x = 99;
+    assert.ok(checkSceneGeometry(moved).some((f) => f.code === "off-canvas"));
+  });
+
+  it("duplicate scene ids are reported", async () => {
+    const { checkElementIds } = await import("../packages/core/scene-quality.ts");
+    const design = await warmDesign();
+    const [scene] = compileDeck(sampleDeckIntent(), design);
+    const duped = JSON.parse(JSON.stringify(scene));
+    duped.elements.push({ ...duped.elements[0] });
+    assert.equal(checkElementIds(scene).length, 0);
+    assert.equal(checkElementIds(duped).length, 1);
+    assert.equal(checkElementIds(duped)[0].code, "duplicate-element-id");
+  });
+
+  it("matching charts pass, mutated data is reported", async () => {
+    const design = await warmDesign();
+    const slide = {
+      id: "s1", purpose: "p", title: "T",
+      blocks: [{ id: "c1", kind: "chart", chartKind: "bar", categories: ["A"], series: [{ name: "v", values: [1] }] }],
+    };
+    const [scene] = compileDeck({ id: "d", title: "D", slides: [slide] }, design);
+    const { checkChartFidelity } = await import("../packages/compiler/quality.ts");
+    assert.equal(checkChartFidelity(slide, scene).length, 0);
+    const mutated = JSON.parse(JSON.stringify(slide));
+    mutated.blocks[0].series[0].values = [2];
+    assert.equal(checkChartFidelity(mutated, scene).length, 1);
+    assert.equal(checkChartFidelity(mutated, scene)[0].code, "chart-data-divergence");
+  });
+});
+
+describe("theme invariance", () => {
+  it("semantic projection is preserved across representative themes", async () => {
+    const intent = sampleDeckIntent();
+    const required = ["warm-humanist", "swiss-international", "editorial-magazine", "high-contrast-mono", "sci-fi-hud"];
+    const available = new Set(await listThemeNames());
+    for (const name of required) {
+      assert.ok(available.has(name), `representative theme missing: ${name}`);
+    }
+    let first = null;
+    for (const name of required) {
+      const theme = await loadThemeDocument(name);
+      const design = normalizeDesign({ theme, mode: "light" });
+      const projection = compileDeck(intent, design).map(semanticProjection);
+      if (!first) first = projection;
+      else assert.equal(JSON.stringify(projection), JSON.stringify(first), `theme ${name} changed semantics`);
+    }
+    assert.ok(first);
+  });
+});

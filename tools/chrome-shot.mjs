@@ -131,31 +131,10 @@ async function gatedPage(url, w, h, timeoutMs) {
   }
 }
 
-export async function fontGatedScreenshot(url, pngPath, { w = 1440, h = 900, timeoutMs = 90000 } = {}) {
-  const page = await openViewer(url, { w, h, timeoutMs });
-  try {
-    await page.screenshot(pngPath);
-    return { missing: page.missing };
-  } finally {
-    await page.close();
-  }
-}
-
 export async function fontGatedDom(url, { w = 1440, h = 900, timeoutMs = 90000 } = {}) {
   const page = await openViewer(url, { w, h, timeoutMs });
   try {
     return await page.evaluate(`document.documentElement.outerHTML`);
-  } finally {
-    await page.close();
-  }
-}
-
-// Gated page plus one evaluated expression (for geometry reads
-// dumps cannot express). Returns the expression's value.
-export async function fontGatedEvaluate(url, expression, { w = 1440, h = 900, timeoutMs = 90000 } = {}) {
-  const page = await openViewer(url, { w, h, timeoutMs });
-  try {
-    return await page.evaluate(expression);
   } finally {
     await page.close();
   }

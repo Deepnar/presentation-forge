@@ -190,7 +190,6 @@ test("members ≥ sections: 11 members / 7 sections / 20 content slides → all 
   for (const c of counts) assert.ok(c >= 1, `every member ≥1 (got ${counts.join(",")})`);
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `balance ≤1 (got ${counts.join(",")})`);
   assert.ok(Math.max(...counts) <= 2, "surplus distributes at one extra, never a pile-on");
-  const content = a.filter(Boolean);
   const runs = blocks(a).map((b) => b.name);
   assert.equal(runs.length, names.length, "each member's slides are one contiguous block");
 });

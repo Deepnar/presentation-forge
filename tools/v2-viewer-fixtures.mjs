@@ -1,6 +1,6 @@
 // Generate committed V2 viewer fixtures: real compiler output for
 // the read-only scene viewer and its tests. Deterministic — reruns
-// produce byte-identical JSON (asserted by test/v2-viewer-4a).
+// produce byte-identical JSON (asserted by test/viewer).
 //   node tools/v2-viewer-fixtures.mjs [--check]
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -9,10 +9,10 @@ import { loadThemeDocument } from "../src/theme-loader.js";
 import { normalizeDesign } from "../packages/core/design.ts";
 import { compileDeckDetailed } from "../packages/compiler/compile.js";
 import { planDeckComposition } from "../packages/compiler/composition.ts";
-import { benchmarkChrome, BENCHMARK_THEMES } from "./v2-benchmark.mjs";
+import { benchmarkChrome } from "./v2-benchmark.mjs";
 import { resolvePlateBackgrounds, slideBackgrounds } from "../src/v2-plates.js";
-import { mechanismDeck } from "../test/v2-mechanism-fixture.js";
-import { benchmarkIntents } from "../test/v2-benchmark-intents.js";
+import { mechanismDeck } from "../test/mechanism-fixture.js";
+import { benchmarkIntents } from "../test/benchmark-intents.js";
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "web", "src", "scenes");
 

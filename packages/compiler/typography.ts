@@ -1,14 +1,6 @@
-// @forge/compiler — resolved typography truth for Layer C text.
-//
-// DesignSystem roles own family/weight/size/line/tracking/transform.
-// The compiler resolves a role (+ explicit per-run overrides for the
-// nominal size the mechanism actually draws, colors, and emphasis)
-// into ONE object that both the canonical fitter and the emitted
-// TextRun derive from. Renderers must never re-derive fonts from
-// theme files: the scene is the visual source of truth.
-//
-// Layer A gains no typography controls here: roles name compiler/
-// design metadata (fitting floors, future editing), never model intent.
+// One object with a text's family, weight, size, spacing and case. The fitter
+// measures with it and the drawn run is made from it, so the two cannot differ,
+// and no renderer reads a font from a theme.
 
 import type { DesignSystem } from "../model/design.generated.ts";
 import type { FitStyle } from "../core/fit.ts";

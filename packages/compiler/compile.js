@@ -259,15 +259,9 @@ export function compileDeckDetailed(intent, design, chrome = null, backgrounds =
   return { scenes, plan, chromePlan, findings, fitDiagnostics };
 }
 
-// Recompile after a semantic edit while preserving human geometry.
-// - detached: scene is authoritative, returned untouched.
-// - exact element IDs match first (stable across family changes);
-//   otherwise a unique compatible semanticRef + kind match preserves
-//   customized geometry without ambiguity.
-// - human-added elements (no regenerated id) survive appended on top.
-// Deck-aware callers pass the current SlideCompositionPlan so rhythm
-// context survives; compatibility callers omit it and recompile through
-// the legacy six-recipe path with the same preservation rules.
+// Compile a slide again and keep what a person did to it. A detached slide is
+// returned untouched. Elements match by id, else by the one block of the same
+// kind they stand for; what a person added stays on top.
 export function recompileSlide(intent, prev, design, planned = null, sink = [], chrome = null, backgrounds = null) {
   if (prev.layoutState === "detached") return prev;
   // Chrome reflow requires the canonical planned path (reserve +
@@ -393,15 +387,9 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
       el.styleCustomized = true;
       el.provenance = "human";
     }
-    // Format ownership is orthogonal to wording and geometry: a
-    // recolored element keeps its human run appearance while wording
-    // follows the content rule above (human paragraphs when
-    // contentCustomized, fresh compiler wording otherwise). Carried
-    // per paragraph index over single-run paragraphs on both sides —
-    // the documented uniform-paragraph contract. A compiler
-    // restructure (different paragraph count or multi-run sides)
-    // falls back to the fresh compile rather than guessing which
-    // words own which paint.
+    // A recoloured text keeps its look while its words follow the rule above,
+    // paragraph by paragraph. When the paragraphs no longer line up, the fresh
+    // compile wins.
     if (p?.formatCustomized && el.kind === "text" && el.kind === p.kind && p.paragraphs) {
       const prevParas = p.paragraphs;
       const freshParas = el.paragraphs ?? [];
@@ -450,15 +438,9 @@ export function carryEdits(fresh, prev, design, slideKey = prev.id, sink = []) {
       if (p.hidden !== undefined) el.hidden = p.hidden;
       if (p.entrance) el.entrance = { ...p.entrance };
     }
-    // Table ownership is orthogonal to geometry: an edited table
-    // keeps its human matrix while geometry follows the rule above
-    // (preserved when customized, fresh otherwise). A merely moved
-    // table (human provenance, no table flag) refreshes its rows
-    // from the compiler. The header flag, layout, and typography
-    // always follow the fresh compile — presentation, not data.
-    // Identity is exact-id first (findPrev above); when the
-    // semantic table disappears or changes identity, there is no
-    // human matrix to carry and the fresh compile stands alone.
+    // An edited table keeps its cells; a table that was only moved takes the
+    // compiler's rows. Header, columns and type always come from the fresh
+    // compile.
     if (p?.tableCustomized && el.kind === "table" && el.kind === p.kind && p.table) {
       el.table = {
         ...(el.table ?? { rows: [] }),

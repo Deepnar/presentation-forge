@@ -1,6 +1,6 @@
-// V2-3F benchmark evaluation runner (measurement only).
+// Benchmark evaluation runner (measurement only).
 //
-// Runs hand-authored benchmark DeckIntents through the completed V2-3
+// Runs hand-authored benchmark DeckIntents through the completed
 // compiler on every representative theme, with and without chrome,
 // and records machine-readable results: plan, L1/L2 findings, fit
 // diagnostics, block representation, takeaway realization, chart
@@ -27,7 +27,7 @@ import { semanticProjection } from "../packages/core/scene-quality.ts";
 import { renderPptx } from "../packages/renderer-pptx/render.ts";
 import { sceneToSvg } from "../packages/editor/scene-svg.js";
 import { preview } from "../src/preview.js";
-import { benchmarkIntents, BENCHMARK_IDS } from "../test/v2-benchmark-intents.js";
+import { benchmarkIntents, BENCHMARK_IDS } from "../test/benchmark-intents.js";
 import { benchmarkChrome } from "../src/v2-sample-chrome.js";
 
 export { benchmarkChrome };

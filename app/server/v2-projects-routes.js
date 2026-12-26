@@ -1,15 +1,8 @@
-// V2 projects over HTTP: thin transport over the selected project
-// store (src/projects/backend.js — SQLite by default, PostgreSQL
-// when configured). No scene logic here — validation lives in the
-// project model, durability in the store, revision authority in the
-// save transaction. This module owns HTTP concerns only: body size
-// caps, id shape, auth gating, and status-code mapping.
+// Projects over HTTP: sizes, ids, sign-in and status codes. Everything else is
+// in the store and the project model.
 //
-// Exposure: local development allows unauthenticated use (single-user
-// box, same as the legacy ownerless decks). On a hosted deployment the
-// same routes require a session, so no public anonymous store appears in
-// production by accident. Override: FORGE_V2_PROJECTS=1 forces on,
-// =0 forces off.
+// On a private install they work without an account. A shared server asks for a
+// sign-in. FORGE_V2_PROJECTS=1 or 0 forces them on or off.
 import { fail, ok, wrap } from "./http.js";
 import { isHosted } from "../../src/cloud.js";
 import { resolveUser } from "./auth-routes.js";
@@ -99,7 +92,7 @@ async function projectWriter(req) {
 const publicLook = (look) => (look ? { source: look.source, scheme: look.scheme, fonts: look.fonts, notes: look.notes, ...(look.id ? { id: look.id, updatedAt: look.updatedAt } : {}) } : null);
 
 export function registerV2ProjectRoutes(app) {
-  // A PowerPoint file in, a new editable project out (F8). Bearer only; the
+  // A PowerPoint file in, a new editable project out. Bearer only; the
   // name rides in X-File-Name so the body stays the raw file.
   app.post("/api/v2/projects/import-pptx",
     express.raw({ type: () => true, limit: 61 * 1024 * 1024 }),
@@ -120,7 +113,7 @@ export function registerV2ProjectRoutes(app) {
       }
     }));
 
-  // Files a person adds as material (F8): the text read out of them and a
+  // Files a person adds as material: the text read out of them and a
   // role. Writes take the bearer only; reads also honour the cookie.
   const fileError = (res, err) => {
     if (["file-invalid", "file-unsupported", "file-unreadable", "file-empty"].includes(err?.code)) return res.status(422).json({ ok: false, error: err.message, code: err.code });
@@ -199,7 +192,7 @@ export function registerV2ProjectRoutes(app) {
   }));
 
   // The slide layouts a person saved: their account's, offered in every
-  // project of theirs (F4c, F6b).
+  // project of theirs.
   // Every kind of slide, drawn in a theme or in the project's own, and one of
   // them made into a slide — src/projects/slide-types.js.
   const typed = (run) => wrap(async (req, res) => {
@@ -589,7 +582,7 @@ export function registerV2ProjectRoutes(app) {
     }
   }));
 
-  // Durable revision history (V2-6B): audit metadata without scene
+  // Durable revision history: audit metadata without scene
   // bytes, one recoverable snapshot at a time, and restore-as-new.
   // Same owner policy as project CRUD — no weaker path.
   app.get("/api/v2/projects/:id/revisions", wrap(async (req, res) => {

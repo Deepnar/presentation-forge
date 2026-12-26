@@ -1,18 +1,6 @@
-// Scene-driven browser font loading. Layer C stays authoritative:
-// families and weights come from compiled scene runs, never from a
-// second theme-typography system. Static families load their latin
-// woff2 through LOADERS below (Vite code-splits per file and hashes
-// the asset); Inter and IBM Plex Mono ride the existing static
-// package imports. Every face is injected as @font-face the first
-// time a deck needs it, then awaited via the Font Loading API —
-// screenshots gate on the result instead of racing substitutions.
-//
-// Usage: `await ensureDeckFonts(scenes)` after mount and on every
-// deck change. Results feed the viewer's data-fonts-ready /
-// data-missing-fonts readout (and the smoke test's font gate).
-// Requested weights resolve to the nearest shipped face (browser
-// fallback matching); families outside the map report missing
-// rather than silently substituting.
+// Loads the fonts a deck's slides name, when they are first needed. `await
+// ensureDeckFonts(scenes)` before measuring or taking a picture. A family that
+// is not shipped is reported as missing, not replaced silently.
 
 // family -> weights shipped ("variable" = full range).
 export const FONT_COVERAGE = {

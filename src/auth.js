@@ -474,13 +474,6 @@ export function getUserId(email) {
   return row?.id ?? null;
 }
 
-export function getUserEmailById(id) {
-  const d = db();
-  if (!d || !Number.isInteger(id)) return null;
-  const row = d.prepare("SELECT email FROM users WHERE id=?").get(id);
-  return row?.email ?? null;
-}
-
 // Host admission needs the session's immutable numeric owner, not an email lookup.
 export function accountForBearerToken(token) {
   if (useJsonOnly || typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;

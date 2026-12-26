@@ -144,7 +144,7 @@ test("a finished sentence at its cap is not a cut", () => {
   assert.equal(looksCutAtCap(s, s.length), false);
 });
 
-test("the V2 audit names the field to rewrite and how short it must get", async () => {
+test("the audit names the field to rewrite and how short it must get", async () => {
   const bullets = [
     "Solid electrolytes resist damage and never evaporate.",
     "The solid layer blocks the lithium dendrites that pierce liquid separators, which is why the cells survive puncture, crush and heat tests.",

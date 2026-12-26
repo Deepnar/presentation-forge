@@ -4,7 +4,6 @@ import { creditedSources, documentReferences, originalsOf, pointedAt } from "../
 import { withoutCopiedMarks } from "../src/ai/grounding.js";
 import { citeTalk } from "../src/ai/provenance.js";
 import { citeReport } from "../src/ai/report.js";
-import { withSources } from "../src/ai/talk.js";
 
 const REPORT = `1. Introduction
 Contents: References

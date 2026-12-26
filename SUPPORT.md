@@ -4,8 +4,7 @@
 
 - Installation and troubleshooting: [LOCAL_SETUP.md](LOCAL_SETUP.md)
 - Architecture and project behavior: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Known blockers and limitations: [docs/BLOCKED.md](docs/BLOCKED.md)
-- Planned work: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Planned work and known faults: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 Use [GitHub Discussions](https://github.com/Deepnar/presentation-forge/discussions)
 for setup questions, usage help and ideas. Use an issue when there is a

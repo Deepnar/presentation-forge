@@ -10,17 +10,3 @@ export function relative(ts) {
   if (d === 1) return "yesterday";
   return `${d} d ago`;
 }
-
-export function dateGroup(ts) {
-  const t = new Date(ts);
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const deckStart = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-  const days = Math.round((todayStart - deckStart) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return "This week";
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  if (deckStart >= monthStart) return "This month";
-  return "Earlier";
-}

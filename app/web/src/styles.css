@@ -7,7 +7,7 @@
    someone chooses light on a dark machine. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Ember (docs/ROADMAP.md, F5): warm ink on paper, charcoal at night, and one
+/* Warm ink on paper, charcoal at night, and one
    hot colour that means work. The decks are still the colour — thirty-four
    themes carry every hue — so the shell stays ink-on-paper, warmed, and the
    accent stays ink: near-black in light, near-paper in dark, an inversion
@@ -211,38 +211,6 @@ body {
   color: var(--color-accent);
 }
 
-/* ------------------------------------------------------ display typography */
-/* Fluid, and tuned per step rather than scaled from one ratio: a 6rem headline
-   needs tighter tracking and leading than a 2rem one, and a single clamp on
-   font-size alone gives a hero that looks loose at desktop and cramped at
-   phone width. */
-.display-1 {
-  font-size: clamp(2.5rem, 1.5rem + 4.6vw, 5.25rem);
-  line-height: 0.92;
-  letter-spacing: -0.045em;
-  font-weight: 600;
-  text-wrap: balance;
-}
-.display-2 {
-  font-size: clamp(2.1rem, 1.35rem + 3.4vw, 4rem);
-  line-height: 0.98;
-  letter-spacing: -0.035em;
-  font-weight: 600;
-  text-wrap: balance;
-}
-.display-3 {
-  font-size: clamp(1.6rem, 1.2rem + 1.9vw, 2.5rem);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-  text-wrap: balance;
-}
-.lede {
-  font-size: clamp(1rem, 0.94rem + 0.35vw, 1.1875rem);
-  line-height: 1.6;
-  color: var(--color-fg-muted);
-  text-wrap: pretty;
-}
 .eyebrow {
   font-size: 0.6875rem;
   font-weight: 600;
@@ -251,17 +219,10 @@ body {
   color: var(--color-fg-faint);
 }
 
-
 :where(button, a, input, select, textarea):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 6px;
-}
-
-.surface-well {
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
-  box-shadow: var(--shadow-card);
 }
 
 .panel-surface {
@@ -270,62 +231,12 @@ body {
   box-shadow: var(--shadow-card);
 }
 
-.card-hover {
-  box-shadow: var(--shadow-card);
-  transition:
-    transform var(--dur-shell) var(--ease-shell),
-    border-color var(--dur-shell) var(--ease-shell),
-    box-shadow var(--dur-shell) var(--ease-shell);
-}
-.card-hover:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-line-strong);
-  box-shadow: var(--shadow-card-hover);
-}
-.card-hover:active {
-  transform: translateY(0);
-}
-
-/* color-mix keeps the bar translucent in both themes off one token, instead of
-   the hardcoded white that turned the header into a light slab on a dark page. */
-.shell-header {
-  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
-  backdrop-filter: saturate(1.1) blur(10px);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.empty-state,
-.empty-state-mini {
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-}
-.empty-state { padding: 4rem 1.5rem; }
-.empty-state-mini {
-  gap: 0.4rem;
-}
-.empty-state .empty-ring,
-.empty-state-mini .empty-ring {
-  display: grid;
-  place-items: center;
-  border-radius: 9999px;
-  background: var(--color-sunken);
-  color: var(--color-fg-faint);
-  border: 1px solid var(--color-line);
-}
-
-.hero-glow {
-  background:
-    radial-gradient(60rem 30rem at 50% 0%, var(--color-accent-tint), transparent 70%);
-}
-
-@keyframes glow-breathe {
-  from { opacity: 0.9; }
-  to { opacity: 1; }
-}
-.glow-breathe {
-  animation: glow-breathe 6s ease-in-out infinite alternate;
+  padding: 4rem 1.5rem;
 }
 
 /* One edge, never a ring around a ring. */
@@ -345,35 +256,6 @@ input[role="combobox"]:focus {
   100% {
     transform: translateX(100%);
   }
-}
-
-/* Journey background sheets — stacked, opacity-scrubbed by GSAP so page
-   colors morph continuously instead of hard section blocks. */
-.journey-sheet {
-  position: absolute;
-  inset: -20%;
-  will-change: opacity, transform;
-}
-
-/* Theme marquee rows — auto drift, duplicated content for seamless wrap. */
-@keyframes marquee-ltr {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-@keyframes marquee-rtl {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.marquee-row {
-  display: flex;
-  width: max-content;
-  gap: 1rem;
-  will-change: transform;
-}
-.marquee-ltr { animation: marquee-ltr var(--marquee-dur, 40s) linear infinite; }
-.marquee-rtl { animation: marquee-rtl var(--marquee-dur, 40s) linear infinite; }
-.marquee-paused, .marquee-paused .marquee-ltr, .marquee-paused .marquee-rtl {
-  animation-play-state: paused;
 }
 
 .skeleton {
@@ -425,10 +307,6 @@ input[role="combobox"]:focus {
     transform: translateY(6px);
   }
 }
-.view-stagger {
-  animation: stagger-in var(--dur-shell) var(--ease-shell) both;
-  animation-delay: min(calc(var(--stagger-i, 0) * 40ms), 480ms);
-}
 
 @keyframes fade-in {
   from {
@@ -448,26 +326,6 @@ input[role="combobox"]:focus {
 .toast-in {
   animation: toast-in var(--dur-shell) var(--ease-shell) both;
 }
-
-@keyframes typing-dot {
-  0%, 60%, 100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-.typing-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--color-accent);
-  animation: typing-dot 900ms var(--ease-shell) infinite;
-}
-.typing-dot:nth-child(2) { animation-delay: 150ms; }
-.typing-dot:nth-child(3) { animation-delay: 300ms; }
 
 .press {
   transition:
@@ -1310,7 +1168,6 @@ kbd { padding: 0.1rem 0.4rem; border-radius: 0.35rem; background: var(--color-ho
 .file-use { display: flex; align-items: center; gap: 0.25rem; align-self: flex-start; max-width: 100%; min-height: 1.5rem; border-radius: 0.375rem; color: var(--color-fg-muted); font-size: var(--text-caption); }
 button.file-use:is(:hover, [aria-expanded="true"]) { color: var(--color-fg); }
 .file-tile > input { min-width: 0; height: 1.75rem; margin-block-start: 0.375rem; padding-inline: 0.5rem; border: 1px solid var(--color-line-strong); border-radius: 0.5rem; background: transparent; color: var(--color-fg); font-size: var(--text-caption); }
-.look-chip { display: flex; align-items: center; gap: 0.5rem; align-self: flex-start; max-width: 14rem; height: 2.25rem; padding-inline: 0.75rem 0.375rem; border-radius: 999px; background: var(--color-sunken); color: var(--color-fg); font-size: var(--text-ui); }
 .chat-add { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; color: var(--color-fg-muted); transition: background-color var(--dur-fast), color var(--dur-fast), rotate var(--dur-base) var(--ease-overshoot); }
 .chat-add:is(:hover, [aria-expanded="true"]) { background: var(--color-hover); color: var(--color-fg); }
 .chat-add[aria-expanded="true"] { rotate: 45deg; }

@@ -82,8 +82,8 @@ const PORT = process.env.FORGE_API_PORT || 5174;
 
 async function isAutoRoute(model, userEmail = null) {
   const ap = await autoProvider();
-  const isTcet = isAutoProviderId(ap?.kind) && ap?.keySet;
-  if (!isTcet) return false;
+  const hasShared = isAutoProviderId(ap?.kind) && ap?.keySet;
+  if (!hasShared) return false;
   if (model && ap.models?.includes(String(model))) return true;
   if (model) return false;
   const route = await routingPreference(userEmail ? getUserId(userEmail) : null);

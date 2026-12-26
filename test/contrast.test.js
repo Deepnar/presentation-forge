@@ -34,10 +34,8 @@ import { contrast, ensureContrast } from "../src/chartpalette.js";
  * these tokens, and changing a divider ground is the theme's identity. Run the
  * tool before assuming an entry here is simply outstanding work.
  *
- * The list is still a to-do
- * list for docs/ROADMAP.md 10 "Every theme against every slide type", not a
- * configuration: the test fails if an entry is left in after it is paid, so
- * the list cannot rot.
+ * The test fails if an entry is left in after it is paid, so the list cannot
+ * rot.
  */
 const INK_FLOOR = 3.0;    // display type on its own surface
 const MUTED_FLOOR = 4.5;  // eyebrow and subhead are not large text

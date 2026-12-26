@@ -4,11 +4,9 @@
 # backends are opt-in — define one under `providers:`, then point a role at it
 # with `provider: <name>`. Nothing uses a cloud model unless a role says so.
 #
-# Hosted vs local split (single repo, no fork):
-#   FORGE_HOSTED=1  → hosted site — BYOK (Cloud) only, no local Ollama. There
-#                     is no hosted model: the gateway Auto used is gone.
-#   unset / 0       → local download — Auto runs on the local Ollama models
-#                     below, so it works offline; BYOK stays optional.
+#   FORGE_HOSTED=1  → a server for other people: everybody brings a key, no
+#                     Ollama.
+#   unset / 0       → a private install: the Ollama models below, or a key.
 #
 # Sized against a 24 GB VRAM ceiling. The two MoE models are ~17-18 GB but only
 # activate 3-4B parameters per token, so they run at small-model speed with
@@ -27,9 +25,8 @@ host: http://localhost:11434
 # OpenAI, OpenRouter, Together, vLLM, LM Studio and most hosted APIs.
 # `apiKey` reads from an environment variable (env:NAME) — never commit a key.
 providers:
-  # The TCET CoE gateway that used to serve Auto is gone (2026-11-30) and may
-  # not be used. With no `auto` provider here, Auto in a local install runs on
-  # the local Ollama models below; a hosted install has no free model.
+  # There is no `auto` provider here, so Auto runs on the Ollama models below on
+  # a private install, and a hosted one has no model of its own.
   openai:
     type: openai-compatible
     baseURL: https://api.openai.com/v1

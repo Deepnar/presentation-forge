@@ -12,7 +12,7 @@ function overflow(): never {
   throw Object.assign(new Error('Citation traversal limit exceeded.'), { code: 'target-budget-exceeded' });
 }
 
-// J3 observes slide existence alone; J4 also needs the slide tree for its anchor.
+// A note needs only the slide; a citation on an element needs its elements too.
 export function indexCitationTargets(scenes: readonly SlideScene[], targets: readonly CitationTarget[], includeSlideTrees = false): CitationTargetObservation[] {
   const slides = new Map<string, SlideScene>(), counts = new Map<string, number>();
   const wanted = new Set(targets.filter(t => includeSlideTrees || t.kind === 'element').map(t => t.slideId));

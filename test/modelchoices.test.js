@@ -56,7 +56,7 @@ async function writeModelsYaml(host = "http://127.0.0.1:1") {
       "    type: openai-compatible",
       "    baseURL: https://gateway.invalid/v1",
       "    apiKey: env:FORGE_TCET_API_KEY",
-      "    label: TCET CoE Gateway",
+      "    label: Shared gateway",
       "    models:",
       "      - qwen3.6",
     ].join("\n") + "\n",

@@ -34,7 +34,7 @@ auth.setStoreDir(store);
 /* ------------------------------------------------------------------ admin */
 
 test("admin is a role, never an email address", () => {
-  assert.equal(auth.isAdmin({ email: "18deepnar@gmail.com" }), false);
+  assert.equal(auth.isAdmin({ email: "someone@example.com" }), false);
   assert.equal(auth.isAdmin({ email: "owner@example.com" }), false);
   assert.equal(auth.isAdmin({ email: "anyone@example.com", role: "admin" }), true);
   assert.equal(auth.isAdmin(null), false);
@@ -57,7 +57,7 @@ test("FORGE_ADMIN_EMAIL does not grant admin at request time", () => {
 test("self-registration never mints a privileged account", async () => {
   const user = await auth.register({
     name: "Impostor",
-    email: "18deepnar@gmail.com",
+    email: "someone@example.com",
     password: "not-the-owner",
   });
   assert.equal(user.role, undefined);

@@ -26,7 +26,6 @@ await mkdir(sheetsDir, { recursive: true });
 
 const deckArg = pick("--deck")?.[0];
 const deck = deckArg ? await loadDeck(deckArg) : await specimenDeck();
-const index = deckArg ? {} : await specimenIndex();
 const byIndex = deck.slides.map((s) => s.type);
 const deckFile = path.join(work, "deck.yaml");
 

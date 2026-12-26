@@ -11,7 +11,7 @@ import path from "node:path";
  * RESETS — a user who waits gets unlimited decks forever, so free exposure per
  * account is unbounded and cannot be budgeted. For a one-person operation
  * paying a commercial API bill that is the difference between a number you can
- * write down in advance and one you cannot (docs/ECONOMICS.md: ~₹5-21 per
+ * write down in advance and one you cannot (~₹5-21 per
  * signup once, against ₹110-439 per user per semester and climbing).
  *
  * Its own file because the trial and the rolling caps cannot both be the

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
@@ -24,7 +24,7 @@ const IDENTITY = {
   guide: { name: "Ms. A. Example", designation: "Assistant Professor" },
   team: {
     label: "Group no. 2b [18-24]",
-    members: [{ name: "Deepesh Sonar", roll: "21" }, { name: "Ben Ito", roll: "23" }],
+    members: [{ name: "Asha Rao", roll: "21" }, { name: "Ben Ito", roll: "23" }],
   },
 };
 

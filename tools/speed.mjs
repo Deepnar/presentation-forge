@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2), flag = (name) => args.includes(`--${name}`), value = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : null);
 const root = process.cwd(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const { importApiFixture } = await import(pathToFileURL(path.join(root, "test/v2-import-fixture.js")));
+const { importApiFixture } = await import(pathToFileURL(path.join(root, "test/import-fixture.js")));
 
 const MACHINES = {
   laptop: { cpu: 4, down: 10e6, up: 5e6, latency: 40, width: 1366, height: 768, mobile: false },

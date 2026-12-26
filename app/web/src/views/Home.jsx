@@ -12,9 +12,8 @@ import ExportScene from "../components/landing/ExportScene.jsx";
 import InstallScene from "../components/landing/InstallScene.jsx";
 import { useScrollScene, useSmoothScroll } from "../lib/landingMotion.js";
 
-// The landing tells how a deck is made, one scroll from topic to deck
-// (docs/ROADMAP.md, F5 → "The direction is Ember"). The slides on it are
-// real compiled scenes, drawn by the same renderer as the editor.
+// The landing tells how a deck is made, one scroll from topic to deck. The
+// slides on it are real ones, drawn by the editor's renderer.
 const TOPIC = "Green hydrogen: what the cost curve says, and what it does not";
 
 export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authConfig }) {

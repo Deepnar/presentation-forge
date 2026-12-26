@@ -1,12 +1,7 @@
-// The Assistant on whatever provider the account has — the Auto gateway, a
-// key the account brought, or a local Ollama — resolved exactly as
-// generation resolves a role (resolveRole("assistant")), inside the
-// account's own context so a BYOK key is that account's and nobody else's.
-// Same session contract as the Auto host policy: authorize() re-checks the
-// account on every step, provider() hands the worker one transport. Calls
-// billed to the operator (the Auto gateway) reserve and settle against the
-// account's Auto allowance as before; calls on the account's own key count
-// towards its own daily limit, and a local model's are not metered.
+// The Assistant on the account's own model: its key, a shared one, or Ollama,
+// chosen as for any other job and inside the account's own context. The account
+// is checked at every step. A shared model counts towards the account's
+// allowance, its own key towards its daily limit.
 import { parsePickupBinding } from '../../packages/agent/turn-pickup.ts';
 import { providerProfile, prepareExchange, normalizedExchange, providerFailure } from '../../packages/agent/provider.ts';
 import { createModelProvider } from './model-provider.js';

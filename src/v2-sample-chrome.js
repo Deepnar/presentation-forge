@@ -8,12 +8,8 @@ const PNG_1X1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfF
 
 const PRESENTERS = ["Asha Rao", "Bruno Dias"];
 
-// Adapter-resolved chrome, mirroring the 3E-3 test seam: first slide
-// is the title surface, the rest are content surfaces (emission
-// mapping unchanged). The contrast background is the resolved plate
-// corner for the slide's planned surface when a plate replaces the
-// flat ground, else palette.bg — the ground V2 actually renders on
-// every family. Chrome policy itself is untouched.
+// Footer and logos for samples: a title slide first, content slides after it,
+// with contrast taken from the ground that is really painted.
 export function benchmarkChrome(intent, design, { backgrounds = null, plan = null } = {}) {
   const surfaceById = new Map(
     (plan?.slides ?? []).map((s) => [s.slideId, surfaceForPlan(s)]),

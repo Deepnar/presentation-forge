@@ -62,8 +62,7 @@ export const FIELDS = {
 export const FROM = ["said", "document", "kept", "assumed"];
 
 const valueOf = (u, key) => u.fields[key]?.value;
-/** What an attached file is for. Left unsaid, the model works it out from what is in it. */
-export const FILE_USES = ["material", "instructions", "format", "picture"];
+/** What an attached file is for: material, instructions, format or picture. Unsaid, the model works it out. */
 const contentOf = (u) => (u.documents ?? []).filter((d) => !d.is || d.is === "material");
 
 /** The same brief with one line set by the person. An empty value clears it. */

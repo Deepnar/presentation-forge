@@ -1,7 +1,7 @@
 // Internal composition seam: callers already hold the canonical project lock.
 // Never expose these functions as browser/model approval capabilities.
 import type { Binding, RuntimeTransaction, RunView } from './runtime.ts';
-import { parsePlan, parseRun, parseReceipt, planDigest, terminal, invalidRun, type RunRecord, type RunPlan } from './run-state.ts';
+import { parseRun, parseReceipt, planDigest, terminal, invalidRun, type RunRecord, type RunPlan } from './run-state.ts';
 export function view(run: RunRecord): RunView {
   const {
     id,
