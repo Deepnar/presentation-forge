@@ -327,3 +327,11 @@ test("who it is for, how many pictures and which sources are heard in plain word
   assert.deepEqual([team.v("maxSlides"), team.u.fields.maxSlides.from], [20, "assumed"], "minutes are not a number of slides somebody asked for");
   for (const words of ["photo editing apps for students", "Marketing for small companies", "the water cycle"]) assert.equal((await read(words, { topic: words })).v("imageSupply"), "auto", words);
 });
+
+test("what the request already names in full is not asked back as a choice between its parts", async () => {
+  const sides = [{ label: "Trees and vegetation" }, { label: "White roofs and reflective surfaces" }, { label: "Water features and evaporative cooling" }];
+  const ask = (topic, choices) => understand({ words: topic, chat: answersWith({ topic, questions: [{ ask: "Which side should it be about?", choices }] }) });
+  assert.deepEqual((await ask("How cities cool down: trees, white roofs and water", sides)).own, []);
+  assert.equal((await ask("How cities cool down in a heatwave", sides)).own.length, 1);
+  assert.equal((await ask("Volcanoes", [{ label: "How volcanoes erupt" }, { label: "Living beside volcanoes" }])).own.length, 1);
+});
