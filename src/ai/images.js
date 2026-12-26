@@ -180,6 +180,7 @@ async function commonsSearch(query, { signal, budget }) {
       licence_url: em.LicenseUrl?.value ?? null,
       attribution_required: tier > 0,
       landing: info.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title)}`,
+      about: plainText([em.ImageDescription?.value, String(em.Categories?.value ?? "").replaceAll("|", ", ")].filter(Boolean).join(". ")).slice(0, 600),
       width, height, tier, query,
     });
   }
@@ -221,6 +222,7 @@ async function openverseSearch(query, { signal, budget, any = false }) {
       attribution: r.attribution ?? null,
       attribution_required: tier > 0,
       landing: r.foreign_landing_url ?? null,
+      about: (r.tags ?? []).map((t) => t?.name).filter(Boolean).join(", ").slice(0, 600),
       width: r.width, height: r.height, tier, query,
     });
   }
@@ -296,7 +298,7 @@ function stem(term) {
 
 export function subjectMatches(candidate, terms) {
   if (!terms.length) return 1;                 // nothing to judge against
-  const text = [candidate?.title, candidate?.attribution, candidate?.creator]
+  const text = [candidate?.title, candidate?.about, candidate?.attribution, candidate?.creator]
     .filter(Boolean).join(" ").toLowerCase();
   if (!text.trim()) return 0;
   return terms.filter((t) => new RegExp(`\\b${stem(t)}`).test(text)).length;
@@ -309,14 +311,36 @@ export function rankBySubject(list, terms) {
   if (!terms.length) return [...list];
   const floor = Math.min(3, Math.max(2, Math.ceil(terms.length * 0.6)));
   return list
-    .filter((c) => !GRIM.test(c?.title ?? "") || GRIM.test(terms.join(" ")))
+    .filter((c) => !GRIM.test(`${c?.title ?? ""} ${c?.about ?? ""}`) || GRIM.test(terms.join(" ")))
     .map((c) => ({ c, n: subjectMatches(c, terms) }))
     .filter((x) => x.n >= floor || (terms.length > 3 && subjectMatches(x.c, terms.slice(0, 2)) === 2))
     .sort((a, b) => b.n - a.n)
     .map((x) => x.c);
 }
 
-export async function supplyImage(description, deckDir, { signal, budget = makeBudget() } = {}) {
+/**
+ * What a model is asked before a picture is taken. A title says where a
+ * photographer stood: "Under the Tree Canopy" was a squirrel.
+ */
+export function pictureChoice(description, candidates, topic = "") {
+  return {
+    schema: { type: "object", required: ["pick"], properties: { pick: { type: "integer", minimum: 0, maximum: candidates.length } } },
+    messages: [
+      { role: "system", content: [
+        "Pick the photograph for a slide from what an archive says of each. It has to show what",
+        "is wanted as its main subject, so that everybody in the room sees why it is there.",
+        "Answer with its number, or 0 when none does. A slide without a picture is better than",
+        "one with the wrong picture.",
+      ].join("\n") },
+      { role: "user", content: `TOPIC OF THE TALK\n${topic}\n\nWANTED\n${description}\n\nTHE PHOTOGRAPHS\n${candidates.map((c, i) => `${i + 1}. ${c.title ?? "Untitled"}. ${(c.about ?? "").slice(0, 220)}`).join("\n")}` },
+    ],
+  };
+}
+
+const LOOKS_MOST = 2;
+
+/** `choose` is given the likely pictures and says which one, -1 for none of them, or null when it cannot say. */
+export async function supplyImage(description, deckDir, { signal, budget = makeBudget(), choose = null } = {}) {
   const ladder = queryLadder(description);
   if (!ladder.length) return null;
   const autoDir = path.join(deckDir, "assets", "auto");
@@ -329,14 +353,23 @@ export async function supplyImage(description, deckDir, { signal, budget = makeB
     return { rel, credit: known, cachedFile: true };
   }
 
-  const subject = queryTerms(description).filter((w) => !PICTURE_KIND.has(w));
+  const subject = queryTerms(description).filter((w) => !PICTURE_KIND.has(w)), seen = new Set();
+  let looks = 0;
 
   for (const query of ladder) {
     let candidates = await commonsSearch(query, { signal, budget });
     if (!rankCandidates(candidates).length) {
       candidates = candidates.concat(await openverseSearch(query, { signal, budget }));
     }
-    for (const c of rankBySubject(rankCandidates(candidates), subject).slice(0, 4)) {
+    let likely = rankBySubject(rankCandidates(candidates), subject).filter((c) => !seen.has(c.src)).slice(0, choose ? 8 : 4);
+    if (choose && likely.length && looks < LOOKS_MOST) {
+      looks++;
+      const pick = await choose(description, likely);
+      for (const c of likely) seen.add(c.src);
+      if (pick === -1) continue;
+      if (likely[pick]) likely = [likely[pick], ...likely.filter((_, i) => i !== pick && pick == null)];
+    } else if (choose && looks) continue;
+    for (const c of likely) {
       const got = await download(c.src, path.join(autoDir, k), { signal });
       if (!got) continue;
       return {
@@ -532,7 +565,7 @@ export async function pictureWishes(deck, amount, describe = null) {
   return { ...deck, slides };
 }
 
-export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, audit = auditDeckFit, describeSeat = null, pages = null, amount = "auto" } = {}) {
+export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBudget(), onProgress, audit = auditDeckFit, describeSeat = null, choose = null, pages = null, amount = "auto" } = {}) {
   deck = await pictureWishes(deck, amount, describeSeat);
   const wanted = [];
   for (const [index, slide] of deck.slides.entries()) {
@@ -562,7 +595,7 @@ export async function supplyDeckImages(deck, deckDir, { signal, budget = makeBud
       continue;
     }
 
-    const found = await supplyImage(description, deckDir, { signal, budget });
+    const found = await supplyImage(description, deckDir, { signal, budget, choose });
     if (!found) {
       skipped.push({ index, description, optional: fromSeat, reason: "no freely-licenced image found", ...(fromSeat ? {} : { link: await findPictureLink(description, { signal, budget, ...(pages ? { pages } : {}) }) }) });
       continue;

@@ -40,7 +40,7 @@ import { preview } from "../preview.js";
 import { renderReport, donorStatus, donorDirFor } from "../report.js";
 import { presentReportSections } from "../../packages/model/report.ts";
 import { analyzeQuality, qualityProblems } from "./quality.js";
-import { frameUnfilled, supplyDeckImages, withoutPictureWishes, pictureQuestion } from "./images.js";
+import { frameUnfilled, supplyDeckImages, withoutPictureWishes, pictureChoice, pictureQuestion } from "./images.js";
 import { creditsSlide } from "../credits.js";
 import { resolveTheme, takeDeckTheme } from "../my-themes.js";
 import { writeDeckLook } from "../projects/look.js";
@@ -926,6 +926,11 @@ export async function finalizeDeck({
           const { schema, messages } = pictureQuestion(slide, meta.brief ?? tr.grounded.deck.title ?? "");
           const res = await optionalPass("image description", async () => modelChat({ role: "utility", model, signal, schema, messages }));
           return res?.data?.subject ?? null;
+        },
+        choose: async (description, candidates) => {
+          const { schema, messages } = pictureChoice(description, candidates, meta.brief ?? tr.grounded.deck.title ?? "");
+          const pick = (await optionalPass("choice of a picture", async () => modelChat({ role: "utility", model, signal, schema, messages })))?.data?.pick;
+          return Number.isInteger(pick) ? pick - 1 : null;
         },
       });
       imageResult = r;
