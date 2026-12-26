@@ -8,3 +8,9 @@ Lightning, from the sources listed on its References slide.
 
 Cover photo: "Tree-lined avenue leading to St Denys Church" by Trevor Rickard,
 [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+
+## The full film
+
+Two minutes, from an empty page to the report, the notes and the finished file.
+
+https://github.com/user-attachments/assets/82b5e888-2175-4a82-9122-71c586e4f437
