@@ -379,18 +379,47 @@ const signOf = (text, num) => {
   return found.size === 1 ? [...found][0] : "";
 };
 
-/** A figure standing alone, with the sign its sources always give it: "68" of reefs is 68%. */
-export function withSigns(slide, texts) {
+const sentencesOf = (text) => String(text ?? "").split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
+
+/**
+ * A figure standing alone, with the sign its sources always give it: "68" of
+ * reefs is 68%. Where the slide's own facts do not hold the figure, the
+ * sentences of the research about the same thing do.
+ */
+export function withSigns(slide, texts, research = "") {
   const text = [texts].flat().filter(Boolean).join("\n");
+  const about = (num, label) => {
+    const names = [...headWords(label)];
+    return names.length < 2 ? "" : sentencesOf(research).filter((s) => { const has = headWords(s); return s.includes(num) && names.filter((n) => has.has(n)).length >= 2; }).join("\n");
+  };
   const mend = (v) => {
     if (Array.isArray(v)) return v.map(mend);
     if (!v || typeof v !== "object") return v;
     const next = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "cites" ? x : mend(x)]));
     if (typeof v.value !== "string" || !BARE.test(v.value.trim())) return next;
-    const sign = signOf(text, v.value.trim().replace(/^[-+]/, "")), beside = `${v.label ?? ""} ${v.unit ?? ""}`;
+    const num = v.value.trim().replace(/^[-+]/, ""), beside = `${v.label ?? ""} ${v.unit ?? ""}`;
+    const sign = signOf(text.includes(num) ? text : about(num, `${v.label ?? ""} ${v.sub ?? ""}`), num);
     return sign && !/%|per ?cent|°|degree/i.test(beside) ? { ...next, value: `${v.value.trim()}${sign}` } : next;
   };
   return mend(slide);
+}
+
+const DOUBT = /\b(?:could|may|might|would|potential(?:ly)?|possibl[ey]|likely|estimat\w+|project(?:ed|ions?)|predict\w*|expected|simulat\w+|modell?(?:ed|ing|s)?|suggests?|if)\b/i;
+
+/**
+ * What a slide states as a fact and its sources only as something that could
+ * be: "Reflective roofs prevented 240 deaths" from "could have saved".
+ */
+export function lostDoubt(slide, point) {
+  const said = [point?.says, ...(point?.facts ?? []).map((f) => f.text)].filter(Boolean).flatMap(sentencesOf);
+  if (!said.length) return null;
+  const lines = Object.entries(slide ?? {}).filter(([k]) => !["notes", "cites", "type", "presenter"].includes(k)).flatMap(([, v]) => flattenSlide({ value: v })).flatMap(sentencesOf);
+  return lines.find((line) => {
+    if (DOUBT.test(line) || /\bcan\b/i.test(line)) return false;
+    const names = headWords(line), figures = line.match(/\d[\d,.]*\d|\d/g) ?? [];
+    const match = said.filter((s) => { const has = headWords(s), shared = [...names].filter((n) => has.has(n)).length; return figures.length ? figures.some((n) => s.includes(n)) && shared >= 2 : names.size >= 3 && shared >= Math.ceil(names.size * 0.7); });
+    return match.length > 0 && match.every((s) => /\b(?:could|may|might|would)\b(?! not\b|n't)/i.test(s));
+  }) ?? null;
 }
 
 // A card's title and body that are one sentence cut in two: "Mafic magma

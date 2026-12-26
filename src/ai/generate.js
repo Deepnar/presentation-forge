@@ -8,7 +8,7 @@ import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPa
 import { subjectTerms } from "./research.js";
 import { amountNote, factsWanted, isLevel, levelNote, tooHard } from "../../packages/brief/levels.js";
 import { flattenSlide } from "./grounding.js";
-import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, wholeSentences, withSigns } from "./coherence.js";
+import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, lostDoubt, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, wholeSentences, withSigns } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -32,7 +32,7 @@ export function synthesisNote(mode) {
     "- Standfirsts and subtexts carry a real hook or a framing fact, not a",
     "  restatement of the headline.",
     "- Vary sentence structure. No filler openers ('This slide covers…', 'In",
-    "  today's world'), no hedging, no template-y phrasing.",
+    "  today's world'), no empty hedging, no template-y phrasing.",
     "- Where the notes carry a figure, date or name, say it. Grounding runs after",
     "  you: every number you write must appear in the RESEARCH NOTES.",
     "- Every field has a length it reads best at, given with its name. Write to",
@@ -826,7 +826,7 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
           "is then supplied into the space this layout already keeps for it.",
         ]
       : ["Do not ask for a picture and write no `[image]` note: the plan has settled which slides have one."]),
-    "No filler, no invented statistics, no rhetorical hedging.",
+    "No filler, no invented statistics, no rhetorical hedging. What the notes give as possible, modelled or expected stays so: \"could have saved 240 lives\" is never \"saved 240 lives\".",
     "Do not repeat wording already used on an earlier slide.",
     "This slide makes ONE point, the one in `purpose`. What earlier slides said is known: build on",
     "it, never explain it again. What the next slide will say is left for it to say. Every item",
@@ -1068,8 +1068,8 @@ export async function generateDeck({
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
         const stray = strayLines(written);
         const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
-        const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level);
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, thin, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level), sure = DIVIDER_TYPES.has(as.type) ? null : lostDoubt(written, pointOf(talk, as));
+        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, thin, sure, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1083,9 +1083,10 @@ export async function generateDeck({
         ...(r.hard ? [r.hard] : []),
         ...(r.cut?.length ? [`the card title "${r.cut[0]}" is the first half of the sentence under it: give the card a short name as its title and a whole sentence as its body`] : []),
         ...(r.thin ? [r.thin] : []),
+        ...(r.sure ? [`"${r.sure}" is stated as a fact, and the notes give it only as something that could be: say "could", "may" or "is expected to", as they do`] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + (r.thin ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + (r.thin ? 1 : 0) + (r.sure ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {
@@ -1132,7 +1133,7 @@ export async function generateDeck({
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
     }
     const proof = pointOf(talk, spec)?.facts?.map((f) => f.text);
-    const whole = withSigns(wholeSentences(deck.slides.at(-1)), proof?.length ? proof : research);
+    const whole = withSigns(wholeSentences(deck.slides.at(-1)), proof?.length ? proof : research, research);
     const mended = { ...deck, slides: [...deck.slides.slice(0, -1), whole] };
     if ((await validateDeck(mended)).ok) deck = mended;
     const written = deck.slides[deck.slides.length - 1];
