@@ -254,6 +254,27 @@ export function withoutInvitations(slide, asked) {
   return bad(slide) ? prune(slide, bad, (text) => lines(text).filter((l) => !invites(l)).join(" ").trim()) : slide;
 }
 
+// What a closing says when it has nothing to ask for.
+const FILLER_CTA = /^(?:let['’]?s\s+|please\s+)?(?:keep|continue|carry on|stay|open)\b.{0,24}\b(?:conversation|discussion|exploring|asking|learning|curious|going|talking|questions?|tuned|floor|connected|touch)\b|^(?:any\s+)?questions?\b[\s?!.]*$|^(?:thank(?:s| you)|learn more|find out more|stay tuned|ask (?:me|us|audience|the audience))\b/i;
+const NO_LABEL = /^key (?:point|idea|message|fact)s?$/i;
+
+/** The slide without the words that say nothing: a label every slide could carry, a farewell for a call to action, a card's scrap of a sentence. */
+export function withoutFiller(slide) {
+  const out = { ...slide };
+  if (FILLER_CTA.test(String(out.cta ?? "").trim())) delete out.cta;
+  if (NO_LABEL.test(String(out.label ?? "").trim())) delete out.label;
+  if (Array.isArray(out.cards)) {
+    const kickers = out.cards.map((c) => String(c?.kicker ?? "").trim());
+    const same = kickers.length > 1 && kickers.every((k) => k && k === kickers[0]);
+    out.cards = out.cards.map((c, i) => {
+      if (!kickers[i] || !(same || /^\p{Ll}+\s/u.test(kickers[i]))) return c;
+      const { kicker, ...rest } = c;
+      return rest;
+    });
+  }
+  return out;
+}
+
 function prune(slide, bad, lighter) {
   const out = structuredClone(slide);
   for (const [key, value] of Object.entries(out)) {

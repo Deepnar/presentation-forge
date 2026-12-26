@@ -24,7 +24,7 @@ import { assignPresenters, presentingNames } from "./team.js";
 import { planSubtopics, subtopicCountFor, ownersAsked, ownersFor, partsByPerson } from "./subtopics.js";
 import { AUTO_SLIDES, askedShape, talkLength, withoutShape } from "./share.js";
 import { researchSubtopic, subjectTerms } from "./research.js";
-import { unsourcedInText, withoutInvitations, withoutUnsourced, withoutUnsourcedSentences } from "./chartfacts.js";
+import { unsourcedInText, withoutFiller, withoutInvitations, withoutUnsourced, withoutUnsourcedSentences } from "./chartfacts.js";
 import { validateDeck } from "../validate.js";
 import { buildReferencesSlide, citeDeckSources, citeTalk, insertReferencesSlide } from "./provenance.js";
 import { generateReport } from "./report.js";
@@ -903,7 +903,7 @@ export async function finalizeDeck({
     const asked = [meta.brief, typeof meta.briefing === "string" ? meta.briefing : "", plan.title, JSON.stringify(identity ?? {})].join("\n");
     const slides = tr.grounded.deck.slides
       .map((s) => (unsourcedInText(s, given, subject).length ? withoutUnsourced(s, given, subject) : s))
-      .map((s) => withoutInvitations(s, asked));
+      .map((s) => withoutFiller(withoutInvitations(s, asked)));
     const held = { ...tr.grounded.deck, slides };
     // What was kept is offered back to the slide, so it is held to the same.
     kept = kept.map((k) => ({ ...k, whole: withoutUnsourcedSentences(k.whole, given, subject) })).filter((k) => k.whole);

@@ -429,8 +429,8 @@ const cutInTwo = (item) => item && typeof item === "object" && /^[a-z]/.test(Str
 /** The titles of cards whose sentence runs on into the text under them. */
 export const cutSentences = (slide) => (slide?.cards ?? []).filter(cutInTwo).map((c) => c.title);
 
-const LEFT_OPEN = /\b(?:must|should|cannot|could|would|is|are|was|were|be|been|has|have|had|not|their|its|that|which|who|whose|when|where|if|because|than|as|by|from|into|of|to|in|on|with|and|or|the|an?|for)$/i;
-const ONLY_A_CONDITION = /^(?:if|when|while|because|although|though|since|unless|whereas)\b[^,;:.?!]*$/i;
+const LEFT_OPEN = /\b(?:must|should|cannot|could|would|is|are|was|were|be|been|has|have|had|not|their|its|that|which|who|whose|when|where|if|because|than|as|by|from|into|of|to|in|on|with|and|or|the|an?|for|such|including|like|between|through|during|both|each|every)$/i;
+const ONLY_A_CONDITION = /^(?:if|when|while|because|although|though|since|unless|whereas)\b(?:[^,;:.?!]|\.(?=\S))*$/i;
 
 /** Sentences that stop before they have said anything: "scores must", or an "if" with nothing after it. */
 export function unfinishedLines(slide) {

@@ -259,7 +259,8 @@ function withoutOldMarks(slide) {
 }
 
 const REFERENCES_A_SLIDE = 7;
-const ADDRESS_MOST = 110;
+// One long unbroken address sets the whole list small.
+const ADDRESS_MOST = 84;
 
 const nameOf = (page) => {
   const host = page.url ? hostOf(page.url) : "";
@@ -276,7 +277,8 @@ export function referenceLine(page, number) {
     return `[${number}] ${endsWithin(bare.replace(/[.,;\s]+$/, ""), 130)}.${page.url && page.url.length <= 60 ? ` ${page.url}` : ""}${where}`;
   }
   const address = page.url ? (String(page.url).length <= ADDRESS_MOST ? page.url : hostOf(page.url)) : "";
-  return `[${number}] ${nameOf(page).replace(/[.\s]+$/, "")}.${address ? ` ${address}` : ""}`;
+  const name = nameOf(page).replace(/[.\s]+$/, "");
+  return `[${number}] ${name}${/[?!]$/.test(name) ? "" : "."}${address ? ` ${address}` : ""}`;
 }
 
 /**
