@@ -24,6 +24,22 @@ export function Chips({ label, options, value, many = false, onChange, className
   );
 }
 
+/** One choice of several that need a line of explaining: in view, since a
+ *  phone has nothing to rest on a button to read a hint. */
+function ExplainedChoice({ label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+      {options.map(([v, name, hint, sample]) => (
+        <button key={String(v)} type="button" aria-pressed={value === v} data-chip={String(v)} className="press choice-card flex flex-col justify-start sm:last:odd:col-span-2" onClick={() => onChange(v)}>
+          <span className="font-semibold text-fg">{name}</span>
+          {hint && <span className="mt-0.5 text-fg-muted">{hint}</span>}
+          {sample && <span className="mt-1.5 text-xs text-fg-muted">“{sample}”</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Words({ label, value, onSave, onClose, rows = 1, placeholder }) {
   const [text, setText] = useState(value), field = useRef(null), over = useRef(false);
   useEffect(() => { field.current.focus(); field.current.setSelectionRange(text.length, text.length); }, []);
@@ -121,6 +137,7 @@ export default function LineEditor({ line, label, u, onChange, onClose }) {
   if (line === "slidesPerMember") return <Chips label={label} value={value ?? null} options={[[null, "Shared out evenly"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]]} onChange={pick} />;
   if (line === "subtopicCount") return <Chips label={label} value={value ?? null} options={[[null, "As the topic needs"], ...[3, 4, 5, 6, 8].map((n) => [n, String(n)])]} onChange={pick} />;
   if (line === "makes") return <Chips many label={label} value={value} options={CHOICES.makes} onChange={(v) => v.length && set(v)} />;
+  if (CHOICES[line]?.some(([, , hint]) => hint)) return <ExplainedChoice label={label} value={value} options={CHOICES[line]} onChange={pick} />;
   if (CHOICES[line]) return <Chips label={label} value={value} options={CHOICES[line].filter(([v]) => line !== "researchSource" || !["upload", "both"].includes(v) || u.documents?.length)} onChange={pick} />;
   if (PARTS[line]) return (
     <div className="grid gap-2 sm:grid-cols-2">

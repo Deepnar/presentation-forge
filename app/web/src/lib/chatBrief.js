@@ -5,7 +5,7 @@ import { LEVELS } from "../../../../packages/brief/levels.js";
 import { FIELDS, setField, withDefaults } from "../../../../packages/brief/brief.js";
 
 export const LABELS = {
-  makes: "Making", topic: "About", title: "Title", audience: "For", level: "Pitched at", team: "Presenting", maxSlides: "Length", theme: "Look", researchSource: "Facts from",
+  makes: "Making", topic: "About", title: "Title", audience: "For", level: "Level", team: "Presenting", maxSlides: "Length", theme: "Look", researchSource: "Facts from",
   thesis: "Main point", emphasis: "Most weight on", cover: "Has to cover", evidence: "Keep to", density: "Text on a slide", imageSupply: "Pictures",
   slidesPerMember: "Slides each", subtopicCount: "Parts", papers: "Research papers", guide: "Guide", academic: "Course", branding: "College branding", depth: "Report length",
 };
@@ -16,9 +16,9 @@ export const SOMETIMES = ["title", "thesis", "emphasis", "cover", "evidence", "s
 export const CHOICES = {
   makes: [["deck", "Slides"], ["report", "Report"], ["script", "Speaker script"]],
   researchSource: [["web", "The web"], ["upload", "My files"], ["both", "My files and the web"], ["none", "Nothing, only the topic"]],
-  level: Object.entries(LEVELS).map(([key, l]) => [key, l.label, l.hint]),
+  level: Object.entries(LEVELS).map(([key, l]) => [key, l.label, l.hint, l.sample]),
   density: [["sparse", "Little"], ["balanced", "Balanced"], ["dense", "A lot"]],
-  imageSupply: [["none", "None"], ["few", "A few", "The cover and the points that need one most"], ["auto", "Where they help", "Where seeing it says more than words"], ["all", "Every slide", "Wherever the words leave room"]],
+  imageSupply: [["none", "None", "Words, charts and diagrams only"], ["few", "A few", "The cover and the points that need one most"], ["auto", "Where they help", "Where seeing it says more than words"], ["all", "Every slide", "Wherever the words leave room"]],
   papers: [[true, "Search them too"], [false, "Not needed"]],
   branding: [["full", "Full"], ["minimal", "Small"], ["none", "None"]],
   depth: [["full", "Full"], ["brief", "Brief"]],
