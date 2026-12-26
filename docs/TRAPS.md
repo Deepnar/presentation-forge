@@ -2429,3 +2429,29 @@ quietly stood on papers alone. A result has to share words with the question
 (`isDecoy`), safe search is always asked for and adult pages are dropped as well
 (`isAdult`), and when little is left other engines are asked. Look at what a
 search returns, not at how much.
+
+## A small model copies the example in the prompt
+
+Asked for the subject of a cover picture with "electric buses charging" given as
+a good example, Nemotron answered with charging buses for a talk on heatwaves.
+Say what a good answer has to do, and show none. The same goes for sample
+figures and names.
+
+## A busy answer can come with 200
+
+Wikimedia Commons says `{"error":{"code":"cirrussearch-too-busy-error"}}` with
+status 200, and a search that reads only `query.pages` sees "nothing found".
+Look for `error` in the body, wait a little and ask again.
+
+## A font whose name has a word starting with a digit
+
+`font-family="Source Serif 4"` is not valid without quotes: CSS drops the whole
+declaration and the words come out in the font around them, while the font
+file reports itself loaded. `cssFamily` (`packages/core/text-run.ts`) quotes
+where it has to. Compare the drawn letters, not `document.fonts`.
+
+## Words a person edited carry the old theme's paint
+
+An edited paragraph is kept whole across a recompile, colour and font included,
+so a heading stayed dark on a dark slide. `src/projects/repaint.js` asks what
+the old theme would have drawn and changes only what still looks like it.
