@@ -47,6 +47,15 @@ export function Accessibility() {
 }
 
 const NEWS = [
+  ["26 December 2026", "Pitched at the people in the room", [
+    "Pick a level: young and curious, new to it, knows the basics, knows it well, or here to decide. The words change; the slides stay just as full.",
+    "Slides that say little are set larger and fill their page.",
+    "Choose how many pictures a deck gets. They stand beside, above, below or between the words, whatever the slide needs.",
+    "Where no free picture fits, the slide keeps a space for one, with a link to a page that has it.",
+    "Layout puts a picture on a slide or takes it off, and the words rearrange themselves.",
+    "One tick says that everyone on the team speaks.",
+    "A picture site that does not answer no longer holds up a deck.",
+  ]],
   ["24 December 2026", "A new look, and faster", [
     "The whole workspace, the chat and the editor were redesigned. Dark is the first look; light is in Settings.",
     "Every theme comes in light and in dark, and a deck moves between the two with one click.",

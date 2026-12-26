@@ -557,6 +557,30 @@ designed twice, and the old deck page is deleted, not restyled.
      the whole app made with a free model, cut from real runs, in
      `docs/media/`. The README is a third of its old length;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product.
+- *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
+  *Image supply*):
+  - **[x] who the talk is for**: five levels, each explained and shown by a
+    sample sentence where it is picked. All are equally full; only the words
+    and what is worth saying differ;
+  - **[x] pictures on any slide**, placed by the slide's own arrangement, with
+    an empty frame and a link where no free one fits, and a choice of how many.
+    Layout in the editor puts one on or takes it off;
+  - **[x] short slides fill their page**; a number keeps its % or degree;
+  - **[x] one tick for "everyone speaks"**, for a team of any size;
+  - *seen on the way, not done:* a rounded figure that is not in the notes got
+    past the grounding check once; the *Bands* layout is odd for a plain list;
+    a report section that fails is not tried again by itself; the old command
+    line file has no cover picture.
+
+  > **Learned.** A finished layout looks poor when there is little in it, and
+  > the fault is on both sides: ask for more facts first, then set what there
+  > is larger. Judged from decks written by a real model, never from samples
+  > typed by hand, which are always the right length.
+  >
+  > **Learned.** A server's `Retry-After` is a request, not an order. Openverse
+  > asked for 85,313 seconds and a deck slept on it; a run's own stop signal had
+  > also replaced the request's time limit instead of joining it (TRAPS).
+
 - *The very last addition, after everything above* (owner, 2026-12-23):
   **[x] every theme in a light and a dark version** (2026-12-24): 34 became
   68. Each is a theme of its own wherever one is chosen, with its own picture,
