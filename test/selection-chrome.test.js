@@ -107,7 +107,7 @@ async function open(url, opts) {
   return openViewer(url, opts);
 }
 
-describe("v2-4e chrome selection", () => {
+describe("chrome selection", () => {
   it("trusted clicks select, shift-click multi-selects, background clears", async (t) => {
     if (skipped) {
       t.skip(skipped);

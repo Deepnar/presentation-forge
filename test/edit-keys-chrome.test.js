@@ -138,7 +138,7 @@ async function dragDelta(page, x, y, dx) {
   await page.drag(x, y, x + dx, y);
 }
 
-describe("v2-5c chrome editing", () => {
+describe("chrome editing", () => {
   it("trusted drag moves through one engine command", async (t) => {
     if (skipped) {
       t.skip(skipped);

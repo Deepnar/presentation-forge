@@ -141,7 +141,7 @@ async function enterEdit(page) {
   await waitFor(page, `document.querySelector('[data-editing="true"]') !== null`, 60000);
 }
 
-describe("v2-5d chrome text editing", () => {
+describe("chrome text editing", () => {
   it("double-click opens the overlay and typed text commits once", async (t) => {
     if (skipped) {
       t.skip(skipped);

@@ -215,7 +215,7 @@ async function editFirstText(page, suffix) {
   await page.click(commit[0], commit[1]);
 }
 
-describe("v2-6c browser against postgres", () => {
+describe("browser against postgres", () => {
   it("saves, renames, versions, restores, and exports on the hosted backend", async (t) => {
     if (skipped) {
       t.skip(skipped);
