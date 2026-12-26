@@ -262,6 +262,13 @@ const asQuestion = (ask, topic) => {
   return `${opened(put).replace(/[\s?.:]+$/, "")}?`;
 };
 
+// "Trees, white roofs and water" is all three, so which of them is not a
+// question: every choice has a word of the topic that no other choice has.
+const allAsked = (choices, topic) => {
+  const said = new Set(headWords(topic ?? "")), named = choices.map((c) => [...headWords(c.label)].filter((w) => said.has(w)));
+  return named.every((words, n) => words.some((w) => named.every((other, k) => k === n || !other.includes(w))));
+};
+
 /** The model's own questions, in the one shape the app draws. */
 function readQuestions(raw, themes, topic) {
   const out = [];
@@ -276,7 +283,7 @@ function readQuestions(raw, themes, topic) {
       choices.push({ label, ...(why ? { why } : {}) });
     }
     // The look has its own line on the card.
-    if (choices.length < 2 || choices.some((c) => themes.some((t) => [t.name, t.label].some((n) => flat(n) === flat(c.label))))) continue;
+    if (choices.length < 2 || allAsked(choices, topic) || choices.some((c) => themes.some((t) => [t.name, t.label].some((n) => flat(n) === flat(c.label))))) continue;
     out.push({ id: `own-${out.length + 1}`, kind: "choice", ask, many: q.many === true, best: 0, other: true, choices: choices.slice(0, 4) });
   }
   return out.slice(0, 2);
