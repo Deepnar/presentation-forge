@@ -31,6 +31,7 @@ const deck = {
     { type: "title", headline: "Layouts" },
     { type: "cards", headline: "Three parts", cards: [{ title: "Anode", body: "Lithium metal" }, { title: "Separator", body: "Solid electrolyte" }, { title: "Cathode", body: "Layered oxide" }] },
     { type: "table", headline: "Values", columns: ["Cell", "Score"], rows: [["A", "1"], ["B", "2"]] },
+    { type: "bullets", headline: "Points", bullets: ["Shade cools the street by day", "White roofs send the sun back", "Water takes heat as it dries"] },
   ],
 };
 let serial = 0;
@@ -125,4 +126,36 @@ test("the Assistant's change_layout lays a stored slide out by name, and its nam
   assert.equal(await compileSlide({ owner, id: project.id }, { layout: "hub", replaces: project.scenes[0].id, index: 0, total: 3 }), null, "a title slide has one layout");
   assert.equal(await compileSlide({ owner, id: project.id }, { layout: "nope", replaces: cards.id, index: 1, total: 3 }), null);
   assert.equal(await compileSlide({ owner, id: project.id }, { layout: "quadrants", replaces: cards.id, index: 1, total: 3 }), null, "three parts are not quadrants: the compiler would draw its own card grid");
+});
+
+test("a bulleted slide's points become cards and steps, and a rewritten point goes with them and back", async () => {
+  const project = await imported(), points = project.scenes[3];
+  const list = points.elements.find((e) => e.id.endsWith(":content")), said = ["Shade cools the street by day", "Mine now", "Water takes heat as it dries"];
+  const doc = await createDocument(structuredClone(project.scenes));
+  const paragraphs = structuredClone(list.paragraphs); paragraphs[1].runs[0].text = said[1];
+  await doc.apply({ id: "e-1", slideId: points.id, op: { type: "element.updateText", id: list.id, paragraphs }, baseRevision: 0, actor: "human" });
+  const words = (scene) => scene.elements.filter((e) => e.id.endsWith(":content")).flatMap((e) => e.paragraphs.map((p) => p.runs.map((r) => r.text).join("")));
+  const saved = await store.saveProject({ owner, id: project.id, baseRevision: project.revision, title: project.title, scenes: doc.snapshot().scenes, theme: project.theme, origin: project.origin });
+  const { options } = await slideLayoutOptions({ owner, id: project.id, slideId: points.id });
+  for (const key of ["cards", "steps", "steps-down"]) {
+    const { scene } = options.find((o) => o.key === key);
+    assert.deepEqual(words(scene), said, key);
+    assert.ok((await validateScene(scene)).ok);
+    assert.equal(scene.elements.filter((e) => e.id.endsWith(":content")).length, 3, `${key}: a place for each point`);
+  }
+  // Rewritten as a step, themed, then a list again.
+  const { scene } = options.find((o) => o.key === "steps"), third = scene.elements.filter((e) => e.id.endsWith(":content"))[2];
+  third.paragraphs[0].runs[0].text = said[2] = "Mine too"; third.contentCustomized = true;
+  const next = await store.saveProject({ owner, id: project.id, baseRevision: saved.doc.revision, title: project.title, scenes: saved.doc.scenes.map((s) => (s.id === scene.id ? scene : s)), theme: project.theme, origin: project.origin });
+  const { doc: themed } = await changeProjectTheme({ owner, id: project.id, theme: "linear-dark", mode: "dark", baseRevision: next.doc.revision });
+  assert.deepEqual(words(themed.scenes[3]), said);
+  const back = (await slideLayoutOptions({ owner, id: project.id, slideId: points.id })).options.find((o) => o.key === "auto").scene;
+  assert.deepEqual(words(back), said);
+  assert.equal(back.elements.filter((e) => e.id.endsWith(":content")).length, 1);
+
+  // A point added to the list has no card to go to: no layout drops it unsaid.
+  const more = structuredClone(project.scenes[3]), own = more.elements.find((e) => e.id === list.id);
+  own.paragraphs.push(structuredClone(own.paragraphs[0])); own.contentCustomized = true; own.provenance = "human";
+  const left = await slideLayoutOptions({ owner, id: project.id, slideId: points.id, scene: more, index: 3, total: 4 });
+  assert.deepEqual(left.options.map((o) => o.key), ["auto"]);
 });
