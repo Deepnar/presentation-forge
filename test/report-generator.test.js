@@ -164,6 +164,13 @@ test("a custom section cannot claim the renderer's own appendix name", () => {
   assert.ok(!out.sections.some((s) => s.name === "Image Credits"));
 });
 
+test("sections on the topic come after the introduction, planned late or not at all", () => {
+  const names = (sections) => sanitizeReportPlan({ sections: sections.map((name) => ({ name, focus: "" })) }).sections.map((s) => s.name);
+  const want = ["Abstract", "Introduction", "Cooling with trees", "White roofs", "Conclusion", "References"];
+  assert.deepEqual(names(["Abstract", "Cooling with trees", "White roofs", "Conclusion"]), want);
+  assert.deepEqual(names(["Cooling with trees", "White roofs", "Introduction"]), want);
+});
+
 test("sanitizeReportPlan follows a donor's structure, not the default eight", () => {
   const structure = ["Abstract", "Introduction", "Methodology", "Results", "Discussion", "References"];
   const out = sanitizeReportPlan({
