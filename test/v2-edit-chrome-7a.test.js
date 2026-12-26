@@ -487,8 +487,15 @@ describe("v2-7a editor shell", () => {
       const c0 = await page.evaluate(`(() => { const n = document.querySelector('[data-stage] [data-el="${el}"]'); const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await page.dblclick(c0[0], c0[1]);
       await waitFor(page, `document.querySelector('[data-text-edit="${el}"]') !== null`, 60000);
+      await waitFor(page, `document.activeElement?.closest('[data-text-edit="${el}"]')`, 60000);
       await page.insertText("hello shell");
-      const commit = await page.evaluate(byText("Keep text"));
+      // Measured until it holds still: the toolbar it stands in has just changed.
+      let commit = null;
+      for (let last = "", n = 0; n < 60; n++) {
+        commit = await page.evaluate(byText("Keep text"));
+        if (commit && String(commit) === last) break;
+        last = String(commit); await new Promise((r) => setTimeout(r, 80));
+      }
       await page.click(commit[0], commit[1]);
       await waitFor(page, `${SAVE} === 'saved' && ${PROJ}?.revision === 2`, 90000);
       assert.ok((await page.evaluate(`document.querySelector('[data-stage]').textContent`)).includes("hello shell"));

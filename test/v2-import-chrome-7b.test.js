@@ -23,7 +23,13 @@ async function wait(page, expression, timeout = 30000) {
 }
 async function click(page, selector) {
   await wait(page, `document.querySelector(${JSON.stringify(selector)}) !== null`);
-  const point = await page.evaluate(`(() => { const n=document.querySelector(${JSON.stringify(selector)}); if (!n) return null; n.scrollIntoView({block:'nearest',inline:'nearest'}); const r=n.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; })()`);
+  // Measured until it holds still: a panel on its way moves the button from under the click.
+  let point = null;
+  for (let last = "", n = 0; n < 60; n++) {
+    point = await page.evaluate(`(() => { const n=document.querySelector(${JSON.stringify(selector)}); if (!n) return null; n.scrollIntoView({block:'nearest',inline:'nearest'}); const r=n.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; })()`);
+    if (point && String(point) === last) break;
+    last = String(point); await new Promise(resolve => setTimeout(resolve, 80));
+  }
   assert.ok(point, `control exists: ${selector}`); await page.click(...point);
 }
 async function textButton(page, text) {
