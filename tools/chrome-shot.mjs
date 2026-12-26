@@ -49,6 +49,9 @@ async function launch(url, w, h) {
     `--window-size=${w},${h}`, `--ozone-override-screen-size=${w},${h}`,
     `--remote-debugging-port=${dbgPort}`, "about:blank",
   ], { stdio: "ignore" });
+  // One a test forgot must not outlive it: the test program would wait for it.
+  process.once("exit", () => { if (chrome.exitCode === null) chrome.kill("SIGKILL"); });
+  chrome.unref();
   return { chrome, profile, dbgPort };
 }
 

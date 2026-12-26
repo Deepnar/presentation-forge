@@ -64,7 +64,7 @@ jobs:
       - run: npx vite build --config app/web/vite.config.js
       # The options of test:browser, plus the shard, which has to come before
       # the pattern: node ignores options after it.
-      - run: node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"
+      - run: node --test --test-force-exit --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 "test/*chrome*.test.js"
       # What each page weighs and how much it jumps. Times are printed and not
       # judged: a shared runner's are not a person's laptop.
       - name: Keep the pages light
