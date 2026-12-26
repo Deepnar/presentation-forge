@@ -21,7 +21,7 @@
   <a href="https://github.com/Deepnar/presentation-forge/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Deepnar/presentation-forge/ci.yml?branch=main&style=flat-square&label=tests&labelColor=242424" alt="Test status" /></a>
 </p>
 
-https://github.com/user-attachments/assets/03ef67c6-c27e-4871-bde8-5323a43d7ccc
+https://github.com/user-attachments/assets/82b5e888-2175-4a82-9122-71c586e4f437
 
 <p align="center">
   <b>Open the deck from the film:</b>
@@ -80,14 +80,5 @@ A model can still be wrong. Check the facts before you present.
 [How it is built](docs/ARCHITECTURE.md) · [Host it for others](docs/DEPLOY.md) · [What is next](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Ask something](https://github.com/Deepnar/presentation-forge/discussions) · [Report a bug](https://github.com/Deepnar/presentation-forge/issues) · [Security](SECURITY.md)
 
 If it saved you an evening, a star helps other people find it.
-
-<p align="center">
-  <a href="https://www.star-history.com/#Deepnar/presentation-forge&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Deepnar/presentation-forge&type=Date&theme=dark" />
-      <img alt="Star history" width="600" src="https://api.star-history.com/svg?repos=Deepnar/presentation-forge&type=Date" />
-    </picture>
-  </a>
-</p>
 
 [MIT](LICENSE). Logos, college templates and files you add stay yours.
