@@ -17,6 +17,8 @@ export function parseHash(hash) {
     case "reset":
     case "verify":
       return { view: kind, token: rest[0] ?? null };
+    case "connect":
+      return rest[0] ? { view: "connect", token: rest[0] } : { view: "chat" };
     case "themes":
       return { view: "themes" };
     case "tour-themes":
@@ -54,6 +56,8 @@ export function hashFor(view, { slug, chatId, token, projectId, history } = {}) 
     case "reset":
     case "verify":
       return token ? `#/${view}/${token}` : "#/chat";
+    case "connect":
+      return token ? `#/connect/${token}` : "#/chat";
     case "themes":
       return "#/themes";
     case "tour-themes":

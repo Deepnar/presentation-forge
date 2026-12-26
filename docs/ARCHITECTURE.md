@@ -2377,11 +2377,21 @@ a position, a colour, a font or HTML.
 | `src/mcp/slides.js` | slides checked, compiled in the presentation's theme and saved as a revision, so History takes any of it back |
 | `src/mcp/stdio.js` | for apps that start a program: passes messages on to a running Forge. Needs only Node |
 | `src/access-keys.js` | keys (`forge_…`), kept as a hash, ten to an account, with when each was last used |
+| `src/oauth.js`, `app/server/oauth-routes.js` | the sign-in for apps in a browser, and the page's yes or no (`views/ConnectApp.jsx`) |
 | `app/server/mcp-routes.js` | the address, the keys' routes, download links |
 
 - **A key opens `/mcp` and nothing else.** No cookie or session is taken there,
   so another page open in the browser has nothing to send. Sixty requests a
   minute for each key.
+- **An app in a browser signs the person in** (OAuth 2.1 with PKCE, as the
+  protocol asks). `/mcp` answers 401 with where to look; the app registers or
+  names itself by its own https page, sends the person to `/oauth/authorize`,
+  and they say yes at `#/connect/…`, where the address the answer goes to is
+  shown, since the app's name is only its own word. It gets a pass for an hour
+  and a refresh that is spent on use; both are kept as hashes, open `/mcp`
+  alone, and hold for this address only. A code or a spent refresh seen again
+  closes the connection. Settings, Connected apps lists and removes them.
+  `FORGE_PUBLIC_URL` must be the address people use.
 - **A picture is described, never named**: an address or a path in a request
   would have this server fetch or read it.
 - A download is a link that works for ten minutes, held in memory.

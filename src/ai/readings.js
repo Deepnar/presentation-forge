@@ -3,7 +3,6 @@
 // said, never passed over: the work would claim to stand on it.
 import http from "node:http";
 import https from "node:https";
-import { lookup } from "node:dns";
 import { isIP } from "node:net";
 import { promisify } from "node:util";
 import { brotliDecompress, gunzip, inflate } from "node:zlib";
@@ -11,6 +10,7 @@ import { articleFrom, search } from "../search.js";
 import { paperFullTexts, searchPapers } from "../papers.js";
 import { extractFile } from "../projects/file-extract.js";
 import { isInside } from "../connection.js";
+import { NOT_PUBLIC, publicOnly } from "../public-only.js";
 import { isHosted } from "../cloud.js";
 import { jaccard } from "./coherence.js";
 
@@ -42,15 +42,6 @@ export function addressOf(reading) {
 
 const DOI_ONLY = /^(?:doi:?\s*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i;
 const refuse = (why) => Object.assign(new Error(why), { why });
-const NOT_PUBLIC = "it is not an address on the public web";
-
-// The address is checked as it is connected to, so a name that answers with
-// a public one first and a private one after gains nothing.
-const publicOnly = (host, options, done) => lookup(host, { ...options, all: true }, (err, found) => {
-  if (err) return done(err);
-  if (found.some((a) => isInside(a.address))) return done(refuse(NOT_PUBLIC));
-  return options.all ? done(null, found) : done(null, found[0].address, found[0].family);
-});
 
 function get(address, { hosted, signal, as = UA }) {
   const url = new URL(address);

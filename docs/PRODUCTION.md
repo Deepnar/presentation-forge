@@ -108,9 +108,9 @@ storage only — no model bill, no BYOK key. That makes it the cheapest
 public surface there is. Built 2026-12-26 for apps on a computer, which use a
 key from Settings; what is left ([F12](ROADMAP.md#finish-line)):
 
-- OAuth 2.1 on the account system (authorization server metadata, dynamic
-  client registration, consent screen), since both directories require it
-  for private data;
+- the sign-in that both browser apps need is built (OAuth 2.1, 2026-12-26) and
+  tested here, but no real claude.ai or ChatGPT has used it: they only reach a
+  public address;
 - for ChatGPT, optionally an inline widget showing slide thumbnails;
 - per-host listing material: privacy policy, docs page, icon, review.
 

@@ -11,7 +11,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric
 export default function ConnectedApps() {
   const [state, setState] = useState(null), [name, setName] = useState(""), [made, setMade] = useState(null);
   const [app, setApp] = useState("claude-code"), [removing, setRemoving] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const load = () => api.accessKeys().then(setState, (e) => { setState({ keys: [] }); setError(e.message); });
+  const load = () => Promise.all([api.accessKeys(), api.connectedApps()]).then(([k, a]) => setState({ ...k, apps: a.apps }), (e) => { setState({ keys: [], apps: [] }); setError(e.message); });
   useEffect(() => { load(); }, []);
 
   async function run(work) {
@@ -56,7 +56,7 @@ export default function ConnectedApps() {
           <CopyButton text={setup.text} what={`the ${setup.label} setup`} className="-my-1" />
         </div>
         {!made && <p className="mt-2 text-ui text-fg-faint">Put your own key where it says YOUR_KEY.</p>}
-        <p className="mt-2 text-ui text-fg-faint">Claude and ChatGPT in a browser cannot use a key, so they cannot connect yet.</p>
+        <p className="mt-2 text-ui text-fg-faint">Claude and ChatGPT in a browser need no key. {/^https:/.test(location.origin) ? <>Add <strong className="text-fg">{location.origin}/mcp</strong> there as a custom connector, and say yes when you are sent here.</> : "They can only reach a Forge that is on the web, not one on this computer."}</p>
       </section>
 
       {state.keys.length > 0 && (
@@ -75,8 +75,24 @@ export default function ConnectedApps() {
           </ul>
         </section>
       )}
+      {state.apps.length > 0 && (
+        <section>
+          <h3 className="mb-1 text-body font-medium text-fg">Apps you said yes to</h3>
+          <ul className="rows">
+            {state.apps.map((a) => (
+              <li key={a.id} data-connected-app className="flex items-center gap-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-body text-fg">{a.name}</div>
+                  <div className="text-ui text-fg-muted">{a.host}, since {day(a.createdAt)}. {a.lastUsed ? `Last used ${day(a.lastUsed)}` : "Not used yet"}.</div>
+                </div>
+                <IconButton label={`Disconnect ${a.name}`} icon={TrashIcon} onClick={() => setRemoving({ ...a, app: true })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {removing && <ConfirmModal title={`Remove ${removing.name}?`} body="The app stops working here at once. Your presentations stay." confirmLabel="Remove" danger onCancel={() => setRemoving(null)}
-        onConfirm={() => { const k = removing; setRemoving(null); run(async () => { await api.deleteAccessKey(k.id); if (made?.id === k.id) setMade(null); }); }} />}
+        onConfirm={() => { const k = removing; setRemoving(null); run(async () => { await (k.app ? api.disconnectApp(k.id) : api.deleteAccessKey(k.id)); if (made?.id === k.id) setMade(null); }); }} />}
     </div>
   );
 }

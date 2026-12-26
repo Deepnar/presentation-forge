@@ -39,6 +39,7 @@ const Workspace = lazy(VIEWS.workspace);
 const SceneViewer = lazy(VIEWS.editor);
 const TourThemes = lazy(() => import("./views/TourThemes.jsx"));
 const Admin = lazy(() => import("./views/Admin.jsx"));
+const ConnectApp = lazy(() => import("./views/ConnectApp.jsx"));
 const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const legal = () => import("./views/Legal.jsx"), help = () => import("./views/Help.jsx");
 const PAGE = {
@@ -341,6 +342,8 @@ function AppContent() {
 
   useEffect(() => {
     if (user) return;
+    // Another app sent them here: they sign in first, then are asked.
+    if (user === null && parseHash(window.location.hash).view === "connect") setAuthOpen(true);
     if (!window.location.hash) {
       window.history.replaceState(window.history.state, "", "#/home");
       routerRef.current?.sync();
@@ -492,6 +495,8 @@ function AppContent() {
       </div>
     );
   }
+
+  if (recovery.view === "connect") return <main className="h-full overflow-y-auto bg-base"><Suspense fallback={null}><ConnectApp id={recovery.token} /></Suspense></main>;
 
   const OpenPage = PAGE[view];
   return (
