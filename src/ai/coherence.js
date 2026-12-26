@@ -368,6 +368,45 @@ export async function coherenceFindings({ deck, sections = [], argument = "", mo
     .filter((f) => !SOURCE_MAP_TYPES.has(deck?.slides?.[f.index]?.type));
 }
 
+const SIGN = /^\s?(%|per ?cent\b|°\s?[CF]\b)/i, BARE = /^[-+]?\d[\d,]*(?:\.\d+)?$/;
+const signOf = (text, num) => {
+  const found = new Set();
+  for (let at = text.indexOf(num); at >= 0; at = text.indexOf(num, at + 1)) {
+    if (/[\d.,]/.test(text[at - 1] ?? " ") || /^[.,]?\d/.test(text.slice(at + num.length))) continue;
+    const sign = SIGN.exec(text.slice(at + num.length))?.[1] ?? "";
+    found.add(/^%|^per/i.test(sign) ? "%" : sign.replace(/\s/g, ""));
+  }
+  return found.size === 1 ? [...found][0] : "";
+};
+
+/** A figure standing alone, with the sign its sources always give it: "68" of reefs is 68%. */
+export function withSigns(slide, texts) {
+  const text = [texts].flat().filter(Boolean).join("\n");
+  const mend = (v) => {
+    if (Array.isArray(v)) return v.map(mend);
+    if (!v || typeof v !== "object") return v;
+    const next = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "cites" ? x : mend(x)]));
+    if (typeof v.value !== "string" || !BARE.test(v.value.trim())) return next;
+    const sign = signOf(text, v.value.trim().replace(/^[-+]/, "")), beside = `${v.label ?? ""} ${v.unit ?? ""}`;
+    return sign && !/%|per ?cent|°|degree/i.test(beside) ? { ...next, value: `${v.value.trim()}${sign}` } : next;
+  };
+  return mend(slide);
+}
+
+// A card's title and body that are one sentence cut in two: "Mafic magma
+// creates gentler" over "effusive eruptions."
+const cutInTwo = (item) => item && typeof item === "object" && /^[a-z]/.test(String(item.body ?? "")) && String(item.title ?? "").trim().split(/\s+/).length > 2 && !/[.:!?]$/.test(String(item.title).trim());
+
+/** The titles of cards whose sentence runs on into the text under them. */
+export const cutSentences = (slide) => (slide?.cards ?? []).filter(cutInTwo).map((c) => c.title);
+
+/** The same slide with such sentences whole again, as a list. */
+export function wholeSentences(slide) {
+  if (slide?.type !== "cards" || !cutSentences(slide).length) return slide;
+  const { cards, ...rest } = slide;
+  return { ...rest, type: "bullets", bullets: cards.map((c) => (cutInTwo(c) ? `${c.title} ${c.body}` : [c.title, c.body].filter(Boolean).join(": "))) };
+}
+
 const words = (value) => headWords(flattenSlide({ value }).join(" "));
 
 // A new headline over the old text has to suit it at least as well as the old
