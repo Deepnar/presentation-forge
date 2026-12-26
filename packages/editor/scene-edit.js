@@ -34,6 +34,7 @@ import {
   CASCADE_STEP,
   CASCADE_CYCLE,
 } from "./scene-text.js";
+import { needsStyledBox, styledTextBox } from "./scene-text-box.js";
 import {
   buildLayoutScene,
   getLayoutTemplate,
@@ -1024,12 +1025,25 @@ export function attachEditor(viewer, doc, opts = {}) {
     closeTextarea(session, true);
     const rect = api.measuredBounds?.(session.elementId) ?? api.bounds?.(session.elementId);
     if (!rect) return null;
-    const slide = doc.snapshot().scenes.find((s) => s.id === session.slideId);
+    const el = findIn(doc.snapshot().scenes, session.slideId, session.elementId);
     const run = session.origParagraphs[0]?.runs?.[0] ?? {};
-    const box = docEl.createElement("textarea");
+    // How large the slide stands on the screen: the words keep their size in it.
+    const scale = el?.w > 0 && rect.w > 0 ? rect.w / (el.w * 96) : 1;
+    const styled = needsStyledBox(session.origParagraphs);
+    const box = styled ? styledTextBox(docEl, session.origParagraphs, { scale, valign: el?.valign }) : docEl.createElement("textarea");
     box.setAttribute("data-text-edit", session.elementId);
-    box.value = session.draft;
-    const px = (pt) => `${((pt ?? 13) * 96) / 72}px`;
+    if (!styled) {
+      box.value = session.draft;
+      box.style.resize = "none";
+      box.style.overflow = "auto";
+      box.style.color = `#${(run.color ?? "111111").replace(/^#/, "")}`;
+      box.style.fontSize = `${((((run.size ?? 13) * 96) / 72) * scale).toFixed(2)}px`;
+      if (run.family) box.style.fontFamily = run.family;
+      if (run.italic) box.style.fontStyle = "italic";
+      if ((run.weight ?? 400) >= 600 || run.bold) box.style.fontWeight = "bold";
+      box.style.textAlign = session.origParagraphs[0]?.align ?? "left";
+      box.style.lineHeight = String(run.line ?? 1.35);
+    }
     box.style.position = "absolute";
     box.style.left = `${rect.x.toFixed(1)}px`;
     box.style.top = `${rect.y.toFixed(1)}px`;
@@ -1038,20 +1052,14 @@ export function attachEditor(viewer, doc, opts = {}) {
     box.style.boxSizing = "border-box";
     box.style.zIndex = "5";
     box.style.margin = "0";
-    box.style.padding = "2px";
-    box.style.resize = "none";
-    box.style.overflow = "auto";
-    box.style.outline = "none";
-    box.style.border = "2px solid #e0705a";
+    // Drawn outside, so that a line breaks where it does on the slide.
+    box.style.padding = "0";
+    box.style.border = "0";
+    box.style.outline = "2px solid #e0705a";
+    box.style.outlineOffset = "2px";
     box.style.borderRadius = "2px";
-    box.style.background = `#${slide?.background?.fill ?? "FFFFFF"}`;
-    box.style.color = `#${(run.color ?? "111111").replace(/^#/, "")}`;
-    box.style.fontSize = px(run.size);
-    if (run.family) box.style.fontFamily = run.family;
-    if (run.italic) box.style.fontStyle = "italic";
-    if ((run.weight ?? 400) >= 600 || run.bold) box.style.fontWeight = "bold";
-    box.style.textAlign = session.origParagraphs[0]?.align ?? "left";
-    box.style.lineHeight = String(run.line ?? 1.35);
+    // What the words stand on shows through: a card, a picture, the slide.
+    box.style.background = "transparent";
     box.addEventListener("input", () => {
       if (textSession === session) textSession.draft = box.value;
     });
