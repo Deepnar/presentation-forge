@@ -3,6 +3,7 @@ import { chatJSON, DEFAULT_EXCERPT_CHARS } from "./ollama.js";
 import { researchQuery } from "../search.js";
 import { selectResearch } from "./retrieve.js";
 import { endsRun } from "./stops.js";
+import { isLevel, pagesForLevel, seekNote, seekWords, WRITTEN_FOR } from "../../packages/brief/levels.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -92,7 +93,7 @@ const ANGLES = [
   { key: "counterpoint", hint: "opposing views, limitations, controversies" },
 ];
 
-export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}) {
+export async function expandQueries(brief, { chat, max = 8, briefing = "", level = null } = {}) {
   const schema = {
     type: "object",
     required: ["asks", "queries"],
@@ -131,7 +132,9 @@ export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}
             "ones succeeded' is two, and the second must find named examples. " +
             "\nQueries must be specific search terms (plain noun phrases, not questions). " +
             "Each must retrieve DIFFERENT material and be 3-8 words, never a single generic word and never the whole topic sentence verbatim. " +
-            "Include the evidence figures (numbers, scheme names from the briefing) in at least one data-angle query so the notes will contain the figures the plan needs. Return {asks, queries}.",
+            "Include the evidence figures (numbers, scheme names from the briefing) in at least one data-angle query so the notes will contain the figures the plan needs. " +
+            (seekNote(level) ? `\n${seekNote(level)} Every query is written to find that kind of page.\n` : "") +
+            "Return {asks, queries}.",
         },
         { role: "user", content: userBlock },
       ],
@@ -147,10 +150,11 @@ export async function expandQueries(brief, { chat, max = 8, briefing = "" } = {}
   }
 }
 
-export async function diversityFollowups(brief, sources, { chat, max = 2 } = {}) {
+export async function diversityFollowups(brief, sources, { max = 2, level = null } = {}) {
   const s = researchSummary(sources);
   const follows = [];
   if (s.distinctDomains < 3) follows.push(`${brief} different sources sites`);
+  if (level === "curious" || level === "new") return follows.slice(0, max);
   if (s.academicCount === 0) follows.push(`${brief} journal article research study`);
   if (s.listicleCount > s.academicCount && s.academicCount === 0) {
     follows.push(`${brief} .edu OR .ac.in academic source`);
@@ -158,7 +162,7 @@ export async function diversityFollowups(brief, sources, { chat, max = 2 } = {})
   return follows.slice(0, max);
 }
 
-export async function gapQueries(brief, notes, { chat, max = 3 } = {}) {
+export async function gapQueries(brief, notes, { chat, max = 3, level = null } = {}) {
   const schema = {
     type: "object",
     required: ["gaps"],
@@ -181,8 +185,8 @@ export async function gapQueries(brief, notes, { chat, max = 3 } = {}) {
           role: "system",
           content:
             "You review a research-notes excerpt about a topic and find what is still MISSING " +
-            "for a strong academic submission. Think like an examiner: what would they expect " +
-            "to be covered? Return 1-3 concrete web-search queries for the missing material.",
+            (isLevel(level) ? `for this talk. ${seekNote(level)} What would they miss? ` : "for a strong academic submission. Think like an examiner: what would they expect to be covered? ") +
+            "Return 1-3 concrete web-search queries for the missing material.",
         },
         { role: "user", content: `TOPIC\n${brief}\n\nNOTES EXCERPT\n${String(notes ?? "").slice(0, 3000)}` },
       ],
@@ -281,7 +285,7 @@ function aboutSubject(query, brief) {
  * Pages for claims the notes prove nothing of. Each claim is its own search:
  * put beside the whole subject, it finds the subject's pages again.
  */
-export async function pagesForClaims(brief, wanted, { known = [], profile, model, signal, onProgress } = {}) {
+export async function pagesForClaims(brief, wanted, { known = [], profile, level = null, model, signal, onProgress } = {}) {
   const held = new Set(known);
   const queries = wanted.flatMap(({ title, claims }) => [title, ...claims.slice(0, 2)]).map((q) => String(q).replace(/[.\s]+$/, "").slice(0, 140)).filter((q) => topicTerms(q).length);
   const pages = [];
@@ -297,7 +301,7 @@ export async function pagesForClaims(brief, wanted, { known = [], profile, model
     }
   }
   const asked = `${brief}\nWanted now: ${wanted.flatMap((w) => w.claims).join(" ")}`;
-  return (await pagesOnTopic(asked, pages, { model, signal })).kept;
+  return (await pagesOnTopic(asked, pages, { model, signal, level })).kept;
 }
 
 const LOOK = 260;
@@ -308,7 +312,8 @@ const LOOK = 260;
  * built on pages about the number seven, an airline and a solitaire game.
  * Pages the person gave are theirs to judge.
  */
-export async function pagesOnTopic(brief, pages, { chat, model, signal } = {}) {
+export async function pagesOnTopic(brief, pages, { chat, model, signal, level = null } = {}) {
+  const pitched = isLevel(level);
   const asked = pages.map((page, i) => ({ page, i })).filter(({ page }) => page.kind !== "user-provided");
   if (asked.length < 2) return { kept: pages, aside: [] };
   const label = (i) => `S${i + 1}`;
@@ -332,8 +337,8 @@ export async function pagesOnTopic(brief, pages, { chat, model, signal } = {}) {
             maxItems: asked.length,
             items: {
               type: "object",
-              required: ["page", "about", "useful"],
-              properties: { page: { enum: asked.map(({ i }) => label(i)) }, about: { type: "string", maxLength: 60 }, useful: { enum: ["yes", "no"] } },
+              required: ["page", "about", ...(pitched ? ["written_for"] : []), "useful"],
+              properties: { page: { enum: asked.map(({ i }) => label(i)) }, about: { type: "string", maxLength: 60 }, ...(pitched ? { written_for: { enum: Object.keys(WRITTEN_FOR) } } : {}), useful: { enum: ["yes", "no"] } },
             },
           },
         },
@@ -349,15 +354,21 @@ export async function pagesOnTopic(brief, pages, { chat, model, signal } = {}) {
             "(a price list, a booking, sign-in or help page).",
             "yes: it explains any side of the topic, or gives an example, figures or an opposing view on",
             "it, whoever published it. A company's page that explains the topic is a yes.",
+            ...(pitched ? ["`written_for` is who the page was written for, by its words and its site, and has nothing to", `do with whether it is useful: ${Object.entries(WRITTEN_FOR).map(([k, v]) => `${k} (${v})`).join("; ")}.`] : []),
           ].join("\n"),
         },
         { role: "user", content: `TOPIC\n${brief}\n\nPAGES\n${asked.map(look).join("\n")}\n\nTOPIC, again: ${String(brief).split("\n")[0]}` },
       ],
     });
-    const off = new Set((Array.isArray(res.data?.pages) ? res.data.pages : []).filter((p) => p?.useful === "no").map((p) => String(p.page)));
+    const seen = Array.isArray(res.data?.pages) ? res.data.pages : [];
+    const off = new Set(seen.filter((p) => p?.useful === "no").map((p) => String(p.page)));
+    const readers = new Map(seen.map((p) => [pages[Number(String(p?.page).slice(1)) - 1], p?.written_for]));
+    const about = pages.filter((_, i) => !off.has(label(i))), given = about.filter((p) => p.kind === "user-provided");
+    const fit = pagesForLevel(about.filter((p) => p.kind !== "user-provided"), level, (p) => readers.get(p));
+    const named = (page) => ({ title: page.title ?? "", url: page.url ?? null });
     return {
-      kept: pages.filter((_, i) => !off.has(label(i))),
-      aside: asked.filter(({ i }) => off.has(label(i))).map(({ page }) => ({ title: page.title ?? "", url: page.url ?? null })),
+      kept: [...given, ...fit.kept],
+      aside: [...asked.filter(({ i }) => off.has(label(i))).map(({ page }) => named(page)), ...fit.aside.map((p) => ({ ...named(p), for: readers.get(p) }))],
     };
   } catch (err) {
     if (signal?.aborted || endsRun(err)) throw err;
@@ -439,7 +450,7 @@ export function rankResults(results, terms) {
   return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).map((s) => s.r);
 }
 
-export async function researchSubtopic({ title, focus = "", topic = "", profile, onProgress } = {}) {
+export async function researchSubtopic({ title, focus = "", topic = "", profile, level = null, onProgress } = {}) {
   const p = {
     per_query_limit: 8, per_query_read: 4,
     ...(profile ?? {}),
@@ -450,7 +461,7 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
   const about = (q) => (topic ? aboutSubject(q, topic) : q);
   const seen = new Set();
   const queries = [];
-  for (const q of [about(String(title)), about(`${title} statistics evidence`), about(topicTerms(focus.replace(/\S*\d\S*/g, "")).slice(0, 7).join(" "))]) {
+  for (const q of [about(String(title)), about(`${title} ${seekWords(level)}`), about(topicTerms(focus.replace(/\S*\d\S*/g, "")).slice(0, 7).join(" "))]) {
     const query = q.trim().slice(0, 140);
     if (query.length >= 3 && !seen.has(query.toLowerCase())) {
       seen.add(query.toLowerCase());
@@ -481,7 +492,7 @@ export async function researchSubtopic({ title, focus = "", topic = "", profile,
   return { query: String(title), pages, offtopic };
 }
 
-export async function deepResearch(brief, { onProgress, profile, briefing = "" } = {}) {
+export async function deepResearch(brief, { onProgress, profile, briefing = "", level = null } = {}) {
   const p = {
     per_query_limit: 8, per_query_read: 4,
     followup_sources: 3, followup_limit: 6, followup_read: 3,
@@ -493,7 +504,7 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
     return m ? m[1] : "";
   })();
   const facts = evidenceFacts(evidence);
-  const queries = await expandQueries(brief, { max: profile?.angle_max ?? 8, briefing });
+  const queries = await expandQueries(brief, { max: profile?.angle_max ?? 8, briefing, level });
   const pages = [];
   const seenUrl = new Set();
 
@@ -523,11 +534,11 @@ export async function deepResearch(brief, { onProgress, profile, briefing = "" }
   }
 
   const sourceRecords = pages.map((page) => ({ url: page.url, title: page.title, words: page.words }));
-  for (const q of await diversityFollowups(brief, sourceRecords, { max: p.diversity_max ?? 2 })) {
+  for (const q of await diversityFollowups(brief, sourceRecords, { max: p.diversity_max ?? 2, level })) {
     onProgress?.({ query: `↳ ${q}` });
     absorb((await researchQuery(q, { limit: p.followup_limit, read: p.followup_read, pick })).pages);
   }
-  for (const q of await gapQueries(brief, pages.map((page) => page.text).join("\n\n").slice(0, 4000), { max: p.gap_max })) {
+  for (const q of await gapQueries(brief, pages.map((page) => page.text).join("\n\n").slice(0, 4000), { max: p.gap_max, level })) {
     onProgress?.({ query: `gap ↳ ${q}` });
     absorb((await researchQuery(q, { limit: p.gap_limit, read: p.gap_read, pick })).pages);
   }

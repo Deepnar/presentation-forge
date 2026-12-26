@@ -20,6 +20,17 @@ export const LEVELS = {
     grade: 6,
     holds: 3,
     much: "Three or four points, each a whole short sentence with something to picture in it. Simple words, never an empty slide.",
+    seek: {
+      find: "pages written for children and families: museums, zoos, space agencies, children's encyclopedias, school pages. Add words such as 'for kids', 'fun facts' or 'explained simply'. Look for surprising true facts, animals, records and stories, never for studies",
+      words: "facts for kids",
+      serves: ["children", "beginners"],
+      passes: ["specialists"],
+    },
+    shape: [
+      "Open with something surprising they can picture, and the question it makes them ask.",
+      "Then what happens, step by step, in the order it happens. Then one true story or record of it.",
+      "End on what to look for or try themselves. No history of the subject, no kinds and classes for their own sake, no causes behind causes.",
+    ],
   },
   new: {
     label: "New to it",
@@ -35,6 +46,16 @@ export const LEVELS = {
     grade: 11,
     holds: 3,
     much: "Three or four points, each a whole short sentence: what it is, how it works, and an example of it.",
+    seek: {
+      find: "clear introductions for the general public: encyclopedias, public institutions, good explainers, and one well told example",
+      words: "explained with example",
+      serves: ["beginners"],
+      passes: ["specialists"],
+    },
+    shape: [
+      "Open with why it matters to them. Then what it is, how it works, and one example followed from start to end.",
+      "End on what it means for them. Leave out what only somebody in the field would ask.",
+    ],
   },
   basics: {
     label: "Knows the basics",
@@ -48,6 +69,16 @@ export const LEVELS = {
     ],
     holds: 3,
     much: "Three or four points, each a whole sentence that says how or why, not a label.",
+    seek: {
+      find: "pages that go past the introduction: university pages, technical explainers, case studies, figures",
+      words: "statistics evidence",
+      serves: ["students"],
+      passes: ["children"],
+    },
+    shape: [
+      "Go to how it works and why within the first points, with no part that only introduces the subject.",
+      "Then cases that show it, set against each other. End on what follows from it.",
+    ],
   },
   deep: {
     label: "Knows it well",
@@ -62,6 +93,18 @@ export const LEVELS = {
     ],
     holds: 4,
     much: "Four or five points, each a whole sentence with its mechanism, condition or figure. A slide with two lines on it looks unprepared to them.",
+    seek: {
+      find: "what people in the field read: journal articles, reviews, preprints, standards, official documentation, technical reports, case studies with measurements. Use the field's own terms in every query, with words such as 'review', 'model', 'measurement', 'limitations'. Never look for introductions",
+      words: "review study results limitations",
+      serves: ["specialists", "students"],
+      passes: ["children", "beginners"],
+      papers: true,
+    },
+    shape: [
+      "Build it as people in the field do: the exact problem and what is not settled about it, the mechanism or method in detail, the evidence with its conditions, the approaches set against each other, the limits and open questions.",
+      "No part says what the subject is or why it matters in general. The question the talk answers is one somebody in the field would argue over, not one a textbook answers.",
+      "Named cases, models, methods and measured values carry the points. A comparison with everyday life carries none.",
+    ],
   },
   decide: {
     label: "Here to decide",
@@ -76,6 +119,16 @@ export const LEVELS = {
     ],
     holds: 3,
     much: "Three or four points: what it means, what it costs or brings, what to do. Each a short sentence with its figure where the notes give one.",
+    seek: {
+      find: "what a decision needs: costs, prices, returns, risks, rules that apply, how long it takes, and what happened to others who did it",
+      words: "cost benefit risk case study",
+      serves: ["deciders", "students", "specialists"],
+      passes: ["children"],
+    },
+    shape: [
+      "Build it as a case: what has to be decided and why now, the choices, what each costs and brings, what could go wrong, what others found, what to do and the next step.",
+      "The answer is a recommendation and it comes early. How the thing works is at most one point.",
+    ],
   },
 };
 
@@ -87,6 +140,30 @@ export function levelNote(level, { about = "It" } = {}) {
   const l = isLevel(level) ? LEVELS[level] : null;
   if (!l) return "";
   return [`WHO IT IS PITCHED AT: ${l.who}. ${about} is written for them, whatever else is said about style:`, ...l.write.map((w) => `- ${w}`)].join("\n");
+}
+
+/** The order a talk for this level is built in, which a plan follows before any general rule of order. */
+export const shapeNote = (level) => (isLevel(level) ? ["HOW A TALK FOR THEM IS BUILT. This comes before any other rule about order:", ...LEVELS[level].shape.map((s) => `- ${s}`)].join("\n") : "");
+
+/** What a search for this level looks for, as the one who writes the queries is told it. */
+export const seekNote = (level) => (isLevel(level) ? `The talk is for ${LEVELS[level].who}. Search for ${LEVELS[level].seek.find}.` : "");
+export const seekWords = (level) => (isLevel(level) ? LEVELS[level].seek.words : "statistics evidence");
+export const wantsPapers = (level) => Boolean(LEVELS[level]?.seek.papers);
+
+export const WRITTEN_FOR = { children: "children, families or primary school", beginners: "newcomers, school pupils or the general public", students: "university students or people who know the basics", specialists: "people who work or research in the field", deciders: "managers, buyers or officials who decide" };
+const FEWEST_PAGES = 4;
+
+/**
+ * Pages set down by whom they were written for: those that serve this level
+ * first, and those written for quite other people left out, unless hardly
+ * anything would remain. `of` gives a page's readers, or nothing if unknown.
+ */
+export function pagesForLevel(pages, level, of) {
+  if (!isLevel(level)) return { kept: pages, aside: [] };
+  const { serves, passes } = LEVELS[level].seek, rank = (p) => { const at = serves.indexOf(of(p)); return at < 0 ? serves.length : at; };
+  const fit = pages.filter((p) => !passes.includes(of(p))).sort((a, b) => rank(a) - rank(b)), rest = pages.filter((p) => passes.includes(of(p))).sort((a, b) => passes.indexOf(of(b)) - passes.indexOf(of(a)));
+  const spare = Math.max(0, Math.min(rest.length, FEWEST_PAGES - fit.length));
+  return { kept: [...fit, ...rest.slice(0, spare)], aside: rest.slice(spare) };
 }
 
 /** How many facts a point is to be proved by for this level. */
