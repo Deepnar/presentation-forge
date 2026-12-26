@@ -132,7 +132,7 @@ async function enterEdit(page) {
   await waitFor(page, `document.querySelector('[data-editing="true"]') !== null`, 60000);
 }
 
-describe("v2-5f chrome paragraphs and formatting", () => {
+describe("chrome paragraphs and formatting", () => {
   it("bullet list edits with an appended bullet in one revision", async (t) => {
     if (skipped) {
       t.skip(skipped);

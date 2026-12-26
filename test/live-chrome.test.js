@@ -146,7 +146,7 @@ async function compileExample(page, { theme = null, waitDeck = null } = {}) {
   }
 }
 
-describe("v2-4f live browser integration", () => {
+describe("live browser integration", () => {
   it("compiles a live deck and selects through the shared viewer path", async (t) => {
     if (skipped) {
       t.skip(skipped);

@@ -174,7 +174,7 @@ async function saveCurrent(page) {
   await page.click(pt[0], pt[1]);
 }
 
-describe("v2-6a projects in real chrome", () => {
+describe("projects in real chrome", () => {
   it("saves the current deck and reports a confirmed saved state", async (t) => {
     if (skipped) {
       t.skip(skipped);

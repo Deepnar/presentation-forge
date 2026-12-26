@@ -138,7 +138,7 @@ async function enterEdit(page) {
   await waitFor(page, `document.querySelector('[data-editing="true"]') !== null`, 60000);
 }
 
-describe("v2-5e chrome resize and style", () => {
+describe("chrome resize and style", () => {
   it("handles align and an se drag resizes through one command", async (t) => {
     if (skipped) {
       t.skip(skipped);

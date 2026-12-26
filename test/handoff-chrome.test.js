@@ -244,7 +244,7 @@ test("unsupported content refuses visibly with keyboard focus and usable origina
 
 test("a changed deck opens its same project; a deleted one comes back only when asked", async () => {
   {
-    // F1h: a regenerated deck updates the project it already made.
+    // A regenerated deck updates the project it already made.
     const { slug, folder } = await fixture.source(); const { project } = await fixture.create(slug, { requestId: EDITOR_IMPORT_REQUEST_ID }).then(r => r.json());
     await writeFile(path.join(folder, "deck.yaml"), YAML.stringify({ ...IMPORT_DECK, title: "Changed original" }));
     const count = (await list()).length; const page = await openSource(slug, { deckPage: true });

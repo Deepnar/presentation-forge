@@ -261,7 +261,7 @@ async function openSettledCatalogProject(page, id) {
   await page.click(...point);
 }
 
-describe("v2-7a workspace dashboard", () => {
+describe("workspace dashboard", () => {
   it("shows the empty state first, then real projects", async (t) => {
     if (skipped) {
       t.skip(skipped);
@@ -384,7 +384,7 @@ describe("v2-7a workspace dashboard", () => {
   });
 });
 
-describe("v2-7a navigation and guards", () => {
+describe("navigation and guards", () => {
   it("back/forward and refresh keep the project", async (t) => {
     if (skipped) {
       t.skip(skipped);
@@ -470,7 +470,7 @@ describe("v2-7a navigation and guards", () => {
   });
 });
 
-describe("v2-7a editor shell", () => {
+describe("editor shell", () => {
   it("edits text, autosaves, and shows history access", async (t) => {
     if (skipped) {
       t.skip(skipped);

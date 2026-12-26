@@ -187,7 +187,7 @@ async function openHistory(page) {
   await waitFor(page, `document.querySelector('[data-history-panel]') !== null`, 60000);
 }
 
-describe("v2-6b version history in real chrome", () => {
+describe("version history in real chrome", () => {
   it("edits, saves, duplicates, and records three recoverable versions", async (t) => {
     if (skipped) {
       t.skip(skipped);
