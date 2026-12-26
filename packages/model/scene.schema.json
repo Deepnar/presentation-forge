@@ -55,7 +55,8 @@
       "properties": {
         "relationship": { "enum": ["comparison", "sequence", "cause-effect", "cycle", "hierarchy", "part-whole"] },
         "arrangement": { "enum": ["tiers", "radial", "layers", "funnel", "pyramid", "graph", "quadrants", "lanes", "venn"] },
-        "flowDirection": { "enum": ["across", "down"] }
+        "flowDirection": { "enum": ["across", "down"] },
+        "picture": { "enum": ["auto", "left", "right", "top", "none"], "description": "Where a picture stands, or that the slide has none." }
       }
     },
     "notes": {
@@ -381,6 +382,19 @@
               "properties": {
                 "src": { "type": "string" },
                 "alt": { "type": "string" },
+                "find": {
+                  "type": "object",
+                  "required": ["url"],
+                  "additionalProperties": false,
+                  "description": "On an empty frame: where a picture that suits it can be seen. Goes when a picture is put in.",
+                  "properties": {
+                    "url": { "type": "string", "maxLength": 1000, "pattern": "^https?://" },
+                    "title": { "type": "string", "maxLength": 200 },
+                    "by": { "type": "string", "maxLength": 120 },
+                    "licence": { "type": "string", "maxLength": 80 },
+                    "site": { "type": "string", "maxLength": 80 }
+                  }
+                },
                 "fit": { "enum": ["cover", "contain"], "description": "cover fills the box and crops; contain shows the whole image inside it. Absent means cover." },
                 "crop": {
                   "type": "object",

@@ -50,7 +50,7 @@ export const FIELDS = {
   subtopicCount: { clean: count(12) },
   density: { clean: oneOf("sparse", "balanced", "dense"), unsaid: "balanced" },
   theme: { clean: text(80) },
-  imageSupply: { clean: oneOf("auto", "none"), unsaid: "auto" },
+  imageSupply: { clean: oneOf("none", "few", "auto", "all"), unsaid: "auto" },
   researchSource: { clean: oneOf("web", "upload", "both", "none") },
   papers: { clean: flag, unsaid: false },
   depth: { clean: oneOf("full", "brief"), unsaid: "full" },

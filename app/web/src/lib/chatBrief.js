@@ -10,15 +10,15 @@ export const LABELS = {
   slidesPerMember: "Slides each", subtopicCount: "Parts", papers: "Research papers", guide: "Guide", academic: "Course", branding: "College branding", depth: "Report length",
 };
 // Always on the card, in this order; the rest stand on it once something is said.
-export const ALWAYS = ["topic", "audience", "level", "team", "maxSlides", "theme", "researchSource"];
-export const SOMETIMES = ["title", "thesis", "emphasis", "cover", "evidence", "subtopicCount", "slidesPerMember", "density", "imageSupply", "papers", "guide", "academic", "branding", "depth"];
+export const ALWAYS = ["topic", "audience", "level", "team", "maxSlides", "theme", "imageSupply", "researchSource"];
+export const SOMETIMES = ["title", "thesis", "emphasis", "cover", "evidence", "subtopicCount", "slidesPerMember", "density", "papers", "guide", "academic", "branding", "depth"];
 
 export const CHOICES = {
   makes: [["deck", "Slides"], ["report", "Report"], ["script", "Speaker script"]],
   researchSource: [["web", "The web"], ["upload", "My files"], ["both", "My files and the web"], ["none", "Nothing, only the topic"]],
   level: Object.entries(LEVELS).map(([key, l]) => [key, l.label, l.hint]),
   density: [["sparse", "Little"], ["balanced", "Balanced"], ["dense", "A lot"]],
-  imageSupply: [["auto", "Find some"], ["none", "Leave out"]],
+  imageSupply: [["none", "None"], ["few", "A few", "The cover and the points that need one most"], ["auto", "Where they help", "Where seeing it says more than words"], ["all", "Every slide", "Wherever the words leave room"]],
   papers: [[true, "Search them too"], [false, "Not needed"]],
   branding: [["full", "Full"], ["minimal", "Small"], ["none", "None"]],
   depth: [["full", "Full"], ["brief", "Brief"]],

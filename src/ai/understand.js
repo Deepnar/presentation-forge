@@ -37,7 +37,7 @@ const SETTINGS = {
   people: "how many people present, a number",
   mode: "`solo` or `team`",
   density: "how much text a slide holds: `sparse`, `balanced` or `dense`",
-  imageSupply: "`auto` when they want pictures, `none` when they want no pictures",
+  imageSupply: "`none` when they want no pictures, `few` for only a few, `auto` for pictures without saying how many, `all` for lots of them or one on every slide",
   researchSource: "`web` search the web, `upload` use only their documents, `both`, or `none` for no research",
   papers: "`true` when academic papers are wanted as sources",
   depth: "how long the written report is: `full` or `brief`",

@@ -114,6 +114,15 @@ export async function search(query, {
   };
 }
 
+/** Pages that show a picture, from whichever image engines the search has. */
+export async function imagePages(query, { limit = 20, signal } = {}) {
+  const params = new URLSearchParams({ q: query, format: "json", categories: "images", safesearch: "2" });
+  const res = await withTimeout(`${SEARX}/search?${params}`, { headers: { "User-Agent": UA }, ...(signal ? { signal } : {}) }, 15_000);
+  if (!res.ok) return [];
+  return ((await res.json()).results ?? []).filter((r) => r.url && !BLOCKED_HOSTS.has(hostOf(r.url))).slice(0, limit)
+    .map((r) => ({ landing: r.url, title: String(r.title ?? "").replace(/\s*\.\.\.\s*\S*$/, "").trim(), creator: null, licence: null }));
+}
+
 const ABSTRACT_WORDS = 60;
 const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 

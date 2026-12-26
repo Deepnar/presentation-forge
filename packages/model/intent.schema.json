@@ -60,7 +60,8 @@
               "enum": ["title", "content", "comparison", "media", "chart", "process"]
             },
             "emphasis": { "type": "string", "maxLength": 120 },
-            "mediaSide": { "enum": ["left", "right"] },
+            "mediaSide": { "enum": ["left", "right", "top"], "description": "Where somebody put the picture. Absent: where the slide's own layout has the best place for one." },
+            "mediaLean": { "enum": ["left", "right"], "description": "The side a picture takes when either would do, so that a deck does not have them all on one." },
             "flowDirection": { "enum": ["across", "down"], "description": "Whether a sequence reads left to right or top to bottom. Absent means across." },
             "arrangement": { "enum": ["tiers", "radial", "layers", "funnel", "pyramid", "graph", "quadrants", "lanes", "venn"], "description": "How blocks are arranged. Hierarchies: the first block above the rest (tiers), at the centre with the rest around it (radial), every block a full-width band stacked top first (layers) or bands narrowing downward (funnel) or widening downward (pyramid), or a node graph along its connections (graph). Card grids: four blocks as a 2x2 between the slide's axes (quadrants), one row per block group in first-seen order (lanes), or two to four overlapping sets (venn). Absent means the family's default." }
           }
@@ -111,6 +112,19 @@
         }
       }
     },
+    "pictureLink": {
+      "type": "object",
+      "required": ["url"],
+      "additionalProperties": false,
+      "description": "Where a picture for an empty frame can be seen: one that was found and may not simply be used, for the person to judge.",
+      "properties": {
+        "url": { "type": "string", "maxLength": 1000, "pattern": "^https?://" },
+        "title": { "type": "string", "maxLength": 200 },
+        "by": { "type": "string", "maxLength": 120 },
+        "licence": { "type": "string", "maxLength": 80 },
+        "site": { "type": "string", "maxLength": 80 }
+      }
+    },
     "contentBlock": {
       "type": "object",
       "required": ["id", "kind"],
@@ -131,6 +145,7 @@
         "group": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The named group (a roadmap phase, a lane) this block belongs to." },
         "columnAlign": { "type": "array", "maxItems": 12, "items": { "enum": ["left", "center", "right"] }, "description": "A table's text alignment per column, as authored." },
         "emphasisRows": { "type": "array", "maxItems": 40, "items": { "type": "integer", "minimum": 0 }, "description": "Table rows (indexes into rows, header included) the author marked for emphasis." },
+        "ratio": { "type": "number", "exclusiveMinimum": 0, "description": "An image's own width over its height." },
         "caption": { "type": "string", "maxLength": 300 },
         "chartKind": { "enum": ["bar", "hbar", "line", "pie", "doughnut", "area"] },
         "categories": { "type": "array", "items": { "type": "string", "maxLength": 60 } },
@@ -165,7 +180,8 @@
           "items": { "type": "array", "items": { "type": "string", "maxLength": 200 } }
         },
         "header": { "type": "boolean" },
-        "mediaRole": { "enum": ["evidence", "explanatory", "decorative"] },
+        "mediaRole": { "enum": ["evidence", "explanatory", "decorative", "beside"], "description": "beside: the slide keeps the layout of its other blocks and the picture stands next to them." },
+        "find": { "$ref": "#/definitions/pictureLink" },
         "measure": { "enum": ["comparison", "trend", "composition", "distribution", "association"] }
       }
     }
