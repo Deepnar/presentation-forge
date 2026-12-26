@@ -10,12 +10,12 @@ import { isAdmin } from "../auth.js";
 import { loadIdentity, deepMerge } from "../ai/identity.js";
 import { DIVIDER_TYPES, REFERENCE_TYPES } from "../ai/team.js";
 import { effectiveBranding } from "../../packages/core/chrome.ts";
-import { surfaceForPlan } from "../../packages/compiler/background.ts";
-import { contrastBackground } from "../v2-plates.js";
 import { importError } from "./legacy-conversion.js";
 import { loadBrand } from "../chrome.js";
 import { prepareAsset, assetRef } from "./assets.js";
 import { DECK_LOOK, parseDeckLook } from "./look.js";
+
+export { chromeFromRecipe } from "./chrome-recipe.js";
 
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 const MAX_ASSET_BYTES = 15 * 1024 * 1024;
@@ -71,26 +71,6 @@ export function chromeRecipe(profile, source, identity, brand = {}) {
       presenterText: String(slide.presenter ?? "").trim() || fallback,
     })),
   };
-}
-
-// Chrome for a compile, from a recipe: the theme-dependent parts (contrast
-// against the slide's ground, muted ink, caption family) come from the
-// design being compiled. A slide the recipe does not know is content with
-// the fallback presenter.
-export function chromeFromRecipe(recipe) {
-  return (intent, design, { backgrounds, plan }) => ({ slides: intent.slides.map((slide, index) => {
-    const known = recipe.slides[index] ?? { surface: "content", suppressPresenter: false, presenterText: recipe.fallback };
-    const ground = surfaceForPlan(plan.slides[index]);
-    return {
-      slideId: slide.id, surface: known.surface, ...recipe.profile,
-      banner: recipe.banner, selectedCrest: recipe.selectedCrest, primaryCrestRatio: recipe.primaryCrestRatio,
-      suppressPresenter: known.suppressPresenter,
-      presenterText: known.presenterText,
-      index: index + 1, total: intent.slides.length,
-      background: contrastBackground(backgrounds, ground, design),
-      mutedInk: (ground === "content" ? design.palette.inkMuted : design.surfaces[ground].muted).hex, captionFamily: design.roles.caption?.family,
-    };
-  }) });
 }
 
 async function boundedText(file, optional = false) {

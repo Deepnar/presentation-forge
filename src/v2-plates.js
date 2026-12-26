@@ -33,6 +33,9 @@ import { loadTheme } from "./theme.js";
 import { plateHtmlFor, renderPlate, PLATE_W, PLATE_H, PLATE_SCALE } from "./plate.js";
 import { SCENE_W, SCENE_H } from "../packages/model/scene-constants.ts";
 import { CONTENT_FOOTER_RESERVE } from "../packages/core/chrome.ts";
+import { flatFallbackFor } from "./v2-grounds.js";
+
+export { contrastBackground, slideBackgrounds } from "./v2-grounds.js";
 
 // Rejected before rendering, in addition to the plate CSP wrapper
 // that already blocks scripts and non-local subresources. The data:
@@ -105,12 +108,6 @@ export async function samplePlateCorner(pngPath) {
   }
 }
 
-function flatFallbackFor(design, surface) {
-  if (surface === "title") return `#${design.surfaces.title.bg.hex}`;
-  if (surface === "section") return `#${design.surfaces.section.bg.hex}`;
-  return `#${design.palette.bg.hex}`;
-}
-
 const PLATE_SURFACES = ["content", "title", "section"];
 
 export async function resolvePlateBackgrounds({ themeName, style, mode = "light", design, cacheDir, look = null } = {}) {
@@ -149,21 +146,4 @@ export async function resolvePlateBackgrounds({ themeName, style, mode = "light"
     assets[surface] = asset;
   }
   return { hasPlate: true, assets };
-}
-
-// Strip adapter-only metadata down to the compiler seam: opaque
-// {src, hash} per surface. Missing surfaces stay missing so the
-// compiler falls back to its flat ground for them.
-export function slideBackgrounds(resolved) {
-  const out = {};
-  for (const [surface, asset] of Object.entries(resolved?.assets ?? {})) {
-    if (asset) out[surface] = { src: asset.src, hash: asset.hash };
-  }
-  return out;
-}
-
-// What page numbers and names are judged against: the painted ground's own
-// corner, or the flat one the theme gives the slide.
-export function contrastBackground(resolved, surface, design) {
-  return resolved?.assets?.[surface]?.contrastBg ?? flatFallbackFor(design, surface);
 }

@@ -3,29 +3,19 @@
 // into a slide of it. The same converter and compiler a generated deck goes
 // through, so an added slide restyles and re-lays out like any other.
 import { randomBytes } from "node:crypto";
-import { STARTERS, STARTER_GROUPS } from "../slide-starters.js";
-import { typeDescriptions } from "../ai/catalog.js";
+import { STARTER_GROUPS } from "../slide-starters.js";
+import { slideKinds } from "../slide-kinds.js";
 import { DIVIDER_TYPES, REFERENCE_TYPES } from "../ai/team.js";
 import { compileSceneDeck } from "../v2-compile.js";
 import { isMyTheme, resolveTheme } from "../my-themes.js";
-import { convertGeneratedDeck } from "./legacy-conversion.js";
 import { compileInPlace, UNTHEMED } from "./slide-layouts.js";
 import { compileSlide } from "./slide-compile.js";
-import { storePlates } from "./import-generated.js";
+import { storePlates } from "./stored-plates.js";
 import { projectStore } from "./backend.js";
 
 const refuse = (code, message) => Object.assign(new Error(message), { code });
 const KEPT = 6;
 const made = new Map(); // look of the deck -> the previews in it
-let read = null; // every starter as intent, once
-
-async function starters() {
-  read ??= Promise.all(STARTERS.map(async (s) => {
-    const { intent } = await convertGeneratedDeck({ title: s.slide.headline ?? "Slide", slides: [s.slide] });
-    return { ...s, intent: intent.slides[0] };
-  }));
-  return read;
-}
 
 // The converter's ids are by place, and block ids are named by the arrows
 // between them, so the slide is renamed whole.
@@ -40,16 +30,16 @@ export async function slideTypes({ theme = UNTHEMED, mode = "light", style = nul
   const key = JSON.stringify([theme, mode, style, look]);
   const known = made.get(key);
   if (known) return known;
-  const names = await typeDescriptions(), grounds = [];
+  const grounds = [];
   const types = [];
-  for (const { type, group, intent } of await starters()) {
+  for (const { type, group, name, about, intent } of await slideKinds()) {
     const { scenes: [scene] } = await compileSceneDeck({ intent: { id: "types", title: "Slide", slides: [renamed(intent, `t-${type}`)] }, theme, mode, style, look });
     const src = scene.background?.image?.src;
     if (src) {
       if (!grounds.includes(src)) grounds.push(src);
       scene.background.image.src = `ground:${grounds.indexOf(src)}`;
     }
-    types.push({ type, group, name: names[type].label, about: names[type].description, scene });
+    types.push({ type, group, name, about, scene });
   }
   const out = { groups: STARTER_GROUPS, types, grounds };
   made.set(key, out);
@@ -65,7 +55,7 @@ export async function projectSlideTypes({ owner = null, admin = false, id }) {
   return slideTypes({ theme: doc.theme?.name ?? UNTHEMED, mode: doc.theme?.variant === "dark" ? "dark" : "light", style: stored?.style ?? null, look: doc.theme?.look ?? stored?.look ?? null });
 }
 
-const starter = async (type) => (await starters()).find((s) => s.type === type) ?? (() => { throw refuse("bad-type", "there is no such kind of slide"); })();
+const starter = async (type) => (await slideKinds()).find((s) => s.type === type) ?? (() => { throw refuse("bad-type", "there is no such kind of slide"); })();
 
 /** One kind of slide as a new slide of the project. The editor inserts it. */
 export async function slideOfType({ owner = null, admin = false, id, type, index, total }) {
