@@ -210,7 +210,7 @@ export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteCha
       }));
     }
     return work("Starting…", (allowOverrun, tell) => api.createDeck({ ...deckArgs, allowOverrun }, {
-      ...tell, plan: (d) => keep({ kind: "deck", plan: { ...d.plan, title: d.plan.title ?? u.fields.title?.value }, deckSlug: d.slug, title: nameOf(d.plan.title ?? chat.title), wanted: makes.filter((m) => m !== "deck"), error: undefined }),
+      ...tell, plan: (d) => keep({ kind: "deck", plan: { ...d.plan, title: d.plan.title ?? u.fields.title?.value }, deckSlug: d.slug, unread: d.unread, title: nameOf(d.plan.title ?? chat.title), wanted: makes.filter((m) => m !== "deck"), error: undefined }),
     }));
   }
 
@@ -333,6 +333,13 @@ export default function ChatView({ chat, onChatChanged, onPatchChat, onDeleteCha
               <p className="text-body font-medium text-fg">{waiting.needsFinalize ? "Every slide is written. One last check is left." : `${waiting.written} of ${waiting.total} slides are written.`}</p>
               {waiting.stop?.message && <p className="mt-1 text-sm text-fg-muted">{waiting.stop.message}</p>}
               <div className="mt-4 flex gap-2"><Button variant="primary" onClick={waiting.needsFinalize ? finishOff : carryOn}>{waiting.needsFinalize ? "Finish it" : "Carry on"}</Button><Button variant="outline" onClick={() => onOpenDeck(chat.deckSlug)}>See what is written</Button></div>
+            </section>
+          )}
+          {phase === "outline" && !busy && !waiting && chat.unread?.length > 0 && (
+            <section data-unread className="brief-card arrive mb-4 text-sm">
+              <p className="px-2 font-medium text-fg">{chat.unread.every((r) => r.part) ? "Read only in part" : "Some of what you named was not read"}</p>
+              <ul className="mt-1 px-2 text-fg-muted">{chat.unread.map((r) => <li key={r.asked} className="py-0.5 [overflow-wrap:anywhere]"><span className="text-fg">{r.asked}</span>: {r.why}</li>)}</ul>
+              <p className="mt-2 px-2 text-fg-muted">The outline below does without {chat.unread.length > 1 ? "them" : "it"}. To have {chat.unread.length > 1 ? "them" : "it"} read, attach the PDF and make the outline again.</p>
             </section>
           )}
           {phase === "outline" && !busy && !waiting && draft && <OutlineCard plan={draft} types={types} people={(brief?.fields.team?.value.members ?? []).map((m) => m.name)} onPlan={setDraft} onApprove={approve} onAgain={backToBrief} disabled={unverified} />}

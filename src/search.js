@@ -137,6 +137,18 @@ async function wikipedia(query, limit = 3) {
   }));
 }
 
+/** What a web page says, without what stands around it, or null when it says nothing. */
+export function articleFrom(html, url) {
+  const { document } = parseHTML(html);
+  const article = new Readability(document, { charThreshold: 250 }).parse();
+  if (!article?.content) return null;
+  const text = turndown.turndown(article.content).replace(/\n{3,}/g, "\n\n").trim();
+  return {
+    url, title: (article.title || document.title || "").trim(), byline: article.byline?.trim() ?? null,
+    siteName: article.siteName?.trim() ?? null, excerpt: article.excerpt?.trim() ?? null, words: text.split(/\s+/).length, text,
+  };
+}
+
 export async function fetchPage(url) {
   return gate.run(async () => {
     const base = { url, host: hostOf(url), ok: false, title: "", text: "", error: null };
@@ -155,35 +167,15 @@ export async function fetchPage(url) {
       if (buf.byteLength > MAX_BYTES) return { ...base, error: "page too large" };
       const html = new TextDecoder("utf-8").decode(buf);
 
-      const { document } = parseHTML(html);
-      const article = new Readability(document, { charThreshold: 250 }).parse();
-
-      if (article?.content) {
-        const text = turndown.turndown(article.content)
-          .replace(/\n{3,}/g, "\n\n")
-          .trim();
-        if (text.length >= 200) {
-          return {
-            url: res.url || url,
-            host: hostOf(res.url || url),
-            ok: true,
-            title: (article.title || document.title || "").trim(),
-            byline: article.byline?.trim() ?? null,
-            siteName: article.siteName?.trim() ?? null,
-            excerpt: article.excerpt?.trim() ?? null,
-            words: text.split(/\s+/).length,
-            text,
-            error: null,
-          };
-        }
-      }
+      const article = articleFrom(html, res.url || url);
+      if (article?.text.length >= 200) return { ...article, host: hostOf(article.url), ok: true, error: null };
 
       if (JINA_ENABLED) {
         const jina = await jinaRead(url, res.url || url);
         if (jina?.text) return { ...jina, error: null };
       }
 
-      return { ...base, error: article?.content ? "article body too short to be useful" : "no extractable article body" };
+      return { ...base, error: article ? "article body too short to be useful" : "no extractable article body" };
     } catch (err) {
       return { ...base, error: err.name === "AbortError" ? "timed out" : err.message };
     }

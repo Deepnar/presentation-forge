@@ -607,6 +607,7 @@ export async function thinkTalk({
   const about = [
     `BRIEF\n${brief}`,
     asks.length ? `\nTHE BRIEF ASKS\n${asks.map((a, i) => `${letters[i]}. ${a}`).join("\n")}` : "",
+    pages.some((p) => p.chosen) ? `\nTHEY ASKED FOR THESE TO BE READ, and the talk is built on them first; the other notes fill in what they leave out: ${pages.flatMap((p, i) => (p.chosen ? [`${labels[i]} (${clean(p.title).slice(0, 90)})`] : [])).join(", ")}` : "",
     briefing ? `\n${briefing}` : "",
     identity?.academic?.subject ? `\nSubject: ${identity.academic.subject}` : "",
     fixed?.length ? `\nTHE PARTS\n${fixed.map((p, i) => `${i}. ${p.title}${owners?.[i] ? `, presented by ${owners[i]}` : ""}${p.focus ? `: ${p.focus}` : ""}`).join("\n")}` : "",
@@ -646,7 +647,7 @@ export async function thinkTalk({
   if (!first) return null;
   onProgress?.({ status: "thinking", again: true });
   const claimed = (data) => (data.parts ?? []).flatMap((p) => p?.points ?? []).map((x) => (typeof x === "string" ? x : x?.says ?? ""));
-  const silent = unsaid(brief, claimed(first)), leaned = read && !document ? leansOn(claimed(first), read) : null;
+  const silent = unsaid(brief, claimed(first)), leans = read && !document ? leansOn(claimed(first), read) : null, leaned = leans != null && !pages[leans].chosen ? leans : null;
   const better = await ask([...FAULTS, "", "Rules for the plan:", ...storySystem.split("\n").slice(storySystem.split("\n").indexOf("Rules:") + 1)].join("\n"), secondLook(storySchema({ least, most, perPart, asks: asks.length })), [
     notes ? `NOTES\n${notes}\n` : "", theirs, about, `\nTHE PLAN\n${JSON.stringify(first)}`,
     silent.length ? `\nThe BRIEF speaks of ${silent.map((s) => `"${s}"`).join(" and ")} and no point of this plan does. That is a fault: give it its share of the points.` : "",

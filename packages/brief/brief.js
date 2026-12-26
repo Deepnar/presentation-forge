@@ -52,6 +52,7 @@ export const FIELDS = {
   theme: { clean: text(80) },
   imageSupply: { clean: oneOf("none", "few", "auto", "all"), unsaid: "auto" },
   researchSource: { clean: oneOf("web", "upload", "both", "none") },
+  readings: { clean: lines(400, 12) },
   papers: { clean: flag, unsaid: false },
   depth: { clean: oneOf("full", "brief"), unsaid: "full" },
   branding: { clean: oneOf("full", "minimal", "none"), unsaid: "full" },
@@ -74,6 +75,8 @@ export function setField(u, key, value) {
   else fields[key] = { value: clean, from: "said", set: true };
   // One person has no team, and a team is not one person.
   if (key === "mode" && clean === "solo") delete fields.team;
+  // Somebody who names what to read wants it read.
+  if (key === "readings" && clean && ["web", "none"].includes(fields.researchSource?.value)) delete fields.researchSource;
   if (key === "team" && clean) fields.mode = { value: "team", from: "said", set: true };
   return withDefaults({ ...u, fields });
 }
@@ -85,9 +88,9 @@ const ENOUGH = 40;
 export function withDefaults(u) {
   const fields = { ...u.fields };
   for (const [key, { unsaid }] of Object.entries(FIELDS)) if (unsaid !== undefined && !fields[key]) fields[key] = { value: unsaid, from: "assumed" };
-  const holds = contentOf(u).length > 0, enough = contentOf(u).some((d) => (d.words ?? ENOUGH) >= ENOUGH);
+  const reads = Boolean(fields.readings), holds = contentOf(u).length > 0 || reads, enough = contentOf(u).some((d) => (d.words ?? ENOUGH) >= ENOUGH);
   const source = fields.researchSource;
-  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: enough ? "upload" : holds ? "both" : "web", from: "assumed" };
+  if (!source || (!holds && ["upload", "both"].includes(source.value))) fields.researchSource = { value: enough && !reads ? "upload" : holds ? "both" : "web", from: "assumed" };
   return { ...u, fields };
 }
 
@@ -199,6 +202,7 @@ export function pipelineArgs(u, { model } = {}) {
   const solo = v("mode") === "solo";
   const source = v("researchSource");
   const upload = ["upload", "both"].includes(source) ? contentOf(u).filter((d) => d.token).map((d) => ({ token: d.token, name: d.name })) : [];
+  const readings = ["upload", "both"].includes(source) ? v("readings") ?? [] : [];
   const pictures = (u.documents ?? []).filter((d) => d.token && d.is === "picture").map((d) => ({ token: d.token, name: d.name, ...(d.shows ? { shows: d.shows } : {}) }));
   const identity = {
     team: solo ? { label: "", members: [] } : v("team") ?? { label: "", members: [] },
@@ -206,7 +210,7 @@ export function pipelineArgs(u, { model } = {}) {
   };
   const shared = {
     brief, briefing: briefingText(u), researchSource: source, research: ["web", "both"].includes(source), papers: v("papers") && ["web", "both"].includes(source),
-    ...(upload.length ? { upload } : {}), density: v("density"), identity, ...(v("level") ? { level: v("level") } : {}), ...(model ? { model } : {}),
+    ...(upload.length ? { upload } : {}), ...(readings.length ? { readings } : {}), density: v("density"), identity, ...(v("level") ? { level: v("level") } : {}), ...(model ? { model } : {}),
   };
   const covers = (solo ? [] : named(u)).filter((m) => m.covers).map((m) => ({ name: m.name, covers: m.covers }));
   return {
