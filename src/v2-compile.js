@@ -1,23 +1,20 @@
 // IO and asset resolution stay outside the deterministic compiler so HTTP and
 // headless creation compile the same validated scene document.
-import { readdir } from "node:fs/promises";
-import path from "node:path";
-import { THEMES } from "./paths.js";
-import { listStyleNames, loadStyleDocument, loadThemeDocument } from "./theme-loader.js";
+import { listStyleNames, listThemeNames, loadStyleDocument, loadThemeDocument } from "./theme-loader.js";
 import { validateDeckIntent, normalizeIntent } from "../packages/model/intent.ts";
 import { withLook } from "./projects/look.js";
 import { validateScene } from "../packages/model/scene.ts";
 import { normalizeDesign } from "../packages/core/design.ts";
 import { planDeckComposition } from "../packages/compiler/composition.ts";
 import { compileDeckDetailed } from "../packages/compiler/compile.js";
-import { resolvePlateBackgrounds, slideBackgrounds } from "./v2-plates.js";
+import { resolvePlateBackgrounds } from "./v2-plates.js";
+import { slideBackgrounds } from "./v2-grounds.js";
 
 // `look` is a token overlay (src/projects/look.js): the person's own colours
 // and fonts over the theme's.
 export async function compileSceneDeck({ intent, theme = "warm-humanist", style = null, mode = "light", chromeForDeck = null, look = null }) {
-  const themes = (await readdir(THEMES)).filter(f => f.endsWith(".yaml")).map(f => path.basename(f, ".yaml"));
   const error = (code, message, details = []) => Object.assign(new Error(message), { code, details });
-  if (!themes.includes(theme)) throw error("bad-theme", `unsupported theme "${theme}"`);
+  if (!(await listThemeNames()).includes(theme)) throw error("bad-theme", `unsupported theme "${theme}"`);
   if (style !== null && !(await listStyleNames()).includes(style)) throw error("bad-style", "unsupported style");
   if (!["light", "dark"].includes(mode)) throw error("bad-mode", "unsupported appearance mode");
   const verdict = await validateDeckIntent(intent);

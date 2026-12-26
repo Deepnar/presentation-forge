@@ -1,0 +1,792 @@
+{
+ "/api/types": {
+  "types": [
+   "title",
+   "section",
+   "chapter",
+   "closing",
+   "agenda",
+   "bullets",
+   "numbered-list",
+   "checklist",
+   "feature-grid",
+   "grid-items",
+   "icon-list",
+   "stacked-list",
+   "cards",
+   "compare",
+   "pros-cons",
+   "before-after",
+   "framework",
+   "matrix",
+   "scorecard",
+   "vs",
+   "side-by-side",
+   "stats",
+   "big-number",
+   "kpi-dashboard",
+   "data-cards",
+   "progress-bars",
+   "ranking-list",
+   "metric-comparison",
+   "sparklines",
+   "quote",
+   "testimonial",
+   "pull-quote",
+   "epigraph",
+   "callout",
+   "emphasis",
+   "warning",
+   "tip",
+   "takeaway",
+   "table",
+   "data-table",
+   "decision-matrix",
+   "chart",
+   "flow",
+   "funnel",
+   "pipeline",
+   "dependencies",
+   "branching-flow",
+   "layered-architecture",
+   "image",
+   "image-text",
+   "illustrated-points",
+   "image-grid",
+   "hero-image",
+   "split-screen",
+   "timeline",
+   "milestone",
+   "roadmap",
+   "journey",
+   "chronology",
+   "references",
+   "diagram",
+   "pyramid",
+   "venn",
+   "hierarchy",
+   "definition",
+   "glossary",
+   "faq",
+   "team-grid",
+   "attribution",
+   "contact",
+   "equation",
+   "bibliography",
+   "data-source",
+   "freeform"
+  ],
+  "descriptions": {
+   "title": {
+    "label": "Title",
+    "description": "the cover with your team and guide",
+    "use_when": "use for the opening cover — one shot to say what the talk is, who presents and for whom"
+   },
+   "section": {
+    "label": "Section",
+    "description": "a divider announcing the next part of the talk",
+    "use_when": "use to open a new major part of the talk — it announces the next section, carries no presenter"
+   },
+   "chapter": {
+    "label": "Chapter",
+    "description": "a larger opener with an agenda of what follows",
+    "use_when": "use for a large opener with a mini-agenda when a major part deserves a heavier landing than a divider"
+   },
+   "closing": {
+    "label": "Closing",
+    "description": "the thank-you and wrap-up screen",
+    "use_when": "use for the final screen — the thank-you, the wrap-up, the call to keep the conversation going"
+   },
+   "agenda": {
+    "label": "Agenda",
+    "description": "the talk's roadmap as a numbered list",
+    "use_when": "use early to show the talk's roadmap so the audience knows where it is going"
+   },
+   "bullets": {
+    "label": "Bullets",
+    "description": "key points as short bullets",
+    "use_when": "use for the default explanatory beat — key points as short complete statements, the workhorse slide"
+   },
+   "numbered-list": {
+    "label": "Numbered list",
+    "description": "steps or priorities in order",
+    "use_when": "use when order matters — steps, priorities, a ranked sequence the audience should follow in sequence"
+   },
+   "checklist": {
+    "label": "Checklist",
+    "description": "items with done-tick boxes",
+    "use_when": "use for items with a done/not-done reading — readiness, adoption, requirements met"
+   },
+   "feature-grid": {
+    "label": "Feature grid",
+    "description": "features laid out in a grid of small cards",
+    "use_when": "use to present a set of features or capabilities as small cards, each a headline plus a line"
+   },
+   "grid-items": {
+    "label": "Small tiles",
+    "description": "many small labelled tiles in rows",
+    "use_when": "use for many small labelled tiles — a vocabulary, a catalog, a set of names"
+   },
+   "icon-list": {
+    "label": "Icon list",
+    "description": "points with an icon per row",
+    "use_when": "use for points where each row earns an icon — categories, principles, distinctions"
+   },
+   "stacked-list": {
+    "label": "Stacked list",
+    "description": "rows stacked, each with a label and a detail line",
+    "use_when": "use for rows that each carry a label AND a detail line — steps with an explanation per step"
+   },
+   "cards": {
+    "label": "Cards",
+    "description": "a set of cards, each a headline plus a line of text",
+    "use_when": "use for 2-4 related ideas, each a headline and a body — the compare-free alternative to bullets"
+   },
+   "compare": {
+    "label": "Comparison",
+    "description": "two options side by side, point for point",
+    "use_when": "use to put TWO options side by side so the audience weighs them point for point"
+   },
+   "pros-cons": {
+    "label": "Pros and cons",
+    "description": "the wins and costs of one option in two columns",
+    "use_when": "use for ONE option's wins and costs in two columns — an honest trade-off read"
+   },
+   "before-after": {
+    "label": "Before and after",
+    "description": "a change shown as two states",
+    "use_when": "use to show a change as two states — the old way versus the new way, the problem versus the fix"
+   },
+   "framework": {
+    "label": "Framework",
+    "description": "a boxed diagram showing how the pieces fit",
+    "use_when": "use to show how the pieces of a system fit together in a boxed structure"
+   },
+   "matrix": {
+    "label": "Matrix",
+    "description": "items scored against two axes",
+    "use_when": "use to score items against two axes — effort versus impact, cost versus benefit"
+   },
+   "scorecard": {
+    "label": "Scorecard",
+    "description": "criteria scored in a simple table",
+    "use_when": "use to grade options against fixed criteria in a simple table"
+   },
+   "vs": {
+    "label": "Head to head",
+    "description": "two contenders head to head",
+    "use_when": "use for two contenders head to head — sharper and more direct than compare"
+   },
+   "side-by-side": {
+    "label": "Side by side",
+    "description": "two panels compared, image or text",
+    "use_when": "use to put two panels beside each other where at least one is visual (image or text block)"
+   },
+   "stats": {
+    "label": "Numbers",
+    "description": "big numbers with captions",
+    "use_when": "use for a handful of headline figures that frame the argument — numbers with captions"
+   },
+   "big-number": {
+    "label": "Big number",
+    "description": "one number made the whole slide",
+    "use_when": "use for ONE number that is the slide's whole point — make it the loudest thing on screen"
+   },
+   "kpi-dashboard": {
+    "label": "Key figures",
+    "description": "a row of key-figure tiles",
+    "use_when": "use for a row of key-figure tiles when several metrics matter at once"
+   },
+   "data-cards": {
+    "label": "Data cards",
+    "description": "stat cards, one figure per card",
+    "use_when": "use for stat cards — one figure per card, a small set of independent metrics"
+   },
+   "progress-bars": {
+    "label": "Progress bars",
+    "description": "figures shown as filled bars",
+    "use_when": "use to show figures as filled bars — shares, completion, capacity against a target"
+   },
+   "ranking-list": {
+    "label": "Ranking list",
+    "description": "an ordered list with a rank number per row",
+    "use_when": "use for an ordered list where the RANK is the point — top five, best to worst"
+   },
+   "metric-comparison": {
+    "label": "Metric comparison",
+    "description": "two sets of figures compared across metrics",
+    "use_when": "use to compare two sets of figures across the same metrics — who wins on what"
+   },
+   "sparklines": {
+    "label": "Small trends",
+    "description": "small trend lines under the numbers",
+    "use_when": "use for small trend lines under the numbers — direction matters more than exact values"
+   },
+   "quote": {
+    "label": "Quote",
+    "description": "a quotation with its source",
+    "use_when": "use for a quotation with its source — let someone else make the point in their words"
+   },
+   "testimonial": {
+    "label": "Testimonial",
+    "description": "someone in their own words",
+    "use_when": "use for someone in their own words — a first-hand voice on the topic"
+   },
+   "pull-quote": {
+    "label": "Pull quote",
+    "description": "one line pulled out for emphasis",
+    "use_when": "use to pull ONE line out of the argument for emphasis — the line worth remembering"
+   },
+   "epigraph": {
+    "label": "Epigraph",
+    "description": "a short motto opening a section",
+    "use_when": "use for a short motto opening a section — a tone-setter, not an argument"
+   },
+   "callout": {
+    "label": "Note",
+    "description": "a highlighted note in its own box",
+    "use_when": "use for a highlighted note in its own box — an aside that must not be missed"
+   },
+   "emphasis": {
+    "label": "Main idea",
+    "description": "one idea made visually loud",
+    "use_when": "use to make ONE idea visually loud — the point everything else supports"
+   },
+   "warning": {
+    "label": "Warning",
+    "description": "a caution the audience must not miss",
+    "use_when": "use for a caution the audience must not miss — a risk, a misconception, a cost"
+   },
+   "tip": {
+    "label": "Tip",
+    "description": "a practical hint worth taking away",
+    "use_when": "use for a practical hint worth taking away — how to apply what was just argued"
+   },
+   "takeaway": {
+    "label": "Takeaway",
+    "description": "the one thing to remember",
+    "use_when": "use for the ONE thing to remember — the closing claim of a section or the talk"
+   },
+   "table": {
+    "label": "Table",
+    "description": "rows and columns of data",
+    "use_when": "use for rows and columns of data the audience should read directly"
+   },
+   "data-table": {
+    "label": "Data table",
+    "description": "figures laid out in a proper table",
+    "use_when": "use for figures laid out in a proper table when precise values matter"
+   },
+   "decision-matrix": {
+    "label": "Decision matrix",
+    "description": "options scored against weighted criteria",
+    "use_when": "use to score options against weighted criteria so the best choice falls out"
+   },
+   "chart": {
+    "label": "Chart",
+    "description": "a live chart from the data",
+    "use_when": "use to VISUALISE the data — trends, comparisons, shares, correlations (prefer it when the research carries numbers)"
+   },
+   "flow": {
+    "label": "Flow",
+    "description": "steps connected by arrows",
+    "use_when": "use for steps connected by arrows — a process the audience should see move left to right or top to bottom"
+   },
+   "funnel": {
+    "label": "Funnel",
+    "description": "stages narrowing as the audience narrows",
+    "use_when": "use for stages narrowing as the audience narrows — conversion, qualification, adoption"
+   },
+   "pipeline": {
+    "label": "Pipeline",
+    "description": "stages passing left to right into the next",
+    "use_when": "use for stages passing left to right into the next — an assembly line, a data path"
+   },
+   "dependencies": {
+    "label": "Dependencies",
+    "description": "boxes linked by who needs whom",
+    "use_when": "use for boxes linked by who needs whom — a dependency graph, a build order"
+   },
+   "branching-flow": {
+    "label": "Branching flow",
+    "description": "one path splitting into branches",
+    "use_when": "use for one path splitting into branches — options, decision trees, outcomes"
+   },
+   "layered-architecture": {
+    "label": "Layers",
+    "description": "stacked tiers of a system",
+    "use_when": "use for stacked tiers of a system — layers, abstractions, responsibilities"
+   },
+   "image": {
+    "label": "Picture",
+    "description": "a full-width image with a caption",
+    "use_when": "use for a full-width image with a caption — the visual IS the slide (needs a real image)"
+   },
+   "image-text": {
+    "label": "Image and text",
+    "description": "an image beside supporting text",
+    "use_when": "use for an image beside supporting text — the claim next to its visual proof"
+   },
+   "illustrated-points": {
+    "label": "Illustrated points",
+    "description": "points that can take a picture beside them",
+    "use_when": "use when the points are the argument and a photograph or diagram would help — a physical thing, a place, a piece of equipment. The image is OPTIONAL and there is no file yet: choose this type to RESERVE the space, write the points, and one is supplied later. This is the only list type that can take a picture, so it is the one to pick when a beat wants one"
+   },
+   "image-grid": {
+    "label": "Picture grid",
+    "description": "several images in a grid",
+    "use_when": "use for several images in a grid — a gallery, a set of examples"
+   },
+   "hero-image": {
+    "label": "Full picture",
+    "description": "one large image as the slide",
+    "use_when": "use for one large image as the slide — a dramatic opening or closer"
+   },
+   "split-screen": {
+    "label": "Split screen",
+    "description": "two halves, an image and text",
+    "use_when": "use for two halves, one image and one text — a contrast anchored by a visual"
+   },
+   "timeline": {
+    "label": "Timeline",
+    "description": "events in time along a line",
+    "use_when": "use for events in time along a line — how things developed, what happened when"
+   },
+   "milestone": {
+    "label": "Milestone",
+    "description": "key milestones marked in sequence",
+    "use_when": "use for key milestones marked in sequence — the moments that mattered"
+   },
+   "roadmap": {
+    "label": "Roadmap",
+    "description": "phases mapped toward a goal",
+    "use_when": "use for phases mapped toward a goal — a plan, a trajectory, a future path"
+   },
+   "journey": {
+    "label": "Journey",
+    "description": "a path travelled through stages",
+    "use_when": "use for a path travelled through stages — a user journey, a learning arc. Give stages a numeric `value` only when the research carries real measurements; a qualitative shape is `sentiment` alone (the layout draws a flat rail, never a fake line)"
+   },
+   "chronology": {
+    "label": "Chronology",
+    "description": "dates in order with their events",
+    "use_when": "use for dates in order with their events — a historical account, a changelog"
+   },
+   "references": {
+    "label": "References",
+    "description": "the sources cited",
+    "use_when": "use to list the sources cited on this slide or in this section"
+   },
+   "diagram": {
+    "label": "Diagram",
+    "description": "a custom diagram of boxes and links",
+    "use_when": "use for a custom diagram of boxes and links when no stock layout fits"
+   },
+   "pyramid": {
+    "label": "Pyramid",
+    "description": "a hierarchy stacked from base to peak",
+    "use_when": "use for a hierarchy stacked from base to peak — priorities, Maslow, tiers"
+   },
+   "venn": {
+    "label": "Venn",
+    "description": "overlapping sets and their intersections",
+    "use_when": "use for overlapping sets and their intersections — what is shared, what is exclusive"
+   },
+   "hierarchy": {
+    "label": "Hierarchy",
+    "description": "a tree of parent and child items",
+    "use_when": "use for a tree of parent and child items — org charts, taxonomies, decomposition"
+   },
+   "definition": {
+    "label": "Definition",
+    "description": "a term and what it means",
+    "use_when": "use for ONE term and what it means — the key word the talk hinges on"
+   },
+   "glossary": {
+    "label": "Glossary",
+    "description": "terms and meanings in a list",
+    "use_when": "use for terms and meanings in a list — the vocabulary the audience needs"
+   },
+   "faq": {
+    "label": "Questions and answers",
+    "description": "questions with short answers",
+    "use_when": "use for questions with short answers — common doubts, objections, clarifications"
+   },
+   "team-grid": {
+    "label": "Team",
+    "description": "the team with names and rolls",
+    "use_when": "use for the team with names and rolls — who did what, who presents what"
+   },
+   "attribution": {
+    "label": "Thanks and credits",
+    "description": "credit for sources and imagery",
+    "use_when": "use to credit sources and imagery on the slide or in the section"
+   },
+   "contact": {
+    "label": "Contact",
+    "description": "reach details at a glance",
+    "use_when": "use for reach details at a glance — email, links, how to follow up"
+   },
+   "equation": {
+    "label": "Equation",
+    "description": "a formula presented alone",
+    "use_when": "use for a formula presented alone — the maths IS the message"
+   },
+   "bibliography": {
+    "label": "Bibliography",
+    "description": "full citations in a list",
+    "use_when": "use for full citations in a list — the complete source record"
+   },
+   "data-source": {
+    "label": "Where the data is from",
+    "description": "where the figures came from",
+    "use_when": "use to state where the figures came from — provenance the audience can check"
+   },
+   "freeform": {
+    "label": "Freeform",
+    "description": "a fully custom design — rasterised, not editable in PowerPoint",
+    "use_when": "use sparingly for a hero moment no native layout can express — the whole slide rasterises and text stops being editable"
+   }
+  }
+ },
+ "/api/policy": {
+  "retention": {
+   "sweeps": false,
+   "days": null,
+   "basis": "inactivity",
+   "keepable": true
+  }
+ },
+ "/api/fonts": {
+  "theme": [],
+  "families": [
+   "Anton",
+   "Archivo Black",
+   "Bebas Neue",
+   "Bodoni Moda",
+   "Cormorant Garamond",
+   "Fraunces",
+   "IBM Plex Mono",
+   "IBM Plex Sans",
+   "Inter",
+   "Karla",
+   "Lora",
+   "Manrope",
+   "Merriweather",
+   "Oswald",
+   "Outfit",
+   "Playfair Display",
+   "Poppins",
+   "Public Sans",
+   "Source Serif 4",
+   "Space Grotesk",
+   "Syne"
+  ]
+ },
+ "/api/auto/usage": {
+  "usage": {
+   "window": {
+    "requests": 0,
+    "slides": 0,
+    "tokens": 0
+   },
+   "week": {
+    "requests": 0,
+    "slides": 0,
+    "tokens": 0
+   },
+   "resets": {
+    "window": "2026-12-26T14:24:43.572Z",
+    "weekly": "2026-12-26T14:24:43.572Z"
+   }
+  },
+  "limits": {
+   "windowHours": 5,
+   "windowRequests": 12,
+   "weeklyRequests": 30,
+   "windowSlides": 45,
+   "weeklySlides": 90,
+   "weeklyTokens": 1100000,
+   "maxSlidesPerDeck": 24,
+   "lifetimeTokens": 1000000,
+   "plan": "free",
+   "unlimited": false,
+   "trial": true
+  },
+  "plan": "free",
+  "planLabel": "Free",
+  "trial": {
+   "spent": 0,
+   "cap": 1000000,
+   "remaining": 1000000
+  },
+  "remaining": {
+   "windowRequests": 12,
+   "weeklyRequests": 30,
+   "windowSlides": 45,
+   "weeklySlides": 90,
+   "weeklyTokens": 1100000,
+   "lifetimeTokens": 1000000
+  }
+ },
+ "/api/models": {
+  "models": [
+   "nemotron-3.5-lightning:30b",
+   "qwen3.6:35b-a3b"
+  ],
+  "default": "nemotron-3.5-lightning:30b",
+  "cloud": {
+   "configured": true,
+   "provider": "openrouter",
+   "label": "OpenRouter",
+   "baseURL": "https://openrouter.ai/api/v1",
+   "models": [
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "z-ai/glm-5.3:free",
+    "google/gemma-4-31b-it:free"
+   ],
+   "keyName": null,
+   "keySet": true,
+   "route": "cloud",
+   "auto": null
+  },
+  "auto": null,
+  "route": "cloud",
+  "hosted": false
+ },
+ "/api/cloud": {
+  "cloud": {
+   "configured": true,
+   "provider": "openrouter",
+   "label": "OpenRouter",
+   "baseURL": "https://openrouter.ai/api/v1",
+   "models": [
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "z-ai/glm-5.3:free",
+    "google/gemma-4-31b-it:free"
+   ],
+   "keyName": null,
+   "keySet": true,
+   "route": "cloud",
+   "auto": null
+  },
+  "budget": {
+   "byKind": [],
+   "calls": 0,
+   "tokens": 0,
+   "limit": 500000,
+   "remaining": 500000,
+   "resetsAt": null,
+   "typicalDeckEstimate": 328200
+  },
+  "keyStorageReady": true
+ },
+ "/api/auto/status": {
+  "auto": {
+   "configured": false
+  }
+ },
+ "/api/connection": {
+  "providers": [
+   {
+    "id": "openai",
+    "label": "OpenAI",
+    "keyPage": "https://platform.openai.com/api-keys",
+    "keys": [
+     "sk-proj-",
+     "sk-svcacct-"
+    ]
+   },
+   {
+    "id": "anthropic",
+    "label": "Anthropic (Claude)",
+    "keyPage": "https://platform.claude.com/settings/keys",
+    "keys": [
+     "sk-ant-"
+    ]
+   },
+   {
+    "id": "gemini",
+    "label": "Google Gemini",
+    "keyPage": "https://aistudio.google.com/apikey",
+    "keys": [
+     "AIza"
+    ]
+   },
+   {
+    "id": "openrouter",
+    "label": "OpenRouter",
+    "keyPage": "https://openrouter.ai/settings/keys",
+    "keys": [
+     "sk-or-"
+    ]
+   },
+   {
+    "id": "groq",
+    "label": "Groq",
+    "keyPage": "https://console.groq.com/keys",
+    "keys": [
+     "gsk_"
+    ]
+   },
+   {
+    "id": "mistral",
+    "label": "Mistral",
+    "keyPage": "https://console.mistral.ai/api-keys",
+    "keys": []
+   },
+   {
+    "id": "deepseek",
+    "label": "DeepSeek",
+    "keyPage": "https://platform.deepseek.com/api_keys",
+    "keys": []
+   },
+   {
+    "id": "xai",
+    "label": "xAI (Grok)",
+    "keyPage": "https://console.x.ai",
+    "keys": [
+     "xai-"
+    ]
+   },
+   {
+    "id": "together",
+    "label": "Together AI",
+    "keyPage": "https://api.together.ai/settings/api-keys",
+    "keys": [
+     "tgp_"
+    ]
+   },
+   {
+    "id": "cerebras",
+    "label": "Cerebras",
+    "keyPage": "https://cloud.cerebras.ai",
+    "keys": [
+     "csk-"
+    ]
+   },
+   {
+    "id": "fireworks",
+    "label": "Fireworks AI",
+    "keyPage": "https://app.fireworks.ai/settings/users/api-keys",
+    "keys": [
+     "fw_"
+    ]
+   },
+   {
+    "id": "moonshot",
+    "label": "Moonshot (Kimi)",
+    "keyPage": "https://platform.moonshot.ai/console/api-keys",
+    "keys": []
+   },
+   {
+    "id": "opencode-go",
+    "label": "OpenCode Go",
+    "keyPage": "https://opencode.ai/auth",
+    "keys": []
+   }
+  ],
+  "connection": {
+   "provider": "openrouter",
+   "label": "OpenRouter",
+   "address": null,
+   "model": "nvidia/nemotron-3.5-lightning:free",
+   "keyEnds": "none",
+   "models": [
+    {
+     "id": "nvidia/nemotron-3.5-lightning:free",
+     "name": "NVIDIA: Nemotron 3.5 Lightning (free)",
+     "free": true,
+     "tested": true
+    },
+    {
+     "id": "nvidia/nemotron-3.5-super-vl:free",
+     "name": "NVIDIA: Nemotron 3.5 Super VL (free)",
+     "free": true,
+     "tested": false
+    },
+    {
+     "id": "z-ai/glm-5.3:free",
+     "name": "Z.AI: GLM 5.3 (free)",
+     "free": true,
+     "tested": false
+    },
+    {
+     "id": "google/gemma-4-31b-it:free",
+     "name": "Google: Gemma 4 31B (free)",
+     "free": true,
+     "tested": false
+    }
+   ]
+  }
+ },
+ "/api/identity": {
+  "identity": {},
+  "overrides": {},
+  "briefing": {
+   "team": {
+    "label": "",
+    "members": []
+   },
+   "guide": {
+    "name": "",
+    "designation": ""
+   },
+   "academic": {
+    "subject": "",
+    "year": "",
+    "semester": "",
+    "exam_type": ""
+   },
+   "mode": "solo",
+   "density": "balanced",
+   "branding": "full"
+  }
+ },
+ "/api/brand": {
+  "brand": {
+   "sources": {
+    "crest": null,
+    "banner": null,
+    "watermark": null
+   },
+   "placeholder": true
+  }
+ },
+ "/api/donor": {
+  "own": {
+   "ok": false,
+   "dir": "",
+   "donors": [],
+   "reason": "missing",
+   "detail": ""
+  },
+  "effective": {
+   "ok": true,
+   "dir": "",
+   "donors": [
+    "plain.docx"
+   ],
+   "reason": null,
+   "detail": "plain.docx",
+   "plain": true
+  },
+  "fallback": true,
+  "message": null
+ },
+ "/api/presets": {
+  "presets": []
+ },
+ "/api/my-themes": {
+  "themes": []
+ },
+ "/api/access-keys": {
+  "keys": [],
+  "program": ""
+ },
+ "/api/oauth/grants": {
+  "apps": []
+ }
+}

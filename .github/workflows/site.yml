@@ -1,0 +1,43 @@
+name: Site
+
+# https://deepnar.github.io/presentation-forge/: the landing page and the
+# trial, which runs with no server (app/web/site).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      # Chrome paints the grounds of twenty themes.
+      - run: npm run site
+        env:
+          FORGE_CHROME: /usr/bin/google-chrome
+          FORGE_CHROME_NO_SANDBOX: "1"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/web/site/dist
+      - id: page
+        uses: actions/deploy-pages@v4

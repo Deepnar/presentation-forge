@@ -12,6 +12,7 @@ import LimitDialog from "./components/LimitDialog.jsx";
 import RunNotice from "./components/RunNotice.jsx";
 import { loadChats, saveChat, createChat, deleteChat as deleteChatStore, chatsKey, findEmptyChat, normalizeChat } from "./lib/chats.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { LOGO } from "./lib/logo.js";
 
 // Windows nobody has opened yet. They are fetched when the page has settled
 // (below), so opening one never waits for it.
@@ -44,7 +45,7 @@ const page = (load, name) => lazy(() => load().then((module) => ({ default: modu
 const legal = () => import("./views/Legal.jsx"), help = () => import("./views/Help.jsx");
 const PAGE = {
   privacy: page(legal, "Privacy"), terms: page(legal, "Terms"), contact: page(legal, "Contact"), docs: page(legal, "Docs"), usage: page(legal, "Usage"),
-  faq: page(help, "Faq"), accessibility: page(help, "Accessibility"), news: page(help, "News"),
+  faq: page(help, "Faq"), install: page(() => import("./views/Install.jsx"), "Install"), accessibility: page(help, "Accessibility"), news: page(help, "News"),
 };
 
 function AppContent() {
@@ -350,6 +351,10 @@ function AppContent() {
     }
   }, [user]);
 
+  // The public page has no accounts: any page of the app begins the trial.
+  const toured = parseHash(hash).view, entering = user === null && authConfig?.trial && Boolean(hash) && ![...READING, "home", "tour-themes"].includes(toured);
+  useEffect(() => { if (entering) api.startTrial().then((r) => setUser(r.user)); }, [Boolean(entering)]);
+
   const rawActiveChat = chats.find((c) => c.id === activeChatId) ?? (pendingChat?.id === activeChatId ? pendingChat : null);
   const activeChat = rawActiveChat ? normalizeChat(rawActiveChat) : null;
   const openProjectPage = (page) => navigate(page, { slug: activeSlug });
@@ -435,10 +440,10 @@ function AppContent() {
     );
   }
 
-  if (user === undefined) {
+  if (user === undefined || entering) {
     return (
       <div className="grid h-full place-items-center bg-base">
-        <img src="/logo.svg" alt="Presentation Forge is opening" className="fade-late h-12 w-12" />
+        <img src={LOGO} alt="Presentation Forge is opening" className="fade-late h-12 w-12" />
       </div>
     );
   }
@@ -448,6 +453,7 @@ function AppContent() {
       ? (authConfig.ownerConfigured ? "login" : "register")
       : null;
     const openAuth = (preferred = "login") => {
+      if (authConfig?.trial) { window.location.hash = "#/chat"; return; }
       setAuthMode(localAuthMode ?? preferred);
       setAuthOpen(true);
     };
@@ -465,7 +471,7 @@ function AppContent() {
             onAuthClick={(mode) => openAuth(mode === "register" ? "register" : "login")}
           />
           <div className="flex-1">
-            {Page ? <Page /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} /> : tourExtra === "projects" ? (
+            {Page ? <Page /> : tourExtra === "tour-themes" ? <TourThemes onAuth={() => openAuth("register")} startLabel={authConfig?.trial ? "Try it here" : undefined} /> : tourExtra === "themes" ? <TourThemes onAuth={() => openAuth("register")} startLabel={authConfig?.trial ? "Try it here" : undefined} /> : tourExtra === "projects" ? (
               <Workspace navigationStamp={navigationStamp}
                 onOpen={() => openAuth("login")}
                 onHistory={() => openAuth("login")}
@@ -513,6 +519,7 @@ function AppContent() {
             onOpenProfile={() => setSettingsTab("general")}
             user={user}
             view={view}
+            authConfig={authConfig}
             onAuthClick={() => setAuthOpen(true)}
           />
         )}
@@ -549,7 +556,8 @@ function AppContent() {
                   onOpenProject={(id) => navigate("project", { projectId: id })}
                   onAllProjects={() => navigate("projects")}
                   accountKey={user.email}
-                  name={user.name ?? ""}
+                  name={authConfig?.trial ? "" : user.name ?? ""}
+                  example={authConfig?.trial?.example}
                   onOpenReport={openReport}
                   onDeckChanged={bumpDeck}
                   onOpenAccount={() => setSettingsTab("model")}
@@ -644,6 +652,7 @@ function AppContent() {
             {view === "home" && (
               <Home
                 user={user}
+                authConfig={authConfig}
                 onStartChat={newChat}
                 onBrowseThemes={() => navigate("tour-themes")}
               />

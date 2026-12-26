@@ -9,6 +9,7 @@ import CastScene from "../components/landing/CastScene.jsx";
 import ThemeScene from "../components/landing/ThemeScene.jsx";
 import EditorScene from "../components/landing/EditorScene.jsx";
 import ExportScene from "../components/landing/ExportScene.jsx";
+import InstallScene from "../components/landing/InstallScene.jsx";
 import { useScrollScene, useSmoothScroll } from "../lib/landingMotion.js";
 
 // The landing tells how a deck is made, one scroll from topic to deck
@@ -24,7 +25,8 @@ export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authCo
   const showcase = data?.themes?.[0]?.scenes;
   const start = () => (user ? onStartChat?.() : onAuth?.("register"));
   const startLabel = user
-    ? "Go to your decks"
+    ? (authConfig?.trial ? "Back to the trial" : "Go to your decks")
+    : authConfig?.trial ? "Try it here"
     : authConfig?.localOwner
       ? (authConfig.ownerConfigured ? "Open your workspace" : "Set up your workspace")
       : "Start free";
@@ -41,6 +43,7 @@ export default function Home({ user, onStartChat, onBrowseThemes, onAuth, authCo
       <div><ThemeScene themes={data?.themes} themeCount={themeCount} onBrowseThemes={onBrowseThemes} /></div>
       <div><EditorScene slides={showcase} /></div>
       <div><ExportScene slides={showcase} /></div>
+      {authConfig?.trial && <div><InstallScene /></div>}
       <div><Closing start={start} startLabel={startLabel} user={user} authConfig={authConfig} onAuth={onAuth} /></div>
       <Footer />
     </div>
@@ -66,7 +69,8 @@ function Closing({ start, startLabel, user, authConfig, onAuth }) {
       </h2>
       <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
         <CTA onClick={start}>{startLabel}</CTA>
-        {!user && !authConfig?.localOwner && (
+        {authConfig?.trial && <a href="#/install" className="press inline-flex items-center rounded-pill border border-line-strong bg-panel px-6 py-3 text-[14px] font-medium text-fg transition-colors hover:bg-hover">Get Forge</a>}
+        {!user && !authConfig?.localOwner && !authConfig?.trial && (
           <button
             onClick={() => onAuth?.("login")}
             className="press rounded-pill px-5 py-3 text-[14px] font-medium text-fg-muted transition-colors hover:text-fg"

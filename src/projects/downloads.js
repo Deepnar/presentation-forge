@@ -14,9 +14,12 @@ import { projectStore } from "./backend.js";
 import { scenesForExport } from "./assets.js";
 import { createSourceRegistry } from "./sources.js";
 import { projectPresenters } from "./presenters.js";
-import { renderProjectReport, slideText } from "./report.js";
-import { renderProjectScript } from "./script.js";
+import { renderProjectReport } from "./report.js";
+import { renderProjectScript } from "./script-file.js";
+import { scenesToMarkdown } from "./slide-words.js";
 import { renderPptx, preflightScenes } from "../../packages/renderer-pptx/render.ts";
+
+export { scenesToMarkdown };
 
 const refuse = (code, message, details) => Object.assign(new Error(message), { code, details });
 
@@ -38,20 +41,6 @@ async function pdfBytes(pptx, { picture = false } = {}) {
     await promisify(execFile)("pdftoppm", ["-png", "-singlefile", "-scale-to-x", "1920", "-scale-to-y", "-1", pdf, path.join(dir, "slide")], { timeout: 60_000 });
     return await readFile(path.join(dir, "slide.png"));
   } finally { await rm(dir, { recursive: true, force: true }); }
-}
-
-export function scenesToMarkdown(title, scenes, presenters = []) {
-  const names = new Map(presenters.map((p) => [p.id, p.name]));
-  const parts = scenes.map((scene, i) => {
-    const { title: heading, body } = slideText(scene);
-    return [
-      `## ${i + 1}. ${heading || "Untitled"}`,
-      names.get(scene.id) ? `*${names.get(scene.id)}*` : "",
-      body.split("\n").filter((l) => l.trim()).map((l) => `- ${l.trim()}`).join("\n"),
-      scene.notes?.trim() ? scene.notes.trim().split("\n").map((l) => `> ${l}`.trimEnd()).join("\n") : "",
-    ].filter(Boolean).join("\n\n");
-  });
-  return `# ${title}\n\n${parts.join("\n\n")}\n`;
 }
 
 async function sourceList(store, who, id) {

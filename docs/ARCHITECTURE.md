@@ -960,6 +960,30 @@ plain one that ships with the app (`packages/renderer-docx/plain/plain.docx`,
 written by `tools/plain-report-template.mjs`), which names nobody. Two
 templates in one place still fail loudly: nothing says which is right.
 
+## The public site — the app with no server behind it
+
+`app/web/site/` builds the landing page and a trial of the whole app into static
+files, which `.github/workflows/site.yml` publishes to GitHub Pages from every
+push to `main` (`npm run site`; about 12 MB).
+
+It is the same React app. `site/main.jsx` replaces `window.fetch` for `/api/…`
+with `site/server/`, which answers in the page: projects live in memory, and
+themes, layouts, slide types, restyling, the `.pptx`, the script and the zip
+are made by the same modules the server uses. `swap-plugin.js` puts small
+stand-ins in place of the few that need Node (files, SQLite, Chrome), so
+modules under `src/` that both use must keep their disk and database parts in
+a file of their own (`stored-plates.js`, `asset-refs.js`).
+
+What needs a model is played back from one recorded run (`site/recorded/`), and
+says so: a bar stays on screen with a list of what is real. A subject of the
+visitor's own is turned down with a way to the example and to the install page.
+Nothing is kept past a reload, and a key is never accepted.
+
+`site/build.mjs` prepares the data: themes, their painted grounds (Chrome, once
+per theme), slide-type samples and two more presentations.
+`test/public-site.test.js` fails when the app starts asking for something the
+trial does not answer.
+
 ## Shared core, two front-ends
 
 `src/` is the whole implementation. `app/server/` is a transport over it and

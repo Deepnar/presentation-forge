@@ -1,0 +1,139 @@
+name: Install
+
+# A stranger's first five minutes: the lines the install page gives, pasted as
+# they are on a computer that has only Docker, against the published image.
+on:
+  workflow_run:
+    workflows: [Image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The second is the processor of an Apple silicon Mac and of a Raspberry Pi.
+  linux:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Paste the lines
+        run: |
+          node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.linux.join("\n")))' > /tmp/lines.sh
+          mkdir /tmp/home && cd /tmp/home && cat /tmp/lines.sh && bash -e /tmp/lines.sh
+      - name: Sign up, make a slide, download it
+        run: node tools/local-check.mjs && node tools/install-check.mjs make
+      - name: Remove it, start it again, find the slide
+        working-directory: /tmp/home/forge
+        run: |
+          docker compose down
+          docker compose up -d --wait
+          node "$GITHUB_WORKSPACE/tools/install-check.mjs" again
+          docker stats --no-stream
+      - if: failure()
+        working-directory: /tmp/home/forge
+        run: docker compose logs --tail 200
+
+  # A Mac without Docker Desktop, which may not run on a build machine: Colima
+  # gives the same docker command.
+  mac:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Docker, by Colima
+        run: |
+          brew install --quiet colima docker docker-compose
+          mkdir -p ~/.docker && echo '{"cliPluginsExtraDirs":["/usr/local/lib/docker/cli-plugins"]}' > ~/.docker/config.json
+          colima start --cpu 3 --memory 6 --disk 20
+      - name: Paste the lines
+        run: |
+          node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.mac.join("\n")))' > /tmp/lines.sh
+          mkdir -p ~/try && cd ~/try && cat /tmp/lines.sh && zsh -e /tmp/lines.sh
+      - name: Sign up, make a slide, download it
+        run: node tools/local-check.mjs && node tools/install-check.mjs make
+
+  # Docker Desktop cannot run on a Windows build machine, so this stops before
+  # the start: PowerShell takes the lines, and Docker's own reader the file.
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Paste the lines, up to the start
+        shell: powershell
+        run: |
+          $lines = node -e "import('./app/web/src/lib/installLines.js').then(({ LINES }) => console.log(LINES.windows.join('\n')))"
+          $lines
+          Invoke-Expression $lines[0]
+          Invoke-Expression $lines[1]
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          docker compose version
+          docker compose config --quiet
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          docker compose config --images
+
+  # The public site of docs/DEPLOY.md, with a certificate of its own making in
+  # place of a domain's: PostgreSQL, HTTPS, a shared model, backup, restart.
+  server:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: docker
+    env:
+      FORGE_CHECK_URL: https://localhost
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Fill in .env and start it
+        run: |
+          cp ../.env.example .env
+          put() { sed -i "s|^$1=.*|$1=$2|" .env; grep -q "^$1=$2" .env; }
+          put FORGE_DOMAIN localhost
+          put FORGE_KEY_PEPPER "$(openssl rand -base64 48 | tr -d '\n')"
+          put SEARXNG_SECRET "$(openssl rand -hex 32)"
+          put FORGE_POSTGRES_PASSWORD "$(openssl rand -hex 24)"
+          put FORGE_AUTO_API_KEY friend
+          docker compose -f docker-compose.app.yml --profile tls up -d --wait
+      - name: Sign up over HTTPS, make a slide, download it
+        run: node ../tools/install-check.mjs make
+      - name: Share a model
+        run: |
+          docker cp forge_app:/data/config/models.yaml models.yaml
+          sed -i 's|^providers:|providers:\n  auto:\n    type: openai-compatible\n    baseURL: http://192.168.1.20:8000/v1\n    apiKey: env:FORGE_AUTO_API_KEY\n    label: Shared model\n    models:\n      - a-model|' models.yaml
+          docker cp models.yaml forge_app:/data/config/models.yaml
+          docker compose -f docker-compose.app.yml restart forge
+          for i in $(seq 1 30); do curl -ksf https://localhost/api/health && break; sleep 2; done
+          curl -ksf https://localhost/api/auto/status | tee /dev/stderr | grep -q '"keySet":true'
+      - name: Back it up
+        run: |
+          docker run --rm -v docker_forge_data:/data -v "$PWD:/backup" alpine tar czf /backup/forge-files.tar.gz -C /data .
+          docker exec forge_pg pg_dump -U forge -Fc forge > forge-projects.dump
+          tar tzf forge-files.tar.gz | grep -q forge.db && test -s forge-projects.dump && ls -l forge-*
+      - name: Remove it, start it again, find the slide
+        run: |
+          docker compose -f docker-compose.app.yml --profile tls down
+          docker compose -f docker-compose.app.yml --profile tls up -d --wait
+          node ../tools/install-check.mjs again
+          docker stats --no-stream
+      - if: failure()
+        run: docker compose -f docker-compose.app.yml logs --tail 200

@@ -9,6 +9,7 @@ import { carryEdits } from "../../packages/compiler/compile.js";
 import { analyzeDeck } from "../../packages/compiler/quality.ts";
 import { preflightScenes } from "../../packages/renderer-pptx/render.ts";
 import { prepareAsset, assetRef } from "./assets.js";
+import { storePlates } from "./stored-plates.js";
 import { createHash } from "node:crypto";
 import { mintProjectId } from "../../packages/projects/document.js";
 import { webSourceId } from "../../packages/model/source-identity.ts";
@@ -24,6 +25,8 @@ import { createSourceRegistry, SOURCE_LIMITS } from "./sources.js";
 import { storedSlide } from "./slide-layouts.js";
 import { keepChoices, withPresenter } from "./slide-choices.js";
 import { pairSlides, withSlideId, mergedOrder } from "./deck-pairs.js";
+
+export { storePlates };
 
 // A cite's URL as the source registry accepts it: http(s), no credentials,
 // no fragment. Anything else cannot be a retained web source.
@@ -74,21 +77,6 @@ async function citeSources(projectId, cites, scenes, generation = 0) {
       source: { projectId, id: row.sourceId, generation }, anchor: { kind: "content-sha256-v1", digest: digests[i] } });
   }
   return [...sources.values()];
-}
-
-// Theme plates arrive as one data URI per slide; stored once as an asset and
-// referenced, a 24-slide plated deck stays well inside the document limit.
-export async function storePlates(scenes) {
-  const assets = new Map();
-  for (const scene of scenes) {
-    const src = scene.background?.image?.src;
-    const match = typeof src === "string" ? /^data:image\/[a-z+.-]+;base64,(.*)$/is.exec(src) : null;
-    if (!match) continue;
-    const asset = await prepareAsset(new Uint8Array(Buffer.from(match[1], "base64")));
-    assets.set(asset.hash, asset);
-    scene.background.image.src = assetRef(asset.hash);
-  }
-  return [...assets.values()];
 }
 
 // Swap each image block's deck-relative path for a stored asset reference,

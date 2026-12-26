@@ -1,0 +1,4445 @@
+{
+ "project": {
+  "id": "p-5da549b70ab6ca2d7b838c83",
+  "title": "How Cities Cool Down in a Heatwave",
+  "schemaVersion": 1,
+  "revision": 2,
+  "createdAt": "2026-12-26T11:59:21.284Z",
+  "updatedAt": "2026-12-26T12:09:30.764Z",
+  "theme": {
+   "name": "nature-organic",
+   "variant": "light"
+  },
+  "origin": {
+   "kind": "import",
+   "sourceDeck": "how-cities-cool-down-in-a-heatwave-trees-whi-2pi7"
+  },
+  "scenes": [
+   {
+    "id": "legacy-s1",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "2C3528",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s1:title:heading",
+      "kind": "text",
+      "x": 1.1093226999999999,
+      "y": 1.63925,
+      "w": 5.814494600000001,
+      "h": 1.3138888888888889,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "How Cities Cool Down in a Heatwave",
+          "size": 38,
+          "color": "F4F2E9",
+          "role": "display",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -0.3,
+          "line": 1.15,
+          "bold": true
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s1:legacy-s1-b1:content",
+      "kind": "text",
+      "x": 1.403314,
+      "y": 3.103138888888889,
+      "w": 5.2265120000000005,
+      "h": 2,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Trees, white roofs and water each cool cities in different ways — together they lower temperatures enough to protect people.",
+          "size": 20,
+          "color": "F4F2E9",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s1-b1"
+     },
+     {
+      "id": "legacy-s1:legacy-s1-b2:content",
+      "kind": "image",
+      "x": 7.733140000000001,
+      "y": 0,
+      "w": 5.59986,
+      "h": 7.5,
+      "z": 30,
+      "provenance": "human",
+      "semanticRef": "legacy-s1-b2",
+      "image": {
+       "src": "asset:e40789209613915fcc2b34b33feb1e0dd87381052dedabbf60b3e9f6af5bacbf",
+       "alt": "avenue",
+       "fit": "cover"
+      },
+      "dataCustomized": true
+     }
+    ],
+    "layoutState": "customized",
+    "recipeId": "divider",
+    "notes": "Welcome. Today we’ll explore how trees, cool roofs, and water can reduce city heat during heatwaves.\n\nOpening frame for a talk on urban heat mitigation."
+   },
+   {
+    "id": "legacy-s2",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "6A8E5A",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s2:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.778625,
+      "w": 11.833,
+      "h": 1.1541666666666666,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Cooling with trees",
+          "size": 66,
+          "color": "FFFFFF",
+          "role": "display",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -0.3,
+          "line": 1.15,
+          "bold": true
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s2:legacy-s2-b1:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.3,
+      "w": 11.833,
+      "h": 0.6647058823529411,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 01",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s2-b1"
+     },
+     {
+      "id": "legacy-s2:legacy-s2-b2:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 5.064705882352941,
+      "w": 11.833,
+      "h": 1.1352941176470586,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable.",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s2-b2"
+     },
+     {
+      "id": "legacy-s2:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 40,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "2 / 17",
+          "size": 9,
+          "color": "F7F9F5",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "divider"
+   },
+   {
+    "id": "legacy-s3",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s3:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Tree shade cuts surface heat by 15°C",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s3:legacy-s3-b2:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 1.7674999999999998,
+      "w": 11.833,
+      "h": 2.147222222222222,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s3-b2",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s3:legacy-s3-b2:content",
+      "kind": "text",
+      "x": 1.05,
+      "y": 1.9674999999999998,
+      "w": 11.233,
+      "h": 1.7472222222222222,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "15°C",
+          "size": 52,
+          "color": "2C3528",
+          "role": "stat",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -1,
+          "line": 1.05,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Surface heat",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "stat",
+      "semanticRef": "legacy-s3-b2"
+     },
+     {
+      "id": "legacy-s3:legacy-s3-b3:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.214722222222222,
+      "w": 11.833,
+      "h": 1.4487777777777777,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Shade from a tree canopy reduces surface temperature on hot days. Research shows tree shade can cut surface heat by 15°C on hot days [1].",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s3-b3"
+     },
+     {
+      "id": "legacy-s3:legacy-s3-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 01 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with trees",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s3-b1"
+     },
+     {
+      "id": "legacy-s3:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 60,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "3 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "metric",
+    "notes": "Tree shade can cut surface heat by 15°C on hot days."
+   },
+   {
+    "id": "legacy-s4",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s4:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.9933333333333334,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Evapotranspiration from a single tree can provide around 6kW of cooling",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.626388888888889,
+      "w": 5.7665,
+      "h": 3.6736111111111107,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s4-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b3:content",
+      "kind": "text",
+      "x": 1.05,
+      "y": 3.345138888888889,
+      "w": 5.1665,
+      "h": 2.236111111111111,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "6kW",
+          "size": 52,
+          "color": "2C3528",
+          "role": "stat",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -1,
+          "line": 1.05,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Cooling from one tree\nEquivalent to two small AC units [1]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "stat",
+      "semanticRef": "legacy-s4-b3"
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b4:frame",
+      "kind": "shape",
+      "x": 6.8165,
+      "y": 2.626388888888889,
+      "w": 5.7665,
+      "h": 3.6736111111111107,
+      "z": 40,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s4-b4",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b4:content",
+      "kind": "text",
+      "x": 7.116499999999999,
+      "y": 3.345138888888889,
+      "w": 5.1665,
+      "h": 2.236111111111111,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "30%",
+          "size": 52,
+          "color": "2C3528",
+          "role": "stat",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -1,
+          "line": 1.05,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Reduction in AC costs\nDetached houses with tree shade [1]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "stat",
+      "semanticRef": "legacy-s4-b4"
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.7133333333333334,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 60,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 01 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with trees",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s4-b1"
+     },
+     {
+      "id": "legacy-s4:legacy-s4-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.9608333333333334,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 70,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "A single tree can cool as much as two small air-conditioning units.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s4-b2"
+     },
+     {
+      "id": "legacy-s4:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 80,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "4 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "metric",
+    "notes": "A single tree can provide as much cooling as two small AC units. This happens through evapotranspiration — the tree loses water, which pulls heat from the air.\n\nSingle trees provide shade, evapotranspiration, biodiversity value, air quality benefits and well-being."
+   },
+   {
+    "id": "legacy-s5",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s5:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.9933333333333334,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Tree canopy typically lowers daytime air temperature by 1–2°C",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s5:legacy-s5-b3:content",
+      "kind": "chart",
+      "x": 0.75,
+      "y": 2.821944444444444,
+      "w": 11.833,
+      "h": 1.7868333333333333,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s5-b3",
+      "chart": {
+       "chartKind": "bar",
+       "categories": [
+        "Global North cities",
+        "Global South cities"
+       ],
+       "series": [
+        {
+         "name": "Average cooling (°C)",
+         "values": [
+          3.6,
+          2.5
+         ]
+        }
+       ],
+       "colors": [
+        "6A8E5A"
+       ],
+       "labels": {
+        "family": "Karla",
+        "size": 10,
+        "color": "6E7564"
+       }
+      }
+     },
+     {
+      "id": "legacy-s5:legacy-s5-b3:unit",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.608777777777777,
+      "w": 11.833,
+      "h": 0.3,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Unit: °C",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s5-b3"
+     },
+     {
+      "id": "legacy-s5:legacy-s5-b4:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 5.108777777777777,
+      "w": 11.833,
+      "h": 1.0912222222222225,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "2024 meta-analysis across 110 cities [2]",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": true,
+        "spaceBefore": 7.8
+       },
+       {
+        "runs": [
+         {
+          "text": "Field study: no canopy = up to 5× more likely >32.2°C",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": true,
+        "spaceBefore": 7.8
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s5-b4"
+     },
+     {
+      "id": "legacy-s5:legacy-s5-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.7133333333333334,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 01 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with trees",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s5-b1"
+     },
+     {
+      "id": "legacy-s5:legacy-s5-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.9608333333333334,
+      "w": 11.833,
+      "h": 0.7711111111111111,
+      "z": 60,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "A 2024 meta-analysis of 110 cities found typical daytime cooling of 1–2°C. Locations with no canopy within 10 m were up to five times more likely to exceed 32.2°C.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s5-b2"
+     },
+     {
+      "id": "legacy-s5:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 70,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "5 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "chart",
+    "notes": "Tree canopy typically lowers daytime street-level air temperature by about 1 to 2°C, and more in dense green areas.\n\nTree canopy does more per square foot of city than almost any other single intervention, because it combines direct shade with evaporative cooling from leaves.\n\nFigures from 2024 meta-analysis and field study on canopy cooling effects."
+   },
+   {
+    "id": "legacy-s6",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "6A8E5A",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s6:title:heading",
+      "kind": "text",
+      "x": 3.2940950000000018,
+      "y": 1.3042500000000001,
+      "w": 6.744809999999997,
+      "h": 2.208333333333333,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Cooling with white roofs",
+          "size": 66,
+          "color": "FFFFFF",
+          "role": "display",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -0.3,
+          "line": 1.15,
+          "bold": true
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s6:legacy-s6-b1:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.3,
+      "w": 11.833,
+      "h": 0.6647058823529411,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 02",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s6-b1"
+     },
+     {
+      "id": "legacy-s6:legacy-s6-b2:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 5.064705882352941,
+      "w": 11.833,
+      "h": 1.1352941176470586,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures.",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s6-b2"
+     },
+     {
+      "id": "legacy-s6:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 40,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "6 / 17",
+          "size": 9,
+          "color": "F7F9F5",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "divider"
+   },
+   {
+    "id": "legacy-s7",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s7:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Cool roofs cut building cooling loads quickly and cheaply",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.1830555555555557,
+      "w": 5.7665,
+      "h": 1.9084722222222221,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s7-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b3:content",
+      "kind": "text",
+      "x": 1,
+      "y": 2.4039583333333336,
+      "w": 5.2665,
+      "h": 1.6375694444444442,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Reflective coating adds modest premium",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Cost recovered via lower bills\nOwners recover costs via lower cooling bills, prompting city rebates.",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b3"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b4:frame",
+      "kind": "shape",
+      "x": 6.8165,
+      "y": 2.1830555555555557,
+      "w": 5.7665,
+      "h": 1.9084722222222221,
+      "z": 40,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s7-b4",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b4:content",
+      "kind": "text",
+      "x": 7.0665,
+      "y": 2.4039583333333336,
+      "w": 5.2665,
+      "h": 1.6375694444444442,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Oscar Brousse UCL study",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "2018 heatwave study\nCool roofs reduce outdoor temps by 1.2 °C, up to 2 °C during heatwaves.",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b4"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b5:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 4.391527777777778,
+      "w": 5.7665,
+      "h": 1.9084722222222221,
+      "z": 60,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s7-b5",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b5:content",
+      "kind": "text",
+      "x": 1,
+      "y": 4.612430555555556,
+      "w": 5.2665,
+      "h": 1.6375694444444442,
+      "z": 70,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Large-scale indoor temperature drop",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "1.2–2.2 °C indoor drop\nLarge-scale use lowers indoor temps by 1.2–2.2 °C in non-AC buildings.",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b5"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b6:frame",
+      "kind": "shape",
+      "x": 6.8165,
+      "y": 4.391527777777778,
+      "w": 5.7665,
+      "h": 1.9084722222222221,
+      "z": 80,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s7-b6",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b6:content",
+      "kind": "text",
+      "x": 7.0665,
+      "y": 4.612430555555556,
+      "w": 5.2665,
+      "h": 1.6375694444444442,
+      "z": 90,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Effective in warmer regions",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Cut cooling energy use\nIn warm regions, cool roofs cut cooling energy use for low-rise buildings.",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b6"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 100,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 02 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with white roofs",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b1"
+     },
+     {
+      "id": "legacy-s7:legacy-s7-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 110,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Reflective coatings and light-colored surfaces stop heat before it enters the building.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s7-b2"
+     },
+     {
+      "id": "legacy-s7:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 120,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "7 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "card-grid",
+    "notes": "Cool roofs are the lowest-cost, highest-return retrofit for existing buildings.\n\nThree quick ways cool roofs work. First, reflective coatings stop heat at the source. Second, they pay for themselves via lower cooling bills — several US cities now offer rebates. Third, the UCL study showed 1.2°C average, up to 2°C in spots during a 2018 heatwave. Fourth, large-scale use drops indoor temps by 1.2–2.2°C in buildings without AC. Fifth, they're especially effective in hot regions, sometimes eliminating cooling needs entirely for low-rise buildings.",
+    "held": [
+     {
+      "id": "held-1",
+      "shown": "Owners recover costs via lower cooling bills, prompting city rebates.",
+      "text": "Many building owners recover part of that cost through lower summer cooling bills within a few years, which is why several US cities now offer rebates for it."
+     },
+     {
+      "id": "held-2",
+      "shown": "Cool roofs reduce outdoor temps by 1.2 °C, up to 2 °C during heatwaves.",
+      "text": "Cool roofs could reduce average outdoor temperatures by 1.2 °C and up to 2 °C in certain areas during a 2018 heatwave."
+     },
+     {
+      "id": "held-3",
+      "shown": "Large-scale use lowers indoor temps by 1.2–2.2 °C in non-AC buildings.",
+      "text": "Large-scale implementation across dense urban neighborhoods has been shown to lower peak summer indoor temperatures in non-air-conditioned buildings by 1.2 to 2.2 °C."
+     },
+     {
+      "id": "held-4",
+      "shown": "In warm regions, cool roofs cut cooling energy use for low-rise buildings.",
+      "text": "In warmer regions, cool roofs were especially effective, with some cutting cooling energy use completely for certain low-rise buildings."
+     }
+    ]
+   },
+   {
+    "id": "legacy-s8",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s8:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "White roofs cut heat and cooling costs quickly",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s8:legacy-s8-b3:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 2.538611111111111,
+      "w": 11.833,
+      "h": 3.611388888888889,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, cutting down how much heat migrates into the building below [4].",
+          "size": 20,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": true,
+        "spaceBefore": 9
+       },
+       {
+        "runs": [
+         {
+          "text": "In a 1998 Los Angeles Basin simulation, wide-scale implementation including cool roofs, lighter pavement, and tree planting was estimated to annually save $100M, with most savings from cool roofs and lighter pavement [2].",
+          "size": 20,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": true,
+        "spaceBefore": 9
+       },
+       {
+        "runs": [
+         {
+          "text": "Los Angeles began implementing a Heat Action Plan using the LA Equity Index to ensure extreme heat effects are mitigated equitably across the city [2].",
+          "size": 20,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": true,
+        "spaceBefore": 9
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s8-b3"
+     },
+     {
+      "id": "legacy-s8:legacy-s8-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 02 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with white roofs",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s8-b1"
+     },
+     {
+      "id": "legacy-s8:legacy-s8-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.7711111111111111,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Reflective coatings lower a roof's surface temperature on sunny afternoons, reducing heat migration into the building and trimming cooling bills.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s8-b2"
+     },
+     {
+      "id": "legacy-s8:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 50,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "8 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "prose-list",
+    "notes": "Coatings reflect heat away; the $100M annual saving is from cool roofs and lighter pavement in LA.\n\nThe $100M figure comes from a 1998 LA-wide simulation; the Equity Index is the city's tool for equitable heat mitigation."
+   },
+   {
+    "id": "legacy-s9",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s9:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.9933333333333334,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Painting roofs white is a cheap way to lower temperatures and risks",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.626388888888889,
+      "w": 3.7443333333333335,
+      "h": 3.6736111111111107,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s9-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b3:content",
+      "kind": "text",
+      "x": 1,
+      "y": 3.1798611111111112,
+      "w": 3.2443333333333335,
+      "h": 3.0701388888888888,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "White roofs cut building cooling loads cheaply",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Reflective coatings lower a roof's surface temperature on sunny afternoons\nWhite coating cuts roof heat gain on sunny afternoons [4]",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s9-b3"
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b4:frame",
+      "kind": "shape",
+      "x": 4.794333333333333,
+      "y": 2.626388888888889,
+      "w": 3.7443333333333335,
+      "h": 3.6736111111111107,
+      "z": 40,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s9-b4",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b4:content",
+      "kind": "text",
+      "x": 5.044333333333333,
+      "y": 3.1798611111111112,
+      "w": 3.2443333333333335,
+      "h": 3.0701388888888888,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "White rooftops increase city albedo",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "High solar reflectance and emittance\nWhite rooftops increase city albedo [2]",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s9-b4"
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b5:frame",
+      "kind": "shape",
+      "x": 8.838666666666667,
+      "y": 2.626388888888889,
+      "w": 3.7443333333333335,
+      "h": 3.6736111111111107,
+      "z": 60,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s9-b5",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b5:content",
+      "kind": "text",
+      "x": 9.088666666666667,
+      "y": 3.1798611111111112,
+      "w": 3.2443333333333335,
+      "h": 3.0701388888888888,
+      "z": 70,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "White roofs are the most effective cooling measure",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Outperformed solar panels, green roofs, and tree cover\nWhite or reflective coating most effective for pedestrian temps [2]",
+          "size": 16.5,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s9-b5"
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.7133333333333334,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 80,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 02 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with white roofs",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s9-b1"
+     },
+     {
+      "id": "legacy-s9:legacy-s9-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.9608333333333334,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 90,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "White rooftops reflect more sunlight and emit more heat, raising the city's albedo.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s9-b2"
+     },
+     {
+      "id": "legacy-s9:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 100,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "9 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "card-grid",
+    "notes": "White roofs are the most effective cooling measure per study\n\nThis is the most cost-effective measure for dense urban areas.",
+    "held": [
+     {
+      "id": "held-1",
+      "shown": "White roofs cut building cooling loads cheaply",
+      "text": "White roofs cut building cooling loads quickly and cheaply"
+     },
+     {
+      "id": "held-2",
+      "shown": "White roofs are the most effective cooling measure",
+      "text": "White roofs are the most effective cooling measure per study"
+     },
+     {
+      "id": "held-3",
+      "shown": "White rooftops increase city albedo",
+      "text": "White rooftops allow high solar reflectance and high solar emittance, increasing the albedo of the city or area the effect is occurring."
+     }
+    ]
+   },
+   {
+    "id": "legacy-s10",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "6A8E5A",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s10:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.778625,
+      "w": 11.833,
+      "h": 1.1541666666666666,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Cooling with water",
+          "size": 66,
+          "color": "FFFFFF",
+          "role": "display",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -0.3,
+          "line": 1.15,
+          "bold": true
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s10:legacy-s10-b1:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.3,
+      "w": 11.833,
+      "h": 0.6647058823529411,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s10-b1"
+     },
+     {
+      "id": "legacy-s10:legacy-s10-b2:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 5.064705882352941,
+      "w": 11.833,
+      "h": 1.1352941176470586,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets.",
+          "size": 18,
+          "color": "FFFFFF",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "center"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s10-b2"
+     },
+     {
+      "id": "legacy-s10:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 40,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "10 / 17",
+          "size": 9,
+          "color": "F7F9F5",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "divider"
+   },
+   {
+    "id": "legacy-s11",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s11:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Sponge city design",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s11:legacy-s11-b3:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 2.538611111111111,
+      "w": 11.833,
+      "h": 3.611388888888889,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Sponge city",
+          "size": 25,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Chinese guidelines transform hard surfaces, such as roads and pavements, into permeable surfaces that can absorb, seep, purify and store water and later release stored water for use [5].",
+          "size": 25,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s11-b3"
+     },
+     {
+      "id": "legacy-s11:legacy-s11-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s11-b1"
+     },
+     {
+      "id": "legacy-s11:legacy-s11-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.7711111111111111,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Chinese guidelines transform hard surfaces into permeable surfaces that absorb, seep, purify and store water for later release.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s11-b2"
+     },
+     {
+      "id": "legacy-s11:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 50,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "11 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "prose-list",
+    "notes": "Sponge city design reduces pavement heat and supports water management.\n\nCities such as Singapore – and others that apply climate resilient development principles – are proactively reducing risks from heat islands and heatwaves."
+   },
+   {
+    "id": "legacy-s12",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s12:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Porous bricks and concrete lower pavement heat",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s12:legacy-s12-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.1830555555555557,
+      "w": 11.833,
+      "h": 2.147222222222222,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s12-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s12:legacy-s12-b3:content",
+      "kind": "text",
+      "x": 1.05,
+      "y": 2.383055555555556,
+      "w": 11.233,
+      "h": 1.7472222222222222,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "12°C / 20°C / 1°C",
+          "size": 52,
+          "color": "2C3528",
+          "role": "stat",
+          "family": "Source Serif 4",
+          "weight": 700,
+          "tracking": -1,
+          "line": 1.05,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Porous bricks / porous concrete / air temp [5]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "stat",
+      "semanticRef": "legacy-s12-b3"
+     },
+     {
+      "id": "legacy-s12:legacy-s12-b4:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 4.630277777777778,
+      "w": 11.833,
+      "h": 1.4487777777777777,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C [5].",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s12-b4"
+     },
+     {
+      "id": "legacy-s12:legacy-s12-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s12-b1"
+     },
+     {
+      "id": "legacy-s12:legacy-s12-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 60,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Porous bricks cut pavement surface temp by 12°C, porous concrete by 20°C, air temp by up to 1°C.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s12-b2"
+     },
+     {
+      "id": "legacy-s12:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 70,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "12 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "metric",
+    "notes": "Porous bricks and concrete lower pavement heat\n\nThe most obvious way to fight the urban heat island effect is to reintroduce vegetation – expand green cover, plant street trees, install ‘green roofs,’ etc. Other options include introducing ‘cool roofs’ that feature bright coatings to reflect more sunlight and absorb less heat.\n\nThe adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C."
+   },
+   {
+    "id": "legacy-s13",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s13:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Water sprayers provide quick relief during extreme heat",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.1830555555555557,
+      "w": 3.7443333333333335,
+      "h": 4.116944444444444,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s13-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b3:content",
+      "kind": "text",
+      "x": 1,
+      "y": 2.728638888888889,
+      "w": 3.2443333333333335,
+      "h": 3.521361111111111,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Quick relief in targeted areas",
+          "size": 24.1,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Water sprayers provide quick relief during extreme heat [6]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s13-b3"
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b4:frame",
+      "kind": "shape",
+      "x": 4.794333333333333,
+      "y": 2.1830555555555557,
+      "w": 3.7443333333333335,
+      "h": 4.116944444444444,
+      "z": 40,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s13-b4",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b4:content",
+      "kind": "text",
+      "x": 5.044333333333333,
+      "y": 2.728638888888889,
+      "w": 3.2443333333333335,
+      "h": 3.521361111111111,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Multiple units needed",
+          "size": 24.1,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Multiple units create noticeable cooling in larger spaces [6]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s13-b4"
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b5:frame",
+      "kind": "shape",
+      "x": 8.838666666666667,
+      "y": 2.1830555555555557,
+      "w": 3.7443333333333335,
+      "h": 4.116944444444444,
+      "z": 60,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s13-b5",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b5:content",
+      "kind": "text",
+      "x": 9.088666666666667,
+      "y": 2.728638888888889,
+      "w": 3.2443333333333335,
+      "h": 3.521361111111111,
+      "z": 70,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Best with shade and vegetation",
+          "size": 24.1,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Water sprayers effective when combined with shade and vegetation [6]",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s13-b5"
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 80,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s13-b1"
+     },
+     {
+      "id": "legacy-s13:legacy-s13-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 90,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Targeted cooling in squares, playgrounds and event spaces",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s13-b2"
+     },
+     {
+      "id": "legacy-s13:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 100,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "13 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "card-grid",
+    "notes": "Quick relief in targeted areas\n\nEmphasise that sprayers are a stop-gap, not a city-wide solution.",
+    "held": [
+     {
+      "id": "held-1",
+      "shown": "Water sprayers provide quick relief during extreme heat",
+      "text": "Water sprayers provide quick relief during extreme heat, especially in squares, playgrounds, waiting zones or event spaces."
+     }
+    ]
+   },
+   {
+    "id": "legacy-s14",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s14:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Grass-pavers form a concrete web",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b3:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.1830555555555557,
+      "w": 5.7165,
+      "h": 3.716944444444444,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s14-b3",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b3:content",
+      "kind": "text",
+      "x": 1.05,
+      "y": 2.3970833333333332,
+      "w": 5.1165,
+      "h": 3.452916666666667,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Pros",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Grass-pavers form a concrete web, allowing grass to grow through parking lots and driveways [7]\nGrass-pavers are also more reflective than blacktop [7]\nGrass-pavers also retain storm water, which helps cool local waterways [7]",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s14-b3"
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b4:frame",
+      "kind": "shape",
+      "x": 6.8665,
+      "y": 2.1830555555555557,
+      "w": 5.7165,
+      "h": 3.716944444444444,
+      "z": 40,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s14-b4",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b4:content",
+      "kind": "text",
+      "x": 7.1665,
+      "y": 2.3970833333333332,
+      "w": 5.1165,
+      "h": 3.452916666666667,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Cons",
+          "size": 22,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       },
+       {
+        "runs": [
+         {
+          "text": "Higher upfront cost than standard asphalt\nRequires regular maintenance to prevent clogging\nLimited load-bearing capacity for heavy vehicles",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s14-b4"
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 60,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s14-b1"
+     },
+     {
+      "id": "legacy-s14:legacy-s14-b2:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.5175,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 70,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Reflective and retentive: grass-pavers outperform blacktop in three ways.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s14-b2"
+     },
+     {
+      "id": "legacy-s14:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 80,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "14 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "comparison",
+    "notes": "Grass-pavers outperform blacktop: reflective, retentive, and vegetated.\n\nThree win-points and three cost-points from research notes."
+   },
+   {
+    "id": "legacy-s15",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s15:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "References",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s15:legacy-s15-b2:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.7674999999999998,
+      "w": 11.833,
+      "h": 4.382499999999999,
+      "z": 20,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "[1] Can trees really cool our cities down? https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[2] Urban heat island. https://en.wikipedia.org/wiki/Urban_heat_island",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[3] How trees cool Pakistani cities during heatwaves. https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[4] Urban Heat Islands: Why Cities Are Getting Hotter. https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[5] Discover how sweltering urban heat islands are being cooled down. weforum.org",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[6] Heatwaves in cities: which adaptation solutions really work, in the public space? linkedin.com",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       },
+       {
+        "runs": [
+         {
+          "text": "[7] Island in the sun: Why are our cities heating up faster than everywhere else? grist.org",
+          "size": 18,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left",
+        "bullet": false
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s15-b2"
+     },
+     {
+      "id": "legacy-s15:legacy-s15-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s15-b1"
+     },
+     {
+      "id": "legacy-s15:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 40,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "15 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "prose-list"
+   },
+   {
+    "id": "legacy-s16",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s16:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.9933333333333334,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Trees, white roofs and water cool cities in different ways, together protecting people",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s16:legacy-s16-b2:frame",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.2108333333333334,
+      "w": 11.833,
+      "h": 3.889166666666666,
+      "z": 20,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s16-b2",
+      "shape": {
+       "form": "roundRect",
+       "fill": "FFFFFF"
+      }
+     },
+     {
+      "id": "legacy-s16:legacy-s16-b2:rule",
+      "kind": "shape",
+      "x": 0.75,
+      "y": 2.2108333333333334,
+      "w": 11.833,
+      "h": 0.08,
+      "z": 30,
+      "provenance": "compiler",
+      "semanticRef": "legacy-s16-b2",
+      "shape": {
+       "form": "rect",
+       "fill": "6A8E5A"
+      }
+     },
+     {
+      "id": "legacy-s16:legacy-s16-b2:content",
+      "kind": "text",
+      "x": 1.15,
+      "y": 2.52875,
+      "w": 11.033,
+      "h": 3.5212499999999998,
+      "z": 40,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable. Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures. Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets.",
+          "size": 25,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s16-b2"
+     },
+     {
+      "id": "legacy-s16:legacy-s16-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.7133333333333334,
+      "w": 11.833,
+      "h": 0.24750000000000003,
+      "z": 50,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Section 03 · ",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35,
+          "bold": true
+         },
+         {
+          "text": "Cooling with water",
+          "size": 10,
+          "color": "6E7564",
+          "role": "caption",
+          "family": "Karla",
+          "weight": 600,
+          "tracking": 0.3,
+          "line": 1.35
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s16-b1"
+     },
+     {
+      "id": "legacy-s16:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 60,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "16 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "managed",
+    "recipeId": "framed-prose",
+    "notes": "Summarise the three cooling levers and why their combined effect protects people during heatwaves.\n\nSynthesises the three strategies; each point echoes a body slide without repeating headline text.",
+    "held": [
+     {
+      "id": "held-1",
+      "shown": "Trees, white roofs and water cool cities in different ways, together protecting people",
+      "text": "Trees, white roofs and water each cool cities in different ways, and together they lower temperatures enough to protect people."
+     }
+    ]
+   },
+   {
+    "id": "legacy-s17",
+    "width": 13.333,
+    "height": 7.5,
+    "background": {
+     "fill": "F4F2E9",
+     "decor": [
+      {
+       "shape": "ellipse",
+       "x": -2.2,
+       "y": 5.2,
+       "w": 5.4,
+       "h": 4.6,
+       "fill": "6A8E5A",
+       "fillAlpha": 0.12
+      }
+     ]
+    },
+    "elements": [
+     {
+      "id": "legacy-s17:title:heading",
+      "kind": "text",
+      "x": 0.75,
+      "y": 0.66,
+      "w": 11.833,
+      "h": 0.55,
+      "z": 10,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Image credits",
+          "size": 28,
+          "color": "2C3528",
+          "role": "heading",
+          "family": "Source Serif 4",
+          "weight": 600,
+          "tracking": -0.2,
+          "line": 1.2,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap"
+     },
+     {
+      "id": "legacy-s17:legacy-s17-b2:content",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.9355555555555555,
+      "w": 11.833,
+      "h": 1.761111111111111,
+      "z": 20,
+      "provenance": "human",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Tree-lined avenue leading to St Denys Church, Trevor Rickard, CC BY-SA 2.0, Wikimedia Commons",
+          "size": 34,
+          "color": "2C3528",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6,
+          "bold": true
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s17-b2",
+      "contentCustomized": true
+     },
+     {
+      "id": "legacy-s17:legacy-s17-b1:context",
+      "kind": "text",
+      "x": 0.75,
+      "y": 1.27,
+      "w": 11.833,
+      "h": 0.41555555555555557,
+      "z": 30,
+      "provenance": "compiler",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "Images used under the licences shown.",
+          "size": 16,
+          "color": "6E7564",
+          "role": "body",
+          "family": "Karla",
+          "weight": 400,
+          "tracking": 0,
+          "line": 1.6
+         }
+        ],
+        "align": "left"
+       }
+      ],
+      "fitPolicy": "wrap",
+      "semanticRef": "legacy-s17-b1"
+     },
+     {
+      "id": "legacy-s17:chrome:slide-number",
+      "kind": "text",
+      "x": 11.433,
+      "y": 6.92,
+      "w": 1.2,
+      "h": 0.3,
+      "z": 40,
+      "provenance": "compiler",
+      "locked": true,
+      "opacity": 1,
+      "valign": "middle",
+      "paragraphs": [
+       {
+        "runs": [
+         {
+          "text": "17 / 17",
+          "size": 9,
+          "color": "6E7564",
+          "family": "Karla"
+         }
+        ],
+        "align": "right"
+       }
+      ]
+     }
+    ],
+    "layoutState": "customized",
+    "recipeId": "prose-list"
+   }
+  ]
+ },
+ "intent": {
+  "deck": {
+   "id": "legacy-import",
+   "title": "How Cities Cool Down in a Heatwave",
+   "slides": [
+    {
+     "id": "legacy-s1",
+     "purpose": "Preserve the meaning of the title slide",
+     "title": "How Cities Cool Down in a Heatwave",
+     "blocks": [
+      {
+       "id": "legacy-s1-b1",
+       "kind": "text",
+       "text": "Trees, white roofs and water each cool cities in different ways — together they lower temperatures enough to protect people."
+      },
+      {
+       "id": "legacy-s1-b2",
+       "kind": "image",
+       "mediaRole": "beside",
+       "src": "asset:f14b39b3124821ca27634c3dedfd4e92e913765fe868a1a6bb07af6b146bf491",
+       "alt": "electric buses charging at a depot",
+       "ratio": 1.33
+      }
+     ],
+     "speakerNotes": "Welcome. Today we’ll explore how trees, cool roofs, and water can reduce city heat during heatwaves.\n\nOpening frame for a talk on urban heat mitigation.",
+     "rhetoricalRole": "opening",
+     "layoutHint": {
+      "mediaLean": "right"
+     }
+    },
+    {
+     "id": "legacy-s2",
+     "purpose": "Preserve the meaning of the section slide",
+     "title": "Cooling with trees",
+     "blocks": [
+      {
+       "id": "legacy-s2-b1",
+       "kind": "callout",
+       "text": "Section 01",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s2-b2",
+       "kind": "callout",
+       "text": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable.",
+       "emphasis": "context"
+      }
+     ],
+     "rhetoricalRole": "transition"
+    },
+    {
+     "id": "legacy-s3",
+     "purpose": "Preserve the meaning of the big-number slide",
+     "title": "Tree shade cuts surface heat by 15°C",
+     "blocks": [
+      {
+       "id": "legacy-s3-b1",
+       "kind": "callout",
+       "text": "Cooling with trees",
+       "label": "Section 01",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s3-b2",
+       "kind": "stat",
+       "value": "15°C",
+       "label": "Surface heat"
+      },
+      {
+       "id": "legacy-s3-b3",
+       "kind": "text",
+       "text": "Shade from a tree canopy reduces surface temperature on hot days. Research shows tree shade can cut surface heat by 15°C on hot days [1]."
+      }
+     ],
+     "speakerNotes": "Tree shade can cut surface heat by 15°C on hot days.\n\nTree shade can cut surface heat by 15°C on hot days."
+    },
+    {
+     "id": "legacy-s4",
+     "purpose": "Preserve the meaning of the stats slide",
+     "title": "Evapotranspiration from a single tree can provide around 6kW of cooling",
+     "blocks": [
+      {
+       "id": "legacy-s4-b1",
+       "kind": "callout",
+       "text": "Cooling with trees",
+       "label": "Section 01",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s4-b2",
+       "kind": "callout",
+       "text": "A single tree can cool as much as two small air-conditioning units.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s4-b3",
+       "kind": "stat",
+       "value": "6kW",
+       "label": "Cooling from one tree\nEquivalent to two small AC units [1]"
+      },
+      {
+       "id": "legacy-s4-b4",
+       "kind": "stat",
+       "value": "30%",
+       "label": "Reduction in AC costs\nDetached houses with tree shade [1]"
+      }
+     ],
+     "speakerNotes": "Speaker: A single tree can provide as much cooling as two small AC units. This happens through evapotranspiration — the tree loses water, which pulls heat from the air.\n\nSingle trees provide shade, evapotranspiration, biodiversity value, air quality benefits and well-being."
+    },
+    {
+     "id": "legacy-s5",
+     "purpose": "Preserve the meaning of the chart slide",
+     "title": "Tree canopy typically lowers daytime air temperature by 1–2°C",
+     "blocks": [
+      {
+       "id": "legacy-s5-b1",
+       "kind": "callout",
+       "text": "Cooling with trees",
+       "label": "Section 01",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s5-b2",
+       "kind": "callout",
+       "text": "A 2024 meta-analysis of 110 cities found typical daytime cooling of 1–2°C. Locations with no canopy within 10 m were up to five times more likely to exceed 32.2°C.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s5-b3",
+       "kind": "chart",
+       "chartKind": "bar",
+       "categories": [
+        "Global North cities",
+        "Global South cities"
+       ],
+       "series": [
+        {
+         "name": "Average cooling (°C)",
+         "values": [
+          3.6,
+          2.5
+         ]
+        }
+       ],
+       "unit": "°C"
+      },
+      {
+       "id": "legacy-s5-b4",
+       "kind": "list",
+       "items": [
+        "2024 meta-analysis across 110 cities [2]",
+        "Field study: no canopy = up to 5× more likely >32.2°C"
+       ]
+      }
+     ],
+     "speakerNotes": "Tree canopy typically lowers daytime street-level air temperature by about 1 to 2°C, and more in dense green areas.\n\nTree canopy does more per square foot of city than almost any other single intervention, because it combines direct shade with evaporative cooling from leaves.\n\nFigures from 2024 meta-analysis and field study on canopy cooling effects."
+    },
+    {
+     "id": "legacy-s6",
+     "purpose": "Preserve the meaning of the section slide",
+     "title": "Cooling with white roofs",
+     "blocks": [
+      {
+       "id": "legacy-s6-b1",
+       "kind": "callout",
+       "text": "Section 02",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s6-b2",
+       "kind": "callout",
+       "text": "Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures.",
+       "emphasis": "context"
+      }
+     ],
+     "rhetoricalRole": "transition"
+    },
+    {
+     "id": "legacy-s7",
+     "purpose": "Preserve the meaning of the cards slide",
+     "title": "Cool roofs cut building cooling loads quickly and cheaply",
+     "blocks": [
+      {
+       "id": "legacy-s7-b1",
+       "kind": "callout",
+       "text": "Cooling with white roofs",
+       "label": "Section 02",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s7-b2",
+       "kind": "callout",
+       "text": "Reflective coatings and light-colored surfaces stop heat before it enters the building.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s7-b3",
+       "kind": "text",
+       "text": "Cost recovered via lower bills\nOwners recover costs via lower cooling bills, prompting city rebates.",
+       "label": "Reflective coating adds modest premium"
+      },
+      {
+       "id": "legacy-s7-b4",
+       "kind": "text",
+       "text": "2018 heatwave study\nCool roofs reduce outdoor temps by 1.2 °C, up to 2 °C during heatwaves.",
+       "label": "Oscar Brousse UCL study"
+      },
+      {
+       "id": "legacy-s7-b5",
+       "kind": "text",
+       "text": "1.2–2.2 °C indoor drop\nLarge-scale use lowers indoor temps by 1.2–2.2 °C in non-AC buildings.",
+       "label": "Large-scale indoor temperature drop"
+      },
+      {
+       "id": "legacy-s7-b6",
+       "kind": "text",
+       "text": "Cut cooling energy use\nIn warm regions, cool roofs cut cooling energy use for low-rise buildings.",
+       "label": "Effective in warmer regions"
+      }
+     ],
+     "speakerNotes": "Cool roofs are the lowest-cost, highest-return retrofit for existing buildings.\n\nThree quick ways cool roofs work. First, reflective coatings stop heat at the source. Second, they pay for themselves via lower cooling bills — several US cities now offer rebates. Third, the UCL study showed 1.2°C average, up to 2°C in spots during a 2018 heatwave. Fourth, large-scale use drops indoor temps by 1.2–2.2°C in buildings without AC. Fifth, they're especially effective in hot regions, sometimes eliminating cooling needs entirely for low-rise buildings."
+    },
+    {
+     "id": "legacy-s8",
+     "purpose": "Preserve the meaning of the bullets slide",
+     "title": "White roofs cut heat and cooling costs quickly",
+     "blocks": [
+      {
+       "id": "legacy-s8-b1",
+       "kind": "callout",
+       "text": "Cooling with white roofs",
+       "label": "Section 02",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s8-b2",
+       "kind": "callout",
+       "text": "Reflective coatings lower a roof's surface temperature on sunny afternoons, reducing heat migration into the building and trimming cooling bills.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s8-b3",
+       "kind": "list",
+       "items": [
+        "A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, cutting down how much heat migrates into the building below [4].",
+        "In a 1998 Los Angeles Basin simulation, wide-scale implementation including cool roofs, lighter pavement, and tree planting was estimated to annually save $100M, with most savings from cool roofs and lighter pavement [2].",
+        "Los Angeles began implementing a Heat Action Plan using the LA Equity Index to ensure extreme heat effects are mitigated equitably across the city [2]."
+       ]
+      }
+     ],
+     "speakerNotes": "Coatings reflect heat away; the $100M annual saving is from cool roofs and lighter pavement in LA.\n\nThe $100M figure comes from a 1998 LA-wide simulation; the Equity Index is the city's tool for equitable heat mitigation."
+    },
+    {
+     "id": "legacy-s9",
+     "purpose": "Preserve the meaning of the cards slide",
+     "title": "Painting roofs white is a cheap way to lower temperatures and risks",
+     "blocks": [
+      {
+       "id": "legacy-s9-b1",
+       "kind": "callout",
+       "text": "Cooling with white roofs",
+       "label": "Section 02",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s9-b2",
+       "kind": "callout",
+       "text": "White rooftops reflect more sunlight and emit more heat, raising the city's albedo.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s9-b3",
+       "kind": "text",
+       "text": "Reflective coatings lower a roof's surface temperature on sunny afternoons\nWhite coating cuts roof heat gain on sunny afternoons [4]",
+       "label": "White roofs cut building cooling loads cheaply"
+      },
+      {
+       "id": "legacy-s9-b4",
+       "kind": "text",
+       "text": "High solar reflectance and emittance\nWhite rooftops increase city albedo [2]",
+       "label": "White rooftops increase city albedo"
+      },
+      {
+       "id": "legacy-s9-b5",
+       "kind": "text",
+       "text": "Outperformed solar panels, green roofs, and tree cover\nWhite or reflective coating most effective for pedestrian temps [2]",
+       "label": "White roofs are the most effective cooling measure"
+      }
+     ],
+     "speakerNotes": "White roofs are the most effective cooling measure per study\n\nThis is the most cost-effective measure for dense urban areas."
+    },
+    {
+     "id": "legacy-s10",
+     "purpose": "Preserve the meaning of the section slide",
+     "title": "Cooling with water",
+     "blocks": [
+      {
+       "id": "legacy-s10-b1",
+       "kind": "callout",
+       "text": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s10-b2",
+       "kind": "callout",
+       "text": "Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets.",
+       "emphasis": "context"
+      }
+     ],
+     "rhetoricalRole": "transition"
+    },
+    {
+     "id": "legacy-s11",
+     "purpose": "Preserve the meaning of the definition slide",
+     "title": "Sponge city design",
+     "blocks": [
+      {
+       "id": "legacy-s11-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s11-b2",
+       "kind": "callout",
+       "text": "Chinese guidelines transform hard surfaces into permeable surfaces that absorb, seep, purify and store water for later release.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s11-b3",
+       "kind": "text",
+       "text": "Chinese guidelines transform hard surfaces, such as roads and pavements, into permeable surfaces that can absorb, seep, purify and store water and later release stored water for use [5].",
+       "label": "Sponge city"
+      }
+     ],
+     "speakerNotes": "Sponge city design reduces pavement heat and supports water management.\n\nCities such as Singapore – and others that apply climate resilient development principles – are proactively reducing risks from heat islands and heatwaves.\n\nSponge city design reduces pavement heat and supports water management."
+    },
+    {
+     "id": "legacy-s12",
+     "purpose": "Preserve the meaning of the big-number slide",
+     "title": "Porous bricks and concrete lower pavement heat",
+     "blocks": [
+      {
+       "id": "legacy-s12-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s12-b2",
+       "kind": "callout",
+       "text": "Porous bricks cut pavement surface temp by 12°C, porous concrete by 20°C, air temp by up to 1°C.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s12-b3",
+       "kind": "stat",
+       "value": "12°C / 20°C / 1°C",
+       "label": "Porous bricks / porous concrete / air temp [5]"
+      },
+      {
+       "id": "legacy-s12-b4",
+       "kind": "text",
+       "text": "The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C [5]."
+      }
+     ],
+     "speakerNotes": "Porous bricks and concrete lower pavement heat\n\nThe most obvious way to fight the urban heat island effect is to reintroduce vegetation – expand green cover, plant street trees, install ‘green roofs,’ etc. Other options include introducing ‘cool roofs’ that feature bright coatings to reflect more sunlight and absorb less heat.\n\nThe adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C."
+    },
+    {
+     "id": "legacy-s13",
+     "purpose": "Preserve the meaning of the cards slide",
+     "title": "Water sprayers provide quick relief during extreme heat",
+     "blocks": [
+      {
+       "id": "legacy-s13-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s13-b2",
+       "kind": "callout",
+       "text": "Targeted cooling in squares, playgrounds and event spaces",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s13-b3",
+       "kind": "text",
+       "text": "Water sprayers provide quick relief during extreme heat [6]",
+       "label": "Quick relief in targeted areas"
+      },
+      {
+       "id": "legacy-s13-b4",
+       "kind": "text",
+       "text": "Multiple units create noticeable cooling in larger spaces [6]",
+       "label": "Multiple units needed"
+      },
+      {
+       "id": "legacy-s13-b5",
+       "kind": "text",
+       "text": "Water sprayers effective when combined with shade and vegetation [6]",
+       "label": "Best with shade and vegetation"
+      }
+     ],
+     "speakerNotes": "Quick relief in targeted areas\n\nEmphasise that sprayers are a stop-gap, not a city-wide solution."
+    },
+    {
+     "id": "legacy-s14",
+     "purpose": "Preserve the meaning of the pros-cons slide",
+     "title": "Grass-pavers form a concrete web",
+     "blocks": [
+      {
+       "id": "legacy-s14-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s14-b2",
+       "kind": "callout",
+       "text": "Reflective and retentive: grass-pavers outperform blacktop in three ways.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s14-b3",
+       "kind": "text",
+       "text": "Grass-pavers form a concrete web, allowing grass to grow through parking lots and driveways [7]\nGrass-pavers are also more reflective than blacktop [7]\nGrass-pavers also retain storm water, which helps cool local waterways [7]",
+       "label": "Pros"
+      },
+      {
+       "id": "legacy-s14-b4",
+       "kind": "text",
+       "text": "Higher upfront cost than standard asphalt\nRequires regular maintenance to prevent clogging\nLimited load-bearing capacity for heavy vehicles",
+       "label": "Cons"
+      }
+     ],
+     "speakerNotes": "Grass-pavers outperform blacktop: reflective, retentive, and vegetated.\n\nThree win-points and three cost-points from research notes.",
+     "relationship": "comparison"
+    },
+    {
+     "id": "legacy-s15",
+     "purpose": "Preserve the meaning of the references slide",
+     "title": "References",
+     "blocks": [
+      {
+       "id": "legacy-s15-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s15-b2",
+       "kind": "list",
+       "items": [
+        "[1] Can trees really cool our cities down? https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+        "[2] Urban heat island. https://en.wikipedia.org/wiki/Urban_heat_island",
+        "[3] How trees cool Pakistani cities during heatwaves. https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+        "[4] Urban Heat Islands: Why Cities Are Getting Hotter. https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+        "[5] Discover how sweltering urban heat islands are being cooled down. weforum.org",
+        "[6] Heatwaves in cities: which adaptation solutions really work, in the public space? linkedin.com",
+        "[7] Island in the sun: Why are our cities heating up faster than everywhere else? grist.org"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "legacy-s16",
+     "purpose": "Preserve the meaning of the closing slide",
+     "title": "Trees, white roofs and water cool cities in different ways, together protecting people",
+     "blocks": [
+      {
+       "id": "legacy-s16-b1",
+       "kind": "callout",
+       "text": "Cooling with water",
+       "label": "Section 03",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s16-b2",
+       "kind": "text",
+       "text": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable. Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures. Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets."
+      }
+     ],
+     "speakerNotes": "Summarise the three cooling levers and why their combined effect protects people during heatwaves.\n\nSynthesises the three strategies; each point echoes a body slide without repeating headline text.",
+     "rhetoricalRole": "conclusion"
+    },
+    {
+     "id": "legacy-s17",
+     "purpose": "Preserve the meaning of the attribution slide",
+     "title": "Image credits",
+     "blocks": [
+      {
+       "id": "legacy-s17-b1",
+       "kind": "callout",
+       "text": "Images used under the licences shown.",
+       "emphasis": "context"
+      },
+      {
+       "id": "legacy-s17-b2",
+       "kind": "text",
+       "text": "Slide 1 · CC BY-SA 2.0 · Wikimedia Commons",
+       "label": "Sludge G"
+      }
+     ]
+    }
+   ]
+  },
+  "chrome": {
+   "profile": {
+    "branding": "full",
+    "slideNumbers": true,
+    "presenterOnSlides": true,
+    "crestOnContentSlides": true
+   },
+   "banner": null,
+   "selectedCrest": null,
+   "primaryCrestRatio": null,
+   "fallback": "",
+   "people": [],
+   "slides": [
+    {
+     "surface": "title",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": true,
+     "presenterText": ""
+    },
+    {
+     "surface": "content",
+     "suppressPresenter": false,
+     "presenterText": ""
+    }
+   ]
+  },
+  "style": null
+ }
+}

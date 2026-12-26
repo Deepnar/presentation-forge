@@ -2,6 +2,8 @@ node_modules/
 
 # Vite build output.
 app/web/dist/
+app/web/site/dist/
+app/web/site/public/
 
 # Theme gallery specimens. These ARE committed: the theme picker is unusable
 # without them (it falls back to a token swatch that cannot show type or a

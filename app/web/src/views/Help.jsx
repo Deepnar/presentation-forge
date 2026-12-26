@@ -50,6 +50,11 @@ export function Accessibility() {
 }
 
 const NEWS = [
+  ["26 December 2026", "Version 1.0", [
+    "Forge can be tried in the browser, with nothing to install: the real editor, themes and downloads, with the AI's part played back from a real run.",
+    "The steps to run it on Windows, Mac and Linux are on a page of their own.",
+    "The install is tried on clean computers after every change.",
+  ]],
   ["26 December 2026", "Work from other AI apps", [
     "Claude Code, Claude Desktop, Cursor, VS Code and Gemini can make and change your presentations here. Settings, Connected apps shows how.",
     "You make a key for each app and take it back whenever you like. No app can delete a presentation.",
@@ -89,7 +94,7 @@ const NEWS = [
     "Save your own themes and layouts.",
     "A deck that stops halfway carries on where it was.",
   ]],
-  ["22 December 2026", "Version 2", [
+  ["22 December 2026", "Slides you can change", [
     "Slides are changed in the browser: text, shapes, charts, tables, layouts and themes.",
     "The Assistant proposes changes and you approve them.",
     "PowerPoint files can be brought in and go out fully editable.",

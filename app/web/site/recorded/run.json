@@ -1,0 +1,891 @@
+{
+ "words": "10 slides on how cities cool down in a heatwave: trees, white roofs and water. Read https://en.wikipedia.org/wiki/Urban_heat_island first",
+ "brief": {
+  "words": "10 slides on how cities cool down in a heatwave: trees, white roofs and water. Read https://en.wikipedia.org/wiki/Urban_heat_island first",
+  "fields": {
+   "topic": {
+    "value": "How cities cool down in a heatwave: trees, white roofs and water",
+    "from": "said"
+   },
+   "makes": {
+    "value": [
+     "deck"
+    ],
+    "from": "said"
+   },
+   "level": {
+    "value": "new",
+    "from": "assumed"
+   },
+   "readings": {
+    "value": [
+     "https://en.wikipedia.org/wiki/Urban_heat_island"
+    ],
+    "from": "said"
+   },
+   "maxSlides": {
+    "value": 10,
+    "from": "said"
+   },
+   "density": {
+    "value": "balanced",
+    "from": "assumed"
+   },
+   "imageSupply": {
+    "value": "auto",
+    "from": "assumed"
+   },
+   "papers": {
+    "value": false,
+    "from": "assumed"
+   },
+   "depth": {
+    "value": "full",
+    "from": "assumed"
+   },
+   "branding": {
+    "value": "full",
+    "from": "assumed"
+   },
+   "researchSource": {
+    "value": "both",
+    "from": "assumed"
+   }
+  },
+  "own": [],
+  "documents": []
+ },
+ "plan": {
+  "title": "How Cities Cool Down in a Heatwave",
+  "subtitle": "Trees, white roofs and water",
+  "sections": [
+   "Cooling with trees",
+   "Cooling with white roofs",
+   "Cooling with water"
+  ],
+  "slides": [
+   {
+    "type": "title",
+    "section": 0,
+    "purpose": "How can cities reduce heat during a heatwave?"
+   },
+   {
+    "type": "section",
+    "section": 0,
+    "purpose": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable."
+   },
+   {
+    "type": "big-number",
+    "section": 0,
+    "purpose": "Shade from a tree canopy can reduce surface temperature by up to 30°C on hot days.",
+    "point": "p1"
+   },
+   {
+    "type": "stats",
+    "section": 0,
+    "purpose": "Evapotranspiration from a single tree can provide around 6kW of cooling, equivalent to two small air-conditioning units.",
+    "point": "p2"
+   },
+   {
+    "type": "chart",
+    "section": 0,
+    "purpose": "Tree canopy typically lowers daytime street-level air temperature by about 1 to 2°C, and more in dense green areas.",
+    "point": "p3"
+   },
+   {
+    "type": "section",
+    "section": 1,
+    "purpose": "Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures."
+   },
+   {
+    "type": "cards",
+    "section": 1,
+    "purpose": "Cool roofs (light-colored or reflective coatings) reduce a building's own cooling load quickly and are inexpensive relative to other retrofits.",
+    "point": "p4"
+   },
+   {
+    "type": "bullets",
+    "section": 1,
+    "purpose": "A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, cutting down how much heat migrates into the building below.",
+    "point": "p5"
+   },
+   {
+    "type": "cards",
+    "section": 1,
+    "purpose": "Painting more roofs white, to reflect heat, also is a relatively cheap way of lowering temperatures and risks in particularly poor areas with no money to pay for cooling.",
+    "point": "p6"
+   },
+   {
+    "type": "section",
+    "section": 2,
+    "purpose": "Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets."
+   },
+   {
+    "type": "definition",
+    "section": 2,
+    "purpose": "A sponge city, according to Chinese guidelines, is one that has transformed hard surfaces into permeable surfaces that can absorb, seep, purify and store water and later release stored water for use.",
+    "point": "p7"
+   },
+   {
+    "type": "big-number",
+    "section": 2,
+    "purpose": "The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C.",
+    "point": "p8"
+   },
+   {
+    "type": "cards",
+    "section": 2,
+    "purpose": "Water sprayers provide quick relief during extreme heat, especially in targeted areas such as squares, playgrounds, waiting zones or event spaces.",
+    "point": "p9"
+   },
+   {
+    "type": "pros-cons",
+    "section": 2,
+    "purpose": "Grass-pavers form a concrete web, allowing grass to grow through parking lots and driveways, are also more reflective than blacktop, and also retain storm water, which helps cool local waterways.",
+    "point": "p10"
+   },
+   {
+    "type": "closing",
+    "section": 2,
+    "purpose": "Trees, white roofs and water each cool cities in different ways, and together they lower temperatures enough to protect people."
+   }
+  ],
+  "owners": [],
+  "argument": {
+   "question": "How can cities reduce heat during a heatwave?",
+   "answer": "Trees, white roofs and water each cool cities in different ways, and together they lower temperatures enough to protect people.",
+   "answers": [
+    "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable.",
+    "Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures.",
+    "Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets."
+   ],
+   "pictures": {}
+  }
+ },
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+   "title": "Urban heat island",
+   "words": 12859,
+   "chosen": true
+  },
+  {
+   "url": "https://www.treesforcities.org/resources/how-urban-trees-turn-down-the-heat",
+   "title": "How Urban Trees Cool Cities and Reduce Urban Heat",
+   "words": 790,
+   "subtopic": 0
+  },
+  {
+   "url": "https://www.linkedin.com/pulse/heatwaves-cities-which-adaptation-solutions-really-work-public-40she",
+   "title": "Heatwaves in cities: which adaptation solutions really work, in the public space?",
+   "words": 1507,
+   "subtopic": 0
+  },
+  {
+   "url": "https://scroll.in/article/1026379/hit-by-dangerous-heatwaves-cities-around-the-world-are-exploring-new-ways-to-keep-people-safe",
+   "title": "Hit by dangerous heatwaves, cities around the world are exploring new ways to keep people safe",
+   "words": 1140,
+   "subtopic": 0
+  },
+  {
+   "url": "https://scroll.in/article/952007/why-are-indian-cities-taking-longer-to-cool-down-than-their-surrounding-areas",
+   "title": "Why are Indian cities taking longer to cool down than their surrounding areas?",
+   "words": 1351,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+   "title": "Urban Heat Islands: Why Cities Are Getting Hotter",
+   "words": 2355,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.wired.com/story/deadly-heat-is-baking-cities-heres-how-to-cool-them-down/",
+   "title": "Deadly Heat Is Baking Cities. Here’s How to Cool Them Down",
+   "words": 1613,
+   "subtopic": 1
+  },
+  {
+   "url": "https://scroll.in/article/952007/why-are-indian-cities-taking-longer-to-cool-down-than-their-surrounding-area",
+   "title": "Why are Indian cities taking longer to cool down than their surrounding areas?",
+   "words": 1351,
+   "subtopic": 1
+  },
+  {
+   "url": "https://grist.org/cities/island-in-the-sun-why-are-our-cities-heating-up-faster-than-everywhere-else/",
+   "title": "Island in the sun: Why are our cities heating up faster than everywhere else?",
+   "words": 1153,
+   "subtopic": 1
+  },
+  {
+   "url": "https://www.weforum.org/stories/built-environment-and-infrastructure/ways-to-cool-cities-and-avoid-urban-heat-islands",
+   "title": "Discover how sweltering urban heat islands are being cooled down",
+   "words": 1560,
+   "subtopic": 1
+  },
+  {
+   "url": "https://joint-research-centre.ec.europa.eu/jrc-news-and-updates/urban-heat-islands-managing-extreme-heat-keep-cities-cool-2024-07-22_en",
+   "title": "Urban heat islands: managing extreme heat to keep cities cool",
+   "words": 850,
+   "subtopic": 1
+  },
+  {
+   "url": "https://friendsoftheearth.uk/climate/cooling-effect-trees-and-green-spaces-cities",
+   "title": "The cooling effect of trees and green spaces in cities | Friends of the Earth",
+   "words": 1044,
+   "subtopic": 2
+  },
+  {
+   "url": "https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+   "title": "Can trees really cool our cities down?",
+   "words": 969,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.lboro.ac.uk/news-events/news/2026/september/trees-cool-down-cities/",
+   "title": "More trees are needed to cool down European cities in heatwaves – but they must be planted nearer to homes",
+   "words": 420,
+   "subtopic": 2
+  },
+  {
+   "url": "https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+   "title": "How trees cool Pakistani cities during heatwaves",
+   "words": 480,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.dutchnews.co/omgeving/trees-lower-city-heat-by-up-to-30-degrees.html",
+   "title": "Urban Trees Can Cool Cities by 30 Degrees",
+   "words": 206,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.scientificamerican.com/article/hotter-heat-waves-deadly-but-cities-can-use-tricks-for-cooling-off/",
+   "title": "Hotter Heat Waves Deadly, but Cities Can Use Tricks for Cooling Off",
+   "words": 927,
+   "subtopic": 2
+  },
+  {
+   "url": "https://www.weforum.org/stories/climate-action-and-waste-reduction/fight-rising-temperatures-heatwaves-in-cities",
+   "title": "Heatwaves: How can cities adapt to rising temperatures?",
+   "words": 1104,
+   "subtopic": 3
+  }
+ ],
+ "slug": "how-cities-cool-down-in-a-heatwave-trees-whi-2pi7",
+ "deck": {
+  "ok": true,
+  "deck": {
+   "title": "How Cities Cool Down in a Heatwave",
+   "subtitle": "Trees, white roofs and water",
+   "theme": "nature-organic",
+   "sections": [
+    "Cooling with trees",
+    "Cooling with white roofs",
+    "Cooling with water"
+   ],
+   "slides": [
+    {
+     "type": "title",
+     "headline": "How Cities Cool Down in a Heatwave",
+     "standfirst": "Trees, white roofs and water each cool cities in different ways — together they lower temperatures enough to protect people.",
+     "notes": "Opening frame for a talk on urban heat mitigation.",
+     "speaker_note": "Welcome. Today we’ll explore how trees, cool roofs, and water can reduce city heat during heatwaves.",
+     "section": 0,
+     "picture": {
+      "src": "assets/auto/9293888d8499.jpg",
+      "ratio": 1.33,
+      "shows": "electric buses charging at a depot"
+     }
+    },
+    {
+     "type": "section",
+     "headline": "Cooling with trees",
+     "standfirst": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable.",
+     "section": 0
+    },
+    {
+     "type": "big-number",
+     "section": 0,
+     "headline": "Tree shade cuts surface heat by 15°C",
+     "value": "15°C",
+     "label": "Surface heat",
+     "body": "Shade from a tree canopy reduces surface temperature on hot days. Research shows tree shade can cut surface heat by 15°C on hot days [1].",
+     "speaker_note": "Tree shade can cut surface heat by 15°C on hot days.",
+     "notes": "Tree shade can cut surface heat by 15°C on hot days.",
+     "cites": [
+      {
+       "url": "https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+       "title": "Can trees really cool our cities down?"
+      }
+     ]
+    },
+    {
+     "type": "stats",
+     "section": 0,
+     "headline": "Evapotranspiration from a single tree can provide around 6kW of cooling",
+     "standfirst": "A single tree can cool as much as two small air-conditioning units.",
+     "stats": [
+      {
+       "value": "6kW",
+       "label": "Cooling from one tree",
+       "sub": "Equivalent to two small AC units [1]"
+      },
+      {
+       "value": "30%",
+       "label": "Reduction in AC costs",
+       "sub": "Detached houses with tree shade [1]"
+      }
+     ],
+     "speaker_note": "Speaker: A single tree can provide as much cooling as two small AC units. This happens through evapotranspiration — the tree loses water, which pulls heat from the air.",
+     "notes": "Single trees provide shade, evapotranspiration, biodiversity value, air quality benefits and well-being.",
+     "cites": [
+      {
+       "url": "https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+       "title": "Can trees really cool our cities down?"
+      }
+     ]
+    },
+    {
+     "type": "chart",
+     "section": 0,
+     "headline": "Tree canopy typically lowers daytime air temperature by 1–2°C",
+     "standfirst": "A 2024 meta-analysis of 110 cities found typical daytime cooling of 1–2°C. Locations with no canopy within 10 m were up to five times more likely to exceed 32.2°C.",
+     "chart": {
+      "kind": "bar",
+      "categories": [
+       "Global North cities",
+       "Global South cities"
+      ],
+      "series": [
+       {
+        "name": "Average cooling (°C)",
+        "values": [
+         3.6,
+         2.5
+        ]
+       }
+      ],
+      "unit": "°C"
+     },
+     "aside": [
+      "2024 meta-analysis across 110 cities [2]",
+      "Field study: no canopy = up to 5× more likely >32.2°C"
+     ],
+     "speaker_note": "Tree canopy typically lowers daytime street-level air temperature by about 1 to 2°C, and more in dense green areas.",
+     "notes": "Tree canopy does more per square foot of city than almost any other single intervention, because it combines direct shade with evaporative cooling from leaves.\n\nFigures from 2024 meta-analysis and field study on canopy cooling effects.",
+     "cites": [
+      {
+       "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+       "title": "Urban heat island"
+      },
+      {
+       "url": "https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+       "title": "How trees cool Pakistani cities during heatwaves"
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "headline": "Cooling with white roofs",
+     "standfirst": "Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures.",
+     "section": 1
+    },
+    {
+     "type": "cards",
+     "section": 1,
+     "headline": "Cool roofs cut building cooling loads quickly and cheaply",
+     "standfirst": "Reflective coatings and light-colored surfaces stop heat before it enters the building.",
+     "cards": [
+      {
+       "title": "Reflective coating adds modest premium",
+       "body": "Owners recover costs via lower cooling bills, prompting city rebates.",
+       "kicker": "Cost recovered via lower bills"
+      },
+      {
+       "title": "Oscar Brousse UCL study",
+       "body": "Cool roofs reduce outdoor temps by 1.2 °C, up to 2 °C during heatwaves.",
+       "kicker": "2018 heatwave study"
+      },
+      {
+       "title": "Large-scale indoor temperature drop",
+       "body": "Large-scale use lowers indoor temps by 1.2–2.2 °C in non-AC buildings.",
+       "kicker": "1.2–2.2 °C indoor drop"
+      },
+      {
+       "title": "Effective in warmer regions",
+       "body": "In warm regions, cool roofs cut cooling energy use for low-rise buildings.",
+       "kicker": "Cut cooling energy use"
+      }
+     ],
+     "speaker_note": "Cool roofs are the lowest-cost, highest-return retrofit for existing buildings.",
+     "notes": "Three quick ways cool roofs work. First, reflective coatings stop heat at the source. Second, they pay for themselves via lower cooling bills — several US cities now offer rebates. Third, the UCL study showed 1.2°C average, up to 2°C in spots during a 2018 heatwave. Fourth, large-scale use drops indoor temps by 1.2–2.2°C in buildings without AC. Fifth, they're especially effective in hot regions, sometimes eliminating cooling needs entirely for low-rise buildings.",
+     "cites": [
+      {
+       "url": "https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+       "title": "Urban Heat Islands: Why Cities Are Getting Hotter"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+       "title": "Urban heat island"
+      }
+     ]
+    },
+    {
+     "type": "bullets",
+     "section": 1,
+     "headline": "White roofs cut heat and cooling costs quickly",
+     "standfirst": "Reflective coatings lower a roof's surface temperature on sunny afternoons, reducing heat migration into the building and trimming cooling bills.",
+     "bullets": [
+      "A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, cutting down how much heat migrates into the building below [4].",
+      "In a 1998 Los Angeles Basin simulation, wide-scale implementation including cool roofs, lighter pavement, and tree planting was estimated to annually save $100M, with most savings from cool roofs and lighter pavement [2].",
+      "Los Angeles began implementing a Heat Action Plan using the LA Equity Index to ensure extreme heat effects are mitigated equitably across the city [2]."
+     ],
+     "speaker_note": "Coatings reflect heat away; the $100M annual saving is from cool roofs and lighter pavement in LA.",
+     "notes": "The $100M figure comes from a 1998 LA-wide simulation; the Equity Index is the city's tool for equitable heat mitigation.",
+     "cites": [
+      {
+       "url": "https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+       "title": "Urban Heat Islands: Why Cities Are Getting Hotter"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+       "title": "Urban heat island"
+      }
+     ]
+    },
+    {
+     "type": "cards",
+     "section": 1,
+     "headline": "Painting roofs white is a cheap way to lower temperatures and risks",
+     "standfirst": "White rooftops reflect more sunlight and emit more heat, raising the city's albedo.",
+     "cards": [
+      {
+       "title": "White roofs cut building cooling loads cheaply",
+       "kicker": "Reflective coatings lower a roof's surface temperature on sunny afternoons",
+       "body": "White coating cuts roof heat gain on sunny afternoons [4]"
+      },
+      {
+       "title": "White rooftops increase city albedo",
+       "kicker": "High solar reflectance and emittance",
+       "body": "White rooftops increase city albedo [2]"
+      },
+      {
+       "title": "White roofs are the most effective cooling measure",
+       "kicker": "Outperformed solar panels, green roofs, and tree cover",
+       "body": "White or reflective coating most effective for pedestrian temps [2]"
+      }
+     ],
+     "speaker_note": "White roofs are the most effective cooling measure per study",
+     "notes": "This is the most cost-effective measure for dense urban areas.",
+     "cites": [
+      {
+       "url": "https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+       "title": "Urban Heat Islands: Why Cities Are Getting Hotter"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Urban_heat_island",
+       "title": "Urban heat island"
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "headline": "Cooling with water",
+     "standfirst": "Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets.",
+     "section": 2
+    },
+    {
+     "type": "definition",
+     "section": 2,
+     "headline": "Sponge city design",
+     "standfirst": "Chinese guidelines transform hard surfaces into permeable surfaces that absorb, seep, purify and store water for later release.",
+     "term": "Sponge city",
+     "definition": "Chinese guidelines transform hard surfaces, such as roads and pavements, into permeable surfaces that can absorb, seep, purify and store water and later release stored water for use [5].",
+     "speaker_note": "Sponge city design reduces pavement heat and supports water management.",
+     "notes": "Cities such as Singapore – and others that apply climate resilient development principles – are proactively reducing risks from heat islands and heatwaves.\n\nSponge city design reduces pavement heat and supports water management.",
+     "cites": [
+      {
+       "url": "https://www.weforum.org/stories/built-environment-and-infrastructure/ways-to-cool-cities-and-avoid-urban-heat-islands",
+       "title": "Discover how sweltering urban heat islands are being cooled down"
+      }
+     ]
+    },
+    {
+     "type": "big-number",
+     "section": 2,
+     "headline": "Porous bricks and concrete lower pavement heat",
+     "standfirst": "Porous bricks cut pavement surface temp by 12°C, porous concrete by 20°C, air temp by up to 1°C.",
+     "value": "12°C / 20°C / 1°C",
+     "label": "Porous bricks / porous concrete / air temp [5]",
+     "body": "The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C [5].",
+     "speaker_note": "Porous bricks and concrete lower pavement heat",
+     "notes": "The most obvious way to fight the urban heat island effect is to reintroduce vegetation – expand green cover, plant street trees, install ‘green roofs,’ etc. Other options include introducing ‘cool roofs’ that feature bright coatings to reflect more sunlight and absorb less heat.\n\nThe adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively and the air temperature by up to 1°C.",
+     "cites": [
+      {
+       "url": "https://www.weforum.org/stories/built-environment-and-infrastructure/ways-to-cool-cities-and-avoid-urban-heat-islands",
+       "title": "Discover how sweltering urban heat islands are being cooled down"
+      }
+     ]
+    },
+    {
+     "type": "cards",
+     "section": 2,
+     "headline": "Water sprayers provide quick relief during extreme heat",
+     "standfirst": "Targeted cooling in squares, playgrounds and event spaces",
+     "cards": [
+      {
+       "title": "Quick relief in targeted areas",
+       "body": "Water sprayers provide quick relief during extreme heat [6]"
+      },
+      {
+       "title": "Multiple units needed",
+       "body": "Multiple units create noticeable cooling in larger spaces [6]"
+      },
+      {
+       "title": "Best with shade and vegetation",
+       "body": "Water sprayers effective when combined with shade and vegetation [6]"
+      }
+     ],
+     "speaker_note": "Quick relief in targeted areas",
+     "notes": "Emphasise that sprayers are a stop-gap, not a city-wide solution.",
+     "cites": [
+      {
+       "url": "https://www.linkedin.com/pulse/heatwaves-cities-which-adaptation-solutions-really-work-public-40she",
+       "title": "Heatwaves in cities: which adaptation solutions really work, in the public space?"
+      }
+     ]
+    },
+    {
+     "type": "pros-cons",
+     "section": 2,
+     "headline": "Grass-pavers form a concrete web",
+     "standfirst": "Reflective and retentive: grass-pavers outperform blacktop in three ways.",
+     "pros": [
+      "Grass-pavers form a concrete web, allowing grass to grow through parking lots and driveways [7]",
+      "Grass-pavers are also more reflective than blacktop [7]",
+      "Grass-pavers also retain storm water, which helps cool local waterways [7]"
+     ],
+     "cons": [
+      "Higher upfront cost than standard asphalt",
+      "Requires regular maintenance to prevent clogging",
+      "Limited load-bearing capacity for heavy vehicles"
+     ],
+     "speaker_note": "Grass-pavers outperform blacktop: reflective, retentive, and vegetated.",
+     "notes": "Three win-points and three cost-points from research notes.",
+     "cites": [
+      {
+       "url": "https://grist.org/cities/island-in-the-sun-why-are-our-cities-heating-up-faster-than-everywhere-else/",
+       "title": "Island in the sun: Why are our cities heating up faster than everywhere else?"
+      }
+     ]
+    },
+    {
+     "type": "references",
+     "headline": "References",
+     "items": [
+      "[1] Can trees really cool our cities down? https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+      "[2] Urban heat island. https://en.wikipedia.org/wiki/Urban_heat_island",
+      "[3] How trees cool Pakistani cities during heatwaves. https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+      "[4] Urban Heat Islands: Why Cities Are Getting Hotter. https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+      "[5] Discover how sweltering urban heat islands are being cooled down. weforum.org",
+      "[6] Heatwaves in cities: which adaptation solutions really work, in the public space? linkedin.com",
+      "[7] Island in the sun: Why are our cities heating up faster than everywhere else? grist.org"
+     ],
+     "section": 2
+    },
+    {
+     "type": "closing",
+     "section": 2,
+     "headline": "Trees, white roofs and water cool cities in different ways, together protecting people",
+     "body": "Street trees shade pavement and release moisture, cooling air by 1–2°C and making dangerous heat survivable. Reflective roof coatings reflect sunlight, cutting building heat absorption and lowering indoor temperatures. Water features and permeable surfaces retain moisture, cooling air through evaporation and reducing heat storage in streets.",
+     "notes": "Synthesises the three strategies; each point echoes a body slide without repeating headline text.",
+     "speaker_note": "Summarise the three cooling levers and why their combined effect protects people during heatwaves."
+    },
+    {
+     "type": "attribution",
+     "headline": "Image credits",
+     "standfirst": "Images used under the licences shown.",
+     "items": [
+      {
+       "name": "Sludge G",
+       "contribution": "Slide 1 · CC BY-SA 2.0 · Wikimedia Commons"
+      }
+     ]
+    }
+   ]
+  },
+  "meta": {
+   "slug": "how-cities-cool-down-in-a-heatwave-trees-whi-2pi7",
+   "brief": "How cities cool down in a heatwave: trees, white roofs and water",
+   "sources": [],
+   "research": true,
+   "papers": false,
+   "theme": "nature-organic",
+   "maxSlides": 10,
+   "density": "balanced",
+   "briefing": "The user answered:\n- Talk mode: one presenter\n\nIn their own words:\n10 slides on how cities cool down in a heatwave: trees, white roofs and water. Read https://en.wikipedia.org/wiki/Urban_heat_island first",
+   "researchSource": "both",
+   "imageSupply": "auto",
+   "mode": "solo",
+   "level": "new",
+   "status": "ready",
+   "createdAt": "2026-12-26T11:53:03.807Z",
+   "academic": {},
+   "guide": {},
+   "team": {
+    "label": "",
+    "members": []
+   },
+   "chrome": {
+    "branding": "full"
+   },
+   "subtopics": [
+    {
+     "title": "Why it matters",
+     "focus": "Heatwaves make cities dangerously hot for everyone living there."
+    },
+    {
+     "title": "What the heat island is",
+     "focus": "Urban areas trap heat, making them hotter than surrounding countryside."
+    },
+    {
+     "title": "Cooling with trees",
+     "focus": "Shade and evaporation from trees lower street-level temperature."
+    },
+    {
+     "title": "Cooling with water and light",
+     "focus": "Splashing water and light-colored surfaces reflect heat away."
+    }
+   ],
+   "updatedAt": "2026-12-26T11:59:20.617Z",
+   "finalSlides": 17,
+   "score": 94,
+   "scoredAt": "2026-12-26T11:59:20.617Z"
+  },
+  "run": {
+   "written": 17,
+   "total": 17,
+   "complete": true,
+   "finalized": true,
+   "unfinalised": false,
+   "partial": false,
+   "stop": null,
+   "status": null,
+   "active": false,
+   "runId": null,
+   "kind": null,
+   "resumable": false,
+   "needsFinalize": false
+  }
+ },
+ "listed": {
+  "slug": "how-cities-cool-down-in-a-heatwave-trees-whi-2pi7",
+  "title": "How Cities Cool Down in a Heatwave",
+  "theme": "nature-organic",
+  "slides": 17,
+  "updated": "2026-12-26T11:59:20.616Z",
+  "report": false,
+  "research": true,
+  "script": false,
+  "deck": true,
+  "meta": {
+   "slug": "how-cities-cool-down-in-a-heatwave-trees-whi-2pi7",
+   "brief": "How cities cool down in a heatwave: trees, white roofs and water",
+   "sources": [],
+   "research": true,
+   "papers": false,
+   "theme": "nature-organic",
+   "maxSlides": 10,
+   "density": "balanced",
+   "briefing": "The user answered:\n- Talk mode: one presenter\n\nIn their own words:\n10 slides on how cities cool down in a heatwave: trees, white roofs and water. Read https://en.wikipedia.org/wiki/Urban_heat_island first",
+   "researchSource": "both",
+   "imageSupply": "auto",
+   "mode": "solo",
+   "level": "new",
+   "status": "ready",
+   "createdAt": "2026-12-26T11:53:03.807Z",
+   "academic": {},
+   "guide": {},
+   "team": {
+    "label": "",
+    "members": []
+   },
+   "chrome": {
+    "branding": "full"
+   },
+   "subtopics": [
+    {
+     "title": "Why it matters",
+     "focus": "Heatwaves make cities dangerously hot for everyone living there."
+    },
+    {
+     "title": "What the heat island is",
+     "focus": "Urban areas trap heat, making them hotter than surrounding countryside."
+    },
+    {
+     "title": "Cooling with trees",
+     "focus": "Shade and evaporation from trees lower street-level temperature."
+    },
+    {
+     "title": "Cooling with water and light",
+     "focus": "Splashing water and light-colored surfaces reflect heat away."
+    }
+   ],
+   "updatedAt": "2026-12-26T11:59:20.617Z",
+   "finalSlides": 17,
+   "score": 94,
+   "scoredAt": "2026-12-26T11:59:20.617Z"
+  }
+ },
+ "document": {
+  "id": "doc_a907714778e96dd0",
+  "kind": "report",
+  "title": "How Cities Cool Down in a Heatwave",
+  "basisRevision": 2,
+  "createdAt": "2026-12-26T12:14:22.148Z",
+  "body": {
+   "title": "How Cities Cool Down in a Heatwave",
+   "subtitle": "Trees, white roofs and water each cool cities in different ways, and together they lower temperatures enough to protect people.",
+   "order": [
+    "Abstract",
+    "Introduction",
+    "Cooling with trees",
+    "Cooling with white roofs",
+    "Cooling with water",
+    "Conclusion",
+    "References"
+   ],
+   "content": {
+    "Abstract": {
+     "paragraphs": [
+      "Cities can reduce heat during a heatwave through three primary interventions: street trees, reflective roof coatings, and water-sensitive surface design. Trees shade pavement and release moisture into the air, cooling the surrounding air by 1 to 2 degrees Celsius and making dangerous heat survivable for pedestrians. A single tree can provide around 6 kilowatts of cooling through evapotranspiration, an amount equivalent to two small air‑conditioning units, while tree canopy typically lowers daytime street‑level air temperature by about 1 to 2°C, with denser green areas achieving even greater reductions. This natural cooling effect is particularly valuable because it addresses both surface heat and air temperature simultaneously, offering a low‑cost, multi‑benefit solution for urban residents.",
+      "Reflective roof coatings, often called cool roofs, reduce building heat absorption by reflecting sunlight away from the structure, thereby lowering indoor temperatures and cutting cooling costs. A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, which cuts down how much heat migrates into the building below and reduces the energy needed for air‑conditioning. Large‑scale implementation of cool roofs across dense urban neighborhoods has been shown to lower peak summer indoor temperatures in non‑air‑conditioned buildings by 1.2 to 2.2 degrees Celsius, and in warmer regions these roofs can eliminate cooling energy use entirely for certain low‑rise buildings. Because cool roofs are inexpensive relative to other retrofits and many building owners recover their cost through lower summer cooling bills within a few years, several cities now offer rebates to encourage widespread adoption, particularly in low‑income areas where residents cannot afford mechanical cooling.",
+      "Water‑sensitive urban design, sometimes described as a sponge city approach, transforms hard surfaces such as roads and pavements into permeable surfaces that can absorb, seep, purify and store water for later release. The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20 degrees Celsius, respectively, and reduce air temperature by up to 1 degree Celsius. Grass‑pavers, which allow grass to grow through parking lots and driveways, are more reflective than traditional blacktop and also retain storm water, helping to cool local waterways and reduce the urban heat island effect. Water sprayers provide quick relief during extreme heat, especially in targeted areas such as squares, playgrounds, waiting zones or event spaces, though multiple units are required to create a noticeable cooling effect in larger outdoor spaces. Together, these water‑based strategies reduce heat storage in streets and provide evaporative cooling that complements the benefits of trees and reflective roofs."
+     ]
+    },
+    "Cooling with trees": {
+     "paragraphs": [
+      "Street trees provide essential shade that directly lowers the temperature of pavement and other hard surfaces. Research indicates that the shade from a tree canopy can reduce surface temperature by up to 30°C on hot days, preventing the pavement from absorbing and re-radiating intense heat. This shade is critical for pedestrian comfort, as it creates cooler microclimates at street level where people spend their time.",
+      "Beyond shade, trees cool the air through evapotranspiration, a process where water moves from the roots to the leaves and evaporates into the atmosphere. Studies have shown that a single tree can provide around 6kW of cooling, an amount equivalent to two small air-conditioning units [1]. This natural cooling mechanism significantly lowers the surrounding air temperature, contributing to the overall reduction of the urban heat island effect.",
+      "The combined effect of shade and evapotranspiration typically lowers daytime street-level air temperature by about 1 to 2°C [2]. A 2024 meta-analysis across 110 cities reported this typical cooling, and field studies found that locations with no canopy within 10 meters were up to five times more likely to exceed dangerous temperature thresholds of 32.2°C [3]. This temperature reduction makes extreme heat more survivable for residents, particularly vulnerable populations.",
+      "Street trees also offer secondary benefits that support urban resilience, including improved air quality and biodiversity. By reducing the need for energy-intensive air conditioning in nearby buildings, trees indirectly lower greenhouse gas emissions. Their ability to combine direct shading with atmospheric cooling makes them one of the most effective and natural tools cities have for managing heatwaves."
+     ],
+     "table": {
+      "caption": "Cooling effects of different tree types and surface treatments",
+      "header": [
+       "Intervention",
+       "Pavement Temp Reduction",
+       "Air Temp Reduction"
+      ],
+      "rows": [
+       [
+        "Tree canopy shade",
+        "Up to 30°C",
+        "1–2°C"
+       ],
+       [
+        "Evapotranspiration (single tree)",
+        "N/A",
+        "Equivalent to 6kW cooling"
+       ],
+       [
+        "Porous bricks",
+        "12°C",
+        "N/A"
+       ],
+       [
+        "Porous concrete",
+        "20°C",
+        "N/A"
+       ]
+      ]
+     }
+    },
+    "Cooling with white roofs": {
+     "paragraphs": [
+      "Reflective roof coatings work by sending sunlight back into space before it ever touches the building's interior. This simple physical effect cuts the amount of heat that migrates downward through the roof structure, meaning the rooms below stay cooler without extra energy. Because the coating sits on the exterior, it requires no changes to the building's layout or systems, making it one of the fastest retrofits a property owner can undertake. For cities facing heatwaves, this approach offers immediate relief to residents who cannot afford air-conditioning, lowering indoor temperatures enough to reduce heat-related illness risk.",
+      "The scale of temperature reduction achievable with cool roofs is significant when applied across a whole urban area. A study from University College London found that painting roofs white or applying reflective coatings can lower average outdoor temperatures by approximately 1.2 °C, with localized drops reaching up to 2 °C during extreme heat events. Large-scale adoption of these coatings across dense neighborhoods has been shown to reduce peak summer indoor temperatures in buildings without air-conditioning by 1.2 to 2.2 °C [3]. In warmer climates, the effect is even more pronounced, with some cool roofs cutting cooling energy use entirely for low-rise structures, demonstrating that a simple change of surface colour can reshape a building's energy demand.",
+      "Cool roofs are also among the most cost-effective heat-mitigation tools available to city planners. A reflective coating typically adds only a modest premium over standard roofing materials, and many owners recover that extra cost through lower summer cooling bills within a few years [4]. Several U.S. cities have responded by offering rebates or financial incentives for property owners who install white or high-albedo roofs, recognizing that the long-term energy savings benefit both the building owner and the wider electricity grid. Because the upfront investment is relatively low compared to other infrastructure projects, cool roofs can be deployed quickly and at scale, providing a practical pathway to reducing urban heat islands without requiring massive public works budgets.",
+      "The benefits of reflective roofing are amplified when combined with other cooling strategies, but even on their own they deliver measurable comfort gains. White rooftops increase a city's overall albedo, reflecting more solar energy back into the atmosphere and thereby lowering the ambient temperature of the surrounding air. Research indicates that this albedo effect is especially potent in poor or densely built areas where shade from trees is scarce and cooling infrastructure is limited. By reducing the heat stored in roof surfaces, white roofs decrease the amount of thermal energy released into streets at night, creating a cooler environment for pedestrians and reducing the overall demand for mechanical cooling across the city."
+     ],
+     "table": {
+      "caption": "Cool roof performance and cost characteristics",
+      "header": [
+       "Metric",
+       "Value / Description",
+       "Source / Note"
+      ],
+      "rows": [
+       [
+        "Surface temperature reduction",
+        "White or reflective coating can lower roof surface temperature by a wide margin on sunny afternoons",
+        "Research notes: coating effect on roof surface"
+       ],
+       [
+        "Outdoor temperature reduction",
+        "Cool roofs reduce average outdoor temperatures by ~1.2 °C, up to 2 °C in certain areas during heatwaves",
+        "UCL study (2018 heatwave)"
+       ],
+       [
+        "Indoor temperature reduction (large-scale)",
+        "Large-scale implementation lowers indoor temperatures by 1.2–2.2 °C in non-air-conditioned buildings",
+        "Large-scale deployment studies"
+       ],
+       [
+        "Cooling energy use",
+        "In warmer regions, cool roofs can cut cooling energy use completely for certain low-rise buildings",
+        "Regional effectiveness data"
+       ],
+       [
+        "Cost premium",
+        "Reflective coating adds a modest premium over standard roofing material; owners recover cost via lower cooling bills within a few years",
+        "Industry cost data; city rebate programs"
+       ],
+       [
+        "Albedo increase",
+        "White rooftops increase city albedo, reflecting more solar energy back into the atmosphere",
+        "Urban heat island mitigation principle"
+       ]
+      ]
+     }
+    },
+    "Cooling with water": {
+     "paragraphs": [
+      "Water features such as fountains, misting stations and shallow decorative pools cool surrounding air through the physical process of evaporation, drawing heat from the environment as water transitions from liquid to vapor. Research indicates that the sprayers provide quick relief during extreme heat, especially in targeted areas such as squares, playgrounds, waiting zones or event spaces, though multiple units are required to create a noticeable cooling effect in larger outdoor spaces [5]. This localized cooling is most effective when combined with existing shade and vegetation, as the combined effect amplifies temperature reduction for pedestrians. By lowering immediate air temperature, water features make heatwaves more survivable for vulnerable populations waiting outdoors or moving through public squares.",
+      "Permeable surfaces — including porous bricks, porous concrete and grass-pavers — retain moisture within the street structure rather than allowing it to run off immediately, sustaining evaporation over longer periods and reducing the heat storage capacity of pavements. According to Chinese guidelines for sponge city design, transforming hard surfaces into permeable surfaces that can absorb, seep, purify and store water later releases stored water for use, directly lowering pavement surface temperature; the adoption of porous bricks could lower surface temperature by 12°C and porous concrete by 20°C, with air temperature reduced by up to 1°C [6]. Grass-pavers form a concrete web allowing grass to grow through parking lots and driveways, are also more reflective than blacktop and retain storm water, which helps cool local waterways [7]. These surface treatments collectively reduce the urban heat island effect by keeping streets cooler throughout the day.",
+      "The sponge city approach integrates water management with heat mitigation by designing urban infrastructure to mimic natural hydrology, allowing rainwater to infiltrate, be stored and be released slowly rather than overwhelming drainage systems. This design strategy not only reduces pavement heat storage but also supports local biodiversity and water security, as stored water can be released for irrigation or other uses during dry periods. Cities applying climate-resilient development principles, such as Singapore, are proactively reducing risks from heat islands and heatwaves through such integrated water-sensitive urban design. The cumulative effect of permeable surfaces and water features transforms the city from a heat-absorbing concrete landscape into a cooler, more resilient environment.",
+      "When water features, permeable surfaces and vegetation are combined, their cooling effects compound: trees shade pavement and release moisture, reflective roof coatings reduce building heat absorption, and water-based surface treatments retain moisture for evaporation while reducing heat storage. This multi-pronged approach is essential for protecting people during heatwaves, as no single intervention alone can lower temperatures sufficiently in dense urban cores. The integration of these strategies — particularly the adoption of porous bricks and porous concrete alongside targeted water sprayers — provides a practical pathway for cities to reduce peak daytime temperatures by up to 1°C and make dangerous heat survivable for residents on the ground."
+     ]
+    },
+    "Introduction": {
+     "paragraphs": [
+      "Cities can reduce heat during a heatwave through three primary interventions: street trees, reflective roof coatings, and water-sensitive surface design. Trees shade pavement and release moisture into the air, cooling the surrounding air by 1–2°C and making dangerous heat survivable. Research indicates that the shade from a tree canopy can reduce surface temperature by up to 30°C on hot days, preventing the pavement from storing and re-emitting heat long after sunset. A better method is to calculate the cooling effect of a tree directly, by measuring how much water it is losing; methods such as measuring sap flow up its trunk show that tree canopies can divert over 60% of incoming radiation to evapotranspiration, and even a small (4m high) Callery pear tree can provide around 6kW of cooling, the equivalent of two small air-conditioning units [1].",
+      "Reflective roof coatings work by sending sunlight back into space before it ever touches the building's interior. This simple physical effect cuts the amount of heat that migrates downward through the roof structure, meaning the rooms below stay cooler without additional energy input. Cool roofs (light-colored or reflective coatings) reduce a building's own cooling load quickly and are inexpensive relative to other retrofits. A white or reflective coating can lower a roof's surface temperature by a wide margin on a sunny afternoon, cutting down how much heat migrates into the building below [4]. Painting more roofs white, to reflect heat, also is a relatively cheap way of lowering temperatures and risks in particularly poor areas with no money to pay for cooling [8].",
+      "Water features such as fountains, misting stations and shallow decorative pools cool surrounding air through the physical process of evaporation, drawing heat from the environment as water transitions from liquid to vapor. A sponge city, according to Chinese guidelines, is one that has transformed hard surfaces, such as roads and pavements, into permeable surfaces that can absorb, seep, purify and store water and later release stored water for use. The adoption of porous bricks and porous concrete could lower pavement surface temperature by 12 and 20°C, respectively, and the air temperature by up to 1°C [6]. Multiple units are required to create a noticeable cooling effect in larger outdoor spaces, and water sprayers provide quick relief during extreme heat, especially in targeted areas such as squares, playgrounds, waiting zones or event spaces [5].",
+      "Together, these three interventions — trees, cool roofs and water-sensitive surfaces — lower temperatures enough to protect people during a heatwave. A 2024 meta-analysis across 110 cities reports typical daytime cooling of 1–2°C, and locations with no canopy within 10 m were up to five times more likely to exceed 32.2°C, with air temperature declining linearly as canopy increased. In a 1998 Los Angeles Basin simulation, wide-scale implementation including cool roofs, lighter pavement, and tree planting was estimated to annually save $100M, with most savings from cool roofs and lighter pavement. Los Angeles began implementing a Heat Action Plan using the LA Equity Index to ensure extreme heat effects are mitigated equitably across the city. White rooftops allow high solar reflectance and high solar emittance, increasing the albedo of the city or area the effect is occurring, and a study led by Oscar Brousse from University College London found that cool roofs could reduce average outdoor temperatures by 1.2°C and up to 2°C in certain areas during a 2018 heatwave [3]."
+     ]
+    },
+    "Conclusion": {
+     "paragraphs": [
+      "The effectiveness of each cooling measure is context-dependent, requiring tailored deployment to maximize impact. Street trees achieve the greatest temperature reduction in dense green areas, where canopy cover can lower daytime street-level air temperature by over 2°C, though their benefits diminish in arid climates with limited water for irrigation. Cool roofs are most effective in warmer regions, where they can reduce peak summer indoor temperatures by 1.2 to 2.2°C in non-air-conditioned buildings and, in some cases, eliminate cooling energy use entirely for low-rise structures [3]. Permeable surfaces and water features provide localized cooling, with the adoption of porous bricks and porous concrete capable of lowering pavement surface temperature by 12 and 20°C respectively, and air temperature by up to 1°C [6]. This contextual variation underscores the need for city planners to assess local climate, infrastructure, and socioeconomic factors when designing heat mitigation plans.",
+      "Equitable implementation of urban cooling strategies is essential to ensure that heat resilience benefits all residents, particularly in vulnerable communities historically burdened by the urban heat island effect. The 2024 meta-analysis across 110 cities reported typical daytime cooling of 1–2°C, but locations with no canopy within 10 meters were up to five times more likely to exceed dangerous temperature thresholds of 32.2°C, highlighting the disproportionate risk faced in treeless neighborhoods [3]. Cities such as Los Angeles have adopted the LA Equity Index to direct heat mitigation investments, including cool roofs and lighter pavement, toward equitable outcomes. By prioritizing tree planting, reflective roof coatings, and water-sensitive design in high-risk areas, cities can reduce temperature disparities and prevent heat-related illness among populations least able to afford private cooling solutions.",
+      "A holistic approach that combines vegetation, reflective surfaces, and water management offers the most robust protection against escalating heatwave intensity driven by climate change. No single intervention alone can sufficiently offset the combined effects of dense development, heat-absorbing materials, and reduced natural cooling; however, the synergistic effect of trees shading pavement, white roofs reflecting solar radiation, and permeable surfaces retaining moisture creates a comprehensive cooling network. Research indicates that wide-scale implementation of these measures, as modeled in the 1998 Los Angeles Basin simulation, could annually save $100 million, with the majority of savings derived from cool roofs and lighter pavement. For city administrators, investing in this multi-pronged strategy is not merely an environmental imperative but a public health necessity, ensuring urban environments remain livable as global temperatures rise."
+     ]
+    },
+    "References": {
+     "entries": [
+      "1. Can trees really cool our cities down?. theconversation.com. https://theconversation.com/can-trees-really-cool-our-cities-down-44099",
+      "2. How trees cool Pakistani cities during heatwaves. treeproject.net. https://treeproject.net/blog/how-trees-cool-cities-heatwaves-pakistan/",
+      "3. Urban heat island. en.wikipedia.org. https://en.wikipedia.org/wiki/Urban_heat_island",
+      "4. Urban Heat Islands: Why Cities Are Getting Hotter. eu-circle.eu. https://www.eu-circle.eu/articles/urban-heat-islands-why-cities-are-getting-hotter/",
+      "5. Heatwaves in cities: which adaptation solutions really work, in the public space?. linkedin.com. https://www.linkedin.com/pulse/heatwaves-cities-which-adaptation-solutions-really-work-public-40she",
+      "6. Discover how sweltering urban heat islands are being cooled down. weforum.org. https://www.weforum.org/stories/built-environment-and-infrastructure/ways-to-cool-cities-and-avoid-urban-heat-islands",
+      "7. Island in the sun: Why are our cities heating up faster than everywhere else?. grist.org. https://grist.org/cities/island-in-the-sun-why-are-our-cities-heating-up-faster-than-everywhere-else/",
+      "8. Heatwaves: How can cities adapt to rising temperatures?. weforum.org. https://www.weforum.org/stories/climate-action-and-waste-reduction/fight-rising-temperatures-heatwaves-in-cities"
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,12 +1,12 @@
 // What a chosen picture looks like on its slide, and the window it is
 // cropped in.
 import { useEffect, useRef, useState } from "react";
+import { pictureAddress as address } from "../../../../packages/editor/scene-svg.js";
 import ColourInput from "./ColourPanel.jsx";
 import { NumberInput, Row, Slide } from "./EditorFormat.jsx";
 import { CropIcon, FlipHIcon, FlipVIcon, SwapTonesIcon } from "./icons.jsx";
 import { Button, Dialog, IconButton, Segmented, Toggle } from "./ui.jsx";
 
-const address = (src) => src.replace(/^asset:/, "/api/v2/assets/");
 const cell = "h-8 rounded-sm border border-line-strong bg-field px-2 text-ui text-fg outline-none";
 
 export function PicturePanel({ element, onChange, onCrop, onReplace, onDescribe, onTurn, busy }) {
