@@ -5,8 +5,11 @@ operator-owned model key, secure cookies, an administrator and tenant controls.
 It is not the first thing a person cloning the repo needs. For private
 self-hosting on Linux, macOS or Windows, use the root
 [`compose.yaml`](../compose.yaml): Ollama stays local, SearXNG is bundled, and
-`docker compose up -d --build` needs no production secret, mail account or
-domain.
+`docker compose up -d` needs no production secret, mail account or domain.
+
+Both compose files download the image GitHub builds from a tested `main`, for
+Intel/AMD and ARM (about 620 MB). `FORGE_VERSION=<commit>` pins one, and
+`--build` builds your own instead.
 
 The hosted product is **bring your own key**: each account connects its AI
 provider. A shared model appears only if you set `FORGE_AUTO_API_KEY`. Ollama stays in the
@@ -31,9 +34,9 @@ something.
 
 | Setup | Compose file | What to set | State |
 |---|---|---|---|
-| **Solo laptop** — just you, your own models | root `compose.yaml` | nothing; Ollama on the host, or a BYOK key in Settings | released as v0.1.0 (V1); the V2 image build is pending (roadmap F9a) |
+| **Solo laptop** — just you, your own models | root `compose.yaml` | nothing; Ollama on the host, or a BYOK key in Settings | run 2026-12-26 from the downloaded image, in an empty folder with no login: 80 seconds to a working page |
 | **Lab server** — a small group on one network | root `compose.yaml` | `FORGE_BIND=0.0.0.0`, `FORGE_LOCAL_MULTI_USER=1`, `FORGE_SMTP_*`, `FORGE_PUBLIC_URL=http://<its address>:<port>`, `FORGE_ADMIN_EMAIL`; `FORGE_OLLAMA_HOST` for a LAN model server, or BYOK | run 2026-11-24: two accounts, confirmation and reset by mail with links to the configured address, the named owner promoted to admin |
-| **Public self-host** — on the internet | `docker/docker-compose.app.yml` (this page) | everything below, with your own domain | the hosted path; image build pending (F9a) |
+| **Public self-host** — on the internet | `docker/docker-compose.app.yml` (this page) | everything below, with your own domain | the hosted path; the image is ready, the site itself has not been put up yet |
 
 A lab server stays on plain HTTP inside a trusted network; anything reachable
 from the internet uses the public setup, because session cookies are only
@@ -66,11 +69,32 @@ Two things to know going in:
 - ARM capacity is frequently exhausted in popular regions. "Out of capacity" on
   instance creation is normal; retry, or pick a less busy region at signup,
   because the home region cannot be changed afterwards.
-- An Always Free account can be reclaimed if idle. This app running with a
-  healthcheck is not idle.
+- **An idle server can be taken back.** Oracle calls an Always Free server idle
+  when, over seven days, processor (95th percentile), network and memory are
+  all under 20 %. The app at rest uses about 0.2 GB, so a quiet site is idle by
+  that rule, health check or not. Giving the server less helps (1 OCPU / 6 GB
+  makes 20 % of memory 1.2 GB). Moving the account to Pay As You Go keeps the
+  same allowance free, and people report that it stops this; Oracle's page
+  does not say so, and such an account can be charged for anything above the
+  allowance. Keep backups off the server either way (*Backups*, below).
+- Sign-up asks for a phone number and a credit card. It is not charged unless
+  the account is upgraded.
+
+The rest can be free too:
+
+| Needed | Free choice | Its limit |
+|---|---|---|
+| Address | a DuckDNS subdomain, as `FORGE_DOMAIN` | the name ends in `duckdns.org` |
+| HTTPS | Caddy, in the compose file | none |
+| Mail (confirm, reset) | Brevo, or Resend | 300 and 100 mails a day |
+| AI | each person's own key, or a free model on OpenRouter | 50 calls a day per account, 1,000 after a one-time $10; a deck takes about 50 |
+
+Checked 2026-12-26 and too small, or not free: Render, Koyeb and Railway (0.5 GB
+of memory), Fly (about $13 a month for 2 GB), Hugging Face (a Docker Space
+needs a paid plan).
 
 If ARM is unavailable and you do not want to wait, the honest fallback is a
-small paid VPS (Hetzner CX22 is about €4/month). Everything below applies
+small paid VPS with 4 GB of memory (about €6 a month at Hetzner in late 2026). Everything below applies
 unchanged.
 
 ## Setup
@@ -134,10 +158,10 @@ repository and would make per-user key encryption decorative.
 Point your domain's A record at the instance's public IP, then:
 
 ```bash
-docker compose -f docker-compose.app.yml --profile tls up -d --build
+docker compose -f docker-compose.app.yml --profile tls up -d
 ```
 
-The first build takes a while — it downloads 21 font families and installs
+With `--build` instead, the first build takes a while — it downloads 21 font families and installs
 LibreOffice and Chromium. Caddy gets a Let's Encrypt certificate on first
 request.
 
@@ -269,10 +293,11 @@ leaves the SQLite file in place — accounts stay there.
 **Updating.**
 
 ```bash
-git pull && docker compose -f docker-compose.app.yml --profile tls up -d --build
+git pull && docker compose -f docker-compose.app.yml --profile tls pull
+docker compose -f docker-compose.app.yml --profile tls up -d
 ```
 
-The volume is untouched by a rebuild, so decks, accounts, brand marks and the
+The volume is untouched by an update, so decks, accounts, brand marks and the
 donor template all survive.
 
 ## Why TLS is not optional here

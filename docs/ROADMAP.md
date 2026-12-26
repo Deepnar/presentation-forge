@@ -567,7 +567,9 @@ designed twice, and the old deck page is deleted, not restyled.
      for *Knows it well*). Check whether today's code still lets each through.
      Also: a base theme in its own dark mode (`aurora-mesh`, `glassmorphism`)
      draws pale text on pale cards. The app offers only the `-dark` themes,
-     which are fine, so this reaches decks saved before those existed;
+     which are fine, so this reaches decks saved before those existed.
+     A quote slide prints the word "Attribution" over the speaker's name
+     (`legacy-conversion.js`), which nobody would write;
   9. a new version on GitHub: the only release is `v0.1.0`, the old product;
   10. **[x] a search that holds on a shared site** (2026-12-26). SearXNG asks
       the engines as a browser would, so an address that asks for many people
@@ -575,6 +577,9 @@ designed twice, and the old deck page is deleted, not restyled.
       decoys). `src/search-keyed.js` asks Brave Search or Tavily first when the
       operator sets a key, and SearXNG behind it. Not tried against the real
       services: no key yet.
+  11. **[x] an install without a clone or a build** (2026-12-26): GitHub builds
+      and tries the image, `compose.yaml` alone starts it, in 80 seconds on a
+      fast line. The README opens on a 33-second film of the product.
 - *Level and pictures* (owner, 2026-12-26, **[x]**; ARCHITECTURE, *Level* and
   *Image supply*):
   - **[x] who the talk is for**: five levels, each explained and shown by a
