@@ -38,8 +38,8 @@ const pt2px = (pt) => (pt ?? 13) * PT;
 // display type stays inside its geometry instead of overshooting
 // it. Ascent 0.8em is the measured approximation for the theme
 // faces (validated by V2-4B before/after rasters).
-const TEXT_INSET_PX = 0.05 * IN;
-const ASCENT = 0.8;
+export const TEXT_INSET_PX = 0.05 * IN;
+export const ASCENT = 0.8;
 
 // Greedy cell-text wrap mirroring core lineCount: same word order,
 // same break rule, so the preview breaks where the compiler
