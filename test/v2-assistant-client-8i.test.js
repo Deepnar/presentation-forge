@@ -151,3 +151,11 @@ test('a request handed over is taken once, by its own project', () => {
   handOver('p1', 'Shorten slide 2'); assert.equal(takeHandover('p2'), null);
   assert.equal(takeHandover('p1'), 'Shorten slide 2'); assert.equal(takeHandover('p1'), null);
 });
+test('the line naming a section is reworded only when it is chosen', () => {
+  const scenes = seed();
+  scenes[0].elements.push({ id: 's1:b1:context', kind: 'text', x: 1, y: 2, w: 5, h: 0.3, z: 3, provenance: 'compiler', paragraphs: [{ runs: [{ text: 'Section 03 · ' }, { text: 'Cooling with water' }] }] });
+  const ids = (mode, chosen = []) => assistantScope(scenes, 's1', chosen, mode).editableTargets.map(t => t.elementId);
+  assert.ok(!ids('slide').includes('s1:b1:context')); assert.ok(ids('slide').includes('text'));
+  assert.deepEqual(ids('selection', ['s1:b1:context']), ['s1:b1:context']);
+  assert.ok(ids('slide', ['s1:b1:context']).includes('s1:b1:context'));
+});

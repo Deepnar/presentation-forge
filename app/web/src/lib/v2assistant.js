@@ -37,6 +37,9 @@ function severalSlides(scenes, wanted) {
   // Past the limit a slide can still be read and rewritten, only not edited in place.
   return { mode: editableTargets.length ? 'edit' : 'inspect', readableSlides: slides.map(s => s.id), editableTargets: editableTargets.slice(0, TARGETS), selection: [] };
 }
+// The small line that says which section a slide is in. Every slide of the
+// section carries it, so it is only reworded by somebody who chose it.
+const sectionLabel = (el) => el.id.endsWith(':context') && /^Section \d+\b/.test(el.paragraphs?.[0]?.runs?.[0]?.text ?? '');
 export function assistantScope(scenes, slideId, selectedIds, mode = 'slide', slideIds = []) {
   if (mode === 'deck') return severalSlides(scenes, null);
   if (mode === 'slides') return severalSlides(scenes, slideIds);
@@ -54,7 +57,7 @@ export function assistantScope(scenes, slideId, selectedIds, mode = 'slide', sli
   visit(slide.elements);
   if (selected.some(id => !flat.some(r => r.element.id === id))) throw assistantFailure('invalid-scope');
   const editableTargets = flat.filter(({ element, protectedHere }) => !protectedHere &&
-    ['text', 'chart', 'table'].includes(element.kind) && (mode === 'slide' || selected.includes(element.id)))
+    ['text', 'chart', 'table'].includes(element.kind) && (selected.includes(element.id) || mode === 'slide' && !sectionLabel(element)))
     .map(({ element }) => ({ slideId, elementId: element.id }));
   if (editableTargets.length > TARGETS) throw assistantFailure('scope-limit');
   return { mode: editableTargets.length ? 'edit' : 'inspect', readableSlides: [slideId], editableTargets,

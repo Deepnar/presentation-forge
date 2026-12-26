@@ -96,6 +96,19 @@ export function sceneTitle(scene: { elements?: { id: string; kind: string; parag
   const text = (el?.paragraphs ?? []).map(p => p.runs.map(r => r.text).join('')).join(' ').trim();
   return text.slice(0, 120) || 'Untitled slide';
 }
+// A line drawn as several runs ("Section 03 · " and the name) is often sent
+// back whole in one of them, and its neighbours' words then stood there twice.
+// The run keeps what is its own, and the rest goes where it was or nowhere.
+function sayOnce(paragraph: NonNullable<SceneElement['paragraphs']>[number], before: string[], edited: Set<number>) {
+  const runs = paragraph.runs, whole = before.join('').trim();
+  if (runs.length < 2 || edited.size !== 1) return;
+  const [at] = edited, said = runs[at].text, others = before.filter((t, i) => i !== at && t.trim());
+  if (!others.length || !others.every(t => said.includes(t.trim())) || before[at].includes(whole)) return;
+  const lead = before.slice(0, -1).join('');
+  if (lead.trim() && said.startsWith(lead)) {
+    runs.forEach((run, i) => { run.text = i < runs.length - 1 ? before[i] : said.slice(lead.length); });
+  } else paragraph.runs = [{ ...runs[at], text: said }];
+}
 function projectElement(element: SceneElement, protectedTarget: boolean, editable: boolean): ElementProjection {
   const base = { elementId: element.id, locked: protectedTarget, editable, hidden: element.hidden === true };
   if (element.kind === 'text') return { ...base, kind: 'text',
@@ -231,6 +244,8 @@ export function createToolSession(binding: ToolBinding): ToolSession {
             }
             touched.add(key);
           }
+          for (const patch of edits.values()) patch.paragraphs?.forEach((p, i) => sayOnce(p,
+            patch.element.paragraphs![i].runs.map(r => r.text), new Set(p.runs.flatMap((_, j) => patch.cells.has(`${i}:${j}`) ? [j] : []))));
           for (const [key, patch] of edits) ops.push({ slideId: (JSON.parse(key) as string[])[0], op: { type: 'element.updateText', id: patch.element.id, paragraphs: patch.paragraphs! } });
           const data: DataFor<'edit_content'> = { edited: [...touched].map(key => { const [slideId, elementId] = JSON.parse(key); return { slideId, elementId }; }) };
           // Refuse oversized acknowledgements before committing any edit.

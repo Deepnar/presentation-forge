@@ -141,3 +141,12 @@ test('tool wording and human placement survive deterministic regeneration togeth
  assert.ok(regenerated.elements.some(e=>e.paragraphs?.some(p=>p.runs.some(r=>r.text.includes('Refreshed title')))));
  assert.equal(document.log()[1].actor,'agent');
 });
+test('a line sent back whole in one of its runs is said once',async()=>{
+ const label=[{text:'Section 03 · ',size:10,bold:true},{text:'Cooling with water',size:10}];
+ const words=async(text,runIndex=0,runs=label)=>{const scenes=seed();scenes[0].elements[0].paragraphs=[{runs:structuredClone(runs)}];const {tools,document}=await rig({},scenes);
+  assert.equal((await tools.execute(edit([textEdit(text,runIndex)]),'once')).ok,true);return document.snapshot().scenes[0].elements[0].paragraphs[0].runs.map(r=>r.text);};
+ assert.deepEqual(await words('Section 03 · Cooling with water sprayers'),['Section 03 · ','Cooling with water sprayers']);
+ assert.deepEqual(await words('Section 03 · Cooling with water sprayers',1),['Section 03 · ','Cooling with water sprayers']);
+ assert.deepEqual(await words('Water',1),['Section 03 · ','Water']);
+ assert.deepEqual(await words('Now Measured result holds',0,[{text:'Measured ',size:24},{text:'result',size:24,bold:true}]),['Now Measured result holds']);
+});
