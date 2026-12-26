@@ -54,6 +54,9 @@ export function sanitizeReportPlan(plan, { structure = REPORT_SECTIONS, maxCusto
   let seq = 0;
   let custom = 0;
   const lastBodyAnchor = Math.max(0, structure.length - 2);
+  // A section on the topic stands after the introduction, even when the plan
+  // named it first or left the introduction out for us to add.
+  const firstBodyAnchor = Math.min(lastBodyAnchor, index.get("introduction") ?? 0);
 
   for (const s of plan?.sections ?? []) {
     const raw = typeof s?.name === "string" ? s.name.trim() : "";
@@ -75,7 +78,7 @@ export function sanitizeReportPlan(plan, { structure = REPORT_SECTIONS, maxCusto
     if (seen.has(name) || name === IMAGE_CREDITS) continue;
     seen.add(name);
     custom++;
-    entries.push({ name, focus, key: [Math.min(anchor, lastBodyAnchor), 1, seq++] });
+    entries.push({ name, focus, key: [Math.min(Math.max(anchor, firstBodyAnchor), lastBodyAnchor), 1, seq++] });
   }
 
   for (const name of structure.filter((n) => GUARANTEED.includes(n))) {
