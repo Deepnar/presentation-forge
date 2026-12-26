@@ -633,7 +633,9 @@ export async function convertGeneratedDeck(deck, { identity = null } = {}) {
     // there is said to the presenter ("walk through each challenge"), so it is
     // the presenter's: ahead of the slide's own notes.
     if (typeof source.speaker_note === "string" && source.speaker_note.trim()) {
-      slide.speakerNotes = [source.speaker_note.trim(), slide.speakerNotes].filter(Boolean).join("\n\n");
+      // Some models write the same words in both fields, or say who speaks.
+      const cue = source.speaker_note.trim().replace(/^speaker(?: notes?)?:\s*/i, "");
+      if (!slide.speakerNotes?.includes(cue)) slide.speakerNotes = [cue, slide.speakerNotes].filter(Boolean).join("\n\n");
     }
     if (!slide.blocks.length) text(source.headline ?? deck.title);
     if (source.picture) {

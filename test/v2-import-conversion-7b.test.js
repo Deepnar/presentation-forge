@@ -49,6 +49,14 @@ test("coverage accounts for every current legacy type and its field gates", asyn
   }
 });
 
+test("the same words in both note fields are said once, without naming the speaker", async () => {
+  const { intent } = await convertGeneratedDeck(deck([
+    { ...bullets, speaker_note: "Shade cools.", notes: "Shade cools." },
+    { ...bullets, speaker_note: "Speaker: Start here.", notes: "Then the figures." },
+  ]));
+  assert.deepEqual(intent.slides.map((s) => s.speakerNotes), ["Shade cools.", "Start here.\n\nThen the figures."]);
+});
+
 test("conversion preserves slide order, section context, presenter notes and both comparison bodies and points", async () => {
   const source = deck([
     { type: "title", headline: "Cell choice" },
