@@ -949,8 +949,11 @@ still emitted — losing model-written prose to a bookkeeping slip produces a
 
 Reachable like the deck path: `forge report <slug>` (CLI), and on the API
 `GET/PUT /api/decks/:slug/report` plus `POST /api/decks/:slug/report/render`
-returning the download URL — the server stays a transport. A missing donor
-(`reference/` empty or ambiguous) fails loudly rather than half-working.
+returning the download URL — the server stays a transport. `donorDirFor`
+takes the account's own template, else the install's in `reference/`, else the
+plain one that ships with the app (`packages/renderer-docx/plain/plain.docx`,
+written by `tools/plain-report-template.mjs`), which names nobody. Two
+templates in one place still fail loudly: nothing says which is right.
 
 ## Shared core, two front-ends
 
@@ -1856,6 +1859,16 @@ layout drops moves the person made to compiler-owned elements in the old
 arrangement and carries everything else (`src/projects/slide-layouts.js`).
 Rewriting a slide's content or regenerating the deck compiles from the
 new intent and does not carry the choice.
+
+A bulleted slide holds one block with many points, which only a list can
+arrange, so its points are first made blocks of their own (`spreadList`) and
+the same choices follow. Words, sources and edits go with the points
+(`moveWords`).
+
+An edited paragraph is carried whole, paint included. After a change of theme
+`src/projects/repaint.js` compares it with what the old theme would have drawn:
+a colour or typeface that is still the theme's becomes the new theme's, and one
+the person picked stays.
 
 ## V2 composition mechanisms (V2-3D)
 
@@ -2833,9 +2846,10 @@ forgot, reset, verify and resend routes are unavailable.
 
 ### The report donor is a server state, not a runtime surprise
 
-The institutional `.docx` is gitignored and excluded from the build context, so
-a fresh hosted box has none and every report route fails while the rest of the
-product looks healthy. `donorStatus(refDir)` in `src/report.js` names the three
+The institutional `.docx` is gitignored and excluded from the build context. A
+fresh box had none until 2026-12-26, so every report route failed while the
+rest of the product looked healthy; now it falls back to the plain template.
+`donorStatus(refDir)` in `src/report.js` names the three
 states — missing, ambiguous (several present, and `resolveDonor` refuses to
 guess), or serving one — and is read in three places: the boot log, the admin
 System tab, and `createReport`.

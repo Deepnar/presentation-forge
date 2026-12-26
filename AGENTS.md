@@ -126,7 +126,8 @@ Runtime dependencies that are easy to forget: **LibreOffice** (previews, report
 TOC), **Poppler** (PDF → PNG, PDF text), **headless Chrome** (`FORGE_CHROME`;
 plates, freeform), **installed fonts** (`npm run fonts`, user font dir — without
 them every server render uses substitutes and nothing says so), **Ollama**
-(local default), **SearXNG** (`SEARXNG_URL`), and a **donor `.docx`** in
+(local default), **SearXNG** (`SEARXNG_URL`), and, for reports in a college's own format,
+a **donor `.docx`** in
 `reference/` (gitignored; `FORGE_REFERENCE_DIR`) for any report.
 
 State is env-overridable for a volume (`FORGE_DECKS_DIR`, `FORGE_CONFIG_DIR`,

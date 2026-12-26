@@ -13,7 +13,7 @@ import { roleAudit } from "../../src/ai/ollama.js";
 import { clearAutoEvents, isPlan, limitConfig, planFor, PLANS, setPlan, usageByUser } from "../../src/limits.js";
 import { mailConfigured } from "../../src/mail.js";
 import { DECKS } from "../../src/paths.js";
-import { donorStatus } from "../../src/report.js";
+import { donorDirFor, donorStatus } from "../../src/report.js";
 import { settingsReport, setSetting, SETTING_KEYS } from "../../src/runtime.js";
 import { fail, ok, wrap } from "./http.js";
 
@@ -263,7 +263,7 @@ app.get("/api/admin/stats", wrap(async (req, res) => {
     system: {
       ollamaOk, searxngOk, searchKeys: keyedServices(), diskFree, uptime: process.uptime(), node: process.version,
       auto: await autoHealth(),
-      donor: await donorStatus(),
+      donor: await donorStatus(await donorDirFor(null)),
       identity: await identityStatus(),
       mailOk: mailConfigured(),
       settings: settingsReport(),

@@ -14,7 +14,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import JSZip from "jszip";
 import YAML from "yaml";
-import { ROOT, REFERENCE } from "./paths.js";
+import { ROOT, PLAIN_REPORT, REFERENCE } from "./paths.js";
 import { userReferenceDir } from "./tenant.js";
 import { loadIdentity } from "./ai/identity.js";
 import { libreofficeToPdf } from "./preview.js";
@@ -49,23 +49,22 @@ function donorMissing(refDir = REFERENCE) {
   );
 }
 
+const hasTemplate = async (dir) => (await readdir(dir).catch(() => [])).some((f) => f.toLowerCase().endsWith(".docx"));
+
+// Their own, else the install's, else the plain one every copy comes with.
 export async function donorDirFor(owner) {
   const dir = userReferenceDir(owner);
-  if (!dir) return REFERENCE;
-  try {
-    const files = (await readdir(dir)).filter((f) => f.toLowerCase().endsWith(".docx"));
-    if (files.length) return dir;
-  } catch { /* this account has uploaded none */ }
-  return REFERENCE;
+  if (dir && await hasTemplate(dir)) return dir;
+  return await hasTemplate(REFERENCE) ? REFERENCE : PLAIN_REPORT;
 }
 
 export async function donorDirForDeck(deckDir) {
-  if (!deckDir) return REFERENCE;
+  if (!deckDir) return donorDirFor(null);
   try {
     const meta = (await import("yaml")).parse(await readFile(path.join(deckDir, "meta.yaml"), "utf8")) ?? {};
     return await donorDirFor(meta.owner ?? null);
   } catch {
-    return REFERENCE;                      // legacy folder, or a CLI run
+    return donorDirFor(null);              // legacy folder, or a CLI run
   }
 }
 
@@ -82,7 +81,7 @@ export async function donorStatus(refDir = REFERENCE) {
   if (files.length > 1) {
     return { ok: false, dir: refDir, donors: files, reason: "ambiguous", detail: `${files.length} templates present — exactly one is required` };
   }
-  return { ok: true, dir: refDir, donors: files, reason: null, detail: files[0] };
+  return { ok: true, dir: refDir, donors: files, reason: null, detail: files[0], ...(refDir === PLAIN_REPORT && { plain: true }) };
 }
 
 export async function resolveDonor(explicit, refDir = REFERENCE) {

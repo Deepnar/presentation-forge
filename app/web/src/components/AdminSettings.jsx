@@ -51,7 +51,7 @@ export default function AdminSettings({ stats, autoKey, onChanged }) {
       <Panel className="rows">
         {set.openRegistration && <Row title="New people can sign up"><Toggle label="New people can sign up" checked={Boolean(set.openRegistration.value)} onChange={(on) => save("openRegistration", on)} /></Row>}
         {set.sweepDays && <Row title="Delete work nobody opens" note={set.sweepDays.value ? null : "Off: everything is kept."}><Amount label="Days before unopened work is deleted" setting={set.sweepDays} empty="Never" unit="days" onSave={(v) => save("sweepDays", v)} /></Row>}
-        <Row title="Report template" note={s.donor?.ok ? s.donor.detail : "None yet"}><TemplateButton variant="outline" onChanged={onChanged}>{s.donor?.ok ? "Replace" : "Upload"}</TemplateButton></Row>
+        <Row title="Report template" note={s.donor?.plain ? "The plain one that comes with the app" : s.donor?.ok ? s.donor.detail : "None yet"}><TemplateButton variant="outline" onChanged={onChanged}>{s.donor?.ok && !s.donor.plain ? "Replace" : "Upload"}</TemplateButton></Row>
         <Row title="Shared model" note={autoKey?.serves ? `Everyone can use it. Its key ends in ${autoKey.hint.replace("…", "")}.` : "Off: everyone brings their own key."}>
           {autoKey?.serves && s.auto?.ok != null && <Badge tone={s.auto.ok ? "good" : "bad"}>{s.auto.ok ? "Answering" : "Not answering"}</Badge>}
           {autoKey?.source !== "env" && <Button variant="outline" onClick={() => setKeying(true)}>{autoKey?.set ? "Change key" : "Add a key"}</Button>}

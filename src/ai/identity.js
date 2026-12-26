@@ -35,10 +35,16 @@ export async function saveUserIdentity(email, identity) {
   await writeFile(file, YAML.stringify(identity), "utf8");
 }
 
+// The example gives the marks and switches. Its made-up college is there to be
+// read by whoever fills the file in, and never reaches anybody's work.
 export async function loadBaseIdentity() {
   const base = (await readYaml(path.join(CONFIG, "identity.example.yaml"))) ?? {};
   const operator = await readYaml(path.join(CONFIG, "identity.yaml"));
-  return operator ? deepMerge(base, operator) : base;
+  const merged = operator ? deepMerge(base, operator) : base;
+  const sample = base.institution ?? {};
+  if (!merged.institution) return merged;
+  const institution = Object.fromEntries(Object.entries(merged.institution).map(([k, v]) => [k, v && v === sample[k] ? "" : v]));
+  return { ...merged, institution };
 }
 
 const LONG_TERM_FIELDS = ["short", "department"];
@@ -50,7 +56,7 @@ export async function identityStatus() {
   const templateName = String(template.institution?.name ?? "").trim();
 
   if (!operator) {
-    return { ok: false, file, reason: "missing", name: templateName, missing: [], detail: "no operator identity file — decks fall back to the committed example" };
+    return { ok: false, file, reason: "missing", name: templateName, missing: [], detail: "no operator identity file" };
   }
 
   const name = String(operator.institution?.name ?? "").trim();
@@ -74,12 +80,12 @@ export async function identityStatus() {
 
 export function identityUnconfigured(status) {
   if (status.reason === "template") {
-    return `this server's default identity is still the shipped example — every deck whose owner has set none renders as "${status.name}"`;
+    return "this server's default identity is still the shipped example, so its made-up institution is left out";
   }
   if (status.reason === "incomplete") {
-    return `this server's default identity is half-written: ${status.detail} — decks fall back to the shipped example for the rest`;
+    return `this server's default identity is half-written: ${status.detail}`;
   }
-  return `this server has no default identity configured — every deck whose owner has set none renders as "${status.name}"`;
+  return "this server names no institution of its own; each person can set theirs in Settings";
 }
 
 export async function loadIdentity(deckDir, { owner } = {}) {

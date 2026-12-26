@@ -152,11 +152,8 @@ Then, in the app:
 - **Admin → System** confirms the gateway, SearXNG and outbound email are
   reachable, and leads with the report template's state.
 - Upload the institutional `.docx` template, from that same panel. Reports
-  render by injecting content into a donor document, and the repository ships
-  none (it carries third-party names). Until one is uploaded, decks work
-  normally and anything that would produce a report refuses up front, before
-  spending a research pass and a model run on a document it cannot draw. The
-  server also says so on stdout at boot.
+  render by injecting content into a donor document. Until one is uploaded they
+  are drawn on a plain one that ships with the app and names nobody.
 
   This one is the install's default. An account serving a different institution
   uploads its own under **Settings → Identity → Report template**, and its

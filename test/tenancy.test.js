@@ -166,12 +166,15 @@ test("an unconfigured operator identity is a reported state, not a silent one", 
   let status = await identity.identityStatus();
   assert.equal(status.ok, false);
   assert.equal(status.reason, "missing");
-  assert.match(identity.identityUnconfigured(status), /Example Institute of Technology/);
+  assert.match(identity.identityUnconfigured(status), /names no institution/);
+  // The example's made-up college is not put on, or thanked in, anybody's work.
+  assert.equal((await identity.loadIdentity()).institution.name, "");
 
   // Copied but never edited — the documented first step, and easy to stop at.
   await writeFile(operator, "institution:\n  name: Example Institute of Technology\n  short: EIT\n  department: Department of Computer Engineering\n");
   status = await identity.identityStatus();
   assert.equal(status.reason, "template");
+  assert.equal((await identity.loadIdentity()).institution.name, "");
 
   // Half-written. This is the shape the HACKED file had: a name and nothing
   // else. Caught structurally, so it needs no list of suspect values.
