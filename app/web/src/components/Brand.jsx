@@ -1,3 +1,4 @@
+import { LOGO } from "../lib/logo.js";
 // The brand lockup: the mark (a page folded into an F, or a P, all of it molten, with no tile) and
 // FORGE in Anton, outlined to a path so it needs no font and follows the
 // text colour in light and dark. Source of both: docs/ROADMAP.md, F5.
@@ -14,7 +15,7 @@ export function Wordmark({ className = "" }) {
 export function BrandLockup({ markClass = "h-8 w-8", wordClass = "h-[17px]", className = "" }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <img src="/logo.svg" alt="" className={`shrink-0 ${markClass}`} />
+      <img src={LOGO} alt="" className={`shrink-0 ${markClass}`} />
       <Wordmark className={`w-auto ${wordClass}`} />
       <span className="sr-only">Presentation Forge</span>
     </span>

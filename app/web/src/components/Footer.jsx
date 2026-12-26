@@ -5,7 +5,7 @@ const COLUMNS = [
   { title: "Product", links: [["How it works", "#/home"], ["Themes", "#/tour-themes"], ["Your workspace", "#/projects"]] },
   { title: "Help", links: [["Guide", "#/docs"], ["Questions", "#/faq"], ["Usage and limits", "#/usage"], ["Contact", "#/contact"]] },
   { title: "Legal", links: [["Privacy", "#/privacy"], ["Terms", "#/terms"], ["Accessibility", "#/accessibility"]] },
-  { title: "Open source", links: [["What's new", "#/news"], ["Source on GitHub", REPO], ["Report a problem", `${REPO}/issues/new`]] },
+  { title: "Open source", links: [["Install Forge", "#/install"], ["What's new", "#/news"], ["Source on GitHub", REPO], ["Report a problem", `${REPO}/issues/new`]] },
 ];
 
 // The forge floor: charcoal in both modes, the brand at the top and a

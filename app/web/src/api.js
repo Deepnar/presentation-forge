@@ -214,6 +214,10 @@ export const api = {
   login: (payload) =>
     call("/api/auth/login", { method: "POST", body: JSON.stringify(payload) })
       .then((r) => { rememberToken(r.token); return r.user; }),
+  // Only the public page answers this: the app with nobody signed in.
+  startTrial: () =>
+    call("/api/auth/trial", { method: "POST", body: JSON.stringify({}) })
+      .then((r) => { rememberToken(r.token); return r; }),
   authConfig: () =>
     call("/api/auth/registration").catch(() => ({ open: true, mail: false, verifyRequired: false })),
   forgotPassword: (email) =>

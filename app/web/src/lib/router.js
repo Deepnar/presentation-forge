@@ -1,6 +1,6 @@
 
 /** The pages of plain reading, the same signed in or not. */
-export const READING = ["privacy", "terms", "contact", "docs", "usage", "faq", "accessibility", "news"];
+export const READING = ["privacy", "terms", "contact", "docs", "usage", "faq", "accessibility", "news", "install"];
 
 export function parseHash(hash) {
   const parts = String(hash ?? "")

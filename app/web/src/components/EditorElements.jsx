@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SHAPE_FORMS } from "../../../../packages/core/shapes.ts";
 import { buildInsertElement } from "../../../../packages/editor/layout-templates.js";
 import { FRAME_GRIDS } from "../../../../packages/editor/scene-text.js";
-import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
+import { pictureAddress, sceneToSvg } from "../../../../packages/editor/scene-svg.js";
 import { api } from "../api.js";
 import { apiListAssets } from "../lib/v2project.js";
 import { ICON_LIST, LineIcon } from "./IconPicker.jsx";
@@ -113,7 +113,7 @@ export default function EditorElements({ slide, projectId, deck = null, backgrou
               <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-semibold">Your pictures</h3><Button size="sm" variant="ghost" loading={busy} onClick={onUpload}><UploadIcon className="h-4 w-4" />Upload</Button></div>
               {mine.length > 0 && <div className="grid grid-cols-3 gap-1.5">{mine.slice(0, 30).map((p) => {
                 const thing = { kind: "picture", src: p.src, width: p.width, height: p.height, ...(p.url ? { url: p.url, alt: p.caption } : {}) };
-                return <button key={p.src} type="button" data-element-picture aria-label={p.caption ? `Add ${p.caption}` : "Add this picture"} draggable onClick={() => add(thing)} onDragStart={(e) => { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(thing)); }} className="element element-picture"><img src={p.url ?? p.src.replace(/^asset:/, "/api/v2/assets/")} alt="" loading="lazy" draggable={false} /></button>;
+                return <button key={p.src} type="button" data-element-picture aria-label={p.caption ? `Add ${p.caption}` : "Add this picture"} draggable onClick={() => add(thing)} onDragStart={(e) => { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(thing)); }} className="element element-picture"><img src={p.url ?? pictureAddress(p.src)} alt="" loading="lazy" draggable={false} /></button>;
               })}</div>}
             </section>
           )}

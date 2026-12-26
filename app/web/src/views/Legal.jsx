@@ -8,6 +8,7 @@ export const REPO = "https://github.com/Deepnar/presentation-forge";
 
 const PAGES = [
   ["Guide", "#/docs"],
+  ["Install Forge", "#/install"],
   ["Questions", "#/faq"],
   ["Usage and limits", "#/usage"],
   ["Contact", "#/contact"],

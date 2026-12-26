@@ -16,7 +16,7 @@ import { ProjectExportProvider,useProjectExports } from "./ProjectExports.jsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createViewer } from "../../../../packages/editor/scene-dom.js";
 import { blankSlide, flattenLayers, overflowEstimate, sceneOverflow } from "../../../../packages/editor/scene-text.js";
-import { sceneToSvg } from "../../../../packages/editor/scene-svg.js";
+import { pictureAddress, sceneToSvg } from "../../../../packages/editor/scene-svg.js";
 import { isSystemChrome } from "../../../../packages/model/scene-constants.ts";
 import { layoutFromSlide } from "../../../../packages/editor/scene-arrange.js";
 import SlideTypes, { drawnTemplates, drawnTypes } from "./SlideTypes.jsx";
@@ -563,7 +563,7 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
   async function turnPicture(el) {
     setImageBusy(true);
     try {
-      const asset = await apiUploadAsset(projectRef.current?.id, await turnedPicture(el.image.src.replace(/^asset:/, "/api/v2/assets/")));
+      const asset = await apiUploadAsset(projectRef.current?.id, await turnedPicture(pictureAddress(el.image.src)));
       await adapterRef.current?.changePicture(el.id, { src: asset.src });
     } catch (err) {
       setEditStatus((s) => ({ ...s, error: `Colours not swapped: ${err.message}` }));
@@ -574,7 +574,7 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
   const makeGround = useRef(null), copySlideRef = useRef(null), savePicture = useRef(null);
   makeGround.current = async (el) => {
     const image = new Image();
-    image.src = el?.image?.src?.replace(/^asset:/, "/api/v2/assets/") ?? "";
+    image.src = pictureAddress(el?.image?.src);
     try { await image.decode(); } catch { setLayoutNotice("That picture could not be read."); return; }
     const r = await adapterRef.current?.pictureBehind(el.id, image.naturalWidth / image.naturalHeight || 1);
     if (r?.ok) setLayoutNotice({ text: "It lies behind everything now, locked. Right-click it to unlock.", undo: r.revision });
@@ -2085,7 +2085,7 @@ export default function SceneViewer({ decks = NOTHING_YET, initial = {}, project
   }, [themeName, worn]);
   const colourSources = useMemo(() => {
     const here = shownScenes[snap?.slideIndex ?? 0], srcs = [here, ...shownScenes].flatMap((sc) => (sc?.elements ?? []).map((e) => e.image?.src)).filter(Boolean);
-    return { theme: themeColours, deck: deckColours(shownScenes), pictures: [...new Set(srcs)].map((src) => src.replace(/^asset:/, "/api/v2/assets/")) };
+    return { theme: themeColours, deck: deckColours(shownScenes), pictures: [...new Set(srcs)].map((src) => pictureAddress(src)) };
   }, [themeColours, shownScenes, snap?.slideIndex]);
 
   const hasFormatTarget = Boolean(styledShape || formattedText || chartTarget || tableTarget || pictureTarget);

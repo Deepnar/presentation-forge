@@ -6,6 +6,7 @@ import { useNarrow } from "../lib/viewport.js";
 import { RowName, useSideProjects } from "./SideProjects.jsx";
 import { Wordmark } from "./Brand.jsx";
 import { ChevronIcon, FolderIcon, GearIcon, MenuIcon, MoreIcon, PaletteIcon, PanelLeftOpen, PencilIcon, PencilNewIcon, PinIcon, SearchIcon, SlidesIcon, TrashIcon } from "./icons.jsx";
+import { LOGO } from "../lib/logo.js";
 
 const PROJECT_VIEWS = ["projects", "project", "deck", "report", "research", "script"];
 
@@ -64,7 +65,7 @@ export default function Sidebar({ open, onOpen, chats, activeChatId, activeProje
   const toggle = (
     <button type="button" {...(open ? { "data-sidebar-close": "" } : { "data-sidebar-open": "" })} aria-expanded={open} aria-label={open ? "Close sidebar" : "Open sidebar"} title={out ? `${open ? "Close it" : "Keep it open"}  ${MOD}Shift+S` : undefined}
       onPointerEnter={pointAt} onPointerLeave={() => { if (!peek) clearTimeout(timer.current); }} onClick={() => press(!open)} className="side-logo side-toggle">
-      <img src="/logo.svg" alt="" className="h-7 w-7" /><PanelLeftOpen aria-hidden="true" className={`h-5 w-5 ${open ? "rotate-180" : ""}`} />
+      <img src={LOGO} alt="" className="h-7 w-7" /><PanelLeftOpen aria-hidden="true" className={`h-5 w-5 ${open ? "rotate-180" : ""}`} />
     </button>
   );
   return (
@@ -78,7 +79,7 @@ export default function Sidebar({ open, onOpen, chats, activeChatId, activeProje
             <button type="button" data-sidebar-open aria-expanded="false" aria-label="Open sidebar" onClick={() => press(true)} className="side-logo"><MenuIcon aria-hidden="true" className="h-5 w-5" /><span className="side-word">Menu</span></button>
           ) : <>
             {phone && toggle}
-            <a key={out ? "out" : "in"} href="#/chat" data-home onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); newChat(); }} aria-label="Presentation Forge, new chat" className="side-brand"><img src="/logo.svg" alt="" className="h-7 w-7" /><Wordmark className="side-name" /></a>
+            <a key={out ? "out" : "in"} href="#/chat" data-home onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); newChat(); }} aria-label="Presentation Forge, new chat" className="side-brand"><img src={LOGO} alt="" className="h-7 w-7" /><Wordmark className="side-name" /></a>
             <IconButton label="Search" title={`Search  ${MOD}K`} icon={SearchIcon} data-search-open className="ml-auto" onClick={leave(onSearch)} />
           </>}
         </div>
