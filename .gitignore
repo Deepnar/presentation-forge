@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 
 # Vite build output.
 app/web/dist/
@@ -12,8 +12,6 @@ app/web/site/public/
 # render with branding off, so they carry no institutional marks — only the
 # committed themes. Regenerate with `npm run landing:scenes`.
 !app/gallery/
-# The themesheet contact sheets are a development aid, not a product asset.
-app/gallery/themesheet*.png
 
 # Private decks — per-user work, never committed. Public examples are the exception.
 decks/*
@@ -117,3 +115,8 @@ test/fixtures/
 # Test and evaluation output. Browser suites and evaluation tools write
 # screenshots and logs here; they are reproducible and never committed.
 docs/*-evidence/
+
+# Working notes kept on one machine.
+/notes/
+CLAUDE.md
+CLAUDE.local.md

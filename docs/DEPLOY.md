@@ -28,7 +28,7 @@ provider—the provider dashboard, not Forge, is the billing authority.
 ## Your own install: three tested setups
 
 Every combination of install, model, storage, users and network runs the same
-code ([PRODUCTION §0.3](PRODUCTION.md)); these three are the ones named and
+code; these three are the ones named and
 tested. Anything else works the same way but is untested — say so if you hit
 something.
 
