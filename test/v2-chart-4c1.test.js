@@ -111,7 +111,8 @@ describe("v2-4c1 multi-series pie boundary", () => {
   it("single-series pies are unchanged (no spurious marks)", () => {
     const inner = pieInner([{ name: "S", values: [1, 2] }]);
     assert.ok(!inner.includes("(not shown)"), "no unsupported-data marks when all data plots");
-    assert.ok(inner.includes(">S<") && inner.includes(">x<"), "series and categories kept");
+    assert.ok(!inner.includes(">S<") && inner.includes(">x<"), "each slice is named; the whole pie is no slice of it");
+    assert.ok(inner.includes(">33%<") && inner.includes(">67%<"), "a slice says its share");
     const ring = tickTexts(sceneToSvg(chartScene("doughnut", ["x", "y"], [{ name: "S", values: [1, 2] }])));
     assert.ok(!ring.includes("(not shown)"), "doughnut likewise clean");
   });

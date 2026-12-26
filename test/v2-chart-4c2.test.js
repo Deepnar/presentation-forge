@@ -69,6 +69,16 @@ describe("v2-4c2 fallback emission", () => {
     assert.deepEqual(el.table.rows.slice(1), [["a", "-2", "0.5"], ["b", "0", "3"]], "authored strings, never normalized");
   });
 
+  it("what is said of a pie stands beside it, so the pie is as high as the slide allows", () => {
+    const deck = deckWith("s9", "pie", ["Urban", "Rural"], [{ name: "Share", values: [70, 30] }], { unit: "percent" });
+    deck.slides[0].blocks.push({ id: "said", kind: "list", items: ["World Bank projection", "Cities grow fastest in Asia"] });
+    const { scenes: [scene] } = compileDeckDetailed(deck, design);
+    const pie = scene.elements.find((e) => e.kind === "chart"), said = scene.elements.find((e) => e.semanticRef === "said");
+    assert.ok(said.x >= pie.x + pie.w, "beside, not under");
+    assert.ok(pie.h > 4, `the pie is large: ${pie.h}`);
+    assert.ok(!JSON.stringify(scene.elements).includes("Unit:"), "the slices say percent already");
+  });
+
   it("single-series pie and doughnut stay native charts", () => {
     for (const kind of ["pie", "doughnut"]) {
       const { scenes } = compileDeckDetailed(

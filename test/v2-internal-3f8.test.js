@@ -331,12 +331,14 @@ describe("v2-3f-8 chart typography", () => {
     });
     const { scenes } = compileDeckDetailed({ id: "d", title: "D", slides: [bar, pie] }, design);
     const [barScene, pieScene] = scenes;
-    assert.deepEqual(chartOf(barScene).chart.labels, chartOf(pieScene).chart.labels, "one contract across kinds");
+    const { size: barSize, ...barLabels } = chartOf(barScene).chart.labels, { size: pieSize, ...pieLabels } = chartOf(pieScene).chart.labels;
+    assert.deepEqual(barLabels, pieLabels, "one contract across kinds");
+    assert.ok(pieSize >= 16 && pieSize >= barSize, "a pie's few words are set larger");
     const barSvg = sceneToSvg(barScene);
     assert.ok(barSvg.includes("Alpha") && barSvg.includes("Beta"), "SVG carries categories");
     assert.ok(barSvg.includes("S"), "SVG carries the legend");
     const pieSvg = sceneToSvg(pieScene);
-    assert.ok(pieSvg.includes("Alpha") && pieSvg.includes("S"), "pie SVG carries categories and legend");
+    assert.ok(pieSvg.includes("Alpha") && pieSvg.includes("67%"), "pie SVG carries categories and their shares");
   });
 
   it("ordinary benchmark charts and tables stay clean", async () => {

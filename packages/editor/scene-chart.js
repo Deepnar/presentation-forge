@@ -15,7 +15,7 @@
 // containment-by-construction (every coordinate maps inside the
 // plot box), so no clip paths are needed and none are emitted.
 import { measure } from "../core/fit.ts";
-import { scatterX } from "../core/chartpalette.ts";
+import { inkOver, PIE_SHARE_MIN, scatterX } from "../core/chartpalette.ts";
 
 // measure() answers in inches; chart geometry here is in SVG pixels.
 const PX_PER_IN = 96;
@@ -366,16 +366,24 @@ function pieSvg(box, cats, series, style, hole) {
   const shares = vals.map((v, i) => ({ i, v: has(v) && v > 0 ? v : 0 }));
   const total = shares.reduce((n, s) => n + s.v, 0);
   const names = (series ?? []).map((s) => s.name ?? "");
-  const plotted = names.length <= 1 ? [...names, ...catsSafe] : [names[0], ...catsSafe];
+  // A lone series names the whole pie, which is no slice of it.
+  const plotted = names.length <= 1 ? (catsSafe.length ? catsSafe : names) : [names[0], ...catsSafe];
+  const lead = plotted.length - catsSafe.length;
   const unplotted = names.length > 1 ? names.slice(1) : [];
   const fs = style.sizePx;
-  const legendStrip = (plotted.length + unplotted.length) ? (plotted.length + unplotted.length) * fs * 1.25 + 6 : 0;
-  const side = Math.max(20, Math.min(box.w, box.h - legendStrip));
-  const cx = box.x + box.w / 2;
+  const listed = (plotted.length + unplotted.length) * fs * 1.25;
+  // Beside the pie, as PowerPoint sets it, where the box is wide enough.
+  const listW = Math.max(0, ...[...plotted, ...unplotted].map((n) => measure(`■ ${n}${unplotted.includes(n) ? " (not shown)" : ""}`, { family: style.family, size: fs * 0.75 }) * PX_PER_IN));
+  const beside = listed > 0 && listed <= box.h && box.w - listW - fs * 2 >= box.h * 0.75;
+  const legendStrip = listed && !beside ? listed + 6 : 0;
+  const side = Math.max(20, beside ? Math.min(box.h, box.w - listW - fs * 2) : Math.min(box.w, box.h - legendStrip));
+  const left = beside ? box.x + (box.w - side - fs * 2 - listW) / 2 : box.x;
+  const cx = beside ? left + side / 2 : box.x + box.w / 2;
   const cy = box.y + (box.h - legendStrip) / 2;
   const r = side / 2 - 2;
   const holeR = hole ? r * 0.55 : 0;
-  let out = "";
+  let out = "", shown = "";
+  const ink = inkOver(shares.map((s) => seriesColor(s.i, style)));
   if (total > 0) {
     let a = -Math.PI / 2;
     const only = shares.filter((s) => s.v > 0);
@@ -389,6 +397,10 @@ function pieSvg(box, cats, series, style, hole) {
           : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#${color}"/>`;
       } else {
         out += slicePath(cx, cy, r, holeR, a, a + sweep, color);
+      }
+      if (sweep / (Math.PI * 2) >= PIE_SHARE_MIN && only.length > 1) {
+        const at = hole ? (r + holeR) / 2 : r * 0.62, mid = a + sweep / 2;
+        shown += text(cx + at * Math.cos(mid), cy + at * Math.sin(mid) + fs * 0.35, "middle", fs, ink, style.family, `${Math.round((sweep / (Math.PI * 2)) * 100)}%`);
       }
       a += sweep;
     }
@@ -407,10 +419,10 @@ function pieSvg(box, cats, series, style, hole) {
   const hollow = new Set(unplotted.map((_, k) => plotted.length + k));
   const colors = entries.map((e, i) =>
     i < plotted.length
-      ? (i < 1 ? seriesColor(0, style) : seriesColor(Math.max(0, catsSafe.indexOf(e)), style))
+      ? (i < lead ? seriesColor(0, style) : seriesColor(Math.max(0, catsSafe.indexOf(e)), style))
       : seriesColor(Math.max(0, names.indexOf(e)), style));
-  out += legendSvg(entries, colors, box.x, box.y + (box.h - legendStrip) + 6, fs, style.color, style.family, hollow);
-  return out;
+  out += shown;
+  return out + legendSvg(entries, colors, beside ? left + side + fs * 2 : box.x, beside ? cy - listed / 2 - fs * 0.2 : box.y + (box.h - legendStrip) + 6, fs, style.color, style.family, hollow);
 }
 
 function circlePath(cx, cy, r) {
