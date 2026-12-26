@@ -30,5 +30,6 @@ export interface ReportRenderOptions {
   cover: ReportCoverContext;
   tocPages?: TocPages;
   includeToc?: boolean;
+  tocTitle?: string;
   imageCredits?: readonly ReportImageCredit[];
 }

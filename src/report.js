@@ -267,6 +267,7 @@ export async function renderReportBytes({ report, identity = {}, donorPath, imag
     : {};
   const bytes = await renderDocx(report, donorBytes, {
     cover, tocPages, includeToc: toc, imageCredits: normalized,
+    ...(path.dirname(donorPath) === PLAIN_REPORT && { tocTitle: "TABLE OF CONTENTS" }),
   });
   const problems = toc
     ? present.filter((s) => tocPages[s] == null).map((s) => `TOC page for "${s}" not found in the PDF pass`)

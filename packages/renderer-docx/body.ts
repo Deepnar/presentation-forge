@@ -169,6 +169,8 @@ function contentTable({ header, rows }: { header: string[]; rows: string[][] }):
 
 export interface BodyOptions {
   includeToc?: boolean;
+  /** The heading over the contents; a college's own wording unless told. */
+  tocTitle?: string;
   imageCredits?: readonly ReportImageCredit[];
 }
 
@@ -177,13 +179,13 @@ export function buildBody(
   coverCtx: ReportCoverContext,
   present: readonly string[],
   tocPages: TocPages = {},
-  { includeToc = true, imageCredits = [] }: BodyOptions = {},
+  { includeToc = true, tocTitle = "TABLE OF CONTENT", imageCredits = [] }: BodyOptions = {},
 ): string {
   const out = [cover(report.title, coverCtx)];
   if (includeToc) {
     out.push(pageBreak);
     out.push(
-      `<w:p><w:pPr><w:jc w:val="center"/><w:rPr>${TOC_HEAD_RPR}</w:rPr></w:pPr>${t("TABLE OF CONTENT", TOC_HEAD_RPR)}</w:p>`,
+      `<w:p><w:pPr><w:jc w:val="center"/><w:rPr>${TOC_HEAD_RPR}</w:rPr></w:pPr>${t(tocTitle, TOC_HEAD_RPR)}</w:p>`,
       tocTable(present, tocPages),
     );
   }
