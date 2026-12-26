@@ -6,9 +6,9 @@ import { imageSeat } from "./images.js";
 import { isDataSlide } from "./quality.js";
 import { AUTO_SLIDES, earnDividers, fillTo, partShares, shareSlides, slidesPerPart, talkLength } from "./share.js";
 import { subjectTerms } from "./research.js";
-import { levelNote, tooHard } from "../../packages/brief/levels.js";
+import { amountNote, factsWanted, isLevel, levelNote, tooHard } from "../../packages/brief/levels.js";
 import { flattenSlide } from "./grounding.js";
-import { digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines } from "./coherence.js";
+import { cutSentences, digestSlide, distinctDividers, headlineEchoes, headWords, jaccard, nearDuplicateHeadlines, repeatedLines, sameSlide, isOrder, strayLines, wholeSentences, withSigns } from "./coherence.js";
 import { slideCatalog, catalogForType, deckSchema, familyFor, densityBudget, dataAffinityNote, numericFactCount } from "./catalog.js";
 import { validateDeck } from "../validate.js";
 import { cutToCaps, cutToWords } from "./trim.js";
@@ -236,6 +236,15 @@ export function spareLists(slides) {
 }
 
 const PLAIN_TYPES = new Set(["bullets", "cards", "stacked-list", "feature-grid", "illustrated-points"]);
+
+// Whether a list says fewer things than it was handed to say, for people who
+// came for all of them: what to tell its writer, or null.
+function leavesOut(slide, point, level) {
+  if (!isLevel(level) || !point || !PLAIN_TYPES.has(slide.type)) return null;
+  const items = Math.max(0, ...Object.values(slide).filter((v) => Array.isArray(v)).map((v) => (v === slide.cites ? 0 : v.length)));
+  const due = Math.min(point.facts.length, factsWanted(level));
+  return due > 2 && items < Math.ceil(due * 0.75) ? `it says ${items} thing${items === 1 ? "" : "s"} and was given ${point.facts.length} facts: give each fact its own point, as a whole sentence` : null;
+}
 const MEASURES = /\b(?:measured|reduc\w+|lower\w*|cuts?|raises?|increas\w+|cost\w*|sav\w+|rates?|share|percent|temperatures?|efficien\w+|results?|most|risk)\b/i;
 
 /**
@@ -830,6 +839,7 @@ async function writeSlide({ spec, plan, deck, at = deck.slides.length, talk = nu
     "do not use it — even if it is grounded in the notes.",
     synthesisNote(fullStrength ? "full" : "local"),
     levelNote(level, { about: "Every line of this slide" }),
+    DIVIDER_TYPES.has(spec.type) || !point ? "" : amountNote(level),
   ].filter(Boolean).join("\n");
 
   const res = await chat({
@@ -1058,7 +1068,8 @@ export async function generateDeck({
         const shared = DIVIDER_TYPES.has(as.type) ? [] : repeatedLines(a.deck.slides).filter((r) => r.index === before);
         const stray = strayLines(written);
         const hard = DIVIDER_TYPES.has(as.type) || as.type === "freeform" ? null : tooHard(flattenSlide(written), level, subject);
-        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
+        const cut = cutSentences(written), thin = leavesOut(written, pointOf(talk, as), level);
+        return { a, ok: v.ok && !invented && !stray.some(isOrder), hard, cut, thin, figures, again, stray, long, shared, repeats: DIVIDER_TYPES.has(as.type) || said < 0 ? null : said, errors: [...(v.errors ?? []), ...(invented ? [invented] : [])] };
       };
       // A figure in a sentence, or a headline used before, is asked about once
       // and never costs the slide: the second answer is taken only when it is
@@ -1070,9 +1081,11 @@ export async function generateDeck({
         ...(r.stray?.length ? [`"${r.stray[0]}" is not something to show an audience, or is there twice: put another point from the notes in its place, or leave it out`] : []),
         ...(r.shared?.length ? [`"${r.shared[0].text}" is already on slide ${r.shared[0].earlier + 1}: say something only this slide says`] : []),
         ...(r.hard ? [r.hard] : []),
+        ...(r.cut?.length ? [`the card title "${r.cut[0]}" is the first half of the sentence under it: give the card a short name as its title and a whole sentence as its body`] : []),
+        ...(r.thin ? [r.thin] : []),
         ...(r.long ? [`the headline is a whole paragraph: say the claim in ${HEADLINE_WORDS - 4} words or fewer and leave the details to the slide`] : []),
       ];
-      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0);
+      const faults = (r) => r.figures.length + (r.repeats != null ? 1 : 0) + r.again.length + r.stray.length + r.shared.length + (r.long ? 1 : 0) + (r.hard ? 1 : 0) + (r.cut.length ? 1 : 0) + (r.thin ? 1 : 0);
       res = await attempt();
       if (!res.ok) res = await attempt([...res.errors, ...inventions(res)]);
       else if (faults(res)) {
@@ -1118,6 +1131,10 @@ export async function generateDeck({
       const trimmed = { ...deck, slides: [...deck.slides.slice(0, -1), withoutUnsourced(deck.slides.at(-1), sources, subject)] };
       if ((await validateDeck(trimmed)).ok) deck = trimmed;
     }
+    const proof = pointOf(talk, spec)?.facts?.map((f) => f.text);
+    const whole = withSigns(wholeSentences(deck.slides.at(-1)), proof?.length ? proof : research);
+    const mended = { ...deck, slides: [...deck.slides.slice(0, -1), whole] };
+    if ((await validateDeck(mended)).ok) deck = mended;
     const written = deck.slides[deck.slides.length - 1];
     if (written && spec.section != null) written.section = spec.section;
     if (written) deck.slides[deck.slides.length - 1] = withPoint(written, spec, talk, planSlides.slice(0, i).findLast((s) => s.point)?.point ?? null);
@@ -1132,7 +1149,7 @@ export async function generateDeck({
     const spec = plan.slides[ph.index];
     if (!spec) continue;
     try {
-      const ops = await writeSlide({ spec, plan, deck, at: ph.index, talk, theme, research, model, signal, chat });
+      const ops = await writeSlide({ spec, plan, deck, at: ph.index, talk, level, theme, research, model, signal, chat });
       const op = ops.find((o) => o.op === "append_slide"), said = op?.slide;
       if (!said) continue;
       const rep = withPoint(said, spec, talk, plan.slides.slice(0, ph.index).findLast((s) => s.point)?.point ?? null);

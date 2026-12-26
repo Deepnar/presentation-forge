@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { isLevel, levelNote } from "../../packages/brief/levels.js";
+import { factsWanted, isLevel, levelNote } from "../../packages/brief/levels.js";
 import YAML from "yaml";
 import { chatJSON } from "./ollama.js";
 import { passagesFor, shareOfNotes } from "./retrieve.js";
@@ -285,7 +285,7 @@ const STORY = [
 ];
 
 const PROOF = [
-  "- `facts`: two to four things the NOTES give that prove the claim: named cases, mechanisms,",
+  "- `facts`: two to five things the NOTES give that prove the claim: named cases, mechanisms,",
   "  results, in full sentences, figures exactly as given, each with the label of the source it",
   "  stands in. A true fact that does not prove the claim is left out.",
   "- `says`: the claim, as it was if the facts bear it out. If they show something else or",
@@ -347,11 +347,11 @@ export function mustTell(document) {
   ].filter(Boolean);
 }
 const MORE_FACTS = [
-  "You find facts for a talk. Each claim below has one fact told already. From the NOTES only, give",
+  "You find facts for a talk. Each claim below has a fact or more told already. From the NOTES only, give",
   "two or three MORE facts that prove or explain that same claim: another case, the mechanism, a",
   "measured result, a condition. Each is one plain sentence of at most 30 words, with the label of",
   "the source it stands in, figures exactly as given. Say it as a fact about the subject, never as",
-  "\"we found\". Do not say the told fact again in other words. If the NOTES hold no more for a",
+  "\"we found\". Do not say a told fact again in other words. If the NOTES hold no more for a",
   "claim, give it an empty list.",
 ].join("\n");
 
@@ -670,16 +670,17 @@ export async function thinkTalk({
     }
   }
 
-  // Asked for two facts a small model often gives one, and one is a slide with
-  // a sentence on it. The notes usually hold more: they are asked again, for
+  // Asked for several facts a small model often gives one, and one is a slide
+  // with a sentence on it. How many are enough depends on who will hear it. The notes usually hold more: they are asked again, for
   // that and nothing else.
-  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < 2) : [];
+  const wanted = factsWanted(level);
+  const lean = read ? proven.filter((p) => proved(p.point) && p.point.facts.length < wanted) : [];
   const batchesOfLean = [];
   for (let at = 0; at < lean.length; at += PROVE_AT_ONCE) batchesOfLean.push(lean.slice(at, at + PROVE_AT_ONCE));
   await Promise.all(batchesOfLean.map(async (batch) => {
     const data = await ask(MORE_FACTS, factsSchema({ labels, ids: batch.map((_, i) => `c${i + 1}`) }), [
       passages(batch.map((p) => p.point.says).join(" ")),
-      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts[0].text}`).join("\n")}`,
+      `\nTHE CLAIMS\n${batch.map((p, i) => `c${i + 1}: ${p.point.says}\n    already told: ${p.point.facts.map((f) => f.text).join(" ")}`).join("\n")}`,
     ].join("\n")).catch((err) => { if (halts(err)) throw err; return {}; });
     batch.forEach((p, i) => {
       const more = readPoint({ says: p.point.says, facts: (data.claims ?? []).find((c) => c?.id === `c${i + 1}`)?.facts }, { labels, figures, read })?.facts ?? [];

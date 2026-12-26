@@ -16,6 +16,8 @@ export const LEVELS = {
       "No study names, methods, statistics or policy talk. Never talk down and never use baby talk.",
     ],
     grade: 6,
+    holds: 3,
+    much: "Three or four points, each a whole short sentence with something to picture in it. Simple words, never an empty slide.",
   },
   new: {
     label: "New to it",
@@ -28,6 +30,8 @@ export const LEVELS = {
       "Give a figure only when it makes the point, and say what it means.",
     ],
     grade: 11,
+    holds: 3,
+    much: "Three or four points, each a whole short sentence: what it is, how it works, and an example of it.",
   },
   basics: {
     label: "Knows the basics",
@@ -38,6 +42,8 @@ export const LEVELS = {
       "Spend the time on how it works, why it is so, and what follows from it.",
       "Back each claim with a case or a figure, and say what it shows.",
     ],
+    holds: 3,
+    much: "Three or four points, each a whole sentence that says how or why, not a label.",
   },
   deep: {
     label: "Knows it well",
@@ -49,6 +55,8 @@ export const LEVELS = {
       "Set approaches against each other on named terms, and say what each one costs.",
       "State the limits and what is still open: they will ask.",
     ],
+    holds: 4,
+    much: "Four or five points, each a whole sentence with its mechanism, condition or figure. A slide with two lines on it looks unprepared to them.",
   },
   decide: {
     label: "Here to decide",
@@ -60,6 +68,8 @@ export const LEVELS = {
       "Figures are money, time, risk, share or growth, each with what it is compared with. Never make one up.",
       "Plain business words, no slogans. End on the decision that is asked for and the next step.",
     ],
+    holds: 3,
+    much: "Three or four points: what it means, what it costs or brings, what to do. Each a short sentence with its figure where the notes give one.",
   },
 };
 
@@ -72,6 +82,12 @@ export function levelNote(level, { about = "It" } = {}) {
   if (!l) return "";
   return [`WHO IT IS PITCHED AT: ${l.who}. ${about} is written for them, whatever else is said about style:`, ...l.write.map((w) => `- ${w}`)].join("\n");
 }
+
+/** How many facts a point is to be proved by for this level. */
+export const factsWanted = (level) => LEVELS[level]?.holds ?? 2;
+
+/** How much one slide is to say, as its writer is told it. */
+export const amountNote = (level) => (isLevel(level) ? `HOW MUCH THIS SLIDE SAYS: ${LEVELS[level].much} Only what the facts bear out: never pad it to reach the number.` : "");
 
 const CHILD = /\b(?:kids?|child(?:ren)?|toddlers?|kindergarten|pre-?school|primary school|elementary|(?:grade|class|std\.?|standard)\s*(?:[1-7]|one|two|three|four|five|six|seven|i{1,3}|iv|vi{0,2})\b|(?:[1-7](?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh)[\s-]*(?:graders?|grade|standard|class)|(?:[4-9]|1[0-2])[\s-]*(?:year|yr)s?[\s-]*olds?)\b/i;
 const DECIDER = /\b(?:board|investors?|clients?|customers?|stakeholders?|managers?|management|executives?|leadership|c-?suite|ceo|cto|cfo|directors?|pitch(?:ing)?|sponsors?|company|proposal)\b/i;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEVELS, LEVEL_KEYS, isLevel, levelNote, levelSaid, readingGrade, tooHard } from "../packages/brief/levels.js";
+import { cutSentences, wholeSentences, withSigns } from "../src/ai/coherence.js";
+import { LEVELS, LEVEL_KEYS, amountNote, factsWanted, isLevel, levelNote, levelSaid, readingGrade, tooHard } from "../packages/brief/levels.js";
 import { pipelineArgs, setField, withDefaults } from "../packages/brief/brief.js";
 import { thinkTalk } from "../src/ai/talk.js";
 import { writeSlideScript } from "../src/ai/script.js";
@@ -57,4 +58,29 @@ test("the talk is thought through for its level, keeps it, and the script is tol
   calls.length = 0;
   await writeSlideScript({ deck: { title: "Tides", slides: [{ type: "bullets", headline: "The moon pulls" }] }, plan: {}, slide: { type: "bullets", headline: "The moon pulls" }, index: 0, research: "", chat });
   assert.doesNotMatch(calls[0], /PITCHED/, "nothing is said when nobody chose");
+});
+
+test("every level fills its slides, and those who know the subject are given the most", () => {
+  for (const level of LEVEL_KEYS) assert.ok(factsWanted(level) >= 3 && factsWanted(level) <= factsWanted("deep"), level);
+  assert.equal(factsWanted(undefined), 2);
+  assert.match(amountNote("deep"), /Four or five points/);
+  assert.equal(amountNote("nonsense"), "");
+});
+
+test("a card whose sentence runs on from its title is told of, and made whole", () => {
+  const slide = { type: "cards", headline: "Gentle eruptions", cards: [{ title: "Mafic magma creates gentler", body: "effusive eruptions." }, { title: "Evacuation", body: "People can leave in time." }] };
+  assert.deepEqual(cutSentences(slide), ["Mafic magma creates gentler"]);
+  assert.deepEqual(wholeSentences(slide), { type: "bullets", headline: "Gentle eruptions", bullets: ["Mafic magma creates gentler effusive eruptions.", "Evacuation: People can leave in time."] });
+  const sound = { type: "cards", headline: "x", cards: [{ title: "Street trees", body: "pH 6 soil suits them." }] };
+  assert.equal(wholeSentences(sound), sound, "two words are a name, whatever follows");
+});
+
+test("a number that lost its sign gets back the one its facts give it", () => {
+  const facts = ["Bleaching hit 21% of reefs in 1998 and 68% during the third event.", "The water was 1.5 °C warmer for 68 days in one bay."];
+  const big = (value, label = "of reefs") => withSigns({ type: "big-number", value, label }, facts[0]).value;
+  assert.equal(big("68"), "68%");
+  assert.equal(big("68", "percent of reefs"), "68");
+  assert.equal(big("1998"), "1998");
+  assert.equal(withSigns({ type: "stats", stats: [{ value: "1.5", label: "warmer" }] }, facts).stats[0].value, "1.5°C");
+  assert.equal(withSigns({ value: "68" }, facts).value, "68", "given with two meanings, it is left as it is");
 });
