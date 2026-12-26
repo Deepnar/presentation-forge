@@ -88,9 +88,21 @@ export function withLayoutChoice(slide, choice) {
   return withPictureChoice(withArrangement(slide, choice), choice?.picture ?? null);
 }
 
+// A slide whose content is one bulleted list is one thing to a layout: laid
+// out as steps it was the same list, small, under an empty band. Under a
+// choice each point is a part of its own, `<list>-i1` onwards.
+const context = (b) => b.kind === "callout" && b.emphasis === "context";
+export const SPREAD = /^(.+)-i(\d+)$/;
+function spreadList(slide) {
+  const own = slide.blocks.filter((b) => !context(b) && b.kind !== "image"), [list] = own;
+  if (own.length !== 1 || list.kind !== "list" || list.items.length < 2 || list.items.length > 6) return slide;
+  const points = list.items.map((text, i) => ({ id: `${list.id}-i${i + 1}`, kind: "text", text }));
+  return { ...slide, blocks: slide.blocks.flatMap((b) => (b === list ? points : [b])) };
+}
+
 function withArrangement(slide, choice) {
   if (!choice || KEYS.every((k) => choice[k] === undefined)) return slide;
-  const out = structuredClone(slide);
+  const out = spreadList(structuredClone(slide));
   const hint = { ...(out.layoutHint ?? {}) };
   delete hint.recipe;
   delete hint.arrangement;

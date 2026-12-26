@@ -8,7 +8,7 @@ import { compileSceneDeck } from "../v2-compile.js";
 import { chromeFromRecipe } from "./import-source.js";
 import { carryEdits } from "../../packages/compiler/compile.js";
 import { keepChoices, keepNotes, withPresenter } from "./slide-choices.js";
-import { LAYOUT_CHOICES, PICTURE_CHOICES, pictureSide, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
+import { LAYOUT_CHOICES, PICTURE_CHOICES, SPREAD, pictureSide, withLayoutChoice, choiceKey, sameChoice } from "../../packages/compiler/layout-choice.js";
 
 // The theme of a presentation begun blank: black on white, as its slides are.
 export const UNTHEMED = "swiss-international";
@@ -75,6 +75,30 @@ async function prepare({ owner, admin, id, slideId, live, liveIndex, liveTotal }
   return { prev, place, source, fixed: FIXED.has(prev.recipeId), owned: new Set(now.scenes[0].elements.map((e) => e.id)) };
 }
 
+// A point somebody rewrote is a paragraph of the list in one layout and a
+// card in the next: its words go with it either way. False when the list no
+// longer has the points the cards stand for, so no layout may take it over.
+function moveWords(fresh, prev) {
+  const textOf = (scene, ref) => scene.elements.find((e) => e.kind === "text" && e.semanticRef === ref && e.id.endsWith(":content"));
+  const put = (paragraph, from, el) => {
+    const [base] = paragraph.runs;
+    paragraph.runs = from.runs.map((r) => ({ ...base, text: r.text, ...(r.bold ? { bold: true } : {}), ...(r.italic ? { italic: true } : {}) }));
+    el.contentCustomized = true; el.provenance = "human";
+  };
+  const refs = (scene) => [...new Set(scene.elements.filter((e) => e.kind === "text").map((e) => e.semanticRef).filter(Boolean))];
+  for (const ref of refs(fresh)) {
+    const [, list, n] = SPREAD.exec(ref) ?? [], was = list && textOf(prev, list), to = textOf(fresh, ref);
+    if (!was?.contentCustomized || !to) continue;
+    if (was.paragraphs.length !== refs(fresh).filter((r) => SPREAD.exec(r)?.[1] === list).length) return false;
+    put(to.paragraphs[0], was.paragraphs[n - 1], to);
+  }
+  for (const ref of refs(prev)) {
+    const [, list, n] = SPREAD.exec(ref) ?? [], was = textOf(prev, ref), to = list && textOf(fresh, list);
+    if (was?.contentCustomized && to?.paragraphs[n - 1]) put(to.paragraphs[n - 1], { runs: was.paragraphs.flatMap((p, i) => (i ? [{ text: " " }, ...p.runs] : p.runs)) }, to);
+  }
+  return true;
+}
+
 // The slide laid out under one variant, or null when it will not compile.
 async function variantScene({ prev, place, source, owned }, v) {
   let compiled;
@@ -82,6 +106,7 @@ async function variantScene({ prev, place, source, owned }, v) {
     compiled = await compileInPlace({ ...place, slide: withLayoutChoice(source.slide, v.choice) });
   } catch { return null; }
   const [fresh] = compiled.scenes;
+  if (!moveWords(fresh, prev)) return null;
   const freshIds = new Set(fresh.elements.map((e) => e.id));
   const base = structuredClone(prev);
   base.elements = base.elements
