@@ -36,7 +36,7 @@ something.
 |---|---|---|---|
 | **Solo laptop** — just you, your own models | root `compose.yaml` | nothing; Ollama on the host, or a BYOK key in Settings | run 2026-12-26 from the downloaded image, in an empty folder with no login: 80 seconds to a working page |
 | **Lab server** — a small group on one network | root `compose.yaml` | `FORGE_BIND=0.0.0.0`, `FORGE_LOCAL_MULTI_USER=1`, `FORGE_SMTP_*`, `FORGE_PUBLIC_URL=http://<its address>:<port>`, `FORGE_ADMIN_EMAIL`; `FORGE_OLLAMA_HOST` for a LAN model server, or BYOK | run 2026-11-24: two accounts, confirmation and reset by mail with links to the configured address, the named owner promoted to admin |
-| **Public self-host** — on the internet | `docker/docker-compose.app.yml` (this page) | everything below, with your own domain | the hosted path; the image is ready, the site itself has not been put up yet |
+| **Public self-host** — on the internet | `docker/docker-compose.app.yml` (this page) | everything below, with your own domain | started from nothing by `.github/workflows/install.yml` after every new image, with HTTPS on `localhost`, PostgreSQL, a shared model, backup and restart; no public site runs on it yet |
 
 A lab server stays on plain HTTP inside a trusted network; anything reachable
 from the internet uses the public setup, because session cookies are only
@@ -164,6 +164,26 @@ docker compose -f docker-compose.app.yml --profile tls up -d
 With `--build` instead, the first build takes a while — it downloads 21 font families and installs
 LibreOffice and Chromium. Caddy gets a Let's Encrypt certificate on first
 request.
+
+**A model for everybody ("Auto").** Any server that speaks the OpenAI format can
+be shared: vLLM, Ollama, LM Studio, a paid service. Its key goes in `.env` as
+`FORGE_AUTO_API_KEY`, and its address in the volume's own `models.yaml`, under
+`providers:`
+
+```yaml
+  auto:
+    type: openai-compatible
+    baseURL: http://192.168.1.20:8000/v1   # not localhost: that is the container
+    apiKey: env:FORGE_AUTO_API_KEY
+    label: Shared model
+    models: [the-name-that-server-uses]
+```
+
+```bash
+docker cp forge_app:/data/config/models.yaml models.yaml   # edit it, then
+docker cp models.yaml forge_app:/data/config/models.yaml
+docker compose -f docker-compose.app.yml restart forge
+```
 
 ### 4. First boot
 
