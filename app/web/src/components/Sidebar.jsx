@@ -106,8 +106,8 @@ export default function Sidebar({ open, onOpen, chats, activeChatId, activeProje
             { key: "line", rule: true },
             { key: "guide", label: "Guide", onSelect: () => go("docs") },
             { key: "home", label: "About Presentation Forge", onSelect: () => go("home") },
-            { key: "source", label: "Source on GitHub", onSelect: () => window.open("https://github.com/Deepnar/presentation-forge", "_blank", "noopener") },
-            { key: "issue", label: "Report a problem", onSelect: () => window.open("https://github.com/Deepnar/presentation-forge/issues/new", "_blank", "noopener") },
+            { key: "source", label: "Source on GitHub", onSelect: () => window.open("https://github.com/Deepnar/forge", "_blank", "noopener") },
+            { key: "issue", label: "Report a problem", onSelect: () => window.open("https://github.com/Deepnar/forge/issues/new", "_blank", "noopener") },
             { key: "line2", rule: true },
             { key: "out", label: "Log out", onSelect: onLogout },
           ]}>

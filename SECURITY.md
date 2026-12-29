@@ -8,7 +8,7 @@ rebuild their containers when an update is published.
 
 ## Report a vulnerability privately
 
-Use [GitHub private vulnerability reporting](https://github.com/Deepnar/presentation-forge/security/advisories/new).
+Use [GitHub private vulnerability reporting](https://github.com/Deepnar/forge/security/advisories/new).
 Do not open a public issue or discussion before a fix is available.
 
 Include the affected version, installation mode, reproduction steps, impact and

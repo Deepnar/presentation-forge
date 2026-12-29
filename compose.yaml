@@ -1,6 +1,6 @@
 # The local, self-hosted install. This one file is all it needs:
 #
-#   curl -fsSLO https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+#   curl -fsSLO https://raw.githubusercontent.com/Deepnar/forge/main/compose.yaml
 #   docker compose up -d --wait
 #   open http://localhost:8090
 #

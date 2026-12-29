@@ -1,6 +1,6 @@
 name: Site
 
-# https://deepnar.github.io/presentation-forge/: the landing page and the
+# https://deepnar.github.io/forge/: the landing page and the
 # trial, which runs with no server (app/web/site).
 on:
   push:

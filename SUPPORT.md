@@ -6,7 +6,7 @@
 - Architecture and project behavior: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Planned work and known faults: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-Use [GitHub Discussions](https://github.com/Deepnar/presentation-forge/discussions)
+Use [GitHub Discussions](https://github.com/Deepnar/forge/discussions)
 for setup questions, usage help and ideas. Use an issue when there is a
 reproducible problem in Presentation Forge.
 

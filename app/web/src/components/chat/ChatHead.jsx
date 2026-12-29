@@ -28,7 +28,7 @@ export default function ChatHead({ chat, onPatch, onDelete, onOpen = null }) {
         ))}
       <span className="flex-1" />
       <a href="#/home" className={`${corner} max-sm:hidden`} aria-label="About Presentation Forge" title="About Presentation Forge"><HomeIcon className="h-[18px] w-[18px]" /></a>
-      <a href="https://github.com/Deepnar/presentation-forge" target="_blank" rel="noreferrer" className={`${corner} max-sm:hidden`} aria-label="Source on GitHub" title="Source on GitHub"><GithubIcon className="h-[18px] w-[18px]" /></a>
+      <a href="https://github.com/Deepnar/forge" target="_blank" rel="noreferrer" className={`${corner} max-sm:hidden`} aria-label="Source on GitHub" title="Source on GitHub"><GithubIcon className="h-[18px] w-[18px]" /></a>
       {deleting && <ConfirmModal title="Delete this chat?" body={`“${chat.title}” goes from your chats. A presentation made from it stays in Projects.`} confirmLabel="Delete" danger onCancel={() => setDeleting(false)} onConfirm={() => { setDeleting(false); onDelete(); }} />}
     </header>
   );

@@ -29,7 +29,7 @@ jobs:
       - name: Paste the lines
         run: |
           # GitHub itself does not always answer the first time.
-          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/forge/main/compose.yaml
           node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.linux.join("\n")))' > /tmp/lines.sh
           mkdir /tmp/home && cd /tmp/home && cat /tmp/lines.sh && bash -e /tmp/lines.sh
       - name: Sign up, make a slide, download it
@@ -75,7 +75,7 @@ jobs:
       - name: Paste the lines
         run: |
           # GitHub itself does not always answer the first time.
-          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+          curl -fsS --retry 10 --retry-all-errors -o /dev/null https://raw.githubusercontent.com/Deepnar/forge/main/compose.yaml
           node -e 'import("./app/web/src/lib/installLines.js").then(({ LINES }) => console.log(LINES.mac.join("\n")))' > /tmp/lines.sh
           mkdir -p ~/try && cd ~/try && cat /tmp/lines.sh && zsh -e /tmp/lines.sh
       - name: Sign up, make a slide, download it
@@ -115,7 +115,7 @@ jobs:
       - name: Paste the lines
         shell: powershell
         run: |
-          curl.exe -fsS --retry 10 --retry-all-errors -o NUL https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+          curl.exe -fsS --retry 10 --retry-all-errors -o NUL https://raw.githubusercontent.com/Deepnar/forge/main/compose.yaml
           $lines = node -e "import('./app/web/src/lib/installLines.js').then(({ LINES }) => console.log(LINES.windows.join('\n')))"
           $lines
           foreach ($line in $lines) { Invoke-Expression $line; if ($LASTEXITCODE) { exit $LASTEXITCODE } }

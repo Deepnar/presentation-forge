@@ -48,7 +48,7 @@
         "--config",
         "app/web/site/vite.config.js",
         "--base",
-        "/presentation-forge/",
+        "/forge/",
         "--port",
         "5176",
         "--strictPort"

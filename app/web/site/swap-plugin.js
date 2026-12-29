@@ -18,7 +18,7 @@ const SWAPS = new Map(Object.entries({
   "src/projects/assets.js": "assets.js",
   "src/projects/backend.js": "store.js",
 }).map(([from, to]) => [path.join(root, from), mine(to)]));
-const SITE = "https://deepnar.github.io/presentation-forge/";
+const SITE = "https://deepnar.github.io/forge/";
 const OURS = ["src", "packages", path.join("app", "web", "site", "server")];
 const NODE = { "node:crypto": "node/crypto.js", "node:fs/promises": "node/fs.js", "node:path": "node/path.js" };
 

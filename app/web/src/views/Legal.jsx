@@ -4,7 +4,7 @@ import RetentionNotice from "../components/RetentionNotice.jsx";
 import Footer from "../components/Footer.jsx";
 import { CTA } from "../components/landing/parts.jsx";
 
-export const REPO = "https://github.com/Deepnar/presentation-forge";
+export const REPO = "https://github.com/Deepnar/forge";
 
 const PAGES = [
   ["Guide", "#/docs"],

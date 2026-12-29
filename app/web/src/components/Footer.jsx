@@ -1,6 +1,6 @@
 import { BrandLockup, FORGE_PATH } from "./Brand.jsx";
 
-const REPO = "https://github.com/Deepnar/presentation-forge";
+const REPO = "https://github.com/Deepnar/forge";
 const COLUMNS = [
   { title: "Product", links: [["How it works", "#/home"], ["Themes", "#/tour-themes"], ["Your workspace", "#/projects"]] },
   { title: "Help", links: [["Guide", "#/docs"], ["Questions", "#/faq"], ["Usage and limits", "#/usage"], ["Contact", "#/contact"]] },

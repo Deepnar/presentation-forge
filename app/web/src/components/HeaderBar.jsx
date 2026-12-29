@@ -17,7 +17,7 @@ export default function HeaderBar({ onOpenProfile, user, onAuthClick, view, auth
 
       <div className="ml-auto flex items-center gap-1">
         <a
-          href="https://github.com/Deepnar/presentation-forge"
+          href="https://github.com/Deepnar/forge"
           target="_blank"
           rel="noreferrer"
           title="Source on GitHub"

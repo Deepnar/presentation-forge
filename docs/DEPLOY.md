@@ -126,8 +126,8 @@ sudo usermod -aG docker $USER && newgrp docker
 ### 3. The app
 
 ```bash
-git clone https://github.com/Deepnar/presentation-forge.git
-cd presentation-forge/docker
+git clone https://github.com/Deepnar/forge.git
+cd forge/docker
 cp ../.env.example .env
 ```
 

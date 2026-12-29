@@ -1,7 +1,7 @@
 # Roadmap
 
 What works, what comes next, and the faults we know about. To suggest something
-or report a fault, open an [issue](https://github.com/Deepnar/presentation-forge/issues).
+or report a fault, open an [issue](https://github.com/Deepnar/forge/issues).
 
 ## Works today
 

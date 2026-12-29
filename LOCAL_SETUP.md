@@ -17,7 +17,7 @@ document covers both paths.
 In an empty folder:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/Deepnar/presentation-forge/main/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/Deepnar/forge/main/compose.yaml
 docker compose up -d --wait
 docker compose exec forge env FORGE_CHECK_URL=http://localhost:5174 node tools/local-check.mjs
 ```
@@ -109,8 +109,8 @@ families already. Do **not** install them merely to use the container.
 ## Source setup
 
 ```bash
-git clone https://github.com/Deepnar/presentation-forge.git
-cd presentation-forge
+git clone https://github.com/Deepnar/forge.git
+cd forge
 npm install
 npm run fonts
 npm run brand
